@@ -23,9 +23,9 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 
 | ID | Goal (from §1.1) | Metric | Target | By |
 |----|------------------|--------|--------|----|
-| GOAL-01 | Fast logging | Share of free-text items resolved without manual search (parsed, matched and shown in the review list) on the seeded test set of Indian-meal phrases | ≥ 90% of items (proposed); examples in §6.2 parse as specified (R) | v1 release |
+| GOAL-01 | Fast logging | Share of typed meals parsed correctly on the seeded test set of Indian-meal phrases | ≥ 95% of meals (D-006); examples in §6.2 parse as specified (R) | v1.0 release |
 | | | Local food search latency / diary page load on 4G | < 300 ms / < 2 s (R, NFR-01) | v1 release |
-| | | Time to log a typical 5-item meal | ≤ 30 s median in the customer-review walkthrough (proposed) | v1 release |
+| | | Time to log a meal | ≤ 20 s (D-006), measured in the sprint-review walkthrough | v1.0 release |
 | GOAL-02 | Personalised, editable targets | Targets shown for confirmation at end of onboarding; new user registers to seeing targets | ≤ 2 min (R, §14); targets match reference calculations from the config for 100% of test profiles (proposed) | v1 release |
 | GOAL-03 | Clean, de-duplicated food DB | **v1.0:** INDB and IFCT 2017 loaded as read-only reference data and searchable (FDB-08); public DB has no user or admin writes, so no duplicates can arise (FDB-05/06 deferred) | 100% of loaded INDB/IFCT rows searchable; 0 duplicate public-DB writes possible (R, D-004) | v1.0 release (G8-ready 2027-01-15) |
 | | | **v1.1:** duplicate-free public DB enforced on every write (FDB-05/06, 0 duplicates by normalised name + brand); 194-food MFP seed (FDB-07); MFP parser meets §5.1 rules on synthetic or anonymised fixtures with each day validated against its TOTALS row (IMP-01..06); admin console and audit log | 0 duplicates; seed yields 194 distinct foods (R) | v1.1 (not scheduled) |
@@ -34,10 +34,11 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 | GOAL-05 | Friend sharing for accountability | **v1.0:** none delivered (GOAL-05 not in the 8-sprint scope) | n/a | v1.0 release |
 | | | **v1.1:** friend sees only what the owner shared; revocation effective (SHR group) | Immediately, 0 leaks in access tests (R, §14) | v1.1 (not scheduled) |
 
-D-004 re-plan: v1.0 is G8-ready on 2027-01-15 in 8 sprints (58 FRs in v1.0, the rest in v1.1), per [release-plan](../02-product/release-plan.md) v0.3. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
-| GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1 release |
+| GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1.0 release |
 
-Adoption metrics (active users, 30-day retention) are not in the requirements and are deliberately not set; see OQ-03.
+D-004 re-plan: v1.0 is G8-ready on 2027-01-15 in 8 sprints (58 FRs in v1.0, the rest in v1.1), per [release-plan](../02-product/release-plan.md) v0.3. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
+
+D-009: v1.0 success is delivery quality only. No adoption targets and no usage analytics.
 
 ## 3. Stakeholders and user roles
 
@@ -76,6 +77,7 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 | BR-011 | Users can export all their data and permanently delete their account (DPDP Act 2023, GDPR) | AUTH-09 |
 | BR-012 | Every change to the public DB is audit-logged (who, when, before/after) | ADM-02 |
 | BR-013 | Health disclaimer shown at signup; not medical advice | PROF-03 |
+| BR-014 | Users with pregnancy, breastfeeding or very low BMI cannot choose "Lose"; they get maintenance targets and an advice banner | D-007 |
 
 ## 6. Constraints, assumptions, dependencies, risks
 
@@ -90,9 +92,10 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 | ID | Assumption | Impact if false | Validated by |
 |----|------------|-----------------|--------------|
 | ASSUMPTION-01 | No baseline data on competitor logging time; success judged against targets above, not a measured baseline | Metrics lose comparison | Santhosh |
-| ASSUMPTION-02 | BA-proposed targets in §2 are acceptable v1 thresholds | Re-baseline at PRD | Santhosh |
+| ASSUMPTION-02 | (Superseded by D-006) GOAL-01 targets are set by the owner: ≥ 95% parsed, ≤ 20 s per meal. Other BA-proposed targets in §2 (GOAL-02) stand until challenged | Re-baseline at PRD | Santhosh |
 | ASSUMPTION-03 | The owner's MFP PDF exports are personal data: gitignored, never committed and never used as test fixtures; tests use synthetic or anonymised fixtures (the 194-food seed is built locally by the owner from the exports) | Personal data leak into repo | Santhosh |
 | ASSUMPTION-04 | Free-tier limits (0.5 GB) suffice for v1 incl. INDB + IFCT + 194 foods + early users | Early move to paid tier | solution-architect |
+| ASSUMPTION-06 | v1.0 is personal, non-commercial and invite-only (D-010); any public or commercial launch reopens Vercel plan, data-licence and legal-review decisions | Licence or DPDP/GDPR breach | Santhosh |
 | ASSUMPTION-05 | Single-user-per-account, English UI, no payments, so no PCI scope | n/a | Santhosh |
 
 **Dependencies:** INDB / IFCT 2017 datasets (owner confirmed usable); Open Food Facts and USDA FoodData Central APIs (availability, terms); email provider for verification/reset; Compendium of Physical Activities MET values; ICMR-NIN RDA tables for constant checks.
@@ -102,17 +105,17 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 | Risk | P | I | Mitigation |
 |------|---|---|------------|
 | Health data breach or misuse (sensitive; share default ON) | M | H | NFR-03/04, row-level authorisation, security review every story |
-| Wrong or unsafe targets (vulnerable users, unvalidated constants) | M | H | BR-002, disclaimer, dietitian check of config (OQ-02) |
-| External data licence/attribution breach (OFF, USDA, INDB, IFCT) | M | M | Confirm terms before launch (OQ-04); source badges already required |
+| Wrong or unsafe targets (vulnerable users, unvalidated constants) | M | H | BR-002, disclaimer, BR-014 (D-007); dietitian validates constants before 2027-01-15 (D-008) |
+| External data licence/attribution breach (OFF, USDA, INDB, IFCT) | M | M | Check and record INDB/IFCT terms before launch (D-010); source badges already required |
 | Free-tier cold starts hurt NFR-01 | M | M | Test against NFR-01 on Neon; paid tier if needed |
 | MFP import parsing fragility (layout varies by user column choice) | M | M | Spec-driven parser, fixtures, preview before save |
 
 ## 7. Compliance and regulatory
 
-- **India DPDP Act 2023 and GDPR:** health/profile data processed; need consent notice, purpose limitation, export (AUTH-09), erasure, breach handling. Legal review not done (OQ-05).
+- **India DPDP Act 2023 and GDPR:** health/profile data processed; need consent notice, purpose limitation, export (AUTH-09), erasure, breach handling. Team drafts consent notice and privacy policy; legal review is required before any public launch (D-010).
 - **Age:** 18+ gate avoids child-data obligations.
-- **Medical:** not a medical device; disclaimer and conditions banner (PROF-03). Handling of pregnancy/breastfeeding is undefined (OQ-02).
-- **Third-party data licences:** see OQ-04. **Accessibility:** WCAG 2.2 AA (NFR-05; REQUIREMENTS.md says 2.1, the stricter 2.2 applies). **Payments (PCI-DSS):** none in v1.
+- **Medical:** not a medical device; disclaimer and conditions banner (PROF-03). Pregnancy/breastfeeding/very low BMI handled by BR-014 (D-007).
+- **Third-party data licences:** checked and recorded before launch (D-010). **Accessibility:** WCAG 2.2 AA (NFR-05; REQUIREMENTS.md says 2.1, the stricter 2.2 applies). **Payments (PCI-DSS):** none in v1.
 
 ## 8. Requirements index and traceability
 
@@ -137,7 +140,7 @@ Full text stays in [REQUIREMENTS.md](../../REQUIREMENTS.md); this table only map
 | Delivery plan, acceptance flows | [§13](../../REQUIREMENTS.md), [§14](../../REQUIREMENTS.md) | Release criteria for all goals | n/a |
 
 **Traceability gaps**
-1. **No §1.1 goal:** AUTH, PROF-03/04, NFR security/privacy/a11y, and WAT (water is not in §1.1 goals 1-5). Resolved here by adding derived GOAL-06 and tying WAT to GOAL-04; Santhosh to confirm (OQ-03).
+1. **No §1.1 goal:** AUTH, PROF-03/04, NFR security/privacy/a11y, and WAT (water is not in §1.1 goals 1-5). Resolved here by adding derived GOAL-06 and tying WAT to GOAL-04; Accepted with D-009.
 2. **Goals with no requirement:** none. GOAL-01 "instantly" has no latency target for free-text parse and match (NFR-01 covers page load and local search only); proposed in §2, to be set in the PRD.
 3. **Not measurable yet:** adoption and retention (no requirement or target).
 4. **Resolved:** §2.2 excludes camera barcode scanning; Open Food Facts is used by text search only, no barcode in v1.
@@ -147,11 +150,15 @@ Full text stays in [REQUIREMENTS.md](../../REQUIREMENTS.md); this table only map
 
 | ID | Question | Owner | Needed by |
 |----|----------|-------|-----------|
-| OQ-01 | Confirm the BA-proposed metric targets in §2 (parse success ≥ 90%, ≤ 30 s per meal) or set your own | Santhosh | 2026-12-08 (G2) |
-| OQ-02 | For users who tick Pregnancy/Breastfeeding (or very low BMI), should targets and "Lose" goal be suppressed or replaced with an advice-only banner? Who validates the ICMR-NIN/General constants (dietitian or you)? | Santhosh | 2026-12-10 (before G4) |
-| OQ-03 | Is v1 success defined only by delivery quality, or do you want adoption targets (users, retention) post-launch? Confirm GOAL-06 and WAT mapping | Santhosh | 2026-12-08 (G2) |
-| OQ-04 | Are you comfortable with commercial use under the Vercel free tier and the Open Food Facts / USDA / INDB / IFCT licence and attribution terms, or should we verify before launch? | Santhosh | 2026-12-17 (before architecture sign-off) |
-| OQ-05 | Is a legal review of the DPDP/GDPR consent notice, privacy policy and share-default-ON wording required before public launch? | Santhosh | 2027-01-15 (before G8) |
+All five questions were answered by Santhosh on 2026-12-03. Decisions are recorded by master.
+
+| ID | Question | Decision | Follow-up owner / date |
+|----|----------|----------|------------------------|
+| OQ-01 | Metric targets | **Closed, D-006:** ≥ 95% of typed meals parsed correctly; ≤ 20 s to log a meal (GOAL-01) | none |
+| OQ-02 | Pregnancy/breastfeeding or very low BMI; who validates constants | **Closed, D-007:** "Lose" blocked, maintenance targets, advice banner (see BR-014). **D-008:** a dietitian arranged by Santhosh validates the target constants before 2027-01-15; the team prepares a one-page constants summary | Santhosh: dietitian booked, by 2027-01-15 |
+| OQ-03 | Adoption targets; GOAL-06 and WAT mapping | **Closed, D-009:** v1.0 success = delivery quality only; no adoption targets or usage analytics | none |
+| OQ-04 | Hosting and data licences | **Closed, D-010:** v1.0 is personal, non-commercial and invite-only, so Vercel Hobby is acceptable. INDB/IFCT licence terms are checked and recorded before launch | Team records terms before G8 (2027-01-15) |
+| OQ-05 | Legal review of consent notice and privacy policy | **Closed, D-010:** team drafts consent notice and privacy policy; legal review required before any public launch. Export and deletion stay in v1.0 | Santhosh: legal review before any public launch |
 
 ## 10. Glossary
 
