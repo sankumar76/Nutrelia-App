@@ -1,0 +1,164 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
+import i18next from "eslint-plugin-i18next";
+import tseslint from "typescript-eslint";
+
+/** Plugin instance already loaded by eslint-config-next (avoids a second, conflicting copy). */
+function pluginFromNext(name) {
+  const plugin = nextCoreWebVitals.find((entry) => entry.plugins?.[name])?.plugins?.[name];
+  if (plugin === undefined)
+    throw new Error(`eslint-config-next no longer provides plugin "${name}"`);
+  return plugin;
+}
+
+const jsxA11y = pluginFromNext("jsx-a11y");
+
+// Layering (architecture section 10). Zones: `target` must not import from `from`.
+const layeringZones = [
+  {
+    target: "./src/lib",
+    from: ["./src/server", "./src/app", "./src/components", "./src/actions"],
+    message: "src/lib is pure: it must not import from server, app, components or actions.",
+  },
+  {
+    target: "./src/components",
+    from: "./src/server/repositories",
+    message: "Components must not import repositories; go through actions or services.",
+  },
+  {
+    target: [
+      "./src/app",
+      "./src/actions",
+      "./src/lib",
+      "./src/config",
+      "./src/server/auth",
+      "./src/server/config",
+      "./src/server/email",
+      "./src/server/log",
+      "./src/server/rate-limit",
+    ],
+    from: "./src/server/repositories",
+    message: "Only src/server/services may call src/server/repositories.",
+  },
+];
+
+export default defineConfig([
+  globalIgnores([
+    "node_modules/**",
+    ".next/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "src/generated/**",
+    "next-env.d.ts",
+    ".claude/**",
+    "claude-agent-team-kit/**",
+    "docs/**",
+  ]),
+
+  ...nextCoreWebVitals,
+
+  {
+    files: ["**/*.{ts,tsx}"],
+    extends: [tseslint.configs.strictTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/no-restricted-types": "off",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "TSEnumDeclaration",
+          message: "Use a string-literal union or an `as const` object instead of enum.",
+        },
+      ],
+    },
+  },
+
+  {
+    files: ["**/*.{js,mjs,cjs}"],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+
+  // Accessibility: jsx-a11y recommended rules as errors (coding standards section 10).
+  {
+    files: ["**/*.{jsx,tsx}"],
+    rules: Object.fromEntries(
+      Object.keys(jsxA11y.flatConfigs.recommended.rules).map((rule) => [rule, "error"]),
+    ),
+  },
+
+  // Named exports only, except where Next.js requires default exports.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/app/**/{page,layout,not-found,error,global-error,loading,template,default}.tsx",
+      "src/app/**/route.ts",
+      "src/i18n/request.ts",
+    ],
+    rules: {
+      "no-restricted-exports": [
+        "error",
+        {
+          restrictDefaultExports: {
+            direct: true,
+            named: true,
+            defaultFrom: true,
+            namedFrom: true,
+            namespaceFrom: true,
+          },
+        },
+      ],
+    },
+  },
+
+  // Import order and layering (architecture section 10).
+  {
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts", "e2e/**/*.ts"],
+    rules: {
+      "import/order": [
+        "error",
+        {
+          groups: ["builtin", "external", "internal", "parent", "sibling", "index"],
+          "newlines-between": "never",
+        },
+      ],
+      "import/no-restricted-paths": ["error", { zones: layeringZones }],
+    },
+  },
+
+  // Every user-visible string comes from src/messages/en.json (NFR-10).
+  {
+    files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+    ignores: ["**/*.test.tsx"],
+    ...i18next.configs["flat/recommended"],
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          "jsx-attributes": {
+            exclude: ["lang", "className", "id", "type", "href", "name", "role", "data-testid"],
+          },
+        },
+      ],
+    },
+  },
+
+  // Tests may use looser patterns where the type checker cannot help.
+  {
+    files: ["**/*.test.ts", "e2e/**/*.ts"],
+    rules: { "@typescript-eslint/no-unsafe-assignment": "off" },
+  },
+
+  // Config files need default exports.
+  {
+    files: ["*.config.{ts,mjs}", "src/proxy.ts"],
+    rules: { "no-restricted-exports": "off" },
+  },
+]);
