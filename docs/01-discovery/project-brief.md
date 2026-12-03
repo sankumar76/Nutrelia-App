@@ -27,10 +27,10 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 | | | Local food search latency / diary page load on 4G | < 300 ms / < 2 s (R, NFR-01) | v1 release |
 | | | Time to log a typical 5-item meal | ≤ 30 s median in the customer-review walkthrough (proposed) | v1 release |
 | GOAL-02 | Personalised, editable targets | Targets shown for confirmation at end of onboarding; new user registers to seeing targets | ≤ 2 min (R, §14); targets match reference calculations from the config for 100% of test profiles (proposed) | v1 release |
-| GOAL-03 | Clean, de-duplicated food DB | Duplicate records in public DB (same normalised name + brand) | 0 (R, FDB-05); MFP seed yields 194 distinct foods and the parser reproduces §5.1 numbers, 119/120 days matching TOTALS (R) | Milestone 4 |
+| GOAL-03 | Clean, de-duplicated food DB | Duplicate records in public DB (same normalised name + brand) | 0 (R, FDB-05); MFP seed yields 194 distinct foods; parser meets the §5.1 rules on synthetic or anonymised fixtures, with every day validated against its TOTALS row (R) | v1.0 release |
 | GOAL-04 | Activity and net calories | Calories burned = MET × kg × h; remaining = goal + exercise − food | Exact on test cases (R, ACT-01, LOG-UI-07) | v1 release |
 | GOAL-05 | Friend sharing for accountability | Friend sees only what the owner shared; revocation effective | Immediately, 0 leaks in access tests (R, §14) | v1 release |
-| GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.1 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1 release |
+| GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1 release |
 
 Adoption metrics (active users, 30-day retention) are not in the requirements and are deliberately not set; see OQ-03.
 
@@ -38,7 +38,7 @@ Adoption metrics (active users, 30-day retention) are not in the requirements an
 
 | Stakeholder / role | Primary need | Influence | Interest |
 |--------------------|--------------|-----------|----------|
-| Santhosh: sponsor, delivery lead, customer reviewer, first admin | Product that meets §1.1; approves G2, G4, G8 and every sprint | High | High |
+| Santhosh: sponsor, delivery lead, customer reviewer, first admin | Product that meets §1.1; receives sprint reviews (non-blocking); gates are decided by master (D-003: no human approval points) | High | High |
 | User (adult, India-first, general) | Fast logging, trustworthy numbers, privacy | High (adoption) | High |
 | Friend (viewer) | Read-only view of shared diaries, react and comment | Low | Medium |
 | Admin | Curate public DB, review user submissions, import logs, manage users | Medium | High |
@@ -86,7 +86,7 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 |----|------------|-----------------|--------------|
 | ASSUMPTION-01 | No baseline data on competitor logging time; success judged against targets above, not a measured baseline | Metrics lose comparison | Santhosh |
 | ASSUMPTION-02 | BA-proposed targets in §2 are acceptable v1 thresholds | Re-baseline at PRD | Santhosh |
-| ASSUMPTION-03 | The 4 MFP exports are the owner's own data and may be committed as fixtures to the private repo; no one else's personal data is in them | Fixtures must be anonymised | Santhosh |
+| ASSUMPTION-03 | The owner's MFP PDF exports are personal data: gitignored, never committed and never used as test fixtures; tests use synthetic or anonymised fixtures (the 194-food seed is built locally by the owner from the exports) | Personal data leak into repo | Santhosh |
 | ASSUMPTION-04 | Free-tier limits (0.5 GB) suffice for v1 incl. INDB + IFCT + 194 foods + early users | Early move to paid tier | solution-architect |
 | ASSUMPTION-05 | Single-user-per-account, English UI, no payments, so no PCI scope | n/a | Santhosh |
 
@@ -107,7 +107,7 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 - **India DPDP Act 2023 and GDPR:** health/profile data processed; need consent notice, purpose limitation, export (AUTH-09), erasure, breach handling. Legal review not done (OQ-05).
 - **Age:** 18+ gate avoids child-data obligations.
 - **Medical:** not a medical device; disclaimer and conditions banner (PROF-03). Handling of pregnancy/breastfeeding is undefined (OQ-02).
-- **Third-party data licences:** see OQ-04. **Accessibility:** WCAG 2.1 AA (NFR-05). **Payments (PCI-DSS):** none in v1.
+- **Third-party data licences:** see OQ-04. **Accessibility:** WCAG 2.2 AA (NFR-05; REQUIREMENTS.md says 2.1, the stricter 2.2 applies). **Payments (PCI-DSS):** none in v1.
 
 ## 8. Requirements index and traceability
 
@@ -135,7 +135,8 @@ Full text stays in [REQUIREMENTS.md](../../REQUIREMENTS.md); this table only map
 1. **No §1.1 goal:** AUTH, PROF-03/04, NFR security/privacy/a11y, and WAT (water is not in §1.1 goals 1-5). Resolved here by adding derived GOAL-06 and tying WAT to GOAL-04; Santhosh to confirm (OQ-03).
 2. **Goals with no requirement:** none. GOAL-01 "instantly" has no latency target for free-text parse and match (NFR-01 covers page load and local search only); proposed in §2, to be set in the PRD.
 3. **Not measurable yet:** adoption and retention (no requirement or target).
-4. **Scope clash to resolve in PRD:** §2.2 excludes "barcode scanning by camera", while Open Food Facts is a barcode-based dataset; confirm text-search-only use (assumed).
+4. **Resolved:** §2.2 excludes camera barcode scanning; Open Food Facts is used by text search only, no barcode in v1.
+5. **Conflict for PRD:** REQUIREMENTS.md §5.1 says the exports are committed as `tests/fixtures/mfp/`; per ASSUMPTION-03 this is overridden (synthetic or anonymised fixtures only).
 
 ## 9. Open questions
 
