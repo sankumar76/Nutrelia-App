@@ -2,21 +2,22 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.2 (2026-12-03: preview aligned with Santhosh's setup guide: fork deployment, Production Branch `release`, native Neon integration, `DATABASE_URL_UNPOOLED`; CI independent of the preview; Santhosh setup actions in §9.5) |
+| Version | 1.0 (2026-12-03: aligned with PRD/release plan v0.5 for G2 condition C9: 59 v1.0 FRs incl. TGT-07 safety rule (§4 C05, §14), short S9 and moved sprints (AUTH-05 S4, LOG-03 S5, CAL S8), D-006 parser target, D-009 no no-match counter in v1.0, D-010 invite-only/legal review. Builds on 0.2: fork preview, §9.5 setup actions) |
 | Owner | solution-architect |
 | Status | In Review (input to lean G4 = G3 + G4 checklists) |
 | Date | 2026-12-03 |
-| Inputs | PRD v0.3 (58 v1.0 FRs, NFR-01..20), release plan v0.3, UX spec v0.6 + review notes (approved 2026-11-19, binding), REQUIREMENTS.md §2.3/§10/§11, decision log D-001..D-005, gate-log G2 attempt 2 (condition C5) |
-| Scope | Builds v1.0 (S1-S8). v1.1 items appear only where the design must leave room for them |
+| Inputs | PRD v0.5 (59 v1.0 FRs, NFR-01..20), release plan v0.5 (S1-S9, G8-ready Tue 19 Jan 2027), UX spec v0.6 + review notes (approved 2026-11-19, binding), REQUIREMENTS.md §2.3/§10/§11, decision log D-001..D-012, gate-log G2 attempt 3 (condition C9) |
+| Scope | Builds v1.0 (S1-S9). v1.1 items appear only where the design must leave room for them |
 | ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion |
 
 Gate condition C5 is answered in §9.4 (a: capacity), §9.5 (b: preview setup), §9.6 (c: licences) and ADR-006 (d: load format).
+Gate condition C9 is answered in §4 (C05 safety rule), §12 row 5 (date navigation across S5/S8), §14 (59 FRs with sprints) and §7 (NFR rows restated to PRD v0.5).
 
 ## 1. Architectural drivers
 
 Ranked quality attributes: **(1) security and privacy of health data** (NFR-03/04/14/17, DPDP/GDPR, 18+ only) ·
 **(2) speed of the primary flow** `Chapathi 2, Dal 1 cup` (NFR-01, NFR-11, GOAL-01) · **(3) delivery speed and
-simplicity** (76 stories in 8 five-day sprints, one developer agent, vertical slices D-001) · **(4) $0 hosting with
+simplicity** (~80.5 stories in 8 five-day sprints plus a 3-story S9 to Tue 19 Jan 2027 (D-011), one developer agent, vertical slices D-001) · **(4) $0 hosting with
 explicit upgrade triggers** (NFR-12) · **(5) accessibility** WCAG 2.2 AA (NFR-05) · **(6) v1.1 additive** (public DB,
 sharing, activity, import, admin) without rework.
 
@@ -79,10 +80,10 @@ Layering (enforced, §10): `app` (routes, pages, components) → `actions` / rou
 | C02 | Auth | `src/server/auth`, `src/actions/auth.ts`, `src/app/(auth)/*` | Better Auth config (ADR-002), register (18+ gate, reserved IDs, common passwords, disclaimer + privacy consent), login by ID or email, throttle, verify, reset, change password, guards `requireUser()` / `requireVerifiedUser()` |
 | C03 | Account and data rights | `src/server/services/account`, `src/app/api/me/export`, `src/actions/account.ts` | Streamed export JSON / CSV-zip, schedule and cancel deletion, deletion banner (SCR-31) |
 | C04 | Profile and onboarding | `src/server/services/profile`, `src/app/(app)/onboarding/[step]`, `src/app/(app)/settings/profile` | 4-step wizard with resume, profile edit, BMI card |
-| C05 | Targets engine | `src/lib/targets`, `src/config/nutrition-guidelines.ts`, `src/server/services/targets` | Mifflin-St Jeor, guideline constants (ICMR-NIN / General), floors, grams/percent, water 35 ml/kg, target history |
+| C05 | Targets engine | `src/lib/targets`, `src/config/nutrition-guidelines.ts`, `src/server/services/targets` | Mifflin-St Jeor, guideline constants (ICMR-NIN / General), floors, grams/percent, water 35 ml/kg, target history; **TGT-07 safety rule** (below) |
 | C06 | Food catalogue | `src/server/repositories/food`, `src/server/services/food`, `src/components/food` | Personal food CRUD, serving units, aliases, shared editor (label layout, 15% calorie check, copy-from), My Foods |
 | C07 | Reference data loader | `scripts/reference/*`, `prisma/seed/reference.ts`, `data/reference/` | INDB / IFCT canonical CSV, idempotent read-only load (ADR-006) |
-| C08 | Food search | `src/app/api/foods/search/route.ts`, `src/server/services/search` | Live search across tiers with counts per source/tab, paging, per-source status; no-match counter |
+| C08 | Food search | `src/app/api/foods/search/route.ts`, `src/server/services/search` | Live search across tiers with counts per source/tab, paging, per-source status (no no-match counter in v1.0: D-009, NFR-13; it comes with ADM-04 in v1.1) |
 | C09 | Free-text parser | `src/lib/parser` | Pure parser (ADR-004), shared by browser and server |
 | C10 | Matching | `src/server/services/matching`, `src/app/api/log/match/route.ts` | Memory → tiers → classify; unit to grams; remembered choices |
 | C11 | Diary | `src/server/services/diary`, `src/actions/diary.ts`, `src/app/(app)/diary/[date]/**`, `src/components/diary` | Day view, meal tables, add (quick-add, several items, review), edit/move/delete with Undo, copy yesterday, day summary, source badges, meal chooser, date picker |
@@ -91,6 +92,24 @@ Layering (enforced, §10): `app` (routes, pages, components) → `actions` / rou
 | C14 | Email | `src/server/email` | `EmailSender` port; `resend` and `outbox` adapters (`EMAIL_TRANSPORT`); when `APP_ENV=preview` every message is also copied to the outbox so testers can open links from made-up addresses; templates from `en.json` |
 | C15 | Platform services | `src/proxy.ts`, `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit` | Request ID, CSP nonce and security headers, Zod-validated env, structured redacting logger, Sentry init, `auth_attempt` throttle |
 | C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days |
+
+**TGT-07 safety rule (D-007, BR-014; S3).** One pure function in C05, `evaluateTargetSafety(profile)` in
+`src/lib/targets/safety.ts`, returns `{ applies, reasons: ('PREGNANCY' | 'BREASTFEEDING' | 'LOW_BMI')[] }`. The rule applies when
+`profile.conditions` contains Pregnancy or Breastfeeding, or the BMI from `height_cm` and `current_weight_kg` (the same PROF-01
+function) is below the threshold. The threshold is **`TARGET_SAFETY.lowBmiThreshold = 18.5`** in `src/config/nutrition-guidelines.ts`,
+next to the other constants (NFR-18, PRD A-02). The dietitian may change it (D-008); the constants summary for the dietitian (S2 enabler)
+lists it. It is enforced on the server, and the UI only mirrors it:
+- `saveOnboardingStep` / `updateProfile`: when the rule applies, a goal of LOSE is refused with field error `GOAL_LOSE_BLOCKED`, which
+  the UI shows next to the banner. A profile change that makes the rule apply while the goal is LOSE is refused the same way, so the user
+  must choose "Stay the same" or Gain in the same form. No stored goal is changed silently.
+- `previewTargets` / `saveTargets`: when the rule applies, recommended targets use maintenance energy (no deficit, weekly rate 0).
+  ASSUMPTION A-ARCH-09: custom calories (TGT-02) cannot go below maintenance while the rule applies (the safer reading of
+  "targets equal maintenance"); every other custom value keeps its normal bounds and the BR-002 floor.
+- UI: the Lose option is disabled with its reason, and the advice banner ("talk to a doctor or dietitian") shows on SCR-06 step 3,
+  SCR-07 Targets and SCR-20 Profile. The banner text is in `en.json`. Colour is never the only cue (NFR-05).
+- No schema change: the rule reads existing `profile` fields, and each `target` row keeps its `formula_version`.
+- Tests: golden unit tests for each reason and the threshold edges (BMI 18.49 / 18.5), and an integration test that the action refuses
+  LOSE even when the UI is bypassed (NFR-15).
 
 ## 5. Data architecture
 
@@ -130,13 +149,13 @@ erDiagram
 | `match_memory` | user, normalized_text, food, unit_key; unique (user, normalized_text) | LOG-09 |
 | `diary_entry` | id (client-generated UUID), user, entry_date (local date), meal BREAKFAST/LUNCH/SNACKS/DINNER, food_id (nullable), quantity, unit_key, grams, food_name, serving_label, 13 nutrient values for the amount, source_path, origin_record_id, deleted_at | Snapshot (LOG-SRC-04); index (user_id, entry_date) WHERE deleted_at IS NULL |
 | `reference_dataset` | source, version, file_sha256, row_count, attribution, loaded_at | ADR-006 |
-| `search_miss` | day, normalized_term, count; unique (day, term) | No user ID; NFR-13 counter, feeds ADM-04 (v1.1) |
 | `email_outbox` | to_address, subject, body_text, created_at | Written when `EMAIL_TRANSPORT=outbox` (local, CI) or `APP_ENV=preview`; never in production; 7-day retention |
 
 **v1.1 additive extension points** (new tables or rows, no change to v1.0 tables): `audit_log` (actor, entity, entity_id,
 before/after JSONB, ADM-02); PUBLIC `food` rows + review queue via `status` (FDB-10/17); `recipe_ingredient` (FDB-12);
 `external_cache` (source, query hash, payload, expires_at; FDB-16, NFR-02); `friendship`, `share_scope`, `day_privacy`,
-`reaction`, `comment`, `notification` (SHR-*); `activity_type`, `activity_log` (ACT-*; the diary summary already takes
+`reaction`, `comment`, `notification` (SHR-*); `search_miss` (day, normalized term, count; no user ID; ADM-04, held back from
+v1.0 by D-009 / NFR-13); `activity_type`, `activity_log` (ACT-*; the diary summary already takes
 a `burnedKcal` input that returns 0 in v1.0); `water_log`; `diary_preferences` (LOG-UI-02; v1.0 uses the fixed default 7
 columns from config); `import_job` (IMP-06). Deletion "hidden from friends" uses `app_user.status`.
 
@@ -146,7 +165,7 @@ columns from config); `import_job` (IMP-06). Deletion "hidden from friends" uses
 |-------|------|----------------------|
 | Restricted (health, special category) | profile health fields, DOB, weights, targets, diary entries, personal foods, match memory | Until account purge: deletion request → hidden at once (sessions revoked, status DELETION_SCHEDULED) → hard delete (FK `ON DELETE CASCADE`) by the daily job after 30 days (+1 day tolerance, NFR-17); backups age out ≤ 35 days later (A-08) |
 | Confidential | email, username, password hash, session and token hashes, HMAC'd attempt keys | Sessions 24 h; tokens at expiry; attempts 24 h; soft-deleted diary rows 24 h |
-| Internal | reference foods, config, `search_miss` (no user link), outbox (preview only) | Reference until replaced; outbox 7 days |
+| Internal | reference foods, config, outbox (preview only) | Reference until replaced; outbox 7 days |
 | Public | landing/legal pages, attribution | n/a |
 
 Owner of all personal data: the user (data principal); Nutrelia (Santhosh) is the data fiduciary/controller.
@@ -159,6 +178,14 @@ Vercel `vercel-build` script for Preview builds of the fork's `master` (ADR-001)
 (raw SQL inside the migration). Changes follow **expand → contract**: additive in one release, destructive only after
 the code no longer uses the column, so a Vercel rollback never meets an incompatible schema. Merged migrations are
 never edited. CI fails on drift (`prisma migrate diff --exit-code` against the migrations on a shadow DB).
+
+**Sequencing at the data boundary (input to C12).** The first story that writes diary rows (S5, LOG-18 quick-add) creates
+`diary_entry` with **all** snapshot columns (`food_name`, `serving_label`, 13 nutrients, `source_path`, `origin_record_id`).
+`addEntries` writes the snapshot and the source path from that first entry, so BR-005 holds from S5 with no back-fill.
+LOG-SRC-04 (S8) then only shows and tests the stored label. For BR-006, the architecture recommends that `addEntries` copy a chosen
+INDB/IFCT food to My Foods from S5, as §6 already specifies. LOG-10 (S7) then adds the visible part (My Foods shows the copy with its
+source path) and its ACs. The alternative is to log against the reference row in S5 and copy in S7. That needs a retrofit
+migration that re-points S5 entries, which is more work and riskier. The final call belongs to the product owner (C12).
 
 ## 6. Interfaces
 
@@ -211,13 +238,13 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 | NFR-06 | No page horizontal scroll at 360/768/1024/1440 | Fluid grid, max 1280 px container, per-table scroll wrapper with sticky first column, bottom bar < 768 px | C01, C11 | Playwright viewport matrix asserts `scrollWidth ≤ clientWidth` on `<html>` |
 | NFR-07 | Latest 2 Chrome, Edge, Safari/iOS, Firefox | Baseline-2024 features only; no browser-specific APIs | all UI | Playwright Chromium/Firefox/WebKit on pushes to `master`; manual Edge + iOS Safari (Santhosh's phone on the preview) before G8 |
 | NFR-08 | Daily backup, RPO ≤ 24 h, RTO ≤ 8 h, restore drill, ≥ 99.5%, Prisma only, 0 drift | Daily `pg_dump` (GitHub Actions schedule) encrypted with `age`, 35-day artifact retention; Neon 6 h restore window covers recent mistakes; restore runbook into a Neon branch; drift check in CI; uptime monitor on `/api/health` | DB, CI | Restore drill record (S8 enabler); CI drift job; monitor report (note §15 on 1-min interval) |
-| NFR-09 | ≥ 80% lines on `lib/`; named parser tests; journey in CI | Vitest coverage threshold on `src/lib/**`; one test per REQ §6.2 form; v1.0 journey register → onboarding → free-text log → copy yesterday → export (per G2 C7) | tests | CI coverage gate; Playwright journey |
+| NFR-09 | ≥ 80% lines on `lib/`; named parser tests; journey in CI | Vitest coverage threshold on `src/lib/**`; one test per REQ §6.2 form; v1.0 journey per PRD v0.5: register → onboarding → log food by free text → edit or delete with Undo → export (Copy yesterday, S9, has its own e2e; copy-from-date and share journeys apply from v1.1) | tests | CI coverage gate; Playwright journey |
 | NFR-10 | 100% strings in one file | `next-intl` (single locale `en`, no locale routing) with `src/messages/en.json`; `eslint-plugin-i18next` `no-literal-string` on `src/app` and `src/components` | C13 | ESLint in CI; review |
-| NFR-11 | Parser p95 ≤ 20 ms; parse + match p95 ≤ 500 ms (5 items) / 1.5 s (30); ≥ 90% auto-resolved | ADR-004: pure parser; one batched `LATERAL` trigram query for all items; memory first; thresholds in config | C09, C10 | Vitest bench; `Server-Timing` header asserted in e2e (warm DB); phrase suite (A-09) |
-| NFR-12 | 1,000 registered / 100 DAU / 50 concurrent; storage alert at 70% | §9.4 capacity model and triggers; Neon pooled connections; `connection_limit` 5 per function instance | DB, ADR-001 | Neon usage page read by Santhosh at each review (agents have no hosting access); k6 at 50 VUs in `nfr.yml` before v1.0 |
-| NFR-13 | 100% server errors logged with request ID, no PII; 5xx alert; no-match counted | `proxy.ts` assigns `x-request-id` (from `x-vercel-id`); every route/action wrapped by `withErrorBoundary` that logs + reports to Sentry with the ID; Sentry alert rule; `search_miss` upsert on zero-result searches | C15, C08 | Logging and Sentry reporting tested in CI with a stub transport; one alert test before G8 by Santhosh opening `/dev/fail` on the preview (route exists only when `APP_ENV=preview`); log review |
-| NFR-14 | Consent + privacy policy at sign-up; export/erasure; attribution page; legal review | Versioned consent stored on `app_user`; privacy, terms and attributions pages (S8 enabler); source badges; legal review is OQ-05 | C02, C03, C07 | G8 checklist; e2e on pages and consent capture |
-| NFR-15 | Targets 100% golden; scaling ≤ 0.5 kcal; MET exact (v1.1) | Pure functions in `lib/targets`, `lib/nutrition`; full precision stored, rounding only for display | C05, C12 | Golden-value unit tests (reference profiles from config) |
+| NFR-11 | Parser p95 ≤ 20 ms; parse + match p95 ≤ 500 ms (5 items) / 1.5 s (30); ≥ 95% of typed meals parsed correctly, median ≤ 20 s to log a meal (D-006) | ADR-004: pure parser; one batched `LATERAL` trigram query for all items; memory first; thresholds in `config/matching.ts`, tuned in S6 (LOG-07 tuning story) against the phrase set; aliases (FDB-11, S5) lift recall | C09, C10 | Vitest bench; `Server-Timing` header asserted in e2e (warm DB); phrase suite ≥ 100 synthetic meals / ≥ 300 items from foods in the v1.0 data, scored per meal (PRD NFR-11 definition); timed walkthrough for the 20 s median |
+| NFR-12 | 1,000 registered / 100 DAU / 50 concurrent; storage alert at 70% (PRD text still says 0.5 GB; restatement pending as C10 (a), see §9.4) | §9.4 capacity model and triggers; Neon pooled connections; `connection_limit` 5 per function instance | DB, ADR-001 | Neon usage page read by Santhosh at each review (agents have no hosting access); k6 at 50 VUs in `nfr.yml` before v1.0 |
+| NFR-13 | 100% server errors logged with request ID, no PII; 5xx alert; no usage analytics or per-user search tracking (D-009); no-match counting waits for v1.1 | `proxy.ts` assigns `x-request-id` (from `x-vercel-id`); every route/action wrapped by `withErrorBoundary` that logs + reports to Sentry with the ID; Sentry alert rule; search terms are never logged (the logger allow-list excludes `q`) | C15, C08 | Logging and Sentry reporting tested in CI with a stub transport; one alert test before G8 by Santhosh opening `/dev/fail` on the preview (route exists only when `APP_ENV=preview`); log review |
+| NFR-14 | Consent + privacy policy at sign-up; export/erasure; attribution page (INDB, IFCT 2017); licence terms recorded before launch; legal review before any public launch (D-010) | Versioned consent stored on `app_user`; consent notice and privacy policy draft (S2 enabler); licence and attribution record (S3 enabler, issue #4, H4); attributions and final privacy/terms pages (S8 enabler); source badges (LOG-SRC-01, S8) | C02, C03, C07 | G8 checklist; e2e on pages and consent capture; licence evidence reference in `data/reference/README.md` |
+| NFR-15 | Targets 100% golden; scaling ≤ 0.5 kcal; MET exact (v1.1); constants validated in writing by a dietitian before G8 (D-008) | Pure functions in `lib/targets`, `lib/nutrition`; full precision stored, rounding only for display; every constant, including the TGT-07 BMI threshold, in `config/nutrition-guidelines.ts` so the dietitian reviews one file (S2 constants summary) | C05, C12 | Golden-value unit tests (reference profiles from config, incl. TGT-07 cases); dietitian sign-off record (H5, human action) |
 | NFR-16 | Email p95 ≤ 60 s to provider acceptance; link expiry | Send synchronously in the action (provider call ~0.3 s), failures logged and retriable via "Send the link again" | C14 | Resend log check from S2 (sends to Resend test recipients `delivered+<label>@resend.dev`, A-ARCH-08); every preview mail is also copied to `/dev/outbox` |
 | NFR-17 | Export 12 months ≤ 60 s; hide at once; purge ≤ 30 d (+1); backups ≤ 35 d | Streamed export (cursor reads, `fflate` zip for CSV), well under 300 s function limit; deletion = status + session revoke; daily purge job; backup retention 35 days | C03, C16 | e2e with date manipulation of `deletion_scheduled_for`; DB check; export timing test with 12 months of synthetic data |
 | NFR-18 | Constants in one config; ESLint + tsc 0 errors | `src/config/nutrition-guidelines.ts` only; grep test fails if a constant appears elsewhere | C05 | Unit grep test; CI |
@@ -239,7 +266,7 @@ v1.1 (ADM-02). **Supply chain:** lockfile committed, `npm ci`, Dependabot weekly
 new dependencies need architect sign-off (coding standards §5). **Privacy baseline (DPDP Act 2023 / GDPR):** explicit
 consent with notice at sign-up (versioned, timestamped) because health data is special-category under GDPR Art. 9;
 purpose limitation (no marketing, no analytics in v1.0); minimisation (IP stored only as HMAC, no photo in v1.0);
-rights: access/export (AUTH-09), correction (Settings), erasure (30-day grace, subject to OQ-05), grievance contact in
+rights: access/export (AUTH-09), correction (Settings), erasure (30-day grace; legal review before any public launch, D-010), grievance contact in
 the privacy policy; 18+ only (avoids DPDP verifiable parental consent); cross-border hosting (Singapore) disclosed;
 breach response: Santhosh notifies the Data Protection Board and affected users (runbook line in the release package).
 
@@ -267,7 +294,7 @@ breach response: Santhosh notifies the Data Protection Board and affected users 
 | Local | Development | Docker Compose Postgres 17 (`docker-compose.yml`) | outbox | developer |
 | CI | Tests, build | Postgres 17 service container | outbox | workflows in repo |
 | Preview (Vercel project `nutrelia` on the fork `sanprojects76/Nutrelia-App`; fork `master` → Preview; Production branch `release`, never built) | Sprint reviews (D-002) | `nutrelia-preview` via the native Neon integration, Neon branch `preview/master`, synthetic only | Resend from S2 + outbox copy (outbox only in S1) | Santhosh |
-| Production | After G8 and OQ-05, not part of v1.0 delivery | New Neon project | Resend with verified domain | Santhosh |
+| Production | Not part of v1.0 delivery (v1.0 is invite-only on the preview, D-010). Any public launch needs the legal review and reopens hosting and licence decisions | New Neon project | Resend with verified domain | Santhosh |
 
 Feature flags: plain env-driven booleans in `src/config/features.ts` (e.g. `FEATURE_EXTERNAL_SEARCH=false` until v1.1);
 no flag service. Rollback (preview): Santhosh opens the previous preview deployment's URL from the Vercel
@@ -344,7 +371,7 @@ function cold start, excluded and tracked separately (≤ 3 s, coding standards 
 | Neon restore window | 6 h | RPO 24 h met by daily `pg_dump` (§9.2), not by Neon history |
 | Neon branches | 10 / project | The integration creates one branch per Git branch (`preview/<branch>`) and only the fork's `master` deploys, so 1 preview branch + default; one temporary branch per restore drill, deleted after |
 | Vercel Active CPU | 4 h / month | > 3 h in 30 days → **Vercel Pro** ($20/month) |
-| Vercel commercial use | Hobby = personal, non-commercial | Before any commercial or public launch → Pro (OQ-04) |
+| Vercel commercial use | Hobby = personal, non-commercial | Accepted for invite-only v1.0 (D-010); before any commercial or public launch → Pro |
 | Vercel cron | Daily only, ±59 min | Any job needed more often → Pro or a GitHub Actions schedule |
 | Vercel request body | 4.5 MB per function request | v1.1 uploads (MFP PDF 20 MB, bulk CSV 5 MB) must upload direct to storage (§12 row 12) |
 | Vercel runtime logs | 1 h, no drains | NFR-13 met through Sentry |
@@ -375,7 +402,7 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 | 3 | Vercel → Settings → Environment Variables, **Preview** environment. Enter names exactly as written; values are never written in docs: `BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD` (keep in your password manager; it opens the seeded demo accounts), `APP_ENV` = `preview`, `EMAIL_TRANSPORT` = `outbox`. For each secret, generate a value with `openssl rand -base64 32` (Git Bash). For `BETTER_AUTH_SECRET`, `npx @better-auth/cli secret` also works. Use a different value for each | Thu 10 Dec |
 | 4 | Email provider **Resend** (free tier, about 3,000 emails/month, 100/day). Create an account and an API key with "sending access", then add to Preview: `RESEND_API_KEY` = the key, `EMAIL_FROM` = `Nutrelia <onboarding@resend.dev>` (until you verify your own domain), and change `EMAIL_TRANSPORT` to `resend`. On the preview every email is also copied to the `/dev/outbox` test mailbox. Register test accounts with Resend test addresses such as `delivered+tester1@resend.dev`, never a real inbox | Tue 15 Dec (S2 has AUTH-03/04; review 17 Dec). Until then: `/dev/outbox` only |
 | 5 | Leave Deployment Protection → Vercel Authentication on. Sign in to Vercel once on your phone | Thu 10 Dec |
-| 6 | **Opening each review package:** 1. Sync the fork (sanprojects76/Nutrelia-App → Sync fork → Update branch). 2. Wait for the Vercel build (Deployments shows "Ready", about 3–5 min; migrations and the synthetic seed run inside the build). 3. Open the preview link on laptop and phone and follow the package's steps. Then glance at the Neon usage figure (compute hours, storage) against §9.4 | Each review: 12, 17, 22, 27 Dec; 1, 6, 11, 15 Jan |
+| 6 | **Opening each review package:** 1. Sync the fork (sanprojects76/Nutrelia-App → Sync fork → Update branch). 2. Wait for the Vercel build (Deployments shows "Ready", about 3–5 min; migrations and the synthetic seed run inside the build). 3. Open the preview link on laptop and phone and follow the package's steps. Then glance at the Neon usage figure (compute hours, storage) against §9.4 | Each review: 12, 17, 22, 27 Dec; 1, 6, 11, 15 Jan; S9 / release on Tue 19 Jan |
 | 7 | INDB workbook, IFCT 2017 table and licence evidence (ADR-006). Put the files in `data/reference/incoming/` on this computer (gitignored) | Tue 22 Dec |
 | 8 | Before G8: a Sentry project (`SENTRY_DSN` in Preview), one alert test via `/dev/fail` on the preview, an uptime monitor on `/api/health`, a read-only Neon role on `preview/master` plus the GitHub secret `BACKUP_DATABASE_URL`, and an `age` key pair (public key to the developer, private key kept offline) for the restore drill | Wed 13 Jan |
 
@@ -388,9 +415,9 @@ falls back to running the named `master` commit locally (RISK-008).
 ### 9.6 Licence and terms constraints (C5 c, input to OQ-04)
 | Item | Constraint found | Architecture response | Needs |
 |------|------------------|-----------------------|-------|
-| INDB (Anuvaad, 2024) | "Open-access", no formal data licence on the download page; article CC BY 4.0; built largely on IFCT data | Attribution page + badges; no bulk download/API; load only after OQ-04 (ADR-006) | Santhosh: confirm Anuvaad's terms (commercial use, attribution wording) |
+| INDB (Anuvaad, 2024) | "Open-access", no formal data licence on the download page; article CC BY 4.0; built largely on IFCT data | Attribution page + badges; no bulk download/API; load real data only once licence evidence is on record (D-010, human action H4; ADR-006) | Santhosh: confirm Anuvaad's terms (commercial use, attribution wording) |
 | IFCT 2017 (ICMR-NIN) | Reported prohibition on electronic storage/reproduction to build a product without NIN's prior written permission | Synthetic reference data until permission is on record; record the evidence reference in `data/reference/README.md` | Santhosh: NIN written permission (or confirmation the owner's earlier confirmation covers it); update RISK-005 |
-| Vercel Hobby | Personal, non-commercial use | Fine for the private preview; Pro before any commercial launch | OQ-04 decision |
+| Vercel Hobby | Personal, non-commercial use | Fine for the private, invite-only v1.0 (D-010); Pro before any commercial or public launch | Decided (D-010) |
 | Neon Free | No SLA; compute/egress suspension | Triggers in §9.4 | — |
 | Resend, Sentry | Processor terms; data regions | Minimal data; EU or nearest region for Sentry; list in privacy policy | Accounts by Santhosh before G8 |
 | Open Food Facts (v1.1) | ODbL database / DbCL content (share-alike on the database) | Store only user-selected copies + attribution (FDB-16) | Recheck at v1.1 |
@@ -419,7 +446,7 @@ src/
   messages/en.json           every user-visible string (NFR-10)
   proxy.ts                   request ID, CSP nonce, security headers, auth redirect
 prisma/                      schema.prisma, migrations/, seed/ (reference.ts, preview.ts, index.ts)
-data/reference/              canonical CSVs (after OQ-04) + README (attribution, versions); incoming/ gitignored
+data/reference/              canonical CSVs (after H4 licence evidence) + README (attribution, versions); incoming/ gitignored
 scripts/                     reference/convert-*.ts, vercel-build.ts (called by the `vercel-build` npm script)
 vercel.json                  function region sin1
 tests/                       integration/ (real Postgres), fixtures/ (synthetic only), factories/
@@ -467,7 +494,7 @@ Vulnerability check: no package is installed yet; `npm audit --audit-level=high`
 | 2 | Rows recompute from Servings / Serving size without a round trip (round 4) | Feasible: `FoodRow` carries base nutrients + units; `lib/nutrition` runs in the browser, same code as the server |
 | 3 | Quick-add returns an Undo token (round 4) | Client-generated entry UUIDs; `addEntries` is idempotent; Undo = `undoAdd(ids)` within 5 s |
 | 4 | External sources 3 s timeout with partial results (Q9, NFR-02) | v1.1 (FDB-16). v1.0 searches local tiers only; the response's `sources[].status` and the notice UI are built now so v1.1 needs no UI change |
-| 5 | Calendar drill-down on a bottom sheet (CAL-02) | CAL-02/03/04 are v1.1. v1.0: shadcn Calendar (react-day-picker) day grid in a Popover (desktop) / Sheet (phone), Today button, keyboard grid (CAL-06). Drill-down later wraps the same component |
+| 5 | Calendar drill-down on a bottom sheet (CAL-02); date navigation split across sprints | CAL-02/03/04 are v1.1. One `DateNav` component (`src/components/diary/date-nav`) grows in place, with no rework: **S2** LOG-01 serves `/diary/[date]` (today by default, other days by URL only, no controls). **S5** LOG-03 adds previous/next arrows, Today and a basic picker: shadcn Calendar (react-day-picker) in a Popover, writing the URL. **S8** CAL-01/05/06 complete it: opens on today, Today button and arrows inside the picker, keyboard grid, bottom Sheet on phone. Drill-down (v1.1) later wraps the same component. The release plan's S2 "date arrows / SCR-11 picker" text is stale (C10 (c), PM) |
 | 6 | Offline read-only diary (PWA-02) | v1.1; RSC diary page and static assets allow a service worker later without change |
 | 7 | 30-day deletion grace, banner, "hidden from friends" (Q13, Q25) | `app_user.status` + `deletion_scheduled_for`; daily purge job; banner on the first signed-in screen. Friends filter on status in v1.1 |
 | 8 | Recipe totals from ingredients, past days unchanged (Q27) | v1.1: `kind = RECIPE` + `recipe_ingredient`; diary snapshots never change (ADR-003) |
@@ -482,63 +509,78 @@ Vulnerability check: no package is installed yet; `npm audit --audit-level=high`
 | 17 | Unverified user banner and disabled Add food (SCR-09, SCR-28) | UI state from session; server rejects diary writes with `EMAIL_UNVERIFIED` |
 | 18 | Undo toast pauses on hover/focus (A-07) | sonner toast with a custom 5 s timer that pauses; soft delete makes server-side Undo safe |
 | 19 | Fonts (Inter) and no third-party calls before consent | `next/font` self-hosts Inter at build |
-| 20 | Every v1.0 screen has a technical home | SCR-02/03/04/05 → C02; SCR-06/07 → C04/C05; SCR-09/11/28 → C11; SCR-10/13 → C08/C09/C10/C11; SCR-14/15 → C06; SCR-20 (Profile, Security, My data) and SCR-21 Targets tab → C04/C05/C02/C03; SCR-24 → C01; SCR-27 More → C01; SCR-31 → C03; privacy/terms/attributions (no SCR id) → C03/C07 |
+| 20 | Every v1.0 screen has a technical home | SCR-02/03/04/05 → C02; SCR-06/07 → C04/C05 (TGT-07 banner on SCR-06 step 3, SCR-07, SCR-20 Profile); SCR-09/11/28 → C11 (SCR-28 meal chooser, LOG-20, in S9); SCR-10/13 → C08/C09/C10/C11; SCR-14/15 → C06; SCR-20 (Profile, Security, My data) and SCR-21 Targets tab → C04/C05/C02/C03; SCR-24 → C01; SCR-27 More → C01; SCR-31 → C03; privacy/terms/attributions (no SCR id) → C03/C07 |
 
 ## 13. Test strategy
 
 | Level | Scope | Tooling | Where / when | Data |
 |-------|-------|---------|--------------|------|
-| Unit | `lib/*`: parser (every REQ §6.2 form, units, fractions, issues), nutrition scaling/conversion (≤ 0.5 kcal), targets (golden reference profiles, floors, percent mode), `toTitleCase`, Zod contracts | Vitest (+ bench for parser) | Every PR; ≥ 80% line coverage on `src/lib/**` (NFR-09) | Inline literals, builders |
+| Unit | `lib/*`: parser (every REQ §6.2 form, units, fractions, issues), nutrition scaling/conversion (≤ 0.5 kcal), targets (golden reference profiles, floors, percent mode, TGT-07 safety rule and its BMI threshold edges), `toTitleCase` (UI-CAP-01/03 in S2; joiner, all-caps, apostrophe and hyphen cases for UI-CAP-02 in S9), Zod contracts | Vitest (+ bench for parser) | Every PR; ≥ 80% line coverage on `src/lib/**` (NFR-09) | Inline literals, builders |
 | Integration | Repositories and services against real Postgres: cross-user access test **per repository function** (NFR-03), tier order and stop rule, idempotent `addEntries`, snapshot immutability, reference read-only trigger, seed idempotency, auth flows (throttle, expiry, revocation), purge job | Vitest + Prisma on a Postgres 17 service container (no DB mocks) | Every PR | Factories in `tests/factories`, synthetic only |
-| End-to-end | Story journeys per AC; v1.0 regression journey: register → verify (outbox) → onboarding → free-text log `Chapathi 2, Dal 1 cup` → copy yesterday → export (G2 C7); deletion with date manipulation | Playwright (Chromium on PRs; + Firefox, WebKit on pushes to `master`), `@axe-core/playwright` at 360 and 1440 px, viewport matrix | CI against a local production build and an ephemeral Postgres service container (never the hosted preview); QA re-runs the review-package steps on a local build of the named `master` commit | `prisma/seed/preview.ts` + per-test factories; outbox email |
-| Non-functional | NFR-01 Lighthouse CI and k6 (20 / 50 VUs at 20,000 synthetic foods); NFR-11 server-timing + phrase suite (≥ 100 synthetic phrases, A-09); ZAP baseline (before G8); restore drill (S8) | Lighthouse CI, k6, ZAP | `nfr.yml` dispatched by QA once per sprint against a local production build (§9.2); results in the QA report | Synthetic 20k-row food generator |
+| End-to-end | Story journeys per AC; v1.0 regression journey (NFR-09, PRD v0.5): register → verify (outbox) → onboarding → free-text log `Chapathi 2, Dal 1 cup` → edit or delete with Undo → export; Copy yesterday (S9) and the meal chooser (S9) as separate specs; deletion with date manipulation | Playwright (Chromium on PRs; + Firefox, WebKit on pushes to `master`), `@axe-core/playwright` at 360 and 1440 px, viewport matrix | CI against a local production build and an ephemeral Postgres service container (never the hosted preview); QA re-runs the review-package steps on a local build of the named `master` commit | `prisma/seed/preview.ts` + per-test factories; outbox email |
+| Non-functional | NFR-01 Lighthouse CI and k6 (20 / 50 VUs at 20,000 synthetic foods); NFR-11 server-timing + phrase suite (≥ 100 synthetic meals / ≥ 300 items, ≥ 95% of meals correct, D-006, A-09) + timed walkthrough (median ≤ 20 s); ZAP baseline (before G8); restore drill (S8) | Lighthouse CI, k6, ZAP | `nfr.yml` dispatched by QA once per sprint against a local production build (§9.2); results in the QA report | Synthetic 20k-row food generator |
 | Static / security | Prettier, ESLint (a11y, i18n, import boundaries), `tsc`, drift check, Gitleaks, npm audit, Semgrep | CLI in CI | Every PR | — |
 
 **Test data rules (D-005):** fixtures, seeds and factories are synthetic; emails use `example.test`; no real names,
-diaries, MyFitnessPal exports or licence-restricted reference files in the repo or CI until OQ-04 allows the reference
-CSVs. A seed-data scan test fails on any other email domain. Time-dependent rules (token expiry, deletion purge) are
+diaries, MyFitnessPal exports or licence-restricted reference files in the repo or CI until the licence evidence is on
+record (D-010, H4). A seed-data scan test fails on any other email domain. Time-dependent rules (token expiry, deletion purge) are
 tested by moving stored timestamps, not by sleeping. **Environments:** local Docker Postgres and CI service
 container for all automated tests; the hosted preview is for Santhosh's manual review only (no agent access). **Pipeline:** §9.2. **Coverage targets:** `lib/` ≥ 80% lines (gate); changed code ≥ 80%
 (review); every AC has at least one automated test; every repository function has a cross-user test.
 
-## 14. Coverage matrix (v1.0: 58 FRs, 20 NFRs)
+## 14. Coverage matrix (v1.0: 59 FRs in S1-S9, 8.5 enabler stories, 20 NFRs)
 
-| Requirement(s) | Component(s) | Notes |
-|----------------|--------------|-------|
-| DS-01 | C01 | ADR-005 tokens, shell, 4 widths |
-| AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-10, AUTH-11, AUTH-12, PROF-03, PROF-04 | C02 (+ C14 email; C04 for the AUTH-01 wizard) | ADR-002; disclaimer and 18+ gate on register, nothing stored under 18 |
-| AUTH-09 | C03, C16 | Export stream; 30-day grace; purge job |
-| PROF-01, PROF-05 | C04 (+ C05 BMI calc in `lib/targets`) | Photo deferred (A-ARCH-05) |
-| TGT-01, TGT-02, TGT-05, TGT-06 | C05 | Constants only in `config/nutrition-guidelines.ts` |
-| UI-CAP-01, UI-CAP-02, UI-CAP-03 | C13 | One `toTitleCase()`, applied on save |
-| FDB-01, FDB-02, FDB-03, FDB-04, FDB-09, FDB-11, FDB-13 | C06, C12 | ADR-003 |
-| FDB-08 | C07, C08 | ADR-006 |
-| LOG-17 | C08, C11 | Live search page (SCR-10/13) |
-| LOG-07 | C09 | ADR-004 |
-| LOG-08, LOG-09, LOG-11 | C10 | ADR-004 |
-| LOG-12 | C12 | Shared browser/server |
-| LOG-01, LOG-02, LOG-03, LOG-04, LOG-10, LOG-13, LOG-15, LOG-18, LOG-20 | C11 | LOG-02 Exercise = 0 until v1.1 |
-| CAL-01, CAL-05, CAL-06 | C11 (+ C01 Calendar) | §12 row 5 |
-| LOG-SRC-01, LOG-SRC-04 | C11 (+ ADR-003 snapshot) | Source path stored per entry |
-| LOG-UI-01, LOG-UI-03, LOG-UI-04, LOG-UI-05, LOG-UI-07, LOG-UI-08, LOG-UI-09, LOG-UI-13 | C11, C01 | Fixed 7 columns (§12 row 15) |
+Each FR carries the sprint in which PRD v0.5 §4 completes it. Moved since v0.2: AUTH-05 → S4, LOG-03 → S5, CAL-01/05/06 → S8;
+S9 holds LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 (D-011). New: TGT-07 (D-007).
+
+| Requirement (sprint) | Component(s) | Notes |
+|----------------------|--------------|-------|
+| DS-01 (S1) | C01 | ADR-005 tokens, shell, 4 widths |
+| AUTH-01 (S1), AUTH-02 (S1), AUTH-10 (S1), AUTH-11 (S1), PROF-04 (S1), AUTH-03 (S2), AUTH-04 (S2), AUTH-06 (S2), AUTH-12 (S2), PROF-03 (S2), AUTH-05 (S4) | C02 (+ C14 email; C15 throttle; C04 for the AUTH-01 wizard) | ADR-002; disclaimer and 18+ gate on register, nothing stored under 18. AUTH-05 (S4) revokes other sessions from the SCR-20 Security tab |
+| AUTH-09 (S8) | C03, C16 | Export stream; 30-day grace; purge job |
+| PROF-01 (S2), PROF-05 (S3) | C04 (+ C05 BMI calc in `lib/targets`) | Photo deferred (A-ARCH-05). The PROF-01 BMI function is reused by TGT-07 |
+| TGT-01 (S3), TGT-02 (S3), TGT-05 (S3), TGT-06 (S3) | C05 | Constants only in `config/nutrition-guidelines.ts` |
+| TGT-07 (S3) | C05 (`lib/targets/safety.ts`, enforced in the profile and target actions), C04 (disabled Lose option, banner) | **Config threshold `TARGET_SAFETY.lowBmiThreshold = 18.5`** in `config/nutrition-guidelines.ts` (PRD A-02; dietitian may change it, D-008). Server refuses LOSE (`GOAL_LOSE_BLOCKED`); maintenance targets; A-ARCH-09. §4 "TGT-07 safety rule" |
+| UI-CAP-01 (S2), UI-CAP-03 (S2), UI-CAP-02 (S9) | C13 | One `toTitleCase()`, applied on save; S9 extends its rules and tests, no new call sites |
+| FDB-01 (S4), FDB-02 (S4), FDB-03 (S4), FDB-04 (S4), FDB-09 (S4), FDB-13 (S4), FDB-11 (S5) | C06, C12 | ADR-003 |
+| FDB-08 (S5) | C07, C08 | ADR-006; synthetic reference CSV until H4 licence evidence |
+| LOG-17 (S5) | C08, C11 | Live search page (SCR-10/13) |
+| LOG-07 (S6) | C09 | ADR-004; includes the D-006 tuning story |
+| LOG-08 (S6), LOG-09 (S6), LOG-11 (S6) | C10 | ADR-004 |
+| LOG-12 (S5) | C12 | Shared browser/server |
+| LOG-01 (S2), LOG-03 (S5), LOG-18 (S5), LOG-02 (S7), LOG-04 (S7), LOG-10 (S7), LOG-13 (S7), LOG-15 (S9), LOG-20 (S9) | C11 | LOG-02 Exercise = 0 until v1.1. LOG-03 date controls: §12 row 5. LOG-18 creates the full `diary_entry` snapshot (§5.3, C12). LOG-20 meal chooser uses `/api/diary/{date}/meals` |
+| CAL-01 (S8), CAL-05 (S8), CAL-06 (S8) | C11 (+ C01 Calendar) | Completes the S5 `DateNav` (§12 row 5) |
+| LOG-SRC-01 (S8), LOG-SRC-04 (S8) | C11 (+ ADR-003 snapshot) | Source path stored per entry from S5 (§5.3) |
+| LOG-UI-01 (S5), LOG-UI-03 (S7), LOG-UI-04 (S7), LOG-UI-05 (S7), LOG-UI-07 (S7), LOG-UI-08 (S7), LOG-UI-13 (S8), LOG-UI-09 (S9) | C11, C01 | Fixed 7 columns (§12 row 15). LOG-UI-09 ring and bars use `motion-safe:` (NFR-05) |
 | NFR-01 … NFR-20 | §7 (one row each) | Each with tactic and verification |
 
-Count check: 1 + 11 + 1 + 2 + 4 + 3 + 7 + 1 + 1 + 1 + 3 + 1 + 9 + 3 + 2 + 8 = **58** v1.0 FRs, none unmapped.
+| Enabler stories (release plan §3) | Component / section |
+|-----------------------------------|---------------------|
+| S1 (3): repo scaffold and CI; Prisma and Neon (`vercel-build`); email config | §9.2 `ci.yml`, §10; §5.3, ADR-001; C14 |
+| S2 (3): observability; consent notice and privacy policy draft; constants summary for the dietitian | C15, §9.3; C02 + `(legal)` routes; C05 config (incl. TGT-07 threshold) |
+| S3 (0.5): INDB/IFCT licence and attribution record | C07, ADR-006, `data/reference/README.md`, issue #4 |
+| S8 (2): restore drill and e2e/release package; attribution and privacy pages | `backup.yml` §9.2, NFR-08; `(legal)` routes, C07 |
+
+Count check (script, 2026-12-03): PRD v0.5 §4 rows marked `v1.0 · S<n>` = **59** (S1 6, S2 9, S3 6, S4 7, S5 7, S6 4, S7 9,
+S8 7, S9 4). Rows above: 1 + 11 + 1 + 2 + 4 + 1 + 3 + 7 + 1 + 1 + 1 + 3 + 1 + 9 + 3 + 2 + 8 = **59**. Missing 0, extra 0;
+the sprint in every cell matches the PRD.
 
 ## 15. Technical risks and debt
 
 | Risk / debt | Impact | Mitigation | Addressed by |
 |-------------|--------|------------|--------------|
-| Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
-| GitHub Actions minutes (2,000/month on a private Free repo) vs ~76 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3) |
-| IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until OQ-04; ADR-006 licence gate | OQ-04 (Santhosh); RISK-005 update (master); [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
+| Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
+| GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3) |
+| IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
+| Parser target ≥ 95% of meals (D-006) not reached after S6 tuning | GOAL-01 not met at G8 | Thresholds in config, aliases (S5), match memory; "please choose" / "not found" count as correct when right; ADR-004 re-open trigger | S6 LOG-07 tuning story; RISK-013 |
+| S9 is the only slack (3 stories, 16–19 Jan) | Late architecture work (restore drill, ZAP, release regression) competes with the S9 FRs | Restore drill and the `nfr.yml` ZAP run stay in S8, not S9; H6 by 13 Jan | scrum-master plan; C8 re-forecast 17 Dec |
 | Better Auth is a young library (ADR-002) | Security fixes or breaking changes | Pin version, Dependabot, reviewer-security per auth story | EPIC-02 stories |
 | Cold start after 5 min idle (Neon + function) | First request ~1–2 s slower | Excluded from NFR-01/11 by definition; tracked separately (≤ 3 s) | QA measurement each sprint |
-| 1-min uptime monitoring (NFR-08) not available on common free monitors (typically 3–5 min) | Measurement method gap | Use the finest free interval; availability still measurable | PM to accept or adjust NFR-08 method (§16) |
+| 1-min uptime monitoring (NFR-08) not available on common free monitors (typically 3–5 min) | Measurement method gap | Use the finest free interval; availability still measurable | PM, C10 (b) |
 | No automated measurement against the hosted preview (fork + Vercel Authentication; agents have no hosting access) | NFR-01/12 numbers come from a local build, not from Vercel + Neon | Same region keeps DB latency to a few ms; cold starts are excluded by definition; Santhosh reads the Neon usage figure at each review; optional manual Lighthouse run in Chrome on the preview | QA report per sprint |
 | Fork flow: preview reflects `master` at sync time, not a frozen sprint cut | The review may include early next-sprint stories | Review package names the commit and lists "also included" stories; all have passed their story gate | orchestrator / product-owner per review |
 | Sentry alert is a count threshold, not "5xx > 2%" (A-ARCH-03) | Weaker alert semantics on Hobby | Revisit with Vercel Pro log drains | Before launch |
-| Debt: fixed diary columns, no Dashboard, local-only search in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
+| Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
 
 ## 16. Open questions, assumptions, issues for other roles
 
@@ -548,31 +590,31 @@ A-ARCH-04 v1.0 bottom bar = Diary, Foods, More · A-ARCH-05 no profile photo in 
 A-ARCH-06 Santhosh's GitHub account is on the Free plan (2,000 Actions minutes) · A-ARCH-07 no production deployment in
 v1.0 (Production Branch `release` is never created; Neon is connected to Preview and Development only) · A-ARCH-08 Resend
 accepts its `delivered+<label>@resend.dev` test recipients from the shared `onboarding@resend.dev` sender without a verified
-domain; if not, NFR-16 is measured once Santhosh verifies a domain, and the preview keeps using `/dev/outbox`.
+domain; if not, NFR-16 is measured once Santhosh verifies a domain, and the preview keeps using `/dev/outbox` ·
+A-ARCH-09 while TGT-07 applies, custom calories (TGT-02) cannot go below maintenance (§4).
 
-**Open questions (non-blocking, owner Santhosh):** OQ-04 extended with the IFCT/NIN permission and Anuvaad terms (§9.6),
-latest useful 17 Dec; OQ-09 file formats as in ADR-006, by 22 Dec.
+**Open questions:** none new. OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
+formats are as in ADR-006 (by 22 Dec).
 
 **Issues for other roles**
-- **product-manager:** NFR-12 / A-06 say Neon Free has 0.5 GB; it is now 1 GB per project, and compute (100 CU-h), not
-  storage, is the binding limit (§9.4). NFR-08's "1-min external uptime monitor" likely needs a paid monitor; accept a 3–5 min
-  interval or budget one. PROF-05 fit criterion: profile photo deferred (A-ARCH-05). UX A-04/A-25 upload limits exceed Vercel's
-  4.5 MB body limit (v1.1 design note, §12 row 12). Owner informed that auth uses Better Auth instead of REQUIREMENTS §2.3's Auth.js (ADR-002).
-- **ux-expert / product-owner:** v1.0 has no Dashboard: landing, first-time hint and SCR-31 banner sit on the Diary; bottom bar
-  and sidebar show only v1.0 destinations; Add food tabs limited to All / My Foods (§12 rows 10, 11, 13).
-- **product-owner / scrum-master:** S1 needs an enabler "project setup" first (repo scaffold, CI per §9.2, `vercel.json`,
-  env schema, Docker Compose, shadcn init, `vercel-build` script) so the first fork preview builds green by 10 Dec; S5 FDB-08 story ships with
-  the synthetic reference CSV and switches to real data only after OQ-04; the S8 enablers include backup workflow + restore drill and the privacy/terms/attributions pages.
-- **master:** update RISK-005 (IFCT prohibition on electronic reproduction without NIN permission) and RISK-003 (compute is the binding
-  limit; storage 1 GB); consider new risk for CI minutes. Coding standards §10 still names the old REQUIREMENTS §12 tokens
-  (`#22c55e`, `#3b82f6`, glass, gradient button) — superseded by UX §7 palette B; and its example tables (`food_log`, `personal_food`)
-  differ from ADR-003 (`diary_entry`, unified `food`). Please have the standards updated or note the precedence.
-- **qa-engineer:** synthetic reference CSV (~60 rows) and the 20,000-row generator; phrase set ≥ 100 before S6;
-  dispatch `nfr.yml` once per sprint (Lighthouse, k6, ZAP on a local build). The hosted preview is not reachable by agents
-  (Vercel Authentication on the fork); verify review steps on a local build of the named commit.
+- **product-manager (C10, in progress):** NFR-12 / A-06 still say Neon Free has 0.5 GB. It is now 1 GB per project, and compute
+  (100 CU-h), not storage, is the binding limit (§9.4). NFR-08's "1-min external uptime monitor" likely needs a paid monitor:
+  accept a 3–5 min interval or budget one. The release plan's S2 row still promises date arrows and the SCR-11 picker
+  (§12 row 5). Carried: profile photo deferred (A-ARCH-05); UX A-04/A-25 upload limits exceed Vercel's 4.5 MB body limit
+  (v1.1, §12 row 12).
+- **product-owner (C12) / scrum-master:** please confirm A-ARCH-09 in the TGT-07 ACs (S3). §5.3 gives the architecture position
+  on BR-005/BR-006 from S5: a full snapshot in LOG-18 and copy-to-My-Foods in `addEntries`. S1 needs the "project setup"
+  enabler first (repo scaffold, CI per §9.2, `vercel.json`, env schema, Docker Compose, shadcn init, `vercel-build` script) so
+  the first fork preview builds green by 10 Dec. FDB-08 (S5) ships with the synthetic reference CSV until H4. Keep the restore
+  drill and the ZAP run in S8 so S9 stays free for its four FRs.
+- **ux-expert / product-owner:** v1.0 has no Dashboard: landing, first-time hint and SCR-31 banner sit on the Diary. The bottom
+  bar and sidebar show only v1.0 destinations, and Add food tabs are limited to All / My Foods (§12 rows 10, 11, 13). TGT-07
+  banner placement and the disabled Lose option are in §4. If UX wants different wording, it goes in `en.json`.
+- **qa-engineer:** synthetic reference CSV (~60 rows) and the 20,000-row generator; phrase set ≥ 100 meals / ≥ 300 items,
+  scored per meal (D-006), before S6. Dispatch `nfr.yml` once per sprint (Lighthouse, k6, ZAP on a local build). The hosted
+  preview is not reachable by agents (Vercel Authentication on the fork), so verify review steps on a local build of the
+  named commit.
 - **orchestrator / product-owner:** each review package names the `sankumar76` `master` commit, lists any "also included"
-  next-sprint stories, and opens with Santhosh's three steps (§9.5 action 6). `sprint/NN` branches do not reach the preview.
-  Remind Santhosh of §9.5 actions 1–3 and 5 at S1 start (by 10 Dec) and action 4 (Resend) by 15 Dec.
-- **product-manager:** NFR-01 ("Lighthouse CI on the preview") and NFR-20 ("Preview opened by QA") measurement methods need
-  restating: agents cannot open the fork's protected preview. Proposed: NFR-01 is measured by `nfr.yml` on a local production
-  build, and NFR-20 is confirmed by Santhosh at review step 3 plus the CI seed-data scan.
+  next-sprint stories, and opens with Santhosh's three steps (§9.5 action 6), including the S9 review on 19 Jan. `sprint/NN`
+  branches do not reach the preview. Remind Santhosh of §9.5 actions 1–3 and 5 (H1, H2) by 10 Dec and action 4 (H3, Resend)
+  by 15 Dec.

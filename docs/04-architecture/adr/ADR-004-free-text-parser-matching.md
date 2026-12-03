@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | Status | Accepted |
-| Date | 2026-12-03 |
+| Date | 2026-12-03 (amended the same day for D-006: accuracy bar only, decision unchanged) |
 | Deciders | solution-architect |
 | Related | LOG-07, LOG-08, LOG-09, LOG-11, LOG-12, LOG-13, LOG-17, FDB-03, FDB-11; NFR-04, NFR-09, NFR-11; BR-007; GOAL-01; A-01, A-09 |
 
@@ -11,7 +11,9 @@
 The primary outcome is typing `Chapathi 2, Dal 1 cup` and getting matched foods (GOAL-01). LOG-07 lists 8 input
 forms, 15 units, unicode fractions; LOG-08 fixes the tier order (personal → public → reference/external, stop at
 the first tier with results); LOG-09 remembers choices. NFR-11: parser p95 ≤ 20 ms (5 items), parse + match
-p95 ≤ 500 ms (≤ 5 items) and ≤ 1.5 s (≤ 30 items); ≥ 90% of a ≥ 100-phrase test set auto-resolved. Diary
+p95 ≤ 500 ms (≤ 5 items) and ≤ 1.5 s (≤ 30 items); ≥ 95% of typed meals parsed correctly on a ≥ 100-meal
+(≥ 300-item) synthetic set, and a median of ≤ 20 s to log a meal (D-006). A meal counts as correct when every item has the right
+food, quantity and unit, or is correctly flagged *Please choose* / *Not found*. Diary
 text is health data (NFR-04).
 
 ## Decision Drivers
@@ -60,10 +62,10 @@ text is health data (NFR-04).
 ## Consequences
 - Positive: predictable, fast, private, cheap; the same parser powers the browser item list and server validation.
 - Negative / trade-offs accepted: phrasings outside the rules show as *Not found* or *Please choose* rather than
-  guessed; accuracy rises through aliases and memory. If the phrase set stays below 90% after S6 tuning, re-open this ADR.
-- Follow-up actions: QA builds the ≥ 100-phrase synthetic set before S6 (A-09); developer adds a Vitest bench.
+  guessed; accuracy rises through aliases and memory. If the phrase set stays below 95% of meals after the S6 tuning story, re-open this ADR (RISK-013).
+- Follow-up actions: QA builds the ≥ 100-meal synthetic set before S6 (A-09); developer adds a Vitest bench.
 
 ## Verification
 Named unit tests for all 8 REQ §6.2 forms and each unit synonym; Vitest bench parser p95 ≤ 20 ms (5 items);
 integration test proving tier order and stop rule; server-timing assertion in e2e for parse + match ≤ 500 ms (5 items,
-warm DB); phrase suite ≥ 90% auto-resolved (A-01).
+warm DB); phrase suite ≥ 95% of meals correct (D-006, A-01); timed walkthrough median ≤ 20 s.
