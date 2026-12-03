@@ -88,11 +88,11 @@
 ### SQL (PostgreSQL via Prisma)
 
 - All schema changes via Prisma Migrate (`prisma migrate dev` locally, `prisma migrate deploy` in CI/CD). Never edit the database by hand, and never edit a migration that has been merged.
-- Naming: tables and columns `snake_case` (map Prisma models with `@@map` / `@map`); tables are singular (`food_log`, `personal_food`); indexes `idx_<table>_<columns>`; unique constraints `uq_<table>_<columns>`; foreign keys `fk_<table>_<ref>`.
+- Naming: tables and columns `snake_case` (map Prisma models with `@@map` / `@map`); tables are singular (`food`, `diary_entry`; ADR-003); indexes `idx_<table>_<columns>`; unique constraints `uq_<table>_<columns>`; foreign keys `fk_<table>_<ref>`.
 - Use Prisma queries by default. Raw SQL only for trigram/full-text food search (`pg_trgm`), always through `Prisma.sql` tagged templates (parameterised, never string-built).
 - No `SELECT *`; use explicit `select` in Prisma and explicit column lists in raw SQL.
 - Every query that reads user data filters by `user_id` from the session (row-level authorisation, NFR-03); there's a test for each repository function proving another user's rows are not returned.
-- Index every foreign key and every column used in search or date filters (e.g. `food_log(user_id, date)`).
+- Index every foreign key and every column used in search or date filters (e.g. `diary_entry(user_id, entry_date)`).
 - Store user IDs and emails as `citext`, or keep lowercased copies with a unique index (AUTH-10).
 - Money-like precision isn't needed; store nutrients as `numeric(10,2)` and weights as grams.
 - Seed scripts (admin user, activity METs, INDB, IFCT 2017, the 194 MFP foods) are idempotent and safe to re-run.
@@ -102,8 +102,9 @@
 - Server Components by default; add `"use client"` only for interactivity (forms, rings, calendar, water tracker).
 - Data changes via Server Actions or route handlers, validated with Zod on the server. Never trust client-side validation alone.
 - State: server data via React Query (TanStack Query) or Server Component props; local UI state via `useState`/`useReducer`. No global state library unless a clear need is agreed. URL holds shareable state (selected date, tab).
-- Components: one per file, PascalCase names, in `components/<feature>/`; shared primitives come from shadcn/ui in `components/ui/`. Glass card, gradient button and source badge are reusable components, not repeated class strings.
-- Styling: Tailwind only; design tokens (`#22c55e`, `#3b82f6`, glass blur, shadows, radius) are defined once in the Tailwind config / CSS variables. No inline hex colours in components.
+- Components: one per file, PascalCase names, in `components/<feature>/`; shared primitives come from shadcn/ui in `components/ui/`. The glass surface, source badge and other repeated patterns are reusable components (UX §7, D-012a), not repeated class strings.
+- Styling: Tailwind only; design tokens (UX §7 Calm Teal tokens, the one glass style, shadow and radius) are defined once in the Tailwind config / CSS variables. No inline hex colours in components.
+- Look and feel (UX §7, D-012a): every button is solid (no gradient on any button variant); gradients only on the logo mark, progress rings and the selected calendar day; exactly one glass surface style (80 % opacity / 78 % dark, 12 px blur, 1 px border, text contrast ≥ 4.5:1); one radius (12 px), one shadow; motion off under `prefers-reduced-motion`.
 - Animations with Framer Motion, wrapped so they turn off under `prefers-reduced-motion`.
 - Accessibility: `eslint-plugin-jsx-a11y` (recommended rules as errors); every interactive element is keyboard-reachable with a visible focus ring; text contrast ≥ 4.5:1 on glass backgrounds; colour never the only signal (Remaining, source badges); Playwright runs `@axe-core/playwright` on key pages with zero serious or critical violations.
 - Forms: React Hook Form + Zod resolver; errors shown inline and announced to screen readers.
