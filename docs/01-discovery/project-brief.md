@@ -27,9 +27,14 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 | | | Local food search latency / diary page load on 4G | < 300 ms / < 2 s (R, NFR-01) | v1 release |
 | | | Time to log a typical 5-item meal | ≤ 30 s median in the customer-review walkthrough (proposed) | v1 release |
 | GOAL-02 | Personalised, editable targets | Targets shown for confirmation at end of onboarding; new user registers to seeing targets | ≤ 2 min (R, §14); targets match reference calculations from the config for 100% of test profiles (proposed) | v1 release |
-| GOAL-03 | Clean, de-duplicated food DB | Duplicate records in public DB (same normalised name + brand) | 0 (R, FDB-05); MFP seed yields 194 distinct foods; parser meets the §5.1 rules on synthetic or anonymised fixtures, with every day validated against its TOTALS row (R) | v1.0 release |
-| GOAL-04 | Activity and net calories | Calories burned = MET × kg × h; remaining = goal + exercise − food | Exact on test cases (R, ACT-01, LOG-UI-07) | v1 release |
-| GOAL-05 | Friend sharing for accountability | Friend sees only what the owner shared; revocation effective | Immediately, 0 leaks in access tests (R, §14) | v1 release |
+| GOAL-03 | Clean, de-duplicated food DB | **v1.0:** INDB and IFCT 2017 loaded as read-only reference data and searchable (FDB-08); public DB has no user or admin writes, so no duplicates can arise (FDB-05/06 deferred) | 100% of loaded INDB/IFCT rows searchable; 0 duplicate public-DB writes possible (R, D-004) | v1.0 release (G8-ready 2027-01-15) |
+| | | **v1.1:** duplicate-free public DB enforced on every write (FDB-05/06, 0 duplicates by normalised name + brand); 194-food MFP seed (FDB-07); MFP parser meets §5.1 rules on synthetic or anonymised fixtures with each day validated against its TOTALS row (IMP-01..06); admin console and audit log | 0 duplicates; seed yields 194 distinct foods (R) | v1.1 (not scheduled) |
+| GOAL-04 | Activity and net calories | **v1.0:** diary Remaining = goal − food; Exercise shown as 0 (LOG-UI-07 without ACT) | Exact on test cases (R) | v1.0 release |
+| | | **v1.1:** calories burned = MET × kg × h, override, feeds net calories and Remaining = goal + exercise − food (ACT-01..03) | Exact on test cases (R) | v1.1 (not scheduled) |
+| GOAL-05 | Friend sharing for accountability | **v1.0:** none delivered (GOAL-05 not in the 8-sprint scope) | n/a | v1.0 release |
+| | | **v1.1:** friend sees only what the owner shared; revocation effective (SHR group) | Immediately, 0 leaks in access tests (R, §14) | v1.1 (not scheduled) |
+
+D-004 re-plan: v1.0 is G8-ready on 2027-01-15 in 8 sprints (58 FRs in v1.0, the rest in v1.1), per [release-plan](../02-product/release-plan.md) v0.3. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
 | GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1 release |
 
 Adoption metrics (active users, 30-day retention) are not in the requirements and are deliberately not set; see OQ-03.
