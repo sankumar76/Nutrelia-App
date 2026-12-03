@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.6 (round 5 after the delivery lead's decisions of 2026-11-19: palette B "Calm Teal" everywhere, light slate side menu with a solid teal Add food button that first asks which meal, merge confirmation in the MyFitnessPal import, 30-day grace period for account deletion, admin tools drawn, recipes in v1, Settings > Diary column chooser. Round 4 before it: designed side menu, unmistakable table headers, full-width three-line food rows. Round 3: smaller type scale, single-line tables, day summary at the bottom, full-page Add food) |
+| Version | 0.7 (2026-12-03, additive only, no redesign: designs the TGT-07 safety-rule states in section 6.T and annotates SCR-06, 07, 20, 21 (consistency finding F-01); adds the missing FR IDs to section 9 and acknowledges architecture section 12 rows 10, 11, 13, 14, 15 in section 9.1 (F-02, F-03); change log at the end. Earlier: 0.6 (round 5 after the delivery lead's decisions of 2026-11-19: palette B "Calm Teal" everywhere, light slate side menu with a solid teal Add food button that first asks which meal, merge confirmation in the MyFitnessPal import, 30-day grace period for account deletion, admin tools drawn, recipes in v1, Settings > Diary column chooser. Round 4 before it: designed side menu, unmistakable table headers, full-width three-line food rows. Round 3: smaller type scale, single-line tables, day summary at the bottom, full-page Add food) |
 | Owner | ux-expert |
 | Status | Draft for customer review. Not a gate decision. G1/G2 artefacts do not exist yet. |
 | Inputs | `REQUIREMENTS.md` v1.0 draft (de-facto PRD), `CLAUDE.md`, `docs/templates/ux-spec.md` |
@@ -41,7 +41,7 @@ Each journey lists trigger, steps, recovery paths, success criteria and linked r
 ### UJ-01 Join and get first targets  [HTML 1 to 5]
 - **Persona / trigger:** First-time user opens the landing page.
 - **Steps:** 1. Landing, tap "Create free account". 2. Register (User ID, email, date of birth, password, health disclaimer tick). 3. "Check your email" screen; open the link (24 h). 4. Onboarding steps 1 to 4 with progress bar. 5. Review and confirm targets. 6. Lands on the Diary with a first-time hint.
-- **Recovery paths:** User ID taken or reserved: inline message with how to fix. Under 18: friendly block, nothing stored (PROF-04). Password too common or weak: inline guidance. Verification link expired: "Send me a new link". Browser closed mid-onboarding: resume at the first incomplete step on next login. Unverified user can browse but cannot log food (banner on Diary).
+- **Recovery paths:** Safety rule (TGT-07): Lose is disabled with its reason, the advice banner shows, targets are maintenance, and a calorie figure below maintenance is refused with a plain message (6.T). User ID taken or reserved: inline message with how to fix. Under 18: friendly block, nothing stored (PROF-04). Password too common or weak: inline guidance. Verification link expired: "Send me a new link". Browser closed mid-onboarding: resume at the first incomplete step on next login. Unverified user can browse but cannot log food (banner on Diary).
 - **Success criteria:** Targets shown within 2 minutes of starting (REQUIREMENTS section 14).
 - **Linked FRs:** AUTH-01, 02, 03, 10; PROF-01, 03, 04; TGT-01, 02, 05.
 
@@ -83,7 +83,7 @@ Each journey lists trigger, steps, recovery paths, success criteria and linked r
 
 ### UJ-09 Change profile, targets and security  [HTML 16]
 - **Steps:** Settings tabs: Profile, Targets, Diary columns, Water, Sharing, Security, My data. Weight change triggers the targets-recalculation prompt. Choose diary columns (Calories fixed, up to 7). Export data; delete account with typed confirmation: the account is hidden at once and deleted after 30 days; logging back in during that time shows the "Deletion scheduled" banner with Cancel deletion or Continue (SCR-31).
-- **FRs:** PROF fields, TGT-02, TGT-03, AUTH-05, AUTH-09, LOG-UI-02, WAT-02.
+- **FRs:** PROF fields, TGT-02, TGT-03, TGT-07, AUTH-05, AUTH-09, LOG-UI-02, WAT-02. **Recovery path (TGT-07):** a profile change that makes the safety rule apply while the saved goal is Lose is refused with a plain message and the user chooses Stay the same or Gain in the same form; targets saved below maintenance earlier show the notice in 6.T and are never changed silently.
 
 ### UJ-10 Recover a password  [HTML 4]
 - **Steps:** Log in, "Forgot your password?", enter email, neutral confirmation, open link (30 min, once), choose new password. Other sessions signed out.
@@ -175,12 +175,12 @@ HTML column: section in `nutrelia-screens.html`. Fidelity: **H** = high-fidelity
 | ID | Screen | Purpose | Persona | Journeys | Requirements | Fidelity |
 |----|--------|---------|---------|----------|--------------|----------|
 | SCR-01 | Landing | Explain value, one CTA | Guest | UJ-01 | Section 2.4, 12.3, PROF-03 | H (1) |
-| SCR-02 | Register | Create account | Guest | UJ-01 | AUTH-01, 02, 10; PROF-03, 04 | H (2) |
+| SCR-02 | Register | Create account | Guest | UJ-01 | AUTH-01, 02, 10, 12; PROF-03, 04 | H (2) |
 | SCR-03 | Check email / Verify | Confirm email | Guest | UJ-01 | AUTH-03 | H (2) |
 | SCR-04 | Log in | Sign in with ID or email | Guest | UJ-10 | AUTH-06, 07, 11 | H (3) |
 | SCR-05 | Forgot / Reset password | Recover access | Guest | UJ-10 | AUTH-04, 02 | H (4) |
-| SCR-06 | Onboarding steps 1 to 3 | Collect health profile | User | UJ-01 | PROF fields, PROF-01 | H (5) |
-| SCR-07 | Onboarding step 4: targets | Review and edit targets | User | UJ-01 | TGT-01, 02, 05 | H (5) |
+| SCR-06 | Onboarding steps 1 to 3 | Collect health profile | User | UJ-01 | PROF-01, PROF-05, TGT-06, TGT-07 | H (5) |
+| SCR-07 | Onboarding step 4: targets | Review and edit targets | User | UJ-01 | TGT-01, 02, 05, 06, 07 | H (5) |
 | SCR-08 | Dashboard (Home) | Today at a glance | User | UJ-03 | LOG-02, TGT-05, PROF-02, ACT-03, SHR-07 | H (6) |
 | SCR-09 | Diary (day) | Log, view and edit food | User | UJ-02, 03 | LOG-01 to 06, LOG-UI-01 to 14, LOG-SRC, WAT-01 to 04 | H (7) |
 | SCR-10 | Add food page (full page): live search, typed-items list, amount, final check, create | Free-text and search logging | User | UJ-02 | LOG-07 to 13, FDB-03, LOG-SRC | H (8, 19) |
@@ -193,8 +193,8 @@ HTML column: section in `nutrelia-screens.html`. Fidelity: **H** = high-fidelity
 | SCR-17 | Activity | Log exercise | User | UJ-07 | ACT-01 to 05 | H (14) |
 | SCR-18 | Friends: list, requests, add | Manage friends and sharing | User | UJ-08 | SHR-01 to 05, 09 | H (15) |
 | SCR-19 | Friend's diary (read-only) | View, react, comment, copy | Friend | UJ-08 | SHR-06, 07, 08, LOG-16 | H (15) |
-| SCR-20 | Settings: Profile, Security, My data (30-day deletion) | Profile and account | User | UJ-09 | PROF, AUTH-05, 09 | H (16) |
-| SCR-21 | Settings: Targets, Diary (choose columns), Water, Sharing | Preferences | User | UJ-09 | TGT-02, 03, 04, LOG-UI-02, WAT-02, SHR-03 | H (16, Diary) and W (6.21) |
+| SCR-20 | Settings: Profile, Security, My data (30-day deletion) | Profile and account | User | UJ-09 | PROF-01, 05, TGT-06, TGT-07, AUTH-05, 09 | H (16) |
+| SCR-21 | Settings: Targets, Diary (choose columns), Water, Sharing | Preferences | User | UJ-09 | TGT-02, 03, 04, 07, LOG-UI-02, WAT-02, SHR-03 | H (16, Diary) and W (6.21) |
 | SCR-22 | Progress | Trends | User | UJ-12 | PROF-02, WAT-05, ACT-05 | H (17) |
 | SCR-23 | Admin: Public Foods, Review Queue, Import logs, Users | Curate | Admin | UJ-11 | ADM-01, 04, FDB-05, 06, 10, IMP-05, 06 | H (18) |
 | SCR-24 | Permission denied / Not found / Offline | Safe failure pages | All | all | NFR-02, SHR-02, SHR-03 | H (15) and W |
@@ -273,7 +273,7 @@ Progress: segmented bar plus text "Step 2 of 4 - Your body". Back keeps entered 
 |------|--------|
 | 1 About you | First name, Last name (required, stored Title Case), Sex (Male/Female, helper "used only for your calorie calculation"), Country (required, picks guideline: India = ICMR-NIN, else General) |
 | 2 Your body | Height (cm or ft+in), Current weight (kg or lb), Goal weight (required) with live BMI note (PROF-01) |
-| 3 Your goal | Goal (Lose / Stay the same / Gain), Weekly rate (0.25, 0.5, 0.75, 1 kg), Activity level with plain examples, Diet preference (optional), Allergies (optional tags), Health conditions (optional chips; if any chosen, advice banner), Units and time zone (auto-detected, editable in Settings) |
+| 3 Your goal | Goal (Lose / Stay the same / Gain), Weekly rate (0.25, 0.5, 0.75, 1 kg), Activity level with plain examples, Diet preference (optional), Allergies (optional tags), Health conditions (optional chips; if Pregnancy or Breastfeeding is chosen, or BMI is below the safety threshold, the advice banner shows and Lose is disabled: see 6.T), Units and time zone (auto-detected, editable in Settings) |
 
 | Field | Validation | Error message |
 |-------|-----------|---------------|
@@ -286,7 +286,109 @@ Progress: segmented bar plus text "Step 2 of 4 - Your body". Back keeps entered 
 Primary button: "Continue" (steps 1 and 2), "See my targets" (step 3). **States:** Default; Error (inline); Loading (computing targets, 1 s skeleton on step 4); Resume (returning users start at the first incomplete step). **Accessibility:** one H1 per step, focus moved to it on step change; the segmented bar has `role="progressbar"` with `aria-valuenow`; segmented controls are radio groups with arrow-key support; the unit toggles announce their state.
 
 ### SCR-07 Onboarding step 4: Your daily targets
-Shows Calories, Carbs, Fat, Protein, Fiber (grams or percent, a "Grams / Percent" switch; carbs, fat, protein stay at 100% in percent mode), Water (default 35 ml per kg), a one-line explanation of where the numbers come from ("Worked out from your profile using Indian (ICMR-NIN) guidelines. You can change any number.") and an expandable "How we worked this out" (A-03). Buttons: "Reset to recommended" (ghost), "Looks good, start logging" (primary). Calorie floor warning: "This is lower than the safe minimum of 1,200 kcal. We have set it to 1,200." **Validation:** percentages must total 100 ("Carbs, fat and protein must add up to 100%. Now: 104%."); calories 800 to 6,000 (A-04). **States:** default, Loading, Error computing ("We could not work out your targets. You can enter them yourself."), Edited (shows "Edited" badge and enables Reset). **Accessibility:** each macro row is labelled "Carbs in grams"; the total line is a live region.
+Shows Calories, Carbs, Fat, Protein, Fiber (grams or percent, a "Grams / Percent" switch; carbs, fat, protein stay at 100% in percent mode), Water (default 35 ml per kg), a one-line explanation of where the numbers come from ("Worked out from your profile using Indian (ICMR-NIN) guidelines. You can change any number."; when the safety rule applies, the advice banner, the maintenance explanation and the calories floor of 6.T are added) and an expandable "How we worked this out" (A-03). Buttons: "Reset to recommended" (ghost), "Looks good, start logging" (primary). Calorie floor warning: "This is lower than the safe minimum of 1,200 kcal. We have set it to 1,200." **Validation:** percentages must total 100 ("Carbs, fat and protein must add up to 100%. Now: 104%."); calories 800 to 6,000 (A-04). **States:** default, Loading, Error computing ("We could not work out your targets. You can enter them yourself."), Edited (shows "Edited" badge and enables Reset). **Accessibility:** each macro row is labelled "Carbs in grams"; the total line is a live region.
+
+### 6.T Safety rule states (TGT-07, D-007, BR-014; added in 0.7; applies to SCR-06 step 3, SCR-07, SCR-20, SCR-21)
+**What triggers it.** The rule applies when the user has chosen **Pregnancy** or **Breastfeeding** under Health conditions, or when BMI (height and current weight, the same function as PROF-01) is below `TARGET_SAFETY.lowBmiThreshold` (18.5 today; the dietitian may change it, D-008). The server decides (`evaluateTargetSafety`); the screens only mirror it. The number 18.5 is never typed into copy: the string takes `{threshold}` from the config (NFR-18). Reasons can combine (for example Breastfeeding and BMI below the threshold).
+
+**What the user sees.** (1) An advice banner. (2) "Lose" disabled with its reason. (3) Targets that equal maintenance, with a calories floor. (4) A refusal message if a calories figure below maintenance is saved. (5) A notice if targets saved earlier are now below maintenance.
+
+**Components (existing shadcn/ui only).** Banner and notice: `Alert` (`AlertTitle`, `AlertDescription`) with the warning styling already used on SCR-31 (`--warning` accent on the border and icon, body text in the normal text colour, so no new token), a lucide `Info` icon, never dismissible. Goal: `RadioGroup` with `RadioGroupItem` (the existing segmented control). Reason hint and field errors: `Form` (`FormDescription`, `FormMessage`). Badge: `Badge` "Maintenance". Confirmation: Sonner toast. No new component and no new token.
+
+**Alert role.** The banner is advice, not an error. It uses `role="status"` (polite), not the `role="alert"` that shadcn `Alert` sets by default, so a screen reader is not interrupted while the user types.
+
+#### Copy (strings go to `en.json`; `{bmi}` one decimal, `{threshold}` from config, `{maintenance}` and `{saved}` whole kcal with a thousands separator)
+| Item | Text |
+|------|------|
+| Banner title | "We have set your targets to maintenance" |
+| Reason lines (one per reason, as a list when there are two or more; a single reason is one sentence) | Pregnancy: "You told us you are pregnant." Breastfeeding: "You told us you are breastfeeding." Low BMI: "Your BMI is {bmi}, which is below {threshold}." |
+| Banner body | "Losing weight is not available right now, so your calories are set to what your body needs to stay the same. Please talk to a doctor or dietitian before you change how you eat. Nutrelia gives general guidance, not medical advice." |
+| Lose hint, one reason | Pregnancy: "Not available while you are pregnant." Breastfeeding: "Not available while you are breastfeeding." Low BMI: "Not available because your BMI is below {threshold}." |
+| Lose hint, two or more reasons | "Not available because of your health profile. See the note above." |
+| Lose option, hidden label added for screen readers | "Lose (not available)" |
+| Weekly rate hint (replaces the field) | "Your targets stay at maintenance, so you do not need to choose a weekly rate." |
+| Goal refused (UI check and server `GOAL_LOSE_BLOCKED`) | "Losing weight is not available with your current profile. Choose Stay the same or Gain." |
+| Step 4 and Targets explanation (after the existing sentence) | "Your calories are set to maintenance. You can raise them, but not go below {maintenance} kcal." |
+| Calories hint under the field | "Lowest allowed: {maintenance} kcal (your maintenance)." |
+| Calories refusal (EAC-5) | "{entered} kcal is below your maintenance of {maintenance} kcal, so we cannot save it. Enter {maintenance} kcal or more, or choose Reset to recommended." |
+| Reset toast | "Targets reset to maintenance: {maintenance} kcal." |
+| Banner removed (hidden status text) | "The safety note has been removed. All goals are available." |
+| EAC-6 notice title (SCR-21) | "Your saved calories are below maintenance" |
+| EAC-6 notice body | "Your profile changed and the safety advice now applies to you. Your saved target of {saved} kcal is lower than your maintenance of {maintenance} kcal. We have not changed it. Please talk to a doctor or dietitian. To use {maintenance} kcal, choose Reset to recommended. Any new save must be {maintenance} kcal or more." |
+| Saved-value tag next to Calories (EAC-6) | "Saved: {saved} kcal (below maintenance)" |
+
+#### SCR-06 step 3 (Your goal)
+```
+H1  Step 3 of 4 - Your goal
++-- Alert (status) ------------------------------------------------+
+| (i) We have set your targets to maintenance                      |
+|     - You told us you are pregnant.                              |
+|     Losing weight is not available right now, so ...             |
++------------------------------------------------------------------+
+Health conditions   [Pregnancy x] [Breastfeeding] [ ... ]
+Goal                ( ) Lose (not available)  (o) Stay the same  ( ) Gain
+                    Not available while you are pregnant.
+Weekly rate         (field hidden)  Your targets stay at maintenance, ...
+```
+The Alert sits directly under the H1, above Goal, so it is read before the choice. Health conditions stay above Goal; ticking a chip shows the banner at once (the status region is always in the page, so the insertion is announced). If the rule applies already on arrival (BMI from step 2), the banner is simply there and is the first thing after the H1. Back from step 4 keeps all values.
+- **Lose disabled:** the item keeps its place, shows at 50% opacity per the global Disabled rule, and its reason is written under the group and linked to the group with `aria-describedby`, so the reason is visible without hover or focus. A native `disabled` radio is skipped by the Tab and arrow keys, so the hidden label "Lose (not available)" and the group description are what screen reader users in browse mode and on entering the group hear. No tooltip carries the reason.
+- **Lose was selected before the rule applied** (the user chose Lose, then ticked Pregnancy or went Back and changed weight): the selection is cleared, not switched for them, the Goal error "Losing weight is not available with your current profile. Choose Stay the same or Gain." appears under the group at once (polite announcement), and "See my targets" stays enabled. On submit the first invalid field is focused (global rule). Stay the same and Gain remain selectable.
+- **Condition unticked or BMI back above the threshold:** banner, hint and floor disappear, Lose is enabled, nothing is selected for the user. The hidden status line "The safety note has been removed. All goals are available." is announced.
+- **Goal weight check** ("For weight loss, your goal weight should be lower...") applies only to Lose, so it never fires while the rule applies.
+- **Server refusal** (UI bypassed or out of date): the same Goal message appears beside the banner, nothing stored is changed, and focus goes to the Goal group.
+
+#### SCR-07 (Your daily targets)
+```
+H1  Your daily targets
+Worked out from your profile using Indian (ICMR-NIN) guidelines. You can change any number.
+Your calories are set to maintenance. You can raise them, but not go below 1,650 kcal.
++-- Alert (status) ------------------------------------------------+
+| (i) We have set your targets to maintenance   ...               |
++------------------------------------------------------------------+
+Calories [ 1650 ] kcal  [Maintenance]   Lowest allowed: 1,650 kcal (your maintenance).
+Carbs ...  Fat ...  Protein ...  Fiber ...  Water ...
+[Reset to recommended]                      [Looks good, start logging]
+```
+The numbers are illustrative. The banner follows the explanation line and precedes the calories row. The "Maintenance" badge sits next to the Calories field while the value equals maintenance and disappears when the user raises it ("Edited" badge rules are unchanged). Order of messages: the BR-002 floor message ("This is lower than the safe minimum of 1,200 kcal. We have set it to 1,200.") is shown only when maintenance itself would be below the floor; the below-maintenance refusal is the stricter rule and wins whenever both apply, so the user sees one message.
+- **Refusal (EAC-5):** the user types or derives a calories figure below maintenance (grams or percent mode). On blur (first time) and on submit the Calories field shows the refusal as `FormMessage` linked with `aria-describedby`, `aria-invalid="true"`, with an icon and the words (never colour alone). **The value the user typed is kept** and nothing is saved; "Looks good, start logging" stays enabled so that pressing it gives the error and moves focus to the field. In grams mode the check uses the calories that the grams add up to. Values at or above maintenance save with no message. Other ranges (800 to 6,000, A-04) keep their messages; if two messages apply only the refusal shows.
+- **Reset to recommended:** sets maintenance, clears errors, removes the "Edited" badge, shows the Reset toast, focus stays on the button.
+- **Server refusal** shows the same message (A-31) even if the UI check passed; the field keeps the value.
+- **Loading / error computing:** unchanged. If the safety check cannot run, the existing error ("We could not work out your targets. You can enter them yourself.") must not let a below-maintenance number through: the server still refuses it.
+
+#### SCR-20 Profile
+The same Alert appears at the top of the Profile tab, above the fields, whenever the rule applies to the current form values (not only the saved ones), so editing weight, height or conditions shows or removes it live. The Goal field uses the same disabled Lose, hint and hidden label as SCR-06. The BMI card keeps its category and note; it never repeats the banner text.
+- **Profile change makes the rule apply while the saved goal is Lose:** the Goal selection in the form is cleared with the Goal message ("Losing weight is not available with your current profile. Choose Stay the same or Gain."). "Save changes" stays enabled (something changed); pressing it without a new goal focuses the Goal group. The stored goal is not changed until the user saves a valid one, and the unsaved-changes guard still applies. If the server refuses, the same message and focus apply and all other edits stay in the form.
+- **Weight change prompt (TGT-03, v1.1):** not shown in v1.0. When it ships, "Use the new suggestions" must return maintenance while the rule applies.
+- **Phone:** the Alert is full width above the first field; the Goal group stacks its three options vertically with the hint under Lose.
+
+#### SCR-21 Targets (EAC-5, EAC-6)
+```
+Targets
++-- Alert (status) ------------------------------------------------+
+| (i) Your saved calories are below maintenance                    |
+|     Your profile changed and the safety advice now applies ...   |
++------------------------------------------------------------------+
+Calories [ 1500 ] kcal  Saved: 1,500 kcal (below maintenance)
+         Lowest allowed: 1,650 kcal (your maintenance).
+[Reset to recommended]   [Save targets]
+```
+- **Rule applies, saved targets at or above maintenance:** the standard advice banner (A-30), the floor hint, the same refusal as SCR-07.
+- **Rule applies, saved targets below maintenance (EAC-6):** one Alert only, the EAC-6 notice, which also carries the advice (doctor or dietitian), so the user never sees two stacked alerts. It stays until saved calories are at or above maintenance, then the standard banner takes its place. Nothing is overwritten on load or save of other fields; the Calories field shows the saved value and the "Saved: ... (below maintenance)" tag. Any save that leaves calories below maintenance is refused with the EAC-5 message, even if the user only changed Water or another field, because the whole targets form is saved together. "Reset to recommended" is the one-step way out.
+- **Rule stops applying:** banner, notice, hint and tag disappear; the saved numbers stay as they are.
+- **Save and Cancel states:** "Save targets" is disabled until something changes (unchanged), enabled otherwise; success toast "Targets saved." (unchanged).
+
+#### Accessibility (this section)
+- Banner and notice: `role="status"`, an icon plus the title text, so the meaning does not depend on colour (NFR-05). The warning colour is the existing `--warning` (light #8a5a00, dark #fbbf24) used only for the border and icon; body text uses the normal text colour (contrast per section 8).
+- Disabled Lose: visible reason text, linked with `aria-describedby`; reason never in a tooltip alone; hidden label "Lose (not available)"; focus ring and 40 px target (44 px on phone) unchanged for the other options.
+- Dynamic changes: the banner region and the hidden "removed" line are polite live regions that exist before their content changes. Errors use `aria-invalid` and `aria-describedby`; after a failed submit focus goes to the first invalid field.
+- Keyboard: order is H1, Alert (not a tab stop), Health conditions, Goal group (arrow keys between enabled options), Weekly rate, buttons. The Alert has no buttons or links, so no extra tab stops.
+- Reduced motion: the banner appears without a slide or fade. Zoom 200% and 320 px: the Alert wraps its text; no horizontal scroll.
+- Language: plain words, no "blocked", "refused" or "error" in user copy; no blame ("we cannot save it", not "you entered an invalid value").
+
+**Responsive.** 360 px: single column, Alert full width, the Calories row keeps the field, unit and Badge on one line and the hint wraps below; 768 px and 1280 px: the Alert uses the card width and does not span the right rail.
+
+**States covered.** Default (rule does not apply: nothing from 6.T appears), rule applies, Lose pre-selected then blocked, rule stops applying, below-maintenance entry refused, server refusal, saved below maintenance (EAC-6), loading (the Alert is not shown until the profile values are known; skeleton as on each screen), error (existing screen errors), success (existing toasts, plus the Reset toast), disabled (Lose), permission denied (not applicable, own data only).
+
 
 ### SCR-08 Dashboard
 Regions: header (greeting, date, notification bell, primary "Add food"); calorie ring card (left: kcal left, eaten, burned, goal); nutrients card (four macro bars, colours fixed: carbs blue, fat orange, protein deep violet, fiber magenta; shown as dots and bars, never as text colour); weight trend card; right column: water, friends activity, notifications. **Primary action:** Add food. **States:** Loading skeleton cards; Empty (new user: ring at 0, "Log your first meal to see your day" with an example); Error per card (card shows "Could not load. Try again" without blocking others); Partial (friends card empty: "Add a friend to see their activity"). **Responsive:** 360 single column, ring first, then Add food, nutrients, water; 768 two columns; 1280 main plus right rail. **Accessibility:** ring is `role="img"` with label "742 kilocalories left of 1,933"; each bar is a `progressbar` with name, value and max; number count-up animation off under reduced motion; charts have text summaries.
@@ -482,7 +584,7 @@ Tabs Friends | Requests (badge count) | Add. **Friends:** per friend card: avata
 Info banner "You are viewing Rohan K.'s diary. You can look, react and comment, but not change anything." (A-10 wording), same meal tables as the Diary (single-line rows, no Add, Remove or Quick tools), per-meal Like and Comment, a "Shared by Rohan" chip line under the header, a bottom summary table (Totals, Daily Goal, Remaining) only when Rohan shares nutrition totals, "Copy to my diary" (LOG-16, opens SCR-12 style mapping), private meals show a lock and "Rohan chose to keep this meal private." (SHR-08),  Date navigation uses SCR-11. **States:** loading skeleton; empty ("Nothing logged on this day."); permission denied (SCR-24); error. Comments: textarea max 300 characters, "Enter a comment." / "Comments can be up to 300 characters." **Accessibility:** the read-only status is stated in text and by the page heading, not only the banner; like toggle is a button with `aria-pressed`; new comments announced politely.
 
 ### SCR-20 Settings: Profile, Security, My data
-Profile: fields as in onboarding; User ID and email read-only with "This cannot be changed." (A-02); nutrition guideline select (India ICMR-NIN / General); units and time zone; photo upload (JPG/PNG up to 2 MB: "Choose a JPG or PNG smaller than 2 MB."); BMI card with category and note. Security: change password (current, new, repeat; "You will be signed out on your other devices."). My data: Download JSON, Download CSV, Delete my account (dialog, Q13 decided: **30-day grace period**). The dialog explains in plain words: "Your account is hidden right away and deleted for good after 30 days (on 18 Dec 2026). Until then nobody can see it, not even your friends. Log in again within 30 days to cancel the deletion and keep everything. After 30 days your diary, foods and friends cannot be brought back. Tip: download your data first." Then "Type your User ID to confirm", destructive "Delete my account" (disabled until it matches) and secondary "Keep my account" (initial focus). On confirm the user is signed out everywhere and a confirmation email says the date. The Security card text reads "Your account is hidden at once and deleted for good after 30 days. Log in again within 30 days to cancel the deletion." While pending, the same card shows "Deletion scheduled for 18 Dec 2026" with a "Cancel deletion" button. Primary on Profile: "Save changes" (disabled until something changes). Weight change opens the recalculation prompt (TGT-03): "Your weight changed. Update your targets?" with "Use the new suggestions" (primary) and "Keep my own targets" (secondary). **States:** loading, error ("We could not save your changes. Try again."), success toast, unsaved-changes guard ("You have changes that are not saved." Save / Leave). **Accessibility:** tabs are a `tablist`; destructive dialog focuses the cancel button first; export completion announced.
+Profile: fields as in onboarding; User ID and email read-only with "This cannot be changed." (A-02); nutrition guideline select (India ICMR-NIN / General); units and time zone; photo upload (JPG/PNG up to 2 MB: "Choose a JPG or PNG smaller than 2 MB."); BMI card with category and note. Security: change password (current, new, repeat; "You will be signed out on your other devices."). My data: Download JSON, Download CSV, Delete my account (dialog, Q13 decided: **30-day grace period**). The dialog explains in plain words: "Your account is hidden right away and deleted for good after 30 days (on 18 Dec 2026). Until then nobody can see it, not even your friends. Log in again within 30 days to cancel the deletion and keep everything. After 30 days your diary, foods and friends cannot be brought back. Tip: download your data first." Then "Type your User ID to confirm", destructive "Delete my account" (disabled until it matches) and secondary "Keep my account" (initial focus). On confirm the user is signed out everywhere and a confirmation email says the date. The Security card text reads "Your account is hidden at once and deleted for good after 30 days. Log in again within 30 days to cancel the deletion." While pending, the same card shows "Deletion scheduled for 18 Dec 2026" with a "Cancel deletion" button. Primary on Profile: "Save changes" (disabled until something changes). **Safety rule (TGT-07):** the advice banner and the disabled Lose option follow 6.T. Weight change opens the recalculation prompt (TGT-03): "Your weight changed. Update your targets?" with "Use the new suggestions" (primary) and "Keep my own targets" (secondary). **States:** loading, error ("We could not save your changes. Try again."), success toast, unsaved-changes guard ("You have changes that are not saved." Save / Leave). **Accessibility:** tabs are a `tablist`; destructive dialog focuses the cancel button first; export completion announced.
 
 ### SCR-21 Settings: Targets, Diary columns, Water, Sharing  (Diary tab drawn, others written)
 ```
@@ -494,7 +596,7 @@ Diary:    Columns to show: [x]Calories (fixed, always shown) [x]Carbs [x]Fat [x]
 Water:    Glass 250 ml  Bottle 500 ml  Custom  | Units: ml / L / fl oz
 Sharing:  Default for new friends: Share my food log [On]    Extras default: activities [ ] totals [ ] weight [ ]
 ```
-Validation: percent total 100; more than the allowed number of columns: "You can show up to N columns. Turn one off first." (N is 7, Q17) Container size 50 to 2,000 ml. States: loading, error, success toast, disabled Save until changed.
+Safety rule (TGT-07): the advice banner, the calories floor and the "saved below maintenance" notice follow 6.T. Validation: percent total 100; more than the allowed number of columns: "You can show up to N columns. Turn one off first." (N is 7, Q17) Container size 50 to 2,000 ml. States: loading, error, success toast, disabled Save until changed.
 **Diary tab (drawn, Q17, Q18):** "Columns in your diary", intro "Choose which nutrients show next to each food. Calories is always shown. You can show up to 7 columns." A two-column list of checkboxes (Calories checked, disabled, badge "Always shown"; Carbs, Fat, Protein, Fiber, Sugar, Sodium; then Saturated fat, Cholesterol, Potassium, Calcium, Iron, Vitamin C unchecked). A live status "6 of 7 columns chosen" (polite), ghost "Reset to the default 7", and a **preview** table of the Diary header with the chosen columns. At the limit (7 of 7) the unchecked boxes are disabled (muted) and an info message says "You can show up to 7 columns. Turn one off first."; turning one off enables the rest again. The default is exactly 7 (Calories, Carbs, Fat, Protein, Fiber, Sugar, Sodium), so the limit is reached from the start. Primary "Save changes" (disabled until something changes). The choice applies to every diary day of this user; a friend viewing the diary sees the columns the friend chose for their own Diary. **Phone (assumption A-23):** the stacked rows keep calories and Carbs, Fat, Protein; every chosen column appears in the day summary table. **Accessibility:** the list is a fieldset with a hidden legend "Diary columns"; disabled boxes keep their label and the reason is in the message, linked with `aria-describedby`; the count is `role="status"`.
 
 ### SCR-22 Progress
@@ -657,21 +759,25 @@ REQUIREMENTS NFR-05 says WCAG 2.1 AA; this spec targets 2.2 AA, which includes 2
 | FR / NFR | Screens | Journeys |
 |----------|---------|----------|
 | AUTH-01, 02, 03, 10 | SCR-02, 03 | UJ-01 |
+| AUTH-12 (reserved User IDs) | SCR-02 (error: "admin" is reserved) | UJ-01 |
 | AUTH-04, 05, 06, 07, 11 | SCR-04, 05, 20 | UJ-09, 10 |
 | AUTH-08 (COULD) | Not designed (Sign in with Google slot reserved under Log in) | n/a |
 | AUTH-09 | SCR-20, 31 (30-day deletion grace) | UJ-09 |
-| PROF fields, PROF-01, 03, 04 | SCR-02, 06, 20 | UJ-01, 09 |
+| PROF-01, 03, 04 | SCR-02, 06, 20 | UJ-01, 09 |
+| PROF-05 (profile fields, 4-step onboarding, editable in Settings) | SCR-06 steps 1 to 3, SCR-07, SCR-20 (profile photo: initials avatar in v1.0, see 9.1) | UJ-01, 09 |
 | PROF-02 | SCR-08, 22 | UJ-12 |
 | TGT-01, 02, 03, 05 | SCR-07, 20, 21 | UJ-01, 09 |
+| TGT-06 (guideline setting) | SCR-06 step 1 (Country picks the guideline), SCR-20 (guideline select) | UJ-01, 09 |
+| TGT-07 (safety rule) | SCR-06 step 3, SCR-07, SCR-20, SCR-21; states in 6.T | UJ-01, 09 (recovery paths) |
 | TGT-04 | SCR-21, 09 ("View all nutrients") | UJ-03 |
 | UI-CAP-01 to 03 | All food and name displays; SCR-06, 15 | all |
-| FDB-01 to 06, 09, 11 | SCR-15, 14, 23, 25 | UJ-05, 11 |
+| FDB-01 to 06, 09, 11, 13 | SCR-15, 14, 23, 25 (FDB-09 and FDB-11 on SCR-14 and SCR-15; FDB-13 is the shared editor SCR-15) | UJ-05, 11 |
 | FDB-07, 08 (data setup, not user-facing) | n/a (surfaces as source badges and search tiers: SCR-13) | UJ-05 |
 | FDB-10 | SCR-14, 23 | UJ-05, 11 |
 | FDB-12 (Recipes, in v1 by decision Q15) | SCR-29, 30, 14, 10 (Recipes tab) | UJ-13 |
 | IMP-01 to 06 | SCR-16 (merge choices), 23 | UJ-06, 11 |
 | LOG-01 to 06 | SCR-09 (summary at the bottom), SCR-17 | UJ-03 |
-| LOG-07 to 13 | SCR-10 (full page; SCR-13 uses the same page), SCR-28 (meal chooser) | UJ-02, 05 |
+| LOG-07 to 13, 17, 18, 20 | SCR-10 (full page; SCR-13 uses the same page): LOG-17 live search, LOG-18 quick-add (+); SCR-28 (meal chooser): LOG-20 | UJ-02, 05 |
 | LOG-14, 15 | SCR-12 | UJ-04 |
 | LOG-16 | SCR-19 | UJ-08 |
 | CAL-01 to 07 | SCR-11 (and SCR-12, 17, 19) | UJ-04 |
@@ -683,11 +789,26 @@ REQUIREMENTS NFR-05 says WCAG 2.1 AA; this spec targets 2.2 AA, which includes 2
 | SHR-01 to 09 | SCR-18, 19, 26 | UJ-08 |
 | ADM-01 to 04 | SCR-23, 25 (Bulk Upload, Duplicates, Merge, Audit log drawn) | UJ-11 |
 | NFR-01, 02 | SCR-10, 13 (skeleton, partial failure) | UJ-02, 05 |
+| DS-01 (design system and app shell) | Sections 4.1, 4.2, 7 and 8; every screen | all |
 | NFR-05, 06 | Sections 7 and 8; every screen | all |
 | NFR-10 | All copy is in this spec so it can move to one string file | all |
 | Section 12.3 PWA / install | Install prompt and offline banner: see global rules; no dedicated screen (Q16) | all |
 
 Not user-facing, no screen: AUTH-03 link email content (an email template, copy to be written by the product-owner), NFR-03, 04, 07, 08, 09, section 10 data model.
+
+### 9.1 Architecture alignment (architecture section 12 rows 10, 11, 13, 14, 15; consistency finding F-03)
+The approved screens stay as drawn. For v1.0 the architecture limits what is shown; UX acknowledges each row and records what changes on screen. Hidden items are not disabled; they are not rendered until their FR ships.
+
+| Arch row | v1.0 decision | What changes in this spec for v1.0 | Returns when |
+|----------|---------------|------------------------------------|--------------|
+| 10 | Home (SCR-08 Dashboard) is v1.1 (DASH-01); the signed-in landing is the Diary for today | After sign-in and after "Looks good, start logging" the user lands on the Diary (SCR-09, today). SCR-31 (deletion banner), the first-time hint and the empty "Log your first meal" text show on the Diary. SCR-08 and the Home item are not rendered. Spec text that says "first screen (Home)" reads "the Diary" in v1.0 | DASH-01 (v1.1) |
+| 11 | Navigation items appear as their features ship (A-ARCH-04) | Bottom bar below 768 px: **Diary, Foods, More** (three items; More holds Settings and Log out). Side menu: Track > Diary; Foods > My Foods; Settings and Log out as drawn. Home, Activity, Friends, Progress are not rendered; bar spacing and 44 px targets unchanged | Each item with its FR (DASH-01, ACT, SHR, PRG) |
+| 13 | Add food shows **All** and **My Foods** tabs (Recent, Frequent, Meals, Recipes are v1.1; LOG-19 Select several v1.1) | SCR-10 and SCR-13 render two tabs; the Source filter lists **Personal, INDB, IFCT 2017**. The Recipes tab, Select several and the recipe screens SCR-29 and SCR-30 are not rendered in v1.0 (FDB-12 is v1.1) | LOG-05, LOG-19, FDB-12 (v1.1) |
+| 14 | Profile photo is v1.1 (A-ARCH-05); initials avatar | SCR-20 has no photo upload; its copy ("Choose a JPG or PNG smaller than 2 MB.") is not rendered. Avatar: shadcn `Avatar` with `AvatarFallback`, up to two initials from first and last name, shown in the header or side menu footer; decorative (`aria-hidden`) with the name written beside it. No new token (muted background, normal text colour) | Photo with SHR (v1.1) |
+| 15 | Settings > Diary column chooser (LOG-UI-02) is v1.1; fixed default 7 columns | SCR-21 Diary tab is not rendered. The Diary shows the fixed 7: Calories, Carbs, Fat, Protein, Fiber, Sugar, Sodium (`config/diary-columns.ts`). The drawn tab, limit messages and A-23 stay as the v1.1 design | LOG-UI-02 (v1.1) |
+
+Tabs of SCR-20 and SCR-21 in v1.0: Profile, Targets, Security and My data are in scope. Whether Water and Sharing tabs are rendered in v1.0 is not stated in architecture section 12 (Sharing depends on SHR, v1.1); see "Issues for other roles".
+
 
 ## 10. Usability Risks & Validation Plan
 
@@ -704,6 +825,7 @@ Not user-facing, no screen: AUTH-03 link email content (an email template, copy 
 | Quick-add + is too easy: users add the wrong serving without noticing | + adds at the amount shown on the row, with no confirmation | The row shows the amount and calories right next to +; toast with Undo and the "Added" state; Q21; test: 5 users add "Chapathi 2" and say what was added |
 | Compact Servings and Serving size controls (28 px) are hard to hit or read | Three lines in 72 to 84 px | Visible labels, 8 px spacing, 44 px on phone; test with 5 users on a laptop |
 | Users still look for a detail view | Old habit from the panel layout | The page hint says every row shows its calories and nutrients; test: "How much protein is in Dal Tadka?" without clicking |
+| Safety advice is read as a rejection, or as medical advice | Users who are pregnant, breastfeeding or underweight meet a disabled Lose option and a floor on calories | Banner says what we did and why in plain words, gives one next step (doctor or dietitian), keeps every other edit possible; copy to be validated with the dietitian (D-008, H5); test with 3 participants who are told the persona is pregnant or has BMI 17.5 |
 | Privacy surprise: sharing defaults to ON | Requirement says ON | One-line notice on accept; Q12 |
 
 **Usability test plan** (5 to 8 participants, phone first, include 2 first-time non-technical users). Tasks and success measures:
@@ -723,6 +845,7 @@ Not user-facing, no screen: AUTH-03 link email content (an email template, copy 
 | Import a MyFitnessPal PDF and fix one flagged row | 80% complete; no one imports blindly |
 | Read-aloud check: "what does this label mean?" for source badges | 70% describe it correctly |
 | Screen reader and keyboard-only run of Log in, Add food, Diary | 0 blockers |
+| As a persona with BMI 17.5, try to choose Lose, then try to save 1,200 kcal when maintenance is 1,650 | 100% say why Lose is unavailable without help; 100% understand what to enter instead; 0 think the app is broken |
 
 ## 11. Open Questions and Assumptions
 
@@ -768,6 +891,10 @@ Not user-facing, no screen: AUTH-03 link email content (an email template, copy 
 | A-25 | Admin Bulk Upload limits (5 MB, 2,000 rows) and the 85% similarity cut-off for held-back rows are placeholders (A-04, Q10). |
 | A-26 | Recipe servings are 0.5 to 50 in steps of 0.5; the same food added twice shows as two lines; recipe totals are recomputed from the ingredients when the recipe is opened (Q27). |
 | A-27 | A reminder email is sent 3 days before a scheduled account deletion. Wording to be written by the product-owner. |
+| A-28 | TGT-07 copy: the banner names the reason (pregnancy, breastfeeding, BMI below the threshold), says Lose is not available, and points to a doctor or dietitian. Final wording needs the dietitian's review (D-008, H5); strings live in `en.json` and the threshold is read from `config/nutrition-guidelines.ts`, never typed into copy (NFR-18). |
+| A-29 | While the rule applies, Weekly rate is hidden for every goal and not required, because recommended targets use maintenance energy with a weekly rate of 0 (architecture section 4). Gain stays selectable; its targets are maintenance. Architect to confirm that Gain is not given a surplus while the rule applies. |
+| A-30 | The advice banner also shows on SCR-21 Targets (EPIC-03 EAC-3 lists SCR-06 step 3, SCR-07 and SCR-20). It is the same component, because that is where the calorie refusal and the EAC-6 notice appear. PO to accept or remove. |
+| A-31 | The refusal for calories below maintenance is shown as a field error and the entered value is kept (EPIC-03 EAC-5). The server's error code for it is not named in architecture section 4; the UI maps whatever code it returns to the message in 6.T. |
 | A-13 | The sugar limit shown in the sample diary (22 g) is the ICMR "added sugar under 5% of calories" value applied to total sugar because food data only stores total sugar (Q6). |
 
 **Issues for other roles**
@@ -779,4 +906,16 @@ Not user-facing, no screen: AUTH-03 link email content (an email template, copy 
 - product-manager (round 5): REQUIREMENTS.md must reflect the 2026-11-19 decisions: LOG-UI-01/02 (7 default, maximum 7), FDB-12 now in v1 scope, AUTH-09 / PROF delete with a 30-day grace period (and what the friends see in that time), IMP-0x per-row merge confirmation, LOG-07 menu Add food asks for the meal first, palette B tokens. Please log them in the decision log.
 - solution-architect (round 5): feasibility of soft-delete with a 30-day purge job and the "hidden from friends" rule, recipe nutrition recomputed from ingredients (Q27), admin merge that repoints diary entries and recipes while past diary days keep snapshots, bulk upload validation preview without writing, and the audit log before and after storage.
 
+- solution-architect (0.7, TGT-07): (a) confirm A-29, that Gain gets maintenance targets and no weekly rate while the rule applies; (b) name the server error for "calories below maintenance" (architecture section 4 names only `GOAL_LOSE_BLOCKED`), see A-31; (c) the Lose option needs an accessible reason: native `disabled` radios leave the tab order, so the spec uses visible hint text plus a hidden label; if a focusable `aria-disabled` item is cheap, prefer it.
+- product-owner (0.7): accept or drop A-30 (advice banner also on SCR-21; EPIC-03 EAC-3 lists SCR-06 step 3, SCR-07, SCR-20). The EPIC-03 Dependencies note "UX has no designed state" can be closed by pointing at section 6.T. Also state whether the Water and Sharing tabs of SCR-21 are rendered in v1.0 (architecture section 12 is silent; Sharing needs SHR, v1.1).
+- product-manager / dietitian (0.7): the TGT-07 copy in 6.T is plain-language and needs the dietitian's review with the constants (D-008, H5).
 - business-analyst: confirm whether user ID and email are editable and what happens to friends if a User ID changes.
+
+
+
+## 12. Change Log
+
+| Version | Date | Change | Source |
+|---------|------|--------|--------|
+| 0.6 | 2026-11-19 | Round 5: decisions Q1 to Q23 applied, palette B, designed side menu, admin tools, recipes, 30-day deletion grace. Approved by the delivery lead. | review-notes.md |
+| 0.7 | 2026-12-03 | Additive only. New 6.T: TGT-07 states (Lose disabled with reason, advice banner on SCR-06 step 3, SCR-07, SCR-20, and SCR-21, refusal for calories below maintenance, EAC-6 notice) with copy and accessibility. Section 9: added AUTH-12, PROF-05, TGT-06, TGT-07, FDB-09, 11, 13, LOG-17, 18, 20, DS-01. New 9.1: acknowledgement of architecture section 12 rows 10, 11, 13, 14, 15. SCR inventory, UJ-01, UJ-09, risks, test task and assumptions A-28 to A-31 updated. | consistency-report F-01 (Major), F-02 and F-03 (Minor); EPIC-03 EAC-3, 4, 5, 6; D-007; architecture section 4 and A-ARCH-09 |
