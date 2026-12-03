@@ -1,0 +1,14 @@
+{
+  "App": {
+    "name": "Nutrelia",
+    "tagline": "Your nutrition diary, set up and ready."
+  },
+  "Home": {
+    "title": "Nutrelia",
+    "intro": "The app is being built. This placeholder page is replaced by the first screens in an upcoming sprint."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "body": "We could not find the page you were looking for."
+  }
+}
