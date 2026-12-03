@@ -2,12 +2,12 @@
 
 | Field | Value |
 |-------|-------|
-| Dates | Tue 8 Dec 2026 to Sat 12 Dec 2026 (review package and preview on Sat 12 Dec). Note: the brief said "Mon 8 Dec"; 8 Dec 2026 is a Tuesday and the release plan (v0.6 §3) says Tue 8 Dec, which is used here |
+| Dates | **Thu 3 Dec 2026 to Sat 12 Dec 2026** (review package and preview on Sat 12 Dec). Start moved forward from Tue 8 Dec on Santhosh's instruction, recorded as D-014 (master); release plan v0.6 §3 still shows Tue 8 Dec and is not edited here. End date and all later dates are unchanged, so S1 now has 8 working days instead of 5 |
 | Sprint goal | A tester opens the preview, creates an account (18+ only) and logs in on phone or laptop, and lands in the real Nutrelia app shell on an empty Diary page |
 | Method | agile-customer-review, non-blocking customer review (D-003); Jira sprint "NUT Sprint 1" (id 38), label `sprint-01` |
 | Capacity assumption | No velocity history. One developer agent, quality loop per story (4 peer reviews + full QA). Ceiling is the rule of 10 stories; **9 stories, 43 points** are committed (points are relative, Fibonacci, set by the scrum-master). Release plan size for S1 is about 9.5 stories. 43 points is above a comfortable first-sprint load, so the cut order below is agreed now. The first real velocity comes from this sprint and feeds C8 |
 | Facilitator | scrum-master |
-| Jira | Stories NUT-11..NUT-19 under EPIC-01 (NUT-2), EPIC-02 (NUT-3), EPIC-03 (NUT-4); sub-tasks NUT-20..NUT-72; all in sprint 38 with labels `ai-delivery`, `aiid-STORY-NN.MM`, `sprint-01`, `agent-scrum-master`. Status is To Do (Draft) until product-owner DoR validation |
+| Jira | Sprint 38 started 2026-12-03 (end 2026-12-12). Stories NUT-11..NUT-19 under EPIC-01 (NUT-2), EPIC-02 (NUT-3), EPIC-03 (NUT-4); sub-tasks NUT-20..NUT-72; all in sprint 38 with labels `ai-delivery`, `aiid-STORY-NN.MM`, `sprint-01`, `agent-scrum-master`. Stories are Ready For Dev (DoR validated) |
 
 **DoR validated (2026-12-03):** the product-owner validated NUT-11..NUT-19 as READY (verdicts on each story; NUT-1 comment 13873) and the scrum-master moved all nine to Ready For Dev; the Status column below reads Ready.
 
@@ -15,7 +15,7 @@
 
 | # | Story | Jira | Points | Depends on (blocked by) | Critical path | Status |
 |---|-------|------|--------|------------------------|---------------|--------|
-| 1 | STORY-01.01 Project setup and CI (enabler) incl. security headers (AC-8) | NUT-11 | 8 | docs PR #1 merged | Yes | Ready |
+| 1 | STORY-01.01 Project setup and CI (enabler) incl. security headers (AC-8) | NUT-11 | 8 | none (docs PR #1 merged to `master`, bc1aee4) | Yes | Ready |
 | 2 | STORY-01.02 Prisma, Neon, first migration, `vercel-build` (enabler) | NUT-12 | 3 | 01.01 | Yes | Ready |
 | 3 | STORY-01.04 Design tokens and base components (DS-01) | NUT-14 | 5 | 01.01 | Yes | Ready |
 | 4 | STORY-01.05 Responsive app shell and empty Diary page (DS-01) | NUT-15 | 5 | 01.04 | Yes | Ready |
@@ -41,7 +41,7 @@ Critical path: 01.01 -> 01.02 -> 01.04 -> 01.05 -> 02.01 -> 02.02 -> 03.01 -> 01
 | SCR-24 Not found / error | Open a bad date in the URL | NUT-15 |
 | `/dev/outbox` test mailbox (preview only) | Empty list with "No messages yet"; verification mail starts in S2 | NUT-13 |
 
-Preview needs Santhosh's H1 (fork, Vercel, Neon; Tue 8 Dec, latest Sat 12 Dec) and H2 (Preview env vars incl. `PREVIEW_DEMO_PASSWORD`; Thu 10 Dec). If the preview is not ready the review package falls back to a local build of the named `master` commit (RISK-008).
+Preview needs Santhosh's H1 (fork, Vercel, Neon; asked for Fri 4 Dec because the sprint started early, latest Sat 12 Dec) and H2 (Preview env vars incl. `PREVIEW_DEMO_PASSWORD`; Thu 10 Dec). If the preview is not ready the review package falls back to a local build of the named `master` commit (RISK-008).
 
 ## Stretch Stories
 None. If everything is done early, the next story is STORY-01.07 `toTitleCase()` (S2 candidate 1, small, no dependency on S1 outputs beyond 01.01).
@@ -59,10 +59,11 @@ Any move is a product-owner decision and is logged; no silent drop. The sprint g
 | 43 points is more than a first sprint should hold; no velocity data | Cut order above; mid-sprint check Thu 10 Dec; 01.03 is off the critical path; points feed the C8 re-forecast | scrum-master |
 | STORY-02.01 is the heaviest story (Better Auth is young, ADR-002) | Spike on day one; pinned version; reviewer-security on every auth story; cut line stated in the story | developer, reviewer-security |
 | STORY-03.01 atomic user + profile write may not be possible inside Better Auth | Half-day spike; fallback is age check first plus compensating delete with a test; architect informed | developer, solution-architect |
-| H1/H2 not done on time (RISK-008) | Remind Santhosh Mon 7 Dec and Wed 9 Dec via orchestrator; fallback to local build named in the review package | orchestrator, Santhosh |
+| H1/H2 not done on time (RISK-008) | Remind Santhosh Fri 4 Dec (H1) and Wed 9 Dec (H2) via orchestrator; fallback to local build named in the review package | orchestrator, Santhosh |
 | CI minutes (RISK-014, issue #3) | PR-only triggers, path filters, Chromium-only on PRs (in STORY-01.01) | developer |
 | `proxy.ts` CSP nonce interacts with the theme script and Next.js inline scripts | Report-only fallback in STORY-01.01 note; theme provider receives the nonce (STORY-01.04) | developer |
-| Docs PR #1 not merged before 8 Dec, so story branches have no base | Orchestrator merges the docs PR at G4 GO | orchestrator |
+| ~~Docs PR #1 not merged, so story branches have no base~~ | **Closed 2026-12-03:** PR #1 merged to `master` (bc1aee4) | orchestrator |
+| Sprint started 5 days early with an unchanged end date; H1/H2 and the F-07 standards update now land inside the sprint | H1 reminder moved to Fri 4 Dec; master closes F-07 now (see Issues for other roles) | orchestrator, master |
 
 ## Re-forecast checkpoint C8 (Thu 17 Dec, end of S2)
 The scrum-master states the projected end date against Tue 19 Jan 2027 from actual throughput:
@@ -88,13 +89,16 @@ The scrum-master states the projected end date against Tue 19 Jan 2027 from actu
 
 S2 is full at 10 stories; any S1 carry-over displaces a candidate and is decided by the product-owner at the Thu 17 Dec check. Also flagged for S2: the SCR-04 "Forgot password" link, SCR-03 Check email, SCR-20 Security tab entries in the user card and More page.
 
+## Note on later dates (2026-12-03, scrum-master, for a master decision)
+The early start (D-014) adds 5 calendar days to S1 only. Dates for S2 onward, C8 (Thu 17 Dec) and G8-ready (Tue 19 Jan 2027) are deliberately not moved. Reason to consider pulling forward: if S1 clears its story gates before Sat 12 Dec, S2 could start earlier and G8-ready could gain slack. Not recommended yet: there is no velocity data, and the post-S1 customer review (non-blocking, D-003) is on Sat 12 Dec. Recommendation: master reviews at the Thu 10 Dec mid-sprint check and, if NUT-11..NUT-15 are Done by then, decides whether S2 may start early. No dates change until that decision.
+
 ## Impediments
 
 | ID | Description | Impact | Owner | Action | Target date | Status |
 |----|-------------|--------|-------|--------|-------------|--------|
-| IMP-S1-01 | H1: Santhosh's fork, Vercel project and Neon integration not yet confirmed | No preview on 12 Dec; first Vercel build fails until STORY-01.02 merges (expected) | Santhosh | Confirm by Tue 8 Dec; orchestrator reminds | Tue 8 Dec (latest Sat 12 Dec) | Open |
+| IMP-S1-01 | H1: Santhosh's fork, Vercel project and Neon integration not yet confirmed | No preview on 12 Dec; first Vercel build fails until STORY-01.02 merges (expected) | Santhosh | Confirm by Fri 4 Dec (sprint started Thu 3 Dec, D-014); orchestrator reminds | Fri 4 Dec (latest Sat 12 Dec) | Open |
 | IMP-S1-02 | H2: Preview env vars (`BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD`, `APP_ENV`, `EMAIL_TRANSPORT`), Vercel Authentication | Register/login cannot run on the preview | Santhosh | Enter in Vercel Preview env (architecture §9.5, action 3) by Thu 10 Dec | Thu 10 Dec | Open |
-| IMP-S1-03 | Docs PR #1 must be merged into `master` before the first story branch | Developer has no base branch | orchestrator | Merge after G4 GO | Mon 7 Dec | Open |
+| IMP-S1-03 | Docs PR #1 must be merged into `master` before the first story branch | Developer has no base branch | orchestrator | Merged to `master` (bc1aee4) | Thu 3 Dec | Closed |
 
 ## Assumptions made while planning (for product-owner and others to acknowledge)
 
@@ -114,7 +118,7 @@ S2 is full at 10 stories; any S1 carry-over displaces a candidate and is decided
 | solution-architect | Better Auth + `profile` atomic write (STORY-03.01) and the choice of common-password list source and licence (STORY-02.01) need a decision; the preview seed and `/dev/outbox` are not yet shown in a story-level diagram (not blocking) |
 | ux-expert | F-03 acknowledgement (v1.0 bar and tabs). The test-version banner copy (NFR-20) and the empty Diary text are draft strings in `en.json`; UX may refine. SCR-02 under-18 block message is used verbatim |
 | qa-engineer | Test design for S1 can start when stories are Ready; `e2e/**` harness is created by the developer in STORY-01.06 and then owned by QA |
-| master | F-07 (coding-standards §10 update and D-012 wording) was due before S1 start (Tue 8 Dec); stories cite D-012 and UX §7 as the authority until it is done |
+| master | F-07 (coding-standards §10 update and D-012 wording) was due before S1 start (now Thu 3 Dec, D-014; do as soon as possible, not a blocker for 01.01); stories cite D-012 and UX §7 as the authority until it is done |
 | coding-standards owner | `coding-standards.md` §10 SQL examples (`food_log`, `personal_food`) and colour examples are stale; STORY text tells the developer UX §7 / ADR-003 win |
 
 ---

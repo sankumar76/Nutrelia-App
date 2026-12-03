@@ -13,12 +13,12 @@
 | Delivery profile   | lean · mode: jira+github |
 | Delivery method    | agile-customer-review (10 stories per sprint; customer reviewer: Santhosh) |
 | Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
-| Docs branch / PR   | `docs/NUT-1-inception` · [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) (ready for review after G4; merge before the first story branch) |
-| Current phase      | Inception complete (G4 CONDITIONAL GO); Sprint 1 ready to start |
-| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C13–C17) |
+| Docs branch / PR   | Inception [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) merged (bc1aee4, 2026-12-03); sprint-start docs `docs/NUT-1-sprint-01-start` |
+| Current phase      | Sprint 1 in progress (story cycle) |
+| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C14–C17; C13 closed by PR #6) |
 | Next gate          | Story gates (G5–G7) for NUT-11..19; CR after Sprint 1 (non-blocking) |
-| Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1–S8 from Mon 8 Dec + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
-| Current sprint     | Sprint 1 planned (Tue 8 – Sat 12 Dec 2026; Jira "NUT Sprint 1"); starts after G4 |
+| Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
+| Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
 | Last updated       | 2026-12-03 by orchestrator |
 
@@ -60,14 +60,14 @@
 | ID | Question | Raised by | Owner | Needed by | Status |
 |----|----------|-----------|-------|-----------|--------|
 | OQ-01..07, OQ-10 | Closed by Santhosh decisions D-006..D-011 (decision log) | BA / PM | Santhosh | — | Closed 2026-12-03 |
-| OQ-08 | Sponsor accepts the D-004 trade-off (59 FRs in v1.0, rest v1.1) | PM | Santhosh | 2026-12-08 | Open, assumed accepted |
+| OQ-08 | Sponsor accepts the D-004 trade-off (59 FRs in v1.0, rest v1.1) | PM | Santhosh | 2026-12-08 | Closed 2026-12-03 — accepted (D-015) |
 | OQ-09 | INDB / IFCT data files + licence evidence (ICMR-NIN for IFCT 2017, Anuvaad terms for INDB) = H4 | PM | Santhosh | 2026-12-22 (before S5) | Open, dependency |
 
 ### Human actions tracked to G8 (Santhosh; agents never do these)
 
 | # | Action | Needed by | Risk |
 |---|--------|-----------|------|
-| H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | 8 Dec (Vercel/Neon by 12 Dec at the latest) | RISK-008 |
+| H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | Fri 4 Dec (Vercel/Neon by 12 Dec at the latest; D-014) | RISK-008 |
 | H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 |
 | H3 | Resend account + API key in Preview | 15 Dec | RISK-008 |
 | H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 |
@@ -82,7 +82,7 @@
 |---|-------|--------|-----|--------|
 | C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput; confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
 | C9–C12 | architect / PM / BA / PO | Architecture coverage, PRD NFR text, brief dates, S5 data sequencing | G4 | Closed (verified at G4) |
-| C13 | orchestrator → **Santhosh** | Apply D-012a replacement text to `docs/standards/coding-standards.md` §10 (no agent may write `docs/standards/`); until then D-012a binds reviewers | before first S1 story gate (~8 Dec) | Open, needs human |
+| C13 | orchestrator → **Santhosh** | Apply D-012a replacement text to `docs/standards/coding-standards.md` §10; reviewers now follow §10 directly (D-012a is the authority behind it); F-07 closed with it | before first S1 story gate | Closed 2026-12-03 — bed5eb1 / PR #6 (gate-log G4 condition update) |
 | C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Open |
 | C15 | product-manager | F-05 wording; S6 at 10 stories (~81 total); H6a/b/c dates (F-16) | Thu 17 Dec | Open |
 | C16 | ux-expert | Water/Sharing tabs not shown in v1.0 (F-15); header status | Tue 15 Dec | Open |
@@ -100,6 +100,9 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | master | D-014 S1 starts 3 Dec; C13 + F-07 closed (bed5eb1, PR #6); D-015 OQ-08 closed (Santhosh accepts 59 FRs v1.0) | NUT-1 13885, 13887, `docs/00-governance/` |
+| 2026-12-03 | scrum-master | Sprint 1 plan dates 3–12 Dec; Jira sprint 38 started | NUT-1 13884, `docs/05-backlog/sprint-01-plan.md` |
+| 2026-12-03 | orchestrator | PR #1 squash-merged (bc1aee4); Sprint 1 started early on Santhosh's instruction | NUT-1 13883 |
 | 2026-12-03 | housekeeper | End of inception run: deleted 43 scratch items in .claude/tmp, pushed 0, issues 1 (human-owned uncommitted files, left alone) | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-03 | orchestrator | PR #1 marked ready (docs-only, 27 files); merge into master left for the start of the next run | PR #1 |
 | 2026-12-03 | master | Lean G4: CONDITIONAL GO (C9–C12 closed; C8, C13–C17 open); D-012a, D-013; RISK-008 revised, RISK-015 new | NUT-1 13878, `docs/00-governance/gate-log.md` |

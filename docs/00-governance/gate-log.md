@@ -222,3 +222,13 @@
 **Orchestrator actions on GO (not conditions):** mark draft PR #1 ready and merge it into `master` (docs-only, MERGE_POLICY all-auto) before the first story branch (IMP-S1-03); remind Santhosh of H1/H2 (8 and 10 Dec) and H3 (15 Dec); update the "Open gate conditions" table in `docs/project-state.md` (C9–C12 closed, C13–C17 added).
 
 **Rationale:** Every mandatory G3 and G4 item passes with script-verified evidence: architecture and UX each cover all 59 v1.0 FRs, all 20 NFRs have tactics, six ADRs record real alternatives, security and privacy are designed down to the backup boundary, and all nine Sprint 1 stories are validated Ready with traceable, testable ACs. G2 conditions C9–C12 are closed. The open items are a heavy first sprint with no velocity data (controlled by an agreed cut order and a 10 Dec check), a standards file no agent can edit (the binding rule is now in D-012a), and minor wording alignments. None of them puts users, data, security or correctness at risk, so a NO-GO would cost a round trip for nothing.
+
+### G4 condition update — 2026-12-03 (after G4 attempt 1)
+
+| # | Status | Evidence |
+|---|--------|----------|
+| C13 (coding-standards §10) | ✅ Closed 2026-12-03 | `docs/standards/coding-standards.md` §10 now carries the D-012a text, squash-merged to `master` as bed5eb1 (PR #6, approved by Santhosh). Master checked it: tables `food`, `diary_entry` (ADR-003) at line 91, index example `diary_entry(user_id, entry_date)` at line 95, reusable glass surface / source badge "(UX §7, D-012a)" at line 105, look-and-feel rule (solid buttons, gradients only on logo/rings/selected day, one glass style, 12 px radius, reduced motion) at line 107; `#22c55e`, "gradient button", `food_log` and `personal_food` no longer appear. G4-8 is now ✅ |
+| F-07 (consistency report, same item) | ✅ Closed | The D-012 wording half was closed by D-012a; the §10 half by bed5eb1. Product-owner marks F-07 Closed in `docs/05-backlog/consistency-report.md` at its next edit |
+
+**Effect on reviews:** reviewers follow coding-standards §10 directly; D-012a stays the authority behind it and settles any reading question. **Still open after G4:** C8, C14, C15 (now also covers the release plan's S1 date, D-014), C16, C17.
+**Decisions recorded in the same pass:** D-014 (Sprint 1 starts Thu 3 Dec; G8-ready 19 Jan unchanged) and D-015 (OQ-08 closed: trade-off accepted). Risks: RISK-015 to 6 🟢, RISK-010 to 6 🟢, RISK-008 note only.
