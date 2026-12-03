@@ -2,14 +2,14 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.4 (G2 CONDITIONAL GO: C1, C2, C7 addressed; re-planned for D-004 to 8 sprints, G8-ready 15 Jan 2027; D-005..D-010 applied; OQ-01..06 closed) |
+| Version | 0.5 (D-011: SP-08 rejected, the four FRs stay in v1.0, S9 added, G8-ready Tue 19 Jan 2027; builds on 0.4: D-005..D-010 applied, OQ-01..06 closed) |
 | Owner | product-manager |
 | Date | 2026-12-03 |
 | Status | In Review (gates decided by `master`, D-003) |
 | Source brief | [project-brief.md](../01-discovery/project-brief.md) v0.1 (GOAL-01..06, BR-001..013, OQ-01..05) |
 | Requirement text | [REQUIREMENTS.md](../../REQUIREMENTS.md) v1.0 draft. Its IDs are this PRD's FR IDs; wording is not restated here. |
 | Approved UX (input) | [ux-spec.md](../03-ux/ux-spec.md) v0.6, [review-notes.md](../03-ux/review-notes.md) (decisions of 2026-11-19 are binding on UX matters) |
-| Delivery | Size L · agile · at most 8 sprints of up to 10 stories, 8 Dec 2026 to 15 Jan 2027 · vertical slices, hosted preview, non-blocking review each sprint · plan in [release-plan.md](release-plan.md) |
+| Delivery | Size L · agile · 8 sprints of up to 10 stories plus a short S9 (3 stories), 8 Dec 2026 to 19 Jan 2027 · vertical slices, hosted preview, non-blocking review each sprint · plan in [release-plan.md](release-plan.md) |
 
 ## 1. Vision
 
@@ -25,13 +25,14 @@ Relayed to the product-manager by the orchestrator; `master` records them in the
 | D-002 | Sprint validation uses a hosted preview link | Santhosh connects the GitHub repo to Vercel himself once (free tier). Each sprint review gets a Vercel preview URL usable on phone and laptop, backed by a separate Neon test/preview database with no real personal data. Agents never deploy or configure hosting (NFR-20). The one-time human setup (Vercel project, environment variables, Neon preview branch) is a dependency to finish **before Sprint 1's review**; the architect details the steps |
 | D-003 | No approval waits | G2, G4 and G8 are decided by `master` alone. Sprint customer reviews (CR) are **non-blocking**: every sprint still ends with working screens, a preview URL and a review package, but the team starts the next sprint without waiting. Feedback is turned into stories by the product-manager (priority) and scrum-master (stories) for the next sprint that has room |
 
-| D-004 | Fewer sprints, finish by mid-January 2027 | Release **v1.0 is G8-ready by Fri 15 Jan 2027** in at most 8 sprints of up to 10 stories (S1 starts after G4, about 8 Dec). Scope shrinks, quality does not: every story keeps four peer reviews and QA. Everything not needed for a coherent first release moves to **v1.1 (deferred)**, with traceability kept (release plan section 6). Supersedes proposal SP-01 and gate condition C1 (sized options): the Must-level cut list to a stated sprint count was chosen |
+| D-004 | Fewer sprints, finish by mid-January 2027 | Release **v1.0 was to be G8-ready by Fri 15 Jan 2027** (date superseded by D-011) in at most 8 sprints of up to 10 stories (S1 starts after G4, about 8 Dec). Scope shrinks, quality does not: every story keeps four peer reviews and QA. Everything not needed for a coherent first release moves to **v1.1 (deferred)**, with traceability kept (release plan section 6). Supersedes proposal SP-01 and gate condition C1 (sized options): the Must-level cut list to a stated sprint count was chosen |
 | D-005 | MyFitnessPal fixtures are synthetic only | Real exports stay gitignored, are never committed, used in CI or loaded into preview/test databases; the 194-food seed (v1.1) comes from a reviewed food-only CSV |
 | D-006 | Stricter parser targets (was OQ-01) | ≥ 95% of typed meals parsed correctly and ≤ 20 s median to log a meal (replaces ≥ 90% items / ≤ 30 s). Adds parser effort (LOG-07 grows by 1 story) and is a risk to 15 Jan (RISK-P1, RISK-P11) |
 | D-007 | Safety rule for vulnerable users (was OQ-02a) | Pregnancy, breastfeeding or very low BMI: "Lose" goal blocked, maintenance targets shown, banner to consult a doctor or dietitian. Now FR TGT-07, v1.0 (S3) |
-| D-008 | Dietitian validates target constants (was OQ-02b) | A qualified dietitian arranged by Santhosh validates the ICMR-NIN and General constants before 15 Jan. The team prepares a one-page constants summary (v1.0 work item, S2). Santhosh's arrangement and the dietitian's sign-off are a **pending human action and a G8 condition** |
+| D-008 | Dietitian validates target constants (was OQ-02b) | A qualified dietitian arranged by Santhosh validates the ICMR-NIN and General constants before the G8-ready date (Tue 19 Jan; target Fri 15 Jan so S9 does not wait). The team prepares a one-page constants summary (v1.0 work item, S2). Santhosh's arrangement and the dietitian's sign-off are a **pending human action and a G8 condition** |
 | D-009 | v1.0 success is delivery quality only (was OQ-03) | No adoption targets and no usage analytics in v1.0 (no analytics FR exists; ADM-04 usage stats stay in v1.1) |
 | D-010 | v1.0 is personal, non-commercial and invite-only (was OQ-04, OQ-05) | Santhosh plus invited testers, so Vercel Hobby is acceptable. The team checks and records INDB/IFCT licence and attribution terms before launch (architecture issue #4) and drafts the consent notice and privacy policy (v1.0 work items). Legal review is required before any **public** launch: a G8 note, not a v1.0 blocker. AUTH-09 export and deletion stay in v1.0; cut-ladder L2 (cutting AUTH-09) is removed |
+| D-011 | SP-08 rejected; G8-ready moves to Tue 19 Jan 2027 (was OQ-10) | LOG-20 meal chooser, LOG-15 copy yesterday, LOG-UI-09 ring and animation and UI-CAP-02 joiner rules **stay in v1.0**. G8-ready moves about 3 to 4 days, to about **Tue 19 Jan 2027**, superseding the date in D-004. The parser target stays ≥ 95% / ≤ 20 s (D-006). Shape: S1-S8 stay at 10 stories or fewer; a short **S9 (Sat 16 - Tue 19 Jan, 3 stories)** carries the four FRs, so no sprint is made bigger to hit a count |
 
 **Effect on open questions and proposals:** OQ-01..06 are closed by D-005..D-010. The rest (OQ-07..10, SP-02..08) do not block work: the team proceeds on my recommendation as a labelled ASSUMPTION unless Santhosh overrides it, and each stays listed so he can still answer (sections 6.2 and 12).
 
@@ -112,7 +113,7 @@ v1.0 success means delivery quality only: no adoption targets and no usage analy
 | TGT-05 | Water target 35 ml/kg body weight | Must | 02 | v1.0 · S3 | 0.5 | Target = 35 × kg, editable |
 | TGT-06 | Guideline setting (ICMR-NIN / General); constants in one config; Mifflin-St Jeor (UX Q5) (ID added by PM) | Must | 02 | v1.0 · S3 | 1.5 | Switching guideline changes suggestions; constants only in config |
 | UI-CAP-01 | Title Case for names and foods | Must | 03 | v1.0 · S2 | 0.5 | chapathi → Chapathi |
-| UI-CAP-02 | Keep joiners lowercase, all-caps tokens, apostrophes, hyphens | Must | 03 | v1.1 · - | 0.5 | Haldiram's, Rava-Upma, USDA preserved |
+| UI-CAP-02 | Keep joiners lowercase, all-caps tokens, apostrophes, hyphens | Must | 03 | v1.0 · S9 | 0.5 | Haldiram's, Rava-Upma, USDA preserved |
 | UI-CAP-03 | Normalise on save via one tested toTitleCase() | Must | 03 | v1.0 · S2 | 0.5 | Single utility with unit tests |
 
 ### 4.4 MFP import
@@ -151,13 +152,13 @@ v1.0 success means delivery quality only: no adoption targets and no usage analy
 | LOG-SRC-05 | Neutral badge style, text always shown; short form on phone (UX Q3, Q9) | Should | 06 | v1.1 · - | 0.5 | No colour-only meaning |
 | LOG-UI-01 | Meal tables with 7 default nutrient columns (UX Q17) | Must | 01 | v1.0 · S5 | 1.5 | Calories, Carbs, Fat, Protein, Fiber, Sugar, Sodium |
 | LOG-UI-02 | User chooses columns (max 7, Calories fixed) in Settings > Diary | Should ▼ | 01 | v1.1 · - | 1 | Choice persists |
-| LOG-UI-03 | Meal subtotal row, Add food and Quick tools (clear meal in v1.0; copy yesterday, copy from date, save as meal in v1.1) | Must | 01 | v1.0 · S7 | 1 | Add food and Clear meal work; Copy yesterday, Copy from date and Save as meal wait for v1.1 |
+| LOG-UI-03 | Meal subtotal row, Add food and Quick tools (clear meal and copy yesterday in v1.0; copy from date, save as meal in v1.1) | Must | 01 | v1.0 · S7 | 1 | Add food and Clear meal work; Copy yesterday is LOG-15 (S9); Copy from date and Save as meal wait for v1.1 |
 | LOG-UI-04 | Row edit and delete with 5-s Undo toast | Must | 01 | v1.0 · S7 | 0.5 | No confirm dialog |
 | LOG-UI-05 | Right-aligned tabular numbers; whole numbers in table, 1 dp in detail | Must | 01 | v1.0 · S7 | 0.5 | Visual/unit check |
 | LOG-UI-06 | Empty meals collapse; sticky headers | Should | 01 | v1.1 · - | 0.5 | Headers stay visible |
 | LOG-UI-07 | Summary rows Totals / Goal / Exercise / Remaining at bottom | Must | 01, 04 | v1.0 · S7 | 1.5 | Calories remaining = goal + exercise − food |
 | LOG-UI-08 | Remaining colour (green/amber/red) always paired with words | Must | 06 | v1.0 · S7 | 0.5 | Colour never sole cue; protein/fiber show "Goal met" (UX A-14) |
-| LOG-UI-09 | Calorie ring and macro bars, animated | Must | 01 | v1.1 · - | 1 | Reduced-motion honoured |
+| LOG-UI-09 | Calorie ring and macro bars, animated | Must | 01 | v1.0 · S9 | 1 | Reduced-motion honoured |
 | LOG-UI-10 | Macro split donut with % vs target split | Should ▼ | 02 | v1.1 · - | 1 | Labels in text |
 | LOG-UI-11 | "View all nutrients" panel; incomplete data marked | Should | 02 | v1.1 · - | 1 | Missing data shown as incomplete |
 | LOG-UI-12 | Water card beside summary | Must | 04 | v1.1 · - | 0.5 | Card visible |
@@ -184,12 +185,12 @@ v1.0 success means delivery quality only: no adoption targets and no usage analy
 | LOG-12 | Gram-scaled nutrition for any quantity | Must | 01 | v1.0 · S5 | 1 | 10 tbsp flax = 370 kcal |
 | LOG-13 | Review list before save; "Add N foods" waits for all items (UX Q7) | Must | 01 | v1.0 · S7 | 1.5 | Ghost "Add only matched foods" works |
 | LOG-14 | Copy from date: whole day or meals, meal mapping | Must | 01 | v1.1 · - | 2 | Yesterday Lunch → Dinner works |
-| LOG-15 | "Copy yesterday" shortcut per meal | Should | 01 | v1.1 · - | 0.5 | One tap |
+| LOG-15 | "Copy yesterday" shortcut per meal | Should | 01 | v1.0 · S9 | 0.5 | One tap |
 | LOG-16 | Copy a meal from a friend's shared diary | Should | 05 | v1.1 · - | 1 | Respects share scopes |
 | LOG-17 | Add food full page: live search (300 ms), tabs, Source filter, 3-s partial results (UX SCR-10/13; ID added by PM) | Must | 01 | v1.0 · S5 | 3 | No Search button; partial results + notice at 3 s |
 | LOG-18 | Quick-add (+) with toast and Undo (UX Q21; ID added by PM) | Must | 01 | v1.0 · S5 | 1 | Added in 1 tap; Undo within 5 s |
 | LOG-19 | "Select several" mode (UX Q22; ID added by PM) | Should | 01 | v1.1 · - | 1 | One button adds all ticked |
-| LOG-20 | Meal chooser for Add food (UX Q23c; ID added by PM) | Must | 01 | v1.1 · - | 1 | Time-of-day meal highlighted, not chosen |
+| LOG-20 | Meal chooser for Add food (UX Q23c; ID added by PM) | Must | 01 | v1.0 · S9 | 1 | Time-of-day meal highlighted, not chosen |
 
 ### 4.7 Activity
 
@@ -270,25 +271,25 @@ NFR-01..10 keep the owner's IDs and intent, now quantified; NFR-11..20 are new. 
 
 | Release | Contents | Must | Should | Could | Won't (this release) |
 |---------|----------|------|--------|-------|----------------------|
-| **v1.0** (S1-S8, 8 Dec 2026 to 15 Jan 2027) | Eight vertical slices, 8 sprints | 54 FRs + 8.5 enabler stories (~76.5 st) | 1 FRs (~1 st) | 0 FRs (~0 st) | All v1.1 and Later FRs |
-| **v1.1 deferred** (not scheduled) | Deferred FRs, order set after v1.0 (release plan section 6) | 38 FRs (~52.5 st) | 35 FRs (~38.5 st) | 0 FRs (~0 st) | Later FRs |
+| **v1.0** (S1-S9, 8 Dec 2026 to 19 Jan 2027) | Nine vertical slices, 8 sprints plus a short S9 | 57 FRs + 8.5 enabler stories (~79 st) | 2 FRs (~1.5 st) | 0 FRs (~0 st) | All v1.1 and Later FRs |
+| **v1.1 deferred** (not scheduled) | Deferred FRs, order set after v1.0 (release plan section 6) | 35 FRs (~50 st) | 34 FRs (~38 st) | 0 FRs (~0 st) | Later FRs |
 | **Later** (no plan) | COULD items | 0 FRs (~0 st) | 0 FRs (~0 st) | 3 FRs (~0 st) | - |
 
 
-**v1.0 (S1-S8) is a coherent, usable first release for Santhosh and invited testers (personal, non-commercial, invite-only, D-010):** register, verify, sign in and reset password; profile, onboarding and calculated, editable targets with the safety rule for pregnancy, breastfeeding and very low BMI (TGT-07); INDB and IFCT 2017 food data with search, with the user's own foods; free-text logging (`Chapathi 2, Dal 1 cup`) with matching, picker and review; a diary with meal tables, a day summary table (calories, macros, fiber vs targets), source badges and Clear meal; calendar date picker; data export and deletion; responsive phone layout. It serves GOAL-01, GOAL-02, GOAL-06 and the reference-data part of GOAL-03. **GOAL-04 (activity and net calories) and GOAL-05 (friend sharing) are not in v1.0; clean public-database curation and the MyFitnessPal import also wait for v1.1.** This is the cost of D-004 and is stated plainly so Santhosh can reverse it.
+**v1.0 (S1-S9) is a coherent, usable first release for Santhosh and invited testers (personal, non-commercial, invite-only, D-010):** register, verify, sign in and reset password; profile, onboarding and calculated, editable targets with the safety rule for pregnancy, breastfeeding and very low BMI (TGT-07); INDB and IFCT 2017 food data with search, with the user's own foods; free-text logging (`Chapathi 2, Dal 1 cup`) with matching, picker, review, a meal chooser and Copy yesterday; a diary with meal tables, a day summary table (calories, macros, fiber vs targets), calorie ring and macro bars, source badges and Clear meal; calendar date picker; data export and deletion; responsive phone layout. It serves GOAL-01, GOAL-02, GOAL-06 and the reference-data part of GOAL-03. **GOAL-04 (activity and net calories) and GOAL-05 (friend sharing) are not in v1.0; clean public-database curation and the MyFitnessPal import also wait for v1.1.** This is the cost of D-004 and is stated plainly so Santhosh can reverse it.
 
 **Won't have (v1.0 and v1.1):** native iOS/Android apps; wearable sync; **camera barcode scanning** (Open Food Facts is **text-search only**, FDB-16: REQUIREMENTS §2.2 excludes barcode scanning, LOG-08 describes name search, the UX spec has no barcode screen); paid subscriptions; AI photo recognition; AUTH-08 Google sign-in; WAT-07 reminders; IMP-07 saved-HTML import; push notifications, meal plans, Tamil/Hindi UI, dietitian accounts (REQUIREMENTS §13.3).
 
-**Must share and the cut ladder.** v1.0 is almost all Must (~99% of effort): everything that was a Should and not essential is already in v1.1, so there is **no Should buffer**. Capacity is the risk, not priority. The earlier ladder items LOG-19, CAL-07, LOG-UI-06, LOG-SRC-05, WAT-06, ACT-04, PWA-02, FDB-12, PRG-01, ADM-04 and LOG-UI-11 are deferred already (about 13 stories). **D-006..D-010 added 4.5 stories** (parser tuning +1, TGT-07 1, consent notice and privacy policy 1, constants summary for the dietitian 1, licence record 0.5). Left alone, v1.0 would be about 80.5 stories: over 8 sprints of 10 with no slack. **To stay at 8 sprints of ≤ 10 stories and 15 Jan, I deferred four FRs worth 3 stories: LOG-20 meal chooser, LOG-15 copy yesterday, LOG-UI-09 ring and animation, UI-CAP-02 joiner and apostrophe rules (SP-08).** The alternatives are (b) keep all four and accept G8-ready about 3 to 4 days later, or (c) relax the 95% parser target. Santhosh can choose either (OQ-10); the plan assumes the deferral. The owner's priorities made 97 of 127 original FRs Must, so this cannot be relabelled away.
+**Must share and the cut ladder.** v1.0 is almost all Must (~98% of effort): everything that was a Should and not essential is already in v1.1, so there is **no Should buffer**. Capacity is the risk, not priority. The earlier ladder items LOG-19, CAL-07, LOG-UI-06, LOG-SRC-05, WAT-06, ACT-04, PWA-02, FDB-12, PRG-01, ADM-04 and LOG-UI-11 are deferred already (about 13 stories). D-006..D-010 added 4.5 stories. **D-011 (SP-08 rejected): LOG-20, LOG-15, LOG-UI-09 and UI-CAP-02 (3 stories) stay in v1.0, giving 80.5 stories.** Rather than overload S1-S8, they sit in a short **S9** (3 stories, Sat 16 - Tue 19 Jan), and G8-ready moves to Tue 19 Jan. S9 doubles as the only slack in the plan: if S1-S8 overrun, the overflow lands there first, and if S9 itself is at risk, the same four FRs are the first cut (re-deferring them is a new decision for Santhosh, not an assumption). The owner's priorities made 97 of 127 original FRs Must, so this cannot be relabelled away.
 
-**Re-forecast checkpoint after Sprint 2 (end 17 Dec 2026).** The scrum-master re-forecasts against actual velocity. If 15 Jan is at risk it is raised as a blocker-level item to `master` and Santhosh with the next cut options below. No silent date slip, no silent scope cut.
+**Re-forecast checkpoint after Sprint 2 (end 17 Dec 2026).** The scrum-master re-forecasts against actual velocity. If 19 Jan is at risk it is raised as a blocker-level item to `master` and Santhosh with the next cut options below. No silent date slip, no silent scope cut.
 
 | Next cut ladder (use in order; L2 export/deletion removed by D-010) | FRs | ~St saved (cumulative) | Effect |
 |---------------------------------|-----|------------------------|--------|
 | L1 | CAL-05 Today button, CAL-06 keyboard and bottom-sheet picker (keyboard still tested under NFR-05), LOG-UI-05 tabular numbers, LOG-UI-08 coloured Remaining | 2 | Plain date arrows and plain-text Remaining |
 | L2 (**weakens the primary outcome; needs Santhosh's decision**) | LOG-13 review list, LOG-09 picker with remembered choice, FDB-13 shared food editor | 8 | First match is added without review; custom foods through a minimal form |
 
-**Honest assessment (judgement, not a measurement).** About 77.5 stories in 5.5 weeks (8 Dec to 15 Jan, through Christmas and New Year) is about 14 stories a week, each with four reviews and QA, with sprints at 9.5 to 10 stories and no slack. Velocity is unproven. I rate on-time delivery of the v1.0 list as **below even odds without the ladder**, and likely only if L1 is used and Sprint 2 shows at least 8 stories through the gate. The stricter parser target (D-006) is the largest single technical risk: 95% holds on the curated test set drawn from INDB, IFCT and personal foods, and real phrases outside that data will do worse. Sprints rely on the developer running independent stories in parallel on separate branches (named per sprint in the release plan). The dietitian's validation (D-008) is outside the team's control and a G8 condition. If these do not hold, raise it at the S2 checkpoint, not at the end.
+**Honest assessment (judgement, not a measurement).** About 80.5 stories in 6 weeks (8 Dec to 19 Jan, through Christmas and New Year) is about 13 to 14 stories a week, each with four reviews and QA. S1-S8 run at 9 to 10 stories with no slack; only S9 (3 stories in 4 days) has room. Velocity is unproven. I rate on-time delivery of 19 Jan as **about even odds** (better than the 15 Jan plan because of S9, still weak because S1-S8 have no buffer), and likely only if L1 is used when needed and Sprint 2 shows at least 8 stories through the gate. The stricter parser target (D-006) is the largest single technical risk: 95% holds on the curated test set drawn from INDB, IFCT and personal foods, and real phrases outside that data will do worse. Sprints rely on the developer running independent stories in parallel on separate branches (named per sprint in the release plan). The dietitian's validation (D-008) is outside the team's control and a G8 condition. If these do not hold, raise it at the S2 checkpoint, not at the end.
 
 ### 6.2 Scope changes versus REQUIREMENTS.md
 
@@ -311,14 +312,14 @@ NFR-01..10 keep the owner's IDs and intent, now quantified; NFR-11..20 are new. 
 
 | ID | Proposal | If declined | Proceeding as |
 |----|----------|-------------|---------------|
-| SP-01 | ~~Two releases MVP / v1.0~~ **Superseded by D-004**: one release v1.0 (S1-S8) and a deferred v1.1 | n/a | Superseded |
+| SP-01 | ~~Two releases MVP / v1.0~~ **Superseded by D-004**: one release v1.0 (S1-S9) and a deferred v1.1 | n/a | Superseded |
 | SP-02 | Lower six Musts to Should: CAL-02, LOG-UI-02, LOG-UI-10, LOG-SRC-03, WAT-03, WAT-04 (fallbacks: month picker, fixed 7 columns, bar split, no marker, ml only, running total; about 5 stories of buffer) | They stay Must and shrink the cut ladder | Accepted (ASM-SP-02) |
 | SP-03 | FDB-14 admin bulk upload: Must (implied via ADM-01) to Should, v1.1 | Add 2.5 stories to v1.0 as Must | Accepted (ASM-SP-03) |
 | SP-04 | Split IMP-01: PDF stays Must; saved-HTML variant becomes IMP-07 Could, Later (no HTML sample or parser spec exists) | Needs a real HTML sample and about 3 more stories | Accepted (ASM-SP-04) |
 | SP-05 | AUTH-09 export/deletion kept in v1.0 (S8); DASH-01, PROF-02, FDB-12 deferred to v1.1 | AUTH-09 waits (ladder L2) | Accepted (ASM-SP-05) |
 | SP-06 | IDs for un-numbered requirements (PROF-05, TGT-06, FDB-13..15, AUTH-12, ADM-05, DASH-01, PRG-01, DS-01, PUB-01, PWA-01/02) and UX-approved behaviours (LOG-17..20) | Traceability gaps | Accepted (ASM-SP-06) |
 | SP-07 | MyFitnessPal fixture and seed policy (OQ-06) | Real PDFs would enter the repo (not allowed) | Synthetic fixtures + owner-run check (ASM-SP-07) |
-| SP-08 | Defer LOG-20, LOG-15, LOG-UI-09 and UI-CAP-02 to v1.1 to absorb D-006..D-010 (3 stories) | Keep them: G8-ready slips by about 3 to 4 days; or relax the parser target | Accepted (ASM-SP-08) |
+| SP-08 | ~~Defer LOG-20, LOG-15, LOG-UI-09 and UI-CAP-02 to v1.1 to absorb D-006..D-010 (3 stories)~~ | **Rejected by Santhosh (D-011)**: the four stay in v1.0; S9 added; G8-ready 19 Jan | Rejected |
 
 ## 7. Epics (outline; the product-owner details them)
 
@@ -326,14 +327,14 @@ REQUIREMENTS §13.2 is a grouping only; delivery order is the vertical-slice spr
 
 | Epic | Goal / user value | FRs (v1.0 / v1.1) | Release | ~St v1.0 / v1.1 | RICE (R·I·C / E) |
 |------|-------------------|-------------------|---------|-----------------|------------------|
-| EPIC-01 Foundation and design system | Repo, CI, shell, design system, Title Case (landing page and first admin in v1.1) | 3 / 3 + 4 enablers | v1.0 + v1.1 | 8 / 2.5 | enabler |
+| EPIC-01 Foundation and design system | Repo, CI, shell, design system, Title Case (landing page and first admin in v1.1) | 4 / 2 + 4 enablers | v1.0 + v1.1 | 8.5 / 2 | enabler |
 | EPIC-02 Accounts, auth and data rights | Register, verify, log in, reset, sessions, consent and privacy copy, export and deletion | 10 / 3 + 1 enablers | v1.0 + v1.1 | 10 / 1 | enabler |
 | EPIC-03 Profile, onboarding and targets | Wizard, BMI, calculated and editable targets, guideline config, safety rule for vulnerable users, constants summary for dietitian | 9 / 1 + 1 enablers | v1.0 + v1.1 | 12 / 1 | 1.85 (10·3·0.8 / 13) |
 | EPIC-04 Food database and editor | Personal foods, servings, shared editor, aliases (public-DB curation and audit log in v1.1) | 7 / 4 | v1.0 + v1.1 | 10.5 / 5.5 | 1.69 (10·3·0.9 / 16) |
 | EPIC-05 Reference data and external search | INDB and IFCT load and search (OFF and USDA live search in v1.1; licence record) | 1 / 1 + 0.5 enablers | v1.0 + v1.1 | 2.5 / 2 | 3.56 (10·2·0.8 / 4.5) |
-| EPIC-06 Diary and day summary | Meal tables, summary, calendar, source badge, phone layout (water in v1.1) | 16 / 19 | v1.0 + v1.1 | 15.5 / 15 | 0.89 (10·3·0.9 / 30.5) |
-| EPIC-07 Free-text logging and matching | Parser, matching tiers, picker, review list, Add food page | 9 / 2 | v1.0 + v1.1 | 17 / 2 | 1.26 (10·3·0.8 / 19) |
-| EPIC-08 Reuse and speed | Recent/frequent, copy day/meal, notes, recipes | 0 / 6 | v1.1 | 0 / 8.5 | 0.75 (8·1·0.8 / 8.5) |
+| EPIC-06 Diary and day summary | Meal tables, summary, calendar, source badge, phone layout (water in v1.1) | 17 / 18 | v1.0 + v1.1 | 16.5 / 14 | 0.89 (10·3·0.9 / 30.5) |
+| EPIC-07 Free-text logging and matching | Parser, matching tiers, picker, review list, Add food page | 10 / 1 | v1.0 + v1.1 | 18 / 1 | 1.26 (10·3·0.8 / 19) |
+| EPIC-08 Reuse and speed | Recent/frequent, copy day/meal, notes, recipes | 1 / 5 | v1.0 + v1.1 | 0.5 / 8 | 0.75 (8·1·0.8 / 8.5) |
 | EPIC-09 MyFitnessPal import | PDF parser, preview with merge choices, log, 194-food seed | 0 / 8 | v1.1 | 0 / 12.5 | 0.67 (6·2·0.7 / 12.5) |
 | EPIC-10 Activity and progress | MET activities, net calories, progress, weight, dashboard | 0 / 10 | v1.1 | 0 / 13.5 | 1.07 (8·2·0.9 / 13.5) |
 | EPIC-11 Friends and sharing | Requests, per-friend sharing, friend diary, reactions, privacy | 0 / 11 | v1.1 | 0 / 13 | 0.74 (6·2·0.8 / 13) |
@@ -363,7 +364,7 @@ Constraints CONSTRAINT-01..04 and brief ASSUMPTION-01..05 stand (brief §6), exc
 | A-12 | Sprints are about 5 calendar days (dates in the release plan, including weekends and the holiday period); capacity of 10 stories per sprint with parallel branches where files do not overlap (D-004) | Re-forecast after S2 |
 | A-13 | INDB and IFCT 2017 data files are available before Sprint 4 starts (23 Dec); without them S5 slips | S4/S5 reorder |
 | A-14 | D-010: v1.0 is personal, non-commercial and invite-only; Vercel Hobby is acceptable; share default ON is acceptable among invited testers | Revisit hosting and legal before any public launch |
-| A-15 | D-008: Santhosh arranges a qualified dietitian who can validate the constants before 15 Jan; the one-page summary is ready by 17 Dec (S2) | G8 condition unmet; targets ship marked "not validated" or G8 slips |
+| A-15 | D-008: Santhosh arranges a qualified dietitian who can validate the constants before the G8-ready date (19 Jan; target 15 Jan); the one-page summary is ready by 17 Dec (S2) | G8 condition unmet; targets ship marked "not validated" or G8 slips |
 
 Dependencies: Vercel project and Neon preview branch (human, D-002); INDB and IFCT 2017 files (before S4); email provider account (before S1, env vars); USDA key only from v1.1; Compendium MET values; ICMR-NIN RDA tables for the constant check.
 
@@ -371,15 +372,15 @@ Dependencies: Vercel project and Neon preview branch (human, D-002); INDB and IF
 
 | ID | Risk | P | I | Mitigation | Owner |
 |----|------|---|---|------------|-------|
-| RISK-P1 | 77.5 stories in 8 sprints (8 Dec to 15 Jan) outrun velocity; v1.0 is ~99% Must with no Should buffer; D-006..D-010 added 4.5 stories (3 absorbed by SP-08) | H | H | Ladder L1-L2 (6.1); re-forecast checkpoint after S2 (17 Dec) raised as a blocker-level item; parallel branches | product-manager, scrum-master |
+| RISK-P1 | 80.5 stories in 8 sprints plus a short S9 (8 Dec to 19 Jan) outrun velocity; S1-S8 run at 9 to 10 stories and v1.0 is ~98% Must with no Should buffer; D-006..D-010 added 4.5 stories (kept by D-011) | H | H | S9 as overflow slack; ladder L1-L2 (6.1) and, as a Santhosh decision, re-deferring the four S9 FRs; re-forecast checkpoint after S2 (17 Dec) raised as a blocker-level item; parallel branches | product-manager, scrum-master |
 | RISK-P2 | Non-blocking reviews (D-003): feedback arrives late and causes rework or conflicts with later sprints | M | M | Short review packages; feedback triaged into the next sprint with room; changes before new Should stories | product-manager, scrum-master |
 | RISK-P3 | Free tier cannot carry more than about 100 users (NFR-12) | M | M | Storage alert at 70%; paid-tier trigger (OQ-04) | solution-architect |
 | RISK-P4 | Parser fragility; only PDF samples; no CI access to real files | M | M | Synthetic fixtures for all 11 rules + owner-run check (OQ-06) | qa-engineer |
 | RISK-P5 | INDB and IFCT licence and attribution terms unverified (OFF and USDA only from v1.1); Vercel Hobby limits | L | M | Check and record before launch (D-010, architecture issue #4); attribution page (NFR-14) | solution-architect |
 | RISK-P6 | Unsafe targets for vulnerable users; share default ON | M | H | TGT-07 (D-007), BR-002, disclaimer, dietitian validation of the constants (D-008, G8 condition), notice on accept | product-manager, Santhosh |
 | RISK-P7 | 30-day deletion grace and consent wording may conflict with erasure and consent duties if the app goes public | L | H | v1.0 is invite-only (D-010); legal review before any public launch (G8 note) | Santhosh |
-| RISK-P9 | D-004 leaves GOAL-04 and GOAL-05 and the MFP import out of v1.0; the sponsor may expect them on 15 Jan | M | M | Stated in 6.1 and the release plan; v1.1 list kept with reasons; confirm via OQ-08 | product-manager |
-| RISK-P10 | Dietitian not arranged or not available before 15 Jan (D-008) | M | H | One-page summary ready by 17 Dec; Santhosh asked early; fallback is to ship invite-only targets marked "not yet validated" with his written acceptance | Santhosh |
+| RISK-P9 | D-004 leaves GOAL-04 and GOAL-05 and the MFP import out of v1.0; the sponsor may expect them on 19 Jan | M | M | Stated in 6.1 and the release plan; v1.1 list kept with reasons; confirm via OQ-08 | product-manager |
+| RISK-P10 | Dietitian not arranged or not available before the G8-ready date (19 Jan) (D-008) | M | H | One-page summary ready by 17 Dec; Santhosh asked early; fallback is to ship invite-only targets marked "not yet validated" with his written acceptance | Santhosh |
 | RISK-P11 | The 95% parser target (D-006) is missed or consumes more than the +1 story added | M | H | Phrase set and aliases (FDB-11) early; tune in S5-S6; if missed, report the real figure at the S6 review rather than lower the bar silently | qa-engineer, developer |
 | RISK-P8 | Preview setup (Vercel, Neon) not done before Sprint 1's review | M | M | Listed as a dependency (A-11); architect writes the steps | solution-architect |
 
@@ -429,7 +430,7 @@ A script compared normalised text of `REQUIREMENTS.md` (v1.0, 18 Nov 2026) with 
 | 22 | MFP fixtures | REQ §5.1 commit the exports; `.gitignore` excludes `MyFitnessPal_*.pdf` (personal data); brief ASSUMPTION-03 says committable | **Not committed**; synthetic fixtures only (D-005) |
 | 23 | Sprint order | REQ §13.2 milestones in layers; D-001 vertical slices | D-001 (milestones kept as epic groups only) |
 | 24 | Review stop and approvals | CLAUDE.md §1a / delivery-methods: `agile-customer-review` stops, human approval at G2, G4, G8; D-003 non-blocking, master decides | D-003 (CLAUDE.md §1a still says otherwise; see section 13) |
-| 25 | Delivery date and scope | REQ §13.2 all seven milestones in v1; D-004 finish by 15 Jan 2027 in 8 sprints | D-004: v1.0 subset, rest v1.1 (REQUIREMENTS "v1" scope now means v1.0 + v1.1) |
+| 25 | Delivery date and scope | REQ §13.2 all seven milestones in v1; D-004 finish by 15 Jan 2027 in 8 sprints (G8-ready moved to 19 Jan with S9 by D-011) | D-004: v1.0 subset, rest v1.1 (REQUIREMENTS "v1" scope now means v1.0 + v1.1) |
 
 No genuine UX-versus-requirements conflict remains that the owner has not decided, except row 12 (legal, OQ-05).
 
@@ -440,21 +441,21 @@ Owner Santhosh unless stated. None blocks work (D-003): the team proceeds on the
 | ID | Question | Options | Recommendation (= working ASSUMPTION) | Latest useful |
 |----|----------|---------|---------------------------------------|---------------|
 | OQ-01 | Metric targets | - | **Closed: D-006** (≥ 95% parsed correctly, ≤ 20 s) | closed |
-| OQ-02 | Pregnancy/breastfeeding/low-BMI handling; who validates constants | - | **Closed: D-007** (block "Lose", maintenance targets, banner; TGT-07) and **D-008** (dietitian before 15 Jan, G8 condition) | closed (was 2026-12-10) |
+| OQ-02 | Pregnancy/breastfeeding/low-BMI handling; who validates constants | - | **Closed: D-007** (block "Lose", maintenance targets, banner; TGT-07) and **D-008** (dietitian before the G8-ready date (19 Jan), G8 condition) | closed (was 2026-12-10) |
 | OQ-03 | Success definition | - | **Closed: D-009** (delivery quality only, no analytics) | closed |
 | OQ-04 | Licence, attribution and hosting terms | - | **Closed: D-010** (invite-only, non-commercial, Vercel Hobby; INDB/IFCT terms checked and recorded before launch) | closed |
 | OQ-05 | Legal review of consent notice, privacy policy, sharing default, deletion grace | - | **Closed: D-010** (required before any public launch; G8 note, not a v1.0 blocker) | closed |
 | OQ-06 | **Decided by D-005:** MyFitnessPal fixtures and seed | (A) synthetic fixtures in CI + owner-run check recording counts only + reviewed food-only CSV for the 194-food seed; (B) redact and commit real PDFs; (C) no seed | A: synthetic fixtures only, real exports never committed, used in CI or loaded into preview (D-005) | closed |
-| OQ-07 | Accept SP-02..SP-08 (SP-01 superseded by D-004) | Accept all / amend | Accept all (ASM-SP-02..08) | 2026-12-08 |
-| OQ-08 | Confirm D-004 trade-off: v1.0 on 15 Jan has no activity/net calories, no friend sharing, no MFP import, no admin console | Accept / swap one in (each swap displaces equal-size scope) | Accept; sharing is the first v1.1 item if a swap is wanted | 2026-12-10 (before S3) |
+| OQ-07 | Accept SP-02..SP-07 (SP-01 superseded by D-004; SP-08 rejected by D-011) | Accept all / amend | Accept all (ASM-SP-02..07) | 2026-12-08 |
+| OQ-08 | Confirm D-004 trade-off: v1.0 on 19 Jan has no activity/net calories, no friend sharing, no MFP import, no admin console | Accept / swap one in (each swap displaces equal-size scope) | Accept; sharing is the first v1.1 item if a swap is wanted | 2026-12-10 (before S3) |
 | OQ-09 | Provide INDB and IFCT 2017 data files | Santhosh supplies / team finds public copies | Santhosh supplies by 22 Dec (A-13) | 2026-12-22 |
-| OQ-10 | Absorbing D-006..D-010 (+4.5 stories): defer LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 (SP-08), or keep them and slip G8-ready by about 3-4 days, or relax the 95% parser target | (a) defer the four; (b) slip; (c) relax parser target | (a) (ASM-SP-08) | 2026-12-10 |
+| OQ-10 | Absorbing D-006..D-010 (+4.5 stories) | - | **Closed: D-011** (SP-08 rejected; four FRs kept; G8-ready Tue 19 Jan; S9 added) | closed |
 
 ## 13. Issues for other roles
 
 - **business-analyst:** nothing open. Brief ASSUMPTION-03 was corrected (decision D-005: real MyFitnessPal exports stay gitignored and are never committed, used in CI or loaded into preview databases; repo fixtures are synthetic) and brief §8 gap 4 is resolved (OFF is text-search only, from v1.1).
 - **orchestrator / master:** record D-001..D-003 and SP-01..07 (as assumptions) in the decision log. CLAUDE.md §1a (`DELIVERY_METHOD`, `HUMAN_APPROVAL_POINTS`), `docs/project-state.md` and the delivery-methods rules still describe a blocking customer review and human approval at G2/G4/G8; they need updating by the delivery lead or master (I did not change them). CLAUDE.md §1 says trunk `main`, §1a base `master`; confirm.
-- **scrum-master:** run the re-forecast after S2 (17 Dec) and raise a blocker-level item if 15 Jan is at risk (ladder 6.1); plan parallel branches as listed per sprint in the release plan.
+- **scrum-master:** run the re-forecast after S2 (17 Dec) and raise a blocker-level item if 19 Jan is at risk (ladder 6.1); plan parallel branches as listed per sprint in the release plan.
 - **product-owner / scrum-master:** the sprint review package template must carry a "Screens to try" section with numbered steps and the preview URL (NFR-19/20); plan each sprint as a vertical slice of the release plan.
 - **solution-architect:** plan the INDB/IFCT licence record (architecture issue #4) as a v1.0 work item before the S5 data load; validate NFR-11 (95%) and NFR-12; the NFR-01 and NFR-20 measurement methods now follow architecture §16 (local production build in CI; Santhosh spot-checks the preview).
 - **owner:** REQUIREMENTS.md still carries superseded text (6.2 A, section 11) and a personal email address in §2.4, which this PRD omits.
@@ -468,5 +469,5 @@ Owner Santhosh unless stated. None blocks work (D-003): the team proceeds on the
 | 0.1 | 2026-12-03 | First PRD for G2 | Lean G2 | SP-01..07 proposed |
 | 0.2 | 2026-12-03 | Vertical-slice sprint assignment per FR; delivery requirements section; NFR-19/20; D-003 non-blocking reviews; open questions and proposals proceed as assumptions; prose trimmed | Delivery-lead decisions | D-001, D-002, D-003 |
 | 0.3 | 2026-12-03 | Re-plan to 8 sprints ending 15 Jan 2027: 58 FRs kept for v1.0, 72 deferred to v1.1; FDB-16, FDB-17, AUTH-13 split out; release table fixed (C2); C1 superseded; re-forecast checkpoint and ladder L1-L3 added | Delivery lead decision D-004 (and G2 conditions C1, C2) | D-004 |
-| 0.4 | 2026-12-03 | LOG-10 fit criterion restated for INDB/IFCT; NFR-09 journey restated with v1.0 features; §11 row order and §13 fixed; NFR-01/16/19/20 measured on a local build (architecture §16); OQ-02 needed-by 2026-12-10; D-005..D-010 applied (parser 95% / 20 s, TGT-07, dietitian, no analytics, invite-only, L2 removed); OQ-01..06 closed; SP-08 added (LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 deferred); 55 FRs in v1.0, 76 deferred | G2 condition C7; D-005..D-010 | D-005..D-010 |
-
+| 0.4 | 2026-12-03 | LOG-10 fit criterion restated for INDB/IFCT; NFR-09 journey restated with v1.0 features; §11 row order and §13 fixed; NFR-01/16/19/20 measured on a local build (architecture §16); OQ-02 needed-by 2026-12-10; D-005..D-010 applied (parser 95% / 20 s, TGT-07, dietitian, no analytics, invite-only, L2 removed); OQ-01..06 closed; SP-08 proposed | G2 condition C7; D-005..D-010 | D-005..D-010 |
+| 0.5 | 2026-12-03 | SP-08 rejected (D-011): LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 back in v1.0 (59 FRs, 80.5 stories); short S9 added (Sat 16 - Tue 19 Jan, 3 stories); G8-ready moves from 15 Jan to Tue 19 Jan 2027; OQ-10 closed; RISK-P1, re-forecast wording, D-008 deadline and §6 updated; 72 FRs deferred to v1.1 (35 Must, 34 Should, 3 Could) | Santhosh decision on OQ-10 | D-011 |
