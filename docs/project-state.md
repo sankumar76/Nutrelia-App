@@ -15,9 +15,9 @@
 | Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
 | Docs branch / PR   | `docs/NUT-1-inception` · [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) (draft) |
 | Current phase      | Solution Design + Backlog (lean G4) |
-| Last gate passed   | G2 CONDITIONAL GO (attempt 2, 2026-12-03) |
+| Last gate passed   | G2 CONDITIONAL GO (attempt 3 on PRD/release plan v0.5, 2026-12-03) |
 | Next gate          | G4 (G3 + G4 checklists), decided by master |
-| Release target     | v1.0 G8-ready by Fri 15 Jan 2027; S1–S8 from 8 Dec (D-004); 58 FRs v1.0, 69 v1.1, 3 Later |
+| Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1–S8 from Mon 8 Dec + short S9 (16–19 Jan); 59 FRs v1.0 (~80.5 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | —                        |
 | Overall health     | 🟢 Green                 |
 | Last updated       | 2026-12-03 by orchestrator |
@@ -35,8 +35,8 @@
 | Gate | Status       | Date | Decision ref |
 |------|--------------|------|--------------|
 | G0 Intake               | ✅ Passed (orchestrator check, lean) | 2026-12-03 | NUT-1 |
-| G1 Discovery            | 🟡 Conditional GO — decided with G2 (lean) | 2026-12-03 | gate-log G2 attempt 2 |
-| G2 Product Definition   | 🟡 Conditional GO (attempt 2, after D-004; conditions C5–C8) | 2026-12-03 | gate-log G2 attempt 2; NUT-1 comment 13837 |
+| G1 Discovery            | 🟡 Conditional GO — decided with G2 (lean) | 2026-12-03 | gate-log G2 attempt 3 |
+| G2 Product Definition   | 🟡 Conditional GO (attempt 3 on v0.5, after D-006..D-011; C1–C7 closed) | 2026-12-03 | gate-log G2 attempt 3; NUT-1 comment 13848 |
 | G3 Solution Design      | ⏳ Pending — UX already approved 2026-11-19 | | |
 | G4 Backlog Ready        | ⏳ Pending | | |
 | G8 Release Readiness    | ⏳ Pending | | |
@@ -50,9 +50,30 @@
 
 | ID | Question | Raised by | Owner | Needed by | Status |
 |----|----------|-----------|-------|-----------|--------|
-| OQ-01..07 | See PRD §12 (metrics, target safety, licences, legal review, fixtures, scope assumptions) | BA / PM | Santhosh | per PRD | Open, non-blocking (proceeding on recommendations) |
-| OQ-08 | Sponsor accepts the D-004 trade-off (58 FRs in v1.0, rest v1.1) | PM | Santhosh | 2026-12-08 | Open, assumed accepted |
-| OQ-09 | INDB / IFCT data files supplied | PM | Santhosh | 2026-12-22 (before S5) | Open, dependency |
+| OQ-01..07, OQ-10 | Closed by Santhosh decisions D-006..D-011 (decision log) | BA / PM | Santhosh | — | Closed 2026-12-03 |
+| OQ-08 | Sponsor accepts the D-004 trade-off (59 FRs in v1.0, rest v1.1) | PM | Santhosh | 2026-12-08 | Open, assumed accepted |
+| OQ-09 | INDB / IFCT data files + licence evidence (ICMR-NIN for IFCT 2017, Anuvaad terms for INDB) = H4 | PM | Santhosh | 2026-12-22 (before S5) | Open, dependency |
+
+### Human actions tracked to G8 (Santhosh; agents never do these)
+
+| # | Action | Needed by | Risk |
+|---|--------|-----------|------|
+| H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | 8 Dec (Vercel/Neon by 12 Dec at the latest) | RISK-008 |
+| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 |
+| H3 | Resend account + API key in Preview | 15 Dec | RISK-008 |
+| H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 |
+| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 |
+| H6 | Sentry, uptime monitor, backup role, `age` key pair | 13 Jan | RISK-008 |
+
+### Open gate conditions
+
+| # | Owner | Change | Due | Status |
+|---|-------|--------|-----|--------|
+| C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput | Thu 17 Dec | Open |
+| C9 | solution-architect | Architecture coverage for 59 v1.0 FRs incl. TGT-07, S9 | G4 | In progress |
+| C10 | product-manager | NFR-12/A-06, NFR-08, S2 screens text | before G4 | Done (7122a55), to verify at G4 |
+| C11 | business-analyst | Brief dates 15 → 19 Jan | before G4 | Done (0abb5d7), to verify at G4 |
+| C12 | product-owner | S5 entries meet BR-005/BR-006 or interim stated; apply D-012 | G4 | Open |
 
 ## Blockers
 
@@ -66,6 +87,15 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | product-manager | C10: PRD + release plan v0.6 (NFR-12/A-06, NFR-08, S2 text) — 7122a55 | NUT-1 13851, `docs/02-product/` |
+| 2026-12-03 | master | G2 attempt-3 record finalised (RISK-005/007/008 fixed); governance committed 783526b | `docs/00-governance/` |
+| 2026-12-03 | business-analyst | C11: brief release date 19 Jan — 0abb5d7 | NUT-1 13850 |
+| 2026-12-03 | orchestrator | Session resumed; briefs for G2 close-out and C9/C10/C11 | NUT-1 13849 |
+| 2026-12-03 | master | G2 attempt 3: CONDITIONAL GO on v0.5 (C8–C12, H1–H6); D-002a, D-006..D-012; RISK-012..014 new | NUT-1 13848 |
+| 2026-12-03 | product-manager | PRD + release plan v0.5: SP-08 rejected, short S9, G8-ready 19 Jan (D-011) — 1980d00 | `docs/02-product/` |
+| 2026-12-03 | product-manager | PRD + release plan v0.4: C7, D-006..D-010 — f11e270 | `docs/02-product/` |
+| 2026-12-03 | business-analyst | OQ-01..05 closed per D-006..D-010 — 0081b70 | `docs/01-discovery/` |
+| 2026-12-03 | solution-architect | Architecture v0.2 + ADR-001..006, preview setup — 0c20ac4 | `docs/04-architecture/` |
 | 2026-12-03 | master | G2 attempt 2: CONDITIONAL GO (C5–C8); D-004, D-005 recorded; risks revised | `docs/00-governance/gate-log.md` |
 | 2026-12-03 | product-manager | PRD + release plan v0.3: 8 sprints to 15 Jan 2027, v1.1 deferred list (D-004) | `docs/02-product/` |
 | 2026-12-03 | business-analyst | Brief updated for G2 condition C3 | `docs/01-discovery/project-brief.md` |
