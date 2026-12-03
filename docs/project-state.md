@@ -100,6 +100,8 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | housekeeper | End of inception run: deleted 43 scratch items in .claude/tmp, pushed 0, issues 1 (human-owned uncommitted files, left alone) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-03 | orchestrator | PR #1 marked ready (docs-only, 27 files); merge into master left for the start of the next run | PR #1 |
 | 2026-12-03 | master | Lean G4: CONDITIONAL GO (C9–C12 closed; C8, C13–C17 open); D-012a, D-013; RISK-008 revised, RISK-015 new | NUT-1 13878, `docs/00-governance/gate-log.md` |
 | 2026-12-03 | scrum-master | NUT-11..19 → Ready For Dev after PO DoR validation (9/9 READY) — 6791ae3 | NUT-1 13873 |
 | 2026-12-03 | product-owner | DoR validation; EPIC-13 backup enabler STORY-13.03 (S6); A-30 accepted; consistency 0 Critical/Major — 5bda859 | NUT-1 13873 |
