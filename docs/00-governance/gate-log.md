@@ -93,3 +93,74 @@
 **Risks registered / updated:** RISK-001 revised (still 16 🔴, now a pace risk), RISK-002 revised, RISK-005 revised (OFF/USDA out of v1.0), RISK-009 raised to 12 🟡 (G8 date = OQ-05 deadline), new RISK-010 (PM RISK-P9, deferred-goal expectations, 9 🟡), new RISK-011 (INDB/IFCT files, OQ-09, 9 🟡)
 **Decisions recorded:** D-004, ASM-OQ-08, OQ-09 (dependency), D-005 (gap 5 arbitration)
 **Rationale:** Every mandatory item still passes on v0.3. All 130 FRs are traced, the 3-FR increase is fully explained by splits, the deferred list matches the PRD exactly with reasons, and the kept scope is a coherent app that delivers the primary outcome with working screens every sprint. The open items are two fit criteria that reference deferred features, one stale brief goal, the architect's G4 work and a hard re-forecast control on a schedule the PM honestly rates at even odds.
+
+---
+
+## G2 – Product Definition (lean: G1 Discovery + G2 Product Definition) — re-evaluation after D-006..D-011 — 2026-12-03
+
+- **Decision:** CONDITIONAL GO
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Attempt:** 3 (re-confirmation on PRD and release plan v0.5; supersedes the planning items of attempt 2)
+- **Artefacts evaluated:** `docs/02-product/prd.md` v0.5 and `docs/02-product/release-plan.md` v0.5 (commit 1980d00) · `docs/01-discovery/project-brief.md` (commits 33dff33, 0081b70) · `docs/04-architecture/architecture.md` v0.2 + ADR-001..006 (commit 0c20ac4) · GitHub issues #2–#4 (open, `architecture`) · attempt-2 record above
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| 1 | Goals SMART | ✱ | ✅ | Brief §2: GOAL-01 now ≥ 95% / ≤ 20 s (D-006); GOAL-03/04/05 split into v1.0 and v1.1 rows (C6). Dates in the brief still say 15 Jan → #14 |
+| 2 | In / out of scope stated | ✱ | ✅ | PRD §6.1 (v1.0 invite-only, D-010), release plan §2, §6 |
+| 3 | Stakeholders & personas | ✱ | ✅ | Unchanged |
+| 4 | Catalogue IDs and sources | ✱ | ✅ | New TGT-07 cites D-007; BR-014 added to the brief |
+| 5 | Every FR traced | ✱ | ✅ | Script check: all 131 PRD FR IDs appear in PRD §10 with a GOAL-0x; 0 untraced |
+| 6 | NFRs quantified | ✱ | ✅ | NFR-01..20 numeric. NFR-09 v1.0 journey now uses only v1.0 FRs; NFR-11 95% defined per meal; NFR-15 adds dietitian sign-off (D-008). NFR-12 / A-06 still say 0.5 GB and storage-bound, but architecture §9.4 shows 1 GB and compute-bound (~30–50 DAU) → C10 |
+| 7 | Release scope explicit with MoSCoW | ✱ | ✅ | PRD §4 Rel·Sprint; §6.1 table matches the script counts (57 Must + 8.5 enablers ~79 st; 2 Should ~1.5 st) |
+| 8 | Success metrics | ✱ | ✅ | PRD §3; D-009 quality-only |
+| 9 | Kept scope coherent and usable | | ✅ | v1.0 adds TGT-07 (safety rule) and keeps LOG-20/15, LOG-UI-09, UI-CAP-02 (D-011). Primary outcome intact; export/deletion fixed in scope (L2 removed, D-010) |
+| 10 | v1.1 deferred list complete | | ✅ | Release plan §6 (now titled "and Later") = PRD non-v1.0 set: 72 IDs, 0 missing, 0 extra, each with a reason |
+| 11 | D-001 working screens every sprint | | ✅ / ⚠️ | S1–S9 each name SCR screens. Sprint FR lists match the PRD for all 59 FRs (script grouping: S1 9.5 … S9 3, total 80.5). **But** the S2 slice and screens still promise "date arrows" and "SCR-11 date picker", while LOG-03 moved to S5 and CAL-01/05/06 to S8 → C10 |
+| 12 | Plan honestly achievable, not bigger sprints | | ⚠️ | S1–S8 at 9–10 stories, S9 at 3; no sprint enlarged (release plan rule 5). Honest: PM states about even odds, the S9 buffer, and the parser as the biggest technical risk. Not assured: 5-day sprints through the holidays, parallel branches unproven, ~99% Must → RISK-001 stays 🔴, C8 |
+| 13 | Cut ladder respects safety and legal Musts | | ✅ | L2 (cutting AUTH-09) removed by D-010. New L1 cuts CAL-06/LOG-UI-08 as FRs, but NFR-05 (keyboard, no colour-only meaning) still applies to the plain picker and plain-text Remaining. L2 (primary-outcome cuts) and re-deferring the S9 FRs are Santhosh decisions |
+| 14 | No contradiction with the brief | | ⚠️ | C6 done (GOAL-03/04/05 split). Brief still dates v1.0 to 15 Jan (GOAL-03 "By" column, the D-004 paragraph, §9 OQ-04 follow-up "before G8 (2027-01-15)"); D-011 moved G8-ready to 19 Jan → C11 (minor) |
+| 15 | Architecture alignment (C5) | | ✅ / ⚠️ | C5 met: §9.4 free-tier validation (NFR-11 feasible warm; A-06 storage 2× safe; compute is the limit), §9.5 preview setup matching D-002a, §9.6 licence constraints, ADR-006 load format and licence gate. Architecture v0.2 was written against PRD v0.3: coverage matrix §14 lists 58 FRs, no TGT-07, no S9 → C9 (G4) |
+| 16 | Sequencing at the data boundary | | ⚠️ | Foods from INDB/IFCT are logged from S5 (LOG-18, LOG-12), but LOG-10 (copy to personal DB, BR-006) is S7 and LOG-SRC-04 (source snapshot, BR-005) is S8. The first S5 diary entries could break BR-005/BR-006 unless the stories handle it → C12 (G4). This was already present in v0.3; I missed it in attempt 2 |
+| 17 | Attempt-2 conditions | | ✅ | C5 closed (#15). C6 closed (brief §2 split). C7 closed (LOG-10 restated for INDB/IFCT; NFR-09 journey; §11 row order; §13; release plan §6 title). C8 kept, re-targeted to 19 Jan |
+| 18 | Licence gate for real Indian data | | ⚠️ | D-010 "checked and recorded" must include ICMR-NIN written permission for IFCT 2017 (and INDB, largely IFCT-derived) before real data is loaded (architecture §9.6, ADR-006, issue #4). Until then S5 runs on the synthetic reference CSV → RISK-005, human action H4 |
+
+**Count reconciliation.** v0.3 had 130 FRs; v0.5 has **131**. Script diff: 0 removed, 1 added: **TGT-07** (the D-007 safety rule; ID added by the PM). Breakdown:
+- **v1.0:** 59 FRs (57 Must ~70.5 st, 2 Should ~1.5 st) + 8.5 enabler stories = **~80.5 stories** (S1–S8 77.5 + S9 3).
+- **v1.1:** 69 FRs (35 Must, 34 Should).
+- **Later:** 3 COULDs.
+
+59 + 69 + 3 = 131 ✅. Against v0.2's 127, the 4 extra IDs are the splits FDB-16, FDB-17 and AUTH-13, plus TGT-07. The "58 kept" in earlier messages and in architecture §14 is v0.3's figure and is now stale (C9).
+
+**Note: plan against the sponsor's date.** D-011 is the sponsor's own trade: he kept the scope and moved the date (G8-ready Tue 19 Jan 2027). Master does not re-open it. The plan does not reach the date by enlarging sprints: S1–S8 stay at 9–10 stories and the extra work sits in a short S9, which is also the only slack. The PM's "about even odds" is accepted as an honest judgement, not as assurance. The 17 Dec re-forecast (C8) is the control point. Re-deferring the S9 FRs (reversing D-011) or applying L2 needs a recorded Santhosh decision.
+
+**Conditions / remediation** (open after attempt 3; C1–C7 closed)
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C8 | scrum-master | Re-forecast record (sprint-02 review + NUT-1 comment) | Thu 17 Dec: re-forecast from S1–S2 story-gate throughput and state the projected date against **Tue 19 Jan**. If it is past 19 Jan, or fewer than 8 stories passed the gate in S2, raise it at once to master as a blocker-level item with options. L1 may be applied with a decision-log entry. L2 and re-deferring S9 FRs need a recorded Santhosh decision | S2 end (17 Dec 2026) |
+| C9 | solution-architect | `architecture.md` §14 coverage matrix (and §4/§5 where needed) | Bring the architecture to PRD v0.5: add TGT-07 (component and config threshold), map 59 v1.0 FRs, reflect S9 and the moved sprints (AUTH-05 S4; LOG-03 S5; CAL S8) | G4 |
+| C10 | product-manager | `prd.md` NFR-12, A-06, NFR-08; `release-plan.md` §3 S2 row | (a) NFR-12 / A-06: Neon Free 1 GB; compute (100 CU-h) is the binding limit; ~30–50 DAU; triggers as architecture §9.4. (b) NFR-08: accept the 3–5 min free monitor interval or budget a 1-min one (architecture §15). (c) S2 slice and screens text: remove the date arrows and SCR-11 picker (now S5/S8) or move LOG-03/CAL back | Before G4 |
+| C11 | business-analyst | `project-brief.md` §2, §9 | Replace the v1.0 date 15 Jan with Tue 19 Jan 2027 (D-011) in the GOAL-03 "By" column, the D-004 paragraph and the OQ-04 follow-up; keep 15 Jan only as the dietitian target (D-008) | Before G4 |
+| C12 | product-owner | EPIC-06/07 stories for S5 | The first diary entries (S5, LOG-18/LOG-12) must store the nutrient snapshot and source path (BR-005) and copy a chosen INDB/IFCT food to My Foods (BR-006), or the S5 stories must state the interim behaviour and its retrofit explicitly. Apply D-012 (UX §7 / ADR-003 take precedence over coding-standards §10 examples) | G4 |
+
+**Human-pending actions tracked to G8** (owner Santhosh; agents never do them; orchestrator reminds)
+| # | Action (architecture §9.5) | Needed by | Risk |
+|---|----------------------------|-----------|------|
+| H1 | Fork to `sanprojects76/Nutrelia-App`, Vercel project `nutrelia` (Production Branch `release`), Neon native integration (Preview + Development) | Tue 8 Dec | RISK-008 |
+| H2 | Preview environment variables; Vercel Authentication on; sign in on phone | Thu 10 Dec | RISK-008 |
+| H3 | Resend account and API key in Preview; `EMAIL_TRANSPORT=resend` | Tue 15 Dec | RISK-008 |
+| H4 | INDB/IFCT data files (OQ-09) **and** licence evidence: ICMR-NIN written permission for IFCT 2017, Anuvaad terms for INDB (D-010) | Tue 22 Dec | RISK-011, RISK-005 |
+| H5 | Dietitian validates the target constants in writing (D-008). **G8 condition** | target Fri 15 Jan; before Tue 19 Jan | RISK-012 |
+| H6 | Sentry project, alert test, uptime monitor, read-only backup role + `BACKUP_DATABASE_URL`, `age` key pair (NFR-08/13 evidence for G8) | Wed 13 Jan | RISK-008 |
+
+**G8 notes (carried):**
+- v1.0 is personal, non-commercial and invite-only (D-010). A legal review is required before any public launch, and any public or commercial launch reopens hosting, licence and legal decisions.
+- H5 must be done, or Santhosh must record a written acceptance of unvalidated targets, before G8 can pass.
+- Real reference data ships only with H4 evidence on record.
+
+**Risks registered / updated:**
+- **Revised:** RISK-001 (still 16 🔴, now against 19 Jan), RISK-002, RISK-003 (compute-bound, invite-only → 6 🟢), RISK-005 (IFCT/NIN permission, 12 🟡), RISK-007 (→ 8), RISK-008 (H1–H3, H6), RISK-009 (legal before public launch → 8), RISK-010, RISK-011.
+- **New:** RISK-012 (dietitian, PM RISK-P10, 12 🟡), RISK-013 (parser 95%, PM RISK-P11, 12 🟡), RISK-014 (CI minutes, issue #3, 9 🟡).
+
+**Decisions recorded:** D-002a, D-006, D-007, D-008, D-009, D-010, D-011 (Santhosh, relayed by the coordinator) and D-012 (master: standards precedence). D-005 is kept.
+
+**Rationale:** All mandatory G1 and G2 items pass on v0.5. The FR count rose by exactly one documented ID (TGT-07), traceability and the deferred list are complete, every sprint delivers screens, and no sprint was enlarged to absorb the sponsor's decisions. The open items are alignment fixes due at G4 (architecture coverage, NFR-12/08 text, the S2 screens text, brief dates, S5 data sequencing), the 17 Dec re-forecast control, and six human actions outside the team's control. Two of the human actions (H4, H5) can decide G8.
