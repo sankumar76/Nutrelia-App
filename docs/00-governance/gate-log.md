@@ -164,3 +164,61 @@
 **Decisions recorded:** D-002a, D-006, D-007, D-008, D-009, D-010, D-011 (Santhosh, relayed by the coordinator) and D-012 (master: standards precedence). D-005 is kept.
 
 **Rationale:** All mandatory G1 and G2 items pass on v0.5. The FR count rose by exactly one documented ID (TGT-07), traceability and the deferred list are complete, every sprint delivers screens, and no sprint was enlarged to absorb the sponsor's decisions. The open items are alignment fixes due at G4 (architecture coverage, NFR-12/08 text, the S2 screens text, brief dates, S5 data sequencing), the 17 Dec re-forecast control, and six human actions outside the team's control. Two of the human actions (H4, H5) can decide G8.
+
+---
+
+## G4 – Backlog Ready (lean: G3 Solution Design + G4 Backlog Ready) — 2026-12-03
+
+- **Decision:** CONDITIONAL GO
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Attempt:** 1
+- **Artefacts evaluated:** `docs/04-architecture/architecture.md` v1.0.1 (890b398) + ADR-001..006 · `docs/03-ux/ux-spec.md` v0.7 (3850276) · `docs/02-product/prd.md` v0.6 and `release-plan.md` v0.6 (7122a55) · `docs/01-discovery/project-brief.md` (0abb5d7) · `docs/05-backlog/backlog.md`, `consistency-report.md` (update 2), `sprint-01-plan.md`, `epics/EPIC-01..08, 13` (5bda859, 6791ae3) · `docs/standards/definition-of-ready.md`, `coding-standards.md` · Jira NUT-2..NUT-10 (epics), NUT-11..NUT-19 (S1 stories, Ready For Dev, sprint "NUT Sprint 1"), PO DoR verdict comments 13864–13872, NUT-1 comment 13873 · GitHub issues #2–#5, draft PR #1
+
+**Script checks (Node, 2026-12-03):** PRD v0.6 §4 rows marked `v1.0 · S<n>` = 59; architecture §14 lists 59, 0 missing, 0 extra, sprint identical for all 59. Architecture §7 has one row for each of NFR-01..20. UX §9 covers 59/59 v1.0 FRs after expanding ranges. Every risk: P × I = score.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G3-1 | Architecture addresses every FR and NFR (coverage table) | ✱ | ✅ | Architecture §14: 59/59 v1.0 FRs with component and sprint (script above); §7: NFR-01..20 each with tactic, component, verification; enablers mapped incl. the S6 backup job (§9.7) |
+| G3-2 | ADRs for significant decisions, alternatives considered | ✱ | ✅ | ADR-001..006 all Accepted, each with Options A–C and consequences (ADR-006 "licence evidence pending", correctly gated by H4). The backup design (§9.7) is reversible and lives in the architecture; no ADR needed |
+| G3-3 | Security and data-protection approach defined | ✱ | ✅ | Architecture §8: deny-by-default guards, session-only `userId`, Argon2id, CSP/HSTS, secrets via env + Gitleaks, STRIDE table B1–B5 incl. the backup boundary; DPDP/GDPR baseline (consent, minimisation, export/erasure, breach line); §5.2 classification and retention; ADR-002 |
+| G3-4 | UX covers every user-facing FR with all states | ✱ | ✅ | UX §9: 59/59 v1.0 FRs (FDB-08 correctly marked data setup); §6 screen specs; §6.T designs every TGT-07 state with copy and a11y (F-01 closed); stories carry default/loading/empty/error/success (backlog standing rules; NUT-17 "UX References") |
+| G3-5 | Accessibility target stated | ✱ | ✅ | UX §8 WCAG 2.2 AA project-wide; NFR-05; architecture §13 axe at 360/1440 px; NUT-16 thresholds (0 serious/critical) |
+| G3-6 | Technical risks logged | | ✅ | Architecture §15 (14 rows); GitHub issues #2 (Neon compute), #3 (CI minutes), #4 (licence), #5 (tech-debt); RISK-003, 005, 008, 013, 014 |
+| G3-7 | Test strategy present | | ✅ | Architecture §13: unit/integration (real Postgres, cross-user test per repository function)/e2e/non-functional/static levels, synthetic data rules (D-005), coverage targets |
+| G3-8 | UX ↔ architecture conflicts resolved | | ✅ / ⚠️ | Architecture §12 (20 rows) and UX §9.1 acknowledge rows 10, 11, 13, 14, 15 (F-03 closed); TGT-07 rulings A-29/A-31 agreed. Open Minor: F-15 (UX §9.1 to state Water and Sharing tabs are not rendered in v1.0; PO decision already taken) → C16 |
+| G4-1 | PO consistency report shows no Critical issues | ✱ | ✅ | `consistency-report.md` update 2: 0 Critical, 0 Major open; F-01, F-04 (Major) closed; open Minors F-05..F-09, F-15, F-16 (owned) |
+| G4-2 | Every sprint-1 story meets DoR 100 % | ✱ | ✅ | NUT-11..19: PO verdict "READY" on each (comments 13864–13872; AC fixes in NUT-13, 17, 18, 19); all nine in "Ready For Dev". Master sample of NUT-17 against every DoR line: user-story form, trace (AUTH-01/02, NFR-03/04/05/10, BR-010/013, parent NUT-3), Must, 10 ACs in Given/When/Then with 5 negative paths, measurable NFRs (cookie flags, Argon2id params, origin rejection), Dev Context citing ADR-002 and architecture §4/§5.1/§8/§10, data model and files, dependencies as Jira links, UX SCR-02 with states and a11y, 8 points, 6 sub-tasks |
+| G4-3 | Stories trace to FRs and epics | ✱ | ✅ | Each S1 story names its FR/NFR and has an epic parent (NUT-2/3/4); consistency report §4a "S1 stories trace to an epic and an FR or NFR: PASS"; epics map 59/59 v1.0 FRs, each to exactly one epic (check 1) |
+| G4-4 | Dependencies sequenced | | ✅ | Sprint plan critical path matches the Jira "is blocked by" links (consistency report §4a; NUT-17 links to NUT-12/14/15 and to NUT-18/19 verified). Cross-sprint sequencing table (report §3) has no unresolved forward dependency |
+| G4-5 | Sprint goal stated | | ✅ | `sprint-01-plan.md`: tester registers (18+ only), logs in on phone or laptop and lands on the real shell with an empty Diary; screens to try listed (D-001) |
+| G4-6 | Capacity plausible | | ⚠️ | 9 stories / 43 points against a 10-story ceiling and no velocity history; 8 of 9 stories on one sequential critical path; two day-one spikes. The scrum-master says so himself and has a cut order (01.03 → S2; 01.06 AC-4/5; 02.01 AC-3/4) that keeps the sprint goal. Plausible only with the cut order used early → C14, RISK-015 |
+| G4-7 | G2 conditions C9–C12 closed | | ✅ | See below |
+| G4-8 | Standards current with approved artefacts | | ⚠️ | `coding-standards.md` §10 still shows `#22c55e`/`#3b82f6`, "gradient button", `food_log`/`personal_food` (F-07). No agent may write `docs/standards/`; D-012a now states the binding rule and the replacement text → C13 |
+| G4-9 | Upstream text current | | ⚠️ | Minor stale lines: brief §2 note "8 sprints (58 FRs …) per release-plan v0.3" (now 59 FRs, S1–S8 + S9, v0.6); UX header Status still reads "Draft … G1/G2 artefacts do not exist yet"; release plan v0.6 shows S6 at 9.5 and no H6a/b/c (F-16); PRD fit-criterion wording F-05. None changes scope, dates or a story → C15–C17 |
+
+**G2 conditions verified**
+| # | Result | Evidence |
+|---|--------|----------|
+| C9 (architecture coverage) | ✅ Closed | Architecture v1.0/v1.0.1 §14: 59 FRs incl. TGT-07 (C05, `TARGET_SAFETY.lowBmiThreshold = 18.5`, `GOAL_LOSE_BLOCKED`), S9 row, moved sprints AUTH-05 S4 / LOG-03 S5 / CAL S8; script match 59/59 with identical sprints |
+| C10 (PRD NFR-12/A-06/NFR-08, S2 text) | ✅ Closed | PRD v0.6: NFR-12 and A-06 state Neon Free 1 GB, compute (100 CU-h) binding, ~30–50 DAU, §9.4 triggers; NFR-08 accepts the free 3–5 min monitor; RISK-P3 updated. Release plan v0.6 S2 row has no date arrows or SCR-11; date arrows sit in S5 (LOG-03), SCR-11 calendar in S8 |
+| C11 (brief dates) | ✅ Closed | Brief GOAL-03 "By" = "G8-ready Tue 2027-01-19"; D-004 paragraph and OQ-04 follow-up say 19 Jan (D-011); no 15 Jan release date left. Residual stale count in the §2 note → C17 (Minor) |
+| C12 (S5 data sequencing) | ✅ Closed | EPIC-07 "C12 decision": STORY-07.04 (S5) writes the full `diary_entry` snapshot incl. `source_path` and `origin_record_id` (BR-005) and copies INDB/IFCT food to My Foods in the same transaction (BR-006); EAC-1..4 testable; EPIC-04 EAC-6 adds the unique `(owner_id, copied_from_food_id)` and read-only trigger in S4; EPIC-06 EAC-3 proves it in S8. D-012 applied in EPIC-01 EAC-3 and `backlog.md` standing rules |
+| C8 (re-forecast) | Open | Unchanged: scrum-master, Thu 17 Dec 2026 |
+
+**F-04 (backup) and H6:** closed by architecture v1.0.1 §9.7 and EPIC-13 STORY-13.03 (S6, 0.5 story, six ACs). H6 is now H6a (Wed 6 Jan), H6b (Wed 13 Jan) and H6c (12 or 13 Jan, retry until 15 Jan); `docs/project-state.md` already shows the split, and RISK-008 is revised. The scrum-master still has to create STORY-13.03 in Jira at S6 planning and confirm the S6 slot (10, fallback S7) at the C8 re-forecast.
+
+**Conditions / remediation** (open after G4)
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C8 | scrum-master | Re-forecast record (sprint-02 plan section + NUT-1 comment) | (carried) Re-forecast against Tue 19 Jan from S1–S2 story-gate throughput; blocker-level escalation if projected past 19 Jan or fewer than 8 stories passed the gate in S2 (the sprint plan's "< 16 of 19 over S1+S2" is an additional trigger, not a replacement). Also confirm the S6 slot for STORY-13.03 | Thu 17 Dec 2026 |
+| C13 | orchestrator (route to Santhosh or an authorised session; no agent role may write `docs/standards/`) | `docs/standards/coding-standards.md` §10 | Apply the D-012a replacement text (glass/gradient wording, token example, ADR-003 table and index examples). Until applied, D-012a is the binding rule and reviewers follow it | Before the first S1 story gate (NUT-11), target Tue 8 Dec |
+| C14 | scrum-master (cut decisions: product-owner) | NUT-1 comment + `sprint-01-plan.md` | Mid-sprint check Thu 10 Dec: stories through the story gate vs plan; apply the agreed cut order as soon as a RISK-015 trigger fires (not at sprint end), each move logged as a product-owner decision; the sprint goal must still hold | Thu 10 Dec 2026 |
+| C15 | product-manager | `prd.md` (F-05), `release-plan.md` (F-16) | F-05 fit-criterion wording (PROF-05 photo, AUTH-01 2-min timing from S3, TGT-07 "never below maintenance", LOG-10/LOG-SRC-04 storage from S5); release plan S6 = 10 stories with STORY-13.03, total ~81, H6a/b/c dates | Before the C8 re-forecast, Thu 17 Dec |
+| C16 | ux-expert | `ux-spec.md` §9.1 and header | F-15: one line stating SCR-21 Water and Sharing tabs are not rendered in v1.0; update the header Status (approved 2026-11-19, v0.7 additive) | Before S3 stories are Ready, Tue 15 Dec |
+| C17 | business-analyst | `project-brief.md` §2 note, glossary | Update the D-004 note to 59 FRs, S1–S8 + short S9, release plan v0.6; add the F-06 glossary mappings (User ID = `username`, My Foods = `catalog = PERSONAL`, reference food, diary entry = snapshot, Quick-add) | Next brief edit, at the latest G8 |
+
+**Risks registered / updated:** RISK-008 revised (H6a/b/c split; drill is G8 evidence → 9 🟡) · RISK-001 note (~81 stories, S6 at cap, score unchanged 16 🔴) · **new RISK-015** (S1 load 43 points / 9 stories, no velocity, sequential critical path, 9 🟡).
+**Decisions recorded:** D-012a (refines D-012: binding look-and-feel and naming rule, replacement text for standards §10) · D-013 (S1 enumeration gap F-14 and no-lockout AS-SM-04 accepted for the synthetic preview only; closed in S2, blocking if they slip).
+**Orchestrator actions on GO (not conditions):** mark draft PR #1 ready and merge it into `master` (docs-only, MERGE_POLICY all-auto) before the first story branch (IMP-S1-03); remind Santhosh of H1/H2 (8 and 10 Dec) and H3 (15 Dec); update the "Open gate conditions" table in `docs/project-state.md` (C9–C12 closed, C13–C17 added).
+
+**Rationale:** Every mandatory G3 and G4 item passes with script-verified evidence: architecture and UX each cover all 59 v1.0 FRs, all 20 NFRs have tactics, six ADRs record real alternatives, security and privacy are designed down to the backup boundary, and all nine Sprint 1 stories are validated Ready with traceable, testable ACs. G2 conditions C9–C12 are closed. The open items are a heavy first sprint with no velocity data (controlled by an agreed cut order and a 10 Dec check), a standards file no agent can edit (the binding rule is now in D-012a), and minor wording alignments. None of them puts users, data, security or correctness at risk, so a NO-GO would cost a round trip for nothing.

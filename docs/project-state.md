@@ -13,11 +13,11 @@
 | Delivery profile   | lean · mode: jira+github |
 | Delivery method    | agile-customer-review (10 stories per sprint; customer reviewer: Santhosh) |
 | Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
-| Docs branch / PR   | `docs/NUT-1-inception` · [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) (draft) |
-| Current phase      | Solution Design + Backlog (lean G4) |
-| Last gate passed   | G2 CONDITIONAL GO (attempt 3 on PRD/release plan v0.5, 2026-12-03) |
-| Next gate          | G4 (G3 + G4 checklists), decided by master |
-| Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1–S8 from Mon 8 Dec + short S9 (16–19 Jan); 59 FRs v1.0 (~80.5 stories), 69 v1.1, 3 Later (131 total) |
+| Docs branch / PR   | `docs/NUT-1-inception` · [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) (ready for review after G4; merge before the first story branch) |
+| Current phase      | Inception complete (G4 CONDITIONAL GO); Sprint 1 ready to start |
+| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C13–C17) |
+| Next gate          | Story gates (G5–G7) for NUT-11..19; CR after Sprint 1 (non-blocking) |
+| Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1–S8 from Mon 8 Dec + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 planned (Tue 8 – Sat 12 Dec 2026; Jira "NUT Sprint 1"); starts after G4 |
 | Overall health     | 🟢 Green                 |
 | Last updated       | 2026-12-03 by orchestrator |
@@ -37,8 +37,8 @@
 | G0 Intake               | ✅ Passed (orchestrator check, lean) | 2026-12-03 | NUT-1 |
 | G1 Discovery            | 🟡 Conditional GO — decided with G2 (lean) | 2026-12-03 | gate-log G2 attempt 3 |
 | G2 Product Definition   | 🟡 Conditional GO (attempt 3 on v0.5, after D-006..D-011; C1–C7 closed) | 2026-12-03 | gate-log G2 attempt 3; NUT-1 comment 13848 |
-| G3 Solution Design      | ⏳ Pending — UX already approved 2026-11-19 | | |
-| G4 Backlog Ready        | ⏳ Pending | | |
+| G3 Solution Design      | 🟡 Conditional GO — decided with G4 (lean); all mandatory items pass (arch 59/59 FRs, 20/20 NFRs; UX 59/59; ADR-001..006) | 2026-12-03 | gate-log G4 attempt 1 |
+| G4 Backlog Ready        | 🟡 Conditional GO (attempt 1; C9–C12 closed; open C8, C13–C17; D-012a, D-013; RISK-015 new) | 2026-12-03 | gate-log G4 attempt 1; NUT-1 comment 13878 |
 | G8 Release Readiness    | ⏳ Pending | | |
 
 ## Story Board (current sprint)
@@ -80,11 +80,13 @@
 
 | # | Owner | Change | Due | Status |
 |---|-------|--------|-----|--------|
-| C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput | Thu 17 Dec | Open |
-| C9 | solution-architect | Architecture coverage for 59 v1.0 FRs incl. TGT-07, S9 | G4 | Done (05b9291), to verify at G4 |
-| C10 | product-manager | NFR-12/A-06, NFR-08, S2 screens text | before G4 | Done (7122a55), to verify at G4 |
-| C11 | business-analyst | Brief dates 15 → 19 Jan | before G4 | Done (0abb5d7), to verify at G4 |
-| C12 | product-owner | S5 entries meet BR-005/BR-006 or interim stated; apply D-012 | G4 | Done (ec85674, EPIC-07), to verify at G4 |
+| C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput; confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
+| C9–C12 | architect / PM / BA / PO | Architecture coverage, PRD NFR text, brief dates, S5 data sequencing | G4 | Closed (verified at G4) |
+| C13 | orchestrator → **Santhosh** | Apply D-012a replacement text to `docs/standards/coding-standards.md` §10 (no agent may write `docs/standards/`); until then D-012a binds reviewers | before first S1 story gate (~8 Dec) | Open, needs human |
+| C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Open |
+| C15 | product-manager | F-05 wording; S6 at 10 stories (~81 total); H6a/b/c dates (F-16) | Thu 17 Dec | Open |
+| C16 | ux-expert | Water/Sharing tabs not shown in v1.0 (F-15); header status | Tue 15 Dec | Open |
+| C17 | business-analyst | Brief note to 59 FRs, S9, release plan v0.6; glossary (F-06) | G8 at the latest | Open |
 
 ## Blockers
 
@@ -98,6 +100,9 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | master | Lean G4: CONDITIONAL GO (C9–C12 closed; C8, C13–C17 open); D-012a, D-013; RISK-008 revised, RISK-015 new | NUT-1 13878, `docs/00-governance/gate-log.md` |
+| 2026-12-03 | scrum-master | NUT-11..19 → Ready For Dev after PO DoR validation (9/9 READY) — 6791ae3 | NUT-1 13873 |
+| 2026-12-03 | product-owner | DoR validation; EPIC-13 backup enabler STORY-13.03 (S6); A-30 accepted; consistency 0 Critical/Major — 5bda859 | NUT-1 13873 |
 | 2026-12-03 | scrum-master | Sprint 1 plan: 9 stories NUT-11..19 (43 pts, Tue 8–Sat 12 Dec), sub-tasks NUT-20..72, Jira sprint "NUT Sprint 1" — 99da093 | NUT-1 13860, `docs/05-backlog/sprint-01-plan.md` |
 | 2026-12-03 | solution-architect | F-04: architecture v1.0.1, backup job §9.7 (S6 enabler), H6 split a/b/c; TGT-07 A-29/A-31 — 890b398; GitHub #5 tech-debt | NUT-1 13859 |
 | 2026-12-03 | ux-expert | F-01..F-03: UX spec v0.7, TGT-07 states §6.T — 3850276 | NUT-1 13858 |
