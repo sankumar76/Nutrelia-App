@@ -14,9 +14,9 @@ Source of truth for stories is Jira project NUT once the scrum-master creates th
 | 6 | [EPIC-06 Diary and day summary](epics/EPIC-06-diary-day-summary.md) | NUT-7 | 17 | 16.5 | S2, S5, S7, S8, S9 | Draft |
 | 7 | [EPIC-07 Free-text logging and matching](epics/EPIC-07-free-text-logging-matching.md) | NUT-8 | 10 | 18 | S5, S6, S7, S9 | Draft |
 | 8 | [EPIC-08 Reuse and speed](epics/EPIC-08-reuse-and-speed.md) | NUT-9 | 1 | 0.5 | S9 | Draft |
-| 9 | [EPIC-13 Release readiness](epics/EPIC-13-release-readiness.md) | NUT-10 | 0 + 2 enablers | 2 | S8 | Draft |
+| 9 | [EPIC-13 Release readiness](epics/EPIC-13-release-readiness.md) | NUT-10 | 0 + 3 enablers | 2.5 | S6, S8 | Draft |
 
-Totals: 59 FRs, 8.5 enabler stories, ~80.5 stories (sprint check by script: S1 9.5, S2 10, S3 10, S4 10, S5 10, S6 9.5, S7 9.5, S8 9, S9 3, equal to the release plan). EPIC-09..12 (import, activity and progress, sharing, admin) are v1.1 and have no epic file yet; see release plan §6.
+Totals: 59 FRs, 9 enabler stories (8.5 + the S6 backup job, v1.0.1), ~81 stories (sprint check: S1 9.5 by FR size and **9 stories committed** in the sprint plan, S2 10, S3 10, S4 10, S5 10, S6 10 (was 9.5), S7 9.5, S8 9, S9 3). EPIC-09..12 (import, activity and progress, sharing, admin) are v1.1 and have no epic file yet; see release plan §6.
 
 ## Why this order (top 10)
 Order is by dependency first, then value, then risk. Vertical slices per sprint (D-001).
@@ -29,7 +29,7 @@ Order is by dependency first, then value, then risk. Vertical slices per sprint 
 7. **EPIC-07 Add food and quick-add with full snapshot (S5):** first real logging; C12 lands here so BR-005 and BR-006 never need a retrofit.
 8. **EPIC-07 parser, matching, tuning (S6):** highest technical risk (RISK-013, 95%), so it gets a full sprint and a tuning story.
 9. **EPIC-06 / EPIC-07 review, edit, summary (S7):** completes the primary outcome (type a meal, review, see Remaining).
-10. **EPIC-06 phone, badge, calendar; EPIC-02 export and deletion; EPIC-13 (S8):** release readiness; S9 holds the four FRs kept by D-011.
+10. **EPIC-06 phone, badge, calendar; EPIC-02 export and deletion; EPIC-13 (S8):** release readiness; S9 holds the four FRs kept by D-011. The 0.5-story backup job (EPIC-13) moves forward to **S6** as a parallel lane so H6a (Wed 6 Jan) leaves about 10 backups before the S8 restore drill.
 
 ## Standing rules for every story (apply to DoR/DoD)
 - Table and column names follow ADR-003 (`food`, `diary_entry`); look and feel follows UX §7 / ADR-005. Per D-012 these win over `coding-standards.md` §10 examples; reviewers raise no finding for code that follows them.
@@ -37,5 +37,8 @@ Order is by dependency first, then value, then risk. Vertical slices per sprint 
 - Every data endpoint has a cross-user access test (NFR-03); every UI story states default, loading, empty, error, success and a11y notes (NFR-05).
 - "0.5-story" FRs may be combined in one story; no sprint exceeds 10 stories.
 
+## Sprint 1 (validated 2026-12-03)
+S1 = 9 stories, 43 points, goal: a tester registers (18+ only) and logs in on the preview and lands on the real app shell. NUT-11..NUT-19 are all **READY** after the product-owner DoR check (AC fixes in NUT-13, 17, 18, 19; AC-8 security headers confirmed in NUT-11). Cut order if capacity runs short (PO decisions, logged): 1) STORY-01.03 moves to S2; 2) STORY-01.06 AC-4 and AC-5 move to S2; 3) STORY-02.01 AC-3 and AC-4 move to the head of S2.
+
 ## Open dependencies on others
-See `consistency-report.md` §2: F-01 (UX, TGT-07 states, before S3), F-04 (backup job and H6 date), F-09 (S5 load).
+See `consistency-report.md` §2: no Blocker or Major item is open. Open Minor items: F-05, F-06, F-07, F-08, F-09, F-14 (owners named there).

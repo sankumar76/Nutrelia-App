@@ -21,7 +21,7 @@ A new user answers a short health profile and sees calorie, macro and water targ
 **Out:** weight log and chart (PROF-02), recalculation on change (TGT-03), extra limits (TGT-04), profile photo (A-ARCH-05): v1.1. Photo shows an initials avatar.
 
 ## UX & Architecture References
-- Screens / journeys: SCR-02 (DOB), SCR-06, SCR-07, SCR-20 Profile, SCR-21 Targets; UJ-01, UJ-09
+- Screens / journeys: SCR-02 (DOB), SCR-06, SCR-07, SCR-20 Profile, SCR-21 Targets; UJ-01, UJ-09. **TGT-07 states are designed in UX section 6.T (v0.7)**. In v1.0 SCR-21 renders the Targets tab only (Water tab WAT-02 and Sharing tab SHR-03 are v1.1; the Diary columns tab is v1.1, architecture section 12 row 15); SCR-20 has Profile, Security and My data
 - Components: C04, C05; `lib/targets/safety.ts`; architecture §4 "TGT-07 safety rule"
 
 ## Stories (ordered, candidates)
@@ -40,9 +40,9 @@ A new user answers a short health profile and sees calorie, macro and water targ
 ## Epic Acceptance Criteria
 - [ ] EAC-1: Given a date of birth under 18, when registering, then a friendly block shows and 0 rows are written (PROF-04).
 - [ ] EAC-2: Given the reference profiles in config, when targets are calculated, then 100% match golden values; suggested calories never fall below 1,200 (female) / 1,500 (male) (BR-002).
-- [ ] EAC-3: Given a profile with Pregnancy, Breastfeeding or BMI < 18.5 (threshold `TARGET_SAFETY.lowBmiThreshold`, edge tests at 18.49 / 18.5), when choosing a goal, then Lose is disabled with its reason, the advice banner shows on SCR-06 step 3, SCR-07 and SCR-20, and targets equal maintenance.
+- [ ] EAC-3: Given a profile with Pregnancy, Breastfeeding or BMI < 18.5 (threshold `TARGET_SAFETY.lowBmiThreshold`, edge tests at 18.49 / 18.5), when choosing a goal, then Lose is disabled with its reason, the advice banner shows on SCR-06 step 3, SCR-07, SCR-20 and SCR-21 (UX A-30, accepted by PO 2026-12-03: same component, and SCR-21 is where the calorie refusal and the EAC-6 notice appear), and targets equal maintenance.
 - [ ] EAC-4: Given the same profile and a crafted request that bypasses the UI, when `saveOnboardingStep` or `updateProfile` is called with LOSE, then the server refuses with `GOAL_LOSE_BLOCKED`; no stored goal is changed silently.
-- [ ] EAC-5 (A-ARCH-09 **confirmed**, see C12 below): Given TGT-07 applies, when the user saves custom targets in grams or percent mode whose resulting calories are below maintenance, then the save is refused with a plain message and the field kept; values at or above maintenance save normally; every other custom value keeps its normal bounds and the BR-002 floor; Reset to recommended returns maintenance.
+- [ ] EAC-5 (A-ARCH-09 **confirmed**, see C12 below): Given TGT-07 applies, when the user saves custom targets in grams or percent mode whose resulting calories are below maintenance, then the save is refused with the field error `CALORIES_BELOW_MAINTENANCE`, the plain message from UX 6.T and the value the user typed kept; values at or above maintenance save normally; every other custom value keeps its normal bounds and the BR-002 floor; Reset to recommended returns maintenance.
 - [ ] EAC-6: Given the rule starts to apply after targets were saved below maintenance (profile edited later; TGT-03 recalculation is v1.1), then the user is told on the Targets screen, nothing is overwritten silently, and any further save must meet EAC-5.
 - [ ] EAC-7: Given the config file, then every constant (incl. the BMI threshold) lives only there (grep test, NFR-18) and the dietitian summary is generated from it. Dietitian written sign-off (H5) is a G8 condition, not a story.
 - [ ] EAC-8: Given the journey register → onboarding → targets, then a new user reaches confirmed targets in ≤ 2 minutes (AUTH-01 fit criterion, measured at S3 because the wizard ships in S3).
@@ -51,4 +51,4 @@ A new user answers a short health profile and sees calorie, macro and water targ
 Confirmed because "targets equal maintenance" would otherwise be undone by one edit, exactly for the users the rule protects. Raising calories above maintenance stays allowed. Implication for PM/architect (no scope change): the PRD fit criterion text "targets equal maintenance" is read as "never below maintenance"; EAC-6 is a PO assumption (AS-PO-01) that architect should confirm is cheap (server check in `saveTargets` plus a banner).
 
 ## Dependencies & Risks
-UX has no designed state for the disabled Lose option or the BMI-triggered banner (issue for ux-expert; wording in `en.json`). RISK-012 (dietitian, H5 by 15 Jan), RISK-001. PROF-01's data entry arrives with PROF-05 in S3, so S2 delivers the function only.
+The TGT-07 states are designed (UX section 6.T; F-01 closed; wording in `en.json`, final text needs the dietitian, A-28 and H5). The server error for the below-maintenance refusal is the field error `CALORIES_BELOW_MAINTENANCE` (architecture section 4, A-29 confirmed: Gain gets maintenance targets and no surplus while the rule applies). RISK-012 (dietitian, H5 by 15 Jan), RISK-001. PROF-01's data entry arrives with PROF-05 in S3, so S2 delivers the function only.

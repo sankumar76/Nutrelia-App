@@ -18,7 +18,7 @@
 | Last gate passed   | G2 CONDITIONAL GO (attempt 3 on PRD/release plan v0.5, 2026-12-03) |
 | Next gate          | G4 (G3 + G4 checklists), decided by master |
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1–S8 from Mon 8 Dec + short S9 (16–19 Jan); 59 FRs v1.0 (~80.5 stories), 69 v1.1, 3 Later (131 total) |
-| Current sprint     | —                        |
+| Current sprint     | Sprint 1 planned (Tue 8 – Sat 12 Dec 2026; Jira "NUT Sprint 1"); starts after G4 |
 | Overall health     | 🟢 Green                 |
 | Last updated       | 2026-12-03 by orchestrator |
 
@@ -45,6 +45,15 @@
 
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
+| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Draft (DoR check) | developer | | | | Critical path start |
+| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Draft (DoR check) | developer | | | | |
+| STORY-01.03 · NUT-13 | Email transport config (3) | Draft (DoR check) | developer | | | | First to cut to S2 |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Draft (DoR check) | developer | | | | |
+| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Draft (DoR check) | developer | | | | |
+| STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Draft (DoR check) | developer | | | | |
+| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Draft (DoR check) | developer | | | | Heaviest |
+| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | Draft (DoR check) | developer | | | | |
+| STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | Draft (DoR check) | developer | | | | |
 
 ## Open Questions
 
@@ -63,17 +72,19 @@
 | H3 | Resend account + API key in Preview | 15 Dec | RISK-008 |
 | H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 |
 | H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 |
-| H6 | Sentry, uptime monitor, backup role, `age` key pair | 13 Jan | RISK-008 |
+| H6a | Backup role, `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`/`BACKUP_ENABLED` variables, `age` key pair (~20 min; architecture §9.7) | Wed 6 Jan (ask with the S5 review, 1 Jan) | RISK-008 |
+| H6b | Sentry, uptime monitor, alert test | Wed 13 Jan | RISK-008 |
+| H6c | Restore drill (one command, ~15 min) | Tue 12 / Wed 13 Jan (retry until 15 Jan) | RISK-008 |
 
 ### Open gate conditions
 
 | # | Owner | Change | Due | Status |
 |---|-------|--------|-----|--------|
 | C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput | Thu 17 Dec | Open |
-| C9 | solution-architect | Architecture coverage for 59 v1.0 FRs incl. TGT-07, S9 | G4 | In progress |
+| C9 | solution-architect | Architecture coverage for 59 v1.0 FRs incl. TGT-07, S9 | G4 | Done (05b9291), to verify at G4 |
 | C10 | product-manager | NFR-12/A-06, NFR-08, S2 screens text | before G4 | Done (7122a55), to verify at G4 |
 | C11 | business-analyst | Brief dates 15 → 19 Jan | before G4 | Done (0abb5d7), to verify at G4 |
-| C12 | product-owner | S5 entries meet BR-005/BR-006 or interim stated; apply D-012 | G4 | Open |
+| C12 | product-owner | S5 entries meet BR-005/BR-006 or interim stated; apply D-012 | G4 | Done (ec85674, EPIC-07), to verify at G4 |
 
 ## Blockers
 
@@ -87,6 +98,11 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | scrum-master | Sprint 1 plan: 9 stories NUT-11..19 (43 pts, Tue 8–Sat 12 Dec), sub-tasks NUT-20..72, Jira sprint "NUT Sprint 1" — 99da093 | NUT-1 13860, `docs/05-backlog/sprint-01-plan.md` |
+| 2026-12-03 | solution-architect | F-04: architecture v1.0.1, backup job §9.7 (S6 enabler), H6 split a/b/c; TGT-07 A-29/A-31 — 890b398; GitHub #5 tech-debt | NUT-1 13859 |
+| 2026-12-03 | ux-expert | F-01..F-03: UX spec v0.7, TGT-07 states §6.T — 3850276 | NUT-1 13858 |
+| 2026-12-03 | product-owner | Epics EPIC-01..08, 13 = NUT-2..10; consistency report; C12 resolved (full BR-005/006 from LOG-18 in S5) — ec85674 | NUT-1 13854 |
+| 2026-12-03 | solution-architect | C9: architecture v1.0 (59 FRs, TGT-07, S9) — 05b9291 | NUT-1 13852 |
 | 2026-12-03 | product-manager | C10: PRD + release plan v0.6 (NFR-12/A-06, NFR-08, S2 text) — 7122a55 | NUT-1 13851, `docs/02-product/` |
 | 2026-12-03 | master | G2 attempt-3 record finalised (RISK-005/007/008 fixed); governance committed 783526b | `docs/00-governance/` |
 | 2026-12-03 | business-analyst | C11: brief release date 19 Jan — 0abb5d7 | NUT-1 13850 |
