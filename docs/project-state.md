@@ -14,9 +14,10 @@
 | Delivery method    | agile-customer-review (10 stories per sprint; customer reviewer: Santhosh) |
 | Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
 | Docs branch / PR   | `docs/NUT-1-inception` · [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) (draft) |
-| Current phase      | Discovery + Product Definition (lean G2) |
-| Last gate passed   | G0 Intake (orchestrator check, 2026-12-03) |
-| Next gate          | G2 (G1 + G2 checklists) — human approval point |
+| Current phase      | Solution Design + Backlog (lean G4) |
+| Last gate passed   | G2 CONDITIONAL GO (attempt 2, 2026-12-03) |
+| Next gate          | G4 (G3 + G4 checklists), decided by master |
+| Release target     | v1.0 G8-ready by Fri 15 Jan 2027; S1–S8 from 8 Dec (D-004); 58 FRs v1.0, 69 v1.1, 3 Later |
 | Current sprint     | —                        |
 | Overall health     | 🟢 Green                 |
 | Last updated       | 2026-12-03 by orchestrator |
@@ -34,8 +35,8 @@
 | Gate | Status       | Date | Decision ref |
 |------|--------------|------|--------------|
 | G0 Intake               | ✅ Passed (orchestrator check, lean) | 2026-12-03 | NUT-1 |
-| G1 Discovery            | ⏳ Pending — decided with G2 (lean) | | |
-| G2 Product Definition   | ⏳ Pending | | |
+| G1 Discovery            | 🟡 Conditional GO — decided with G2 (lean) | 2026-12-03 | gate-log G2 attempt 2 |
+| G2 Product Definition   | 🟡 Conditional GO (attempt 2, after D-004; conditions C5–C8) | 2026-12-03 | gate-log G2 attempt 2; NUT-1 comment 13837 |
 | G3 Solution Design      | ⏳ Pending — UX already approved 2026-11-19 | | |
 | G4 Backlog Ready        | ⏳ Pending | | |
 | G8 Release Readiness    | ⏳ Pending | | |
@@ -49,6 +50,9 @@
 
 | ID | Question | Raised by | Owner | Needed by | Status |
 |----|----------|-----------|-------|-----------|--------|
+| OQ-01..07 | See PRD §12 (metrics, target safety, licences, legal review, fixtures, scope assumptions) | BA / PM | Santhosh | per PRD | Open, non-blocking (proceeding on recommendations) |
+| OQ-08 | Sponsor accepts the D-004 trade-off (58 FRs in v1.0, rest v1.1) | PM | Santhosh | 2026-12-08 | Open, assumed accepted |
+| OQ-09 | INDB / IFCT data files supplied | PM | Santhosh | 2026-12-22 (before S5) | Open, dependency |
 
 ## Blockers
 
@@ -62,6 +66,10 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | master | G2 attempt 2: CONDITIONAL GO (C5–C8); D-004, D-005 recorded; risks revised | `docs/00-governance/gate-log.md` |
+| 2026-12-03 | product-manager | PRD + release plan v0.3: 8 sprints to 15 Jan 2027, v1.1 deferred list (D-004) | `docs/02-product/` |
+| 2026-12-03 | business-analyst | Brief updated for G2 condition C3 | `docs/01-discovery/project-brief.md` |
+| 2026-12-03 | master | G2 attempt 1: CONDITIONAL GO (C1–C5); D-001..D-003 recorded | `docs/00-governance/` |
 | 2026-12-03 | orchestrator | Delivery lead decisions received: D-001 vertical-slice sprints with working screens, D-002 hosted Vercel preview + Neon preview DB (Santhosh sets up), D-003 HUMAN_APPROVAL_POINTS = none, customer reviews non-blocking | NUT-1 |
 | 2026-12-03 | product-manager | PRD v0.2 (127 FRs) + release plan v0.2 (17 vertical-slice sprints, MVP after S11) | `docs/02-product/prd.md`, `docs/02-product/release-plan.md` |
 | 2026-12-03 | business-analyst | Lean project brief (GOAL-01..06, BR, OQ-01..05) | `docs/01-discovery/project-brief.md` |
