@@ -45,15 +45,15 @@
 
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
-| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Draft (DoR check) | developer | | | | Critical path start |
-| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Draft (DoR check) | developer | | | | |
-| STORY-01.03 · NUT-13 | Email transport config (3) | Draft (DoR check) | developer | | | | First to cut to S2 |
-| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Draft (DoR check) | developer | | | | |
-| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Draft (DoR check) | developer | | | | |
-| STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Draft (DoR check) | developer | | | | |
-| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Draft (DoR check) | developer | | | | Heaviest |
-| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | Draft (DoR check) | developer | | | | |
-| STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | Draft (DoR check) | developer | | | | |
+| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Ready (DoR validated) | developer | | | | Critical path start |
+| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Ready (DoR validated) | developer | | | | |
+| STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
+| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
+| STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
+| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
+| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | Ready (DoR validated) | developer | | | | |
+| STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | Ready (DoR validated) | developer | | | | |
 
 ## Open Questions
 

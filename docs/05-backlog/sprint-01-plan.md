@@ -9,19 +9,21 @@
 | Facilitator | scrum-master |
 | Jira | Stories NUT-11..NUT-19 under EPIC-01 (NUT-2), EPIC-02 (NUT-3), EPIC-03 (NUT-4); sub-tasks NUT-20..NUT-72; all in sprint 38 with labels `ai-delivery`, `aiid-STORY-NN.MM`, `sprint-01`, `agent-scrum-master`. Status is To Do (Draft) until product-owner DoR validation |
 
+**DoR validated (2026-12-03):** the product-owner validated NUT-11..NUT-19 as READY (verdicts on each story; NUT-1 comment 13873) and the scrum-master moved all nine to Ready For Dev; the Status column below reads Ready.
+
 ## Committed Stories (in execution order)
 
 | # | Story | Jira | Points | Depends on (blocked by) | Critical path | Status |
 |---|-------|------|--------|------------------------|---------------|--------|
-| 1 | STORY-01.01 Project setup and CI (enabler) incl. security headers (AC-8) | NUT-11 | 8 | docs PR #1 merged | Yes | Draft |
-| 2 | STORY-01.02 Prisma, Neon, first migration, `vercel-build` (enabler) | NUT-12 | 3 | 01.01 | Yes | Draft |
-| 3 | STORY-01.04 Design tokens and base components (DS-01) | NUT-14 | 5 | 01.01 | Yes | Draft |
-| 4 | STORY-01.05 Responsive app shell and empty Diary page (DS-01) | NUT-15 | 5 | 01.04 | Yes | Draft |
-| 5 | STORY-02.01 Register with password rules and strength meter (AUTH-01, 02) | NUT-17 | 8 | 01.02, 01.04, 01.05 | Yes | Draft |
-| 6 | STORY-01.03 Email transport config (enabler) | NUT-13 | 3 | 01.02, 01.04 | No (slack item) | Draft |
-| 7 | STORY-02.02 Log in by ID or email, log out, demo accounts (AUTH-10, 11) | NUT-18 | 5 | 02.01 | Yes | Draft |
-| 8 | STORY-03.01 18+ gate on date of birth (PROF-04) | NUT-19 | 3 | 02.01, 02.02, 01.05 | Yes | Draft |
-| 9 | STORY-01.06 Four-width checks and accessibility baseline (DS-01) | NUT-16 | 3 | 01.05, 02.02, 03.01 | Yes (tail) | Draft |
+| 1 | STORY-01.01 Project setup and CI (enabler) incl. security headers (AC-8) | NUT-11 | 8 | docs PR #1 merged | Yes | Ready |
+| 2 | STORY-01.02 Prisma, Neon, first migration, `vercel-build` (enabler) | NUT-12 | 3 | 01.01 | Yes | Ready |
+| 3 | STORY-01.04 Design tokens and base components (DS-01) | NUT-14 | 5 | 01.01 | Yes | Ready |
+| 4 | STORY-01.05 Responsive app shell and empty Diary page (DS-01) | NUT-15 | 5 | 01.04 | Yes | Ready |
+| 5 | STORY-02.01 Register with password rules and strength meter (AUTH-01, 02) | NUT-17 | 8 | 01.02, 01.04, 01.05 | Yes | Ready |
+| 6 | STORY-01.03 Email transport config (enabler) | NUT-13 | 3 | 01.02, 01.04 | No (slack item) | Ready |
+| 7 | STORY-02.02 Log in by ID or email, log out, demo accounts (AUTH-10, 11) | NUT-18 | 5 | 02.01 | Yes | Ready |
+| 8 | STORY-03.01 18+ gate on date of birth (PROF-04) | NUT-19 | 3 | 02.01, 02.02, 01.05 | Yes | Ready |
+| 9 | STORY-01.06 Four-width checks and accessibility baseline (DS-01) | NUT-16 | 3 | 01.05, 02.02, 03.01 | Yes (tail) | Ready |
 
 **Total committed:** 43 points / 9 stories (ceiling 10 stories).
 
