@@ -12,8 +12,8 @@
 | Size class         | L (30+ stories, new platform, personal health data, external food sources) |
 | Delivery profile   | lean · mode: jira+github |
 | Delivery method    | agile-customer-review (10 stories per sprint; customer reviewer: Santhosh) |
-| Automation         | full · human approval at G2, G4, G8 · merge policy all-auto |
-| Docs branch / PR   | `docs/NUT-1-inception` · PR: pending |
+| Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
+| Docs branch / PR   | `docs/NUT-1-inception` · [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) (draft) |
 | Current phase      | Discovery + Product Definition (lean G2) |
 | Last gate passed   | G0 Intake (orchestrator check, 2026-12-03) |
 | Next gate          | G2 (G1 + G2 checklists) — human approval point |
@@ -62,4 +62,8 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | orchestrator | Delivery lead decisions received: D-001 vertical-slice sprints with working screens, D-002 hosted Vercel preview + Neon preview DB (Santhosh sets up), D-003 HUMAN_APPROVAL_POINTS = none, customer reviews non-blocking | NUT-1 |
+| 2026-12-03 | product-manager | PRD v0.2 (127 FRs) + release plan v0.2 (17 vertical-slice sprints, MVP after S11) | `docs/02-product/prd.md`, `docs/02-product/release-plan.md` |
+| 2026-12-03 | business-analyst | Lean project brief (GOAL-01..06, BR, OQ-01..05) | `docs/01-discovery/project-brief.md` |
+| 2026-12-03 | orchestrator | Docs PR opened | https://github.com/sankumar76/Nutrelia-App/pull/1 |
 | 2026-12-03 | orchestrator | G0 intake checked (pass); size L; method agile-customer-review; Intake issue NUT-1 created; branch `docs/NUT-1-inception` created | NUT-1, `docs/project-state.md` |
