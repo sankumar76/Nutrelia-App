@@ -20,7 +20,27 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-03 by orchestrator |
+| Last updated       | 2026-12-03 by orchestrator (PAUSED for delivery-lead reboot) |
+
+## ⏸ Resume point (paused 2026-12-03, delivery-lead reboot)
+
+- **Story:** NUT-11 (STORY-01.01), branch `feat/NUT-11-project-setup-ci`, [PR #9](https://github.com/sankumar76/Nutrelia-App/pull/9) (not merged). Code head before the WIP commit: `74bd5f5` (CI run 47157209776 green).
+- **Gate reached:** G5 PASS (orchestrator) at 74bd5f5: eslint 0, tsc 0, vitest 31 passed (src/lib 100 % lines), build OK, Playwright 7/7.
+- **G5-OBS-1 (line endings):** on Windows (`core.autocrlf=true`) `prettier --check .`, part of `npm run lint`, fails on 29 files because of CRLF only (passes with `--end-of-line auto`). `.gitattributes` forces LF only for `*.sh` and `.husky/*`. reviewer-standards rated it **Major (STD-01)**; fix: add `* text=auto eol=lf` to `.gitattributes`.
+- **In progress: review + QA wave, all paused mid-way.** Draft reports (marked DRAFT) are committed in `docs/06-reviews/NUT-11/`:
+  - standards: provisional REQUEST CHANGES (Major 1 STD-01; Minor 5; Info 4)
+  - quality: provisional REQUEST CHANGES (Critical 1 QLT-01 env failure keeps serving 500s instead of exiting; Major 1 QLT-02 no test fails if the boot-time env check is removed; Minor 3; Info 3)
+  - performance: provisional APPROVE WITH COMMENTS (Minor 3; Info 3)
+  - security: no verdict yet (so far Minor 5; Info 3; no Blocker/Critical/Major)
+  - QA: test design `docs/07-qa/NUT-11-test-cases.md` committed; no AC verified yet, no tests automated, no report.
+- **Next on resume (orchestrator):**
+  1. Fresh agents finish the four reviews (each draft lists "Not yet reviewed"); they read the drafts, not start over.
+  2. In parallel, QA runs the full verification and writes `docs/07-qa/NUT-11-test-report.md`.
+  3. Consolidate all findings in `docs/06-reviews/NUT-11/consolidated.md`; developer fixes in one pass (at least STD-01, QLT-01, QLT-02).
+  4. Re-review by the requesting reviewers plus QA re-verification, then the story gate and the squash merge (all-auto).
+  5. Then continue Sprint 1 from NUT-12.
+- **Housekeeping pending:** delete remote branch `tmp/NUT-11-ac4-violations` (fake token, closed PR #10; SEC-08: `refs/pull/10/head` keeps it); delete merged `docs/NUT-1-sprint-01-start`; local branch `feat/NUT-11-project-setup-ci-wt` in worktree `.claude/tmp/wt-c13`.
+- **For master at its next governance pass:** record H1 and H2 as done (Santhosh, 2026-12-03); H3 still open, before S2.
 
 ## Request (G0 Intake)
 
@@ -45,7 +65,7 @@
 
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
-| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Ready (DoR validated) | developer | | | | Critical path start |
+| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | In Review (paused) | developer | ✅ 74bd5f5 | ⏸ drafts | ⏸ | PR #9; G5-OBS-1; see Resume point |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Ready (DoR validated) | developer | | | | |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -100,6 +120,11 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | orchestrator | PAUSED (delivery-lead reboot) mid review wave; WIP drafts committed to PR #9 branch | NUT-11, PR #9 |
+| 2026-12-03 | reviewers + QA | Review/QA wave started, paused with draft reports (see Resume point) | `docs/06-reviews/NUT-11/` |
+| 2026-12-03 | orchestrator | G5 PASS at 74bd5f5 (observation G5-OBS-1 CRLF) | NUT-11 13906 |
+| 2026-12-03 | developer | NUT-11 implemented, PR #9 ready, CI green (run 47157209776) | NUT-11 13894, PR #9 |
+| 2026-12-03 | qa-engineer | NUT-11 test design | NUT-11 13891, `docs/07-qa/NUT-11-test-cases.md` |
 | 2026-12-03 | master | D-014 S1 starts 3 Dec; C13 + F-07 closed (bed5eb1, PR #6); D-015 OQ-08 closed (Santhosh accepts 59 FRs v1.0) | NUT-1 13885, 13887, `docs/00-governance/` |
 | 2026-12-03 | scrum-master | Sprint 1 plan dates 3–12 Dec; Jira sprint 38 started | NUT-1 13884, `docs/05-backlog/sprint-01-plan.md` |
 | 2026-12-03 | orchestrator | PR #1 squash-merged (bc1aee4); Sprint 1 started early on Santhosh's instruction | NUT-1 13883 |
