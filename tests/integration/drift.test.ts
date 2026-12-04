@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { asRecord, asString, readJson } from "../support/files";
 import { ROOT, createDatabase, runPrisma, type TestDatabase } from "./setup";
 
 // AC-2: the CI drift check is `npm run db:drift`, i.e. `prisma migrate diff --exit-code`.
@@ -55,12 +56,8 @@ describe("AC-2: migration drift check", () => {
   });
 
   it("AC-2 the npm script the workflow runs keeps --exit-code", () => {
-    const scripts = (
-      JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as {
-        scripts: Record<string, string>;
-      }
-    ).scripts;
-    expect(scripts["db:drift"]).toContain("--exit-code");
-    expect(scripts["db:drift"]).toContain("--from-migrations prisma/migrations");
+    const drift = asString(asRecord(readJson("package.json")["scripts"])["db:drift"]);
+    expect(drift).toContain("--exit-code");
+    expect(drift).toContain("--from-migrations prisma/migrations");
   });
 });

@@ -4,7 +4,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -184,9 +183,7 @@ export function trackedFiles(): string[] {
   return result.stdout.split("\0").filter((path) => path !== "" && existsSync(resolve(ROOT, path)));
 }
 
-export function readRepoFile(path: string): string {
-  return readFileSync(resolve(ROOT, path), "utf8");
-}
+export { readText as readRepoFile } from "../../support/files";
 
 /** Counts the sessions of one database from the admin connection. */
 export async function sessionCount(databaseName: string): Promise<number> {

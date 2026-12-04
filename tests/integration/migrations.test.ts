@@ -16,17 +16,17 @@ describe("AC-1: migration 0001 on an empty PostgreSQL database", () => {
     await database.drop();
   });
 
-  it("AC-1 applies one migration and enables pg_trgm", async () => {
+  it("AC-1 applies migration 0001 (finished, not rolled back) and enables pg_trgm", async () => {
     const result = migrateDeploy(database.url);
     expect(result.status, result.stderr).toBe(0);
 
     const applied = await database.db.$queryRaw<
       { migration_name: string; finished_at: Date | null; rolled_back_at: Date | null }[]
     >(Prisma.sql`SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations`);
-    expect(applied).toHaveLength(1);
-    expect(applied[0]?.migration_name).toMatch(/^\d{14}_enable_pg_trgm$/);
-    expect(applied[0]?.finished_at).not.toBeNull();
-    expect(applied[0]?.rolled_back_at).toBeNull();
+    const first = applied.find((row) => row.migration_name.endsWith("_enable_pg_trgm"));
+    expect(first?.migration_name).toMatch(/^\d{14}_enable_pg_trgm$/);
+    expect(first?.finished_at).not.toBeNull();
+    expect(first?.rolled_back_at).toBeNull();
 
     const [probe] = await database.db.$queryRaw<{ similar: boolean }[]>(
       Prisma.sql`SELECT similarity('chapathi', 'chapati') > 0.3 AS similar`,
@@ -43,15 +43,6 @@ describe("AC-1: migration 0001 on an empty PostgreSQL database", () => {
     const after = await snapshotDatabase(database.db);
     expect(after).toEqual(before);
     expect(after.extensions).toContain("pg_trgm");
-  });
-
-  it("AC-1 creates no tables: only the Prisma bookkeeping table exists (STORY-01.02 scope)", async () => {
-    const snapshot = await snapshotDatabase(database.db);
-    expect(snapshot.tables).toEqual({});
-    const tables = await database.db.$queryRaw<{ tablename: string }[]>(
-      Prisma.sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
-    );
-    expect(tables.map((row) => row.tablename)).toEqual(["_prisma_migrations"]);
   });
 
   it("the snapshot can fail: a new table is reported as a change (guards against a vacuous AC-1 check)", async () => {
@@ -79,13 +70,16 @@ describe("AC-1: the committed migration files", () => {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
 
-  it("contains exactly migration 0001, named <14-digit timestamp>_enable_pg_trgm", () => {
-    expect(folders).toHaveLength(1);
-    expect(folders[0]).toMatch(/^\d{14}_enable_pg_trgm$/);
+  // Later stories add migrations of their own, so this one is found by name, never by count.
+  const first = folders.find((name) => name.endsWith("_enable_pg_trgm"));
+
+  it("contains migration 0001, named <14-digit timestamp>_enable_pg_trgm, and it is the oldest", () => {
+    expect(first).toMatch(/^\d{14}_enable_pg_trgm$/);
+    expect(folders.toSorted()[0]).toBe(first);
   });
 
-  it("is a single CREATE EXTENSION IF NOT EXISTS statement and nothing destructive", () => {
-    const sql = readFileSync(resolve(MIGRATIONS, folders[0] ?? "", "migration.sql"), "utf8");
+  it("migration 0001 is a single CREATE EXTENSION IF NOT EXISTS statement and nothing destructive", () => {
+    const sql = readFileSync(resolve(MIGRATIONS, first ?? "", "migration.sql"), "utf8");
     const statements = sql
       .split("\n")
       .filter((line) => !line.trim().startsWith("--") && line.trim() !== "")

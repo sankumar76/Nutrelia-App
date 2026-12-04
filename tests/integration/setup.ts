@@ -3,19 +3,36 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { parse } from "pg-connection-string";
 import { Prisma, PrismaClient } from "../../src/generated/prisma/client";
+import { ROOT } from "../support/files";
 
 // Harness for tests that need a real PostgreSQL 17 (architecture section 13: no database mocks).
 // Every test file creates its own throwaway database on the server named by DATABASE_URL_UNPOOLED
 // (the local docker-compose service, or the CI service container), migrates it, and drops it.
 
-/** Repository root (tests run from it). */
-export const ROOT = resolve(import.meta.dirname, "..", "..");
+export { ROOT };
 
 /** The docker-compose.yml service. Used when no URL is configured, so `npm test` works after `npm run db:up`. */
 const LOCAL_COMPOSE_URL = "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+
+/** Pool size for the per-test connections: one test file at a time, a handful of statements. */
+const TEST_POOL_MAX = 2;
+
+/**
+ * Every host a client could end up connecting to for this URL: the one in the URL itself, and the
+ * one the driver actually resolves (node-postgres lets a `host` or `hostaddr` query parameter
+ * override the URL host, DEF-003). Parsed with the driver's own parser, so the two cannot differ.
+ */
+function targetHosts(url: string): string[] {
+  const authority = new URL(url).hostname.replace(/^\[(.+)\]$/, "$1");
+  const config = parse(url);
+  return [authority, config.host, config["hostaddr"]].filter(
+    (host): host is string => typeof host === "string" && host !== "",
+  );
+}
 
 /**
  * Refuses any database that is not on this machine (or the CI service container, which is
@@ -23,13 +40,13 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
  * shell by mistake must never get that far. The message gives the reason, never the URL.
  */
 export function assertLocalDatabase(url: string): void {
-  let host: string;
+  let hosts: string[];
   try {
-    host = new URL(url).hostname;
+    hosts = targetHosts(url);
   } catch {
     throw new Error("Refusing to run: the database URL is not a valid URL.");
   }
-  if (!LOCAL_HOSTS.has(host)) {
+  if (hosts.length === 0 || !hosts.every((host) => LOCAL_HOSTS.has(host))) {
     throw new Error(
       "Refusing to run integration tests: the database host is not local. " +
         "Tests only run against the docker-compose database or the CI service container.",
@@ -58,7 +75,7 @@ function urlForDatabase(base: string, name: string): string {
 
 /** Prisma client over the pg adapter, as the app and the seed use it. */
 export function connect(url: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 2 }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: TEST_POOL_MAX }) });
 }
 
 /** Quotes a SQL identifier that came from the catalogue or from `randomDatabaseName`. */

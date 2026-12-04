@@ -53,14 +53,33 @@ describe("X-01: assertLocalDatabase refuses every non-local host before any conn
     }).not.toThrow();
   });
 
-  // DEF-003 (Sev-4): libpq and node-postgres let a `host` query parameter override the host part,
-  // so this URL names a local host to the check and a hosted one to the driver. Expected to be
-  // refused; `it.fails` keeps CI green while the gap is open and turns red the day it is fixed,
-  // which is the signal to change this to a plain `it`.
-  it.fails("DEF-003 refuses a URL whose host query parameter points elsewhere", () => {
+  // DEF-003 (Sev-4, fixed): libpq and node-postgres let a `host` query parameter override the host
+  // part, so this URL names a local host to a URL check and a hosted one to the driver. The check
+  // now resolves the host the way the driver does (it was `it.fails` while the gap was open).
+  it("DEF-003 refuses a URL whose host query parameter points elsewhere", () => {
     expect(() => {
       assertLocalDatabase("postgresql://u:p@localhost/db?host=ep-quiet-1234.example.test");
     }).toThrow(/Refusing/);
+  });
+
+  it.each([
+    ["host parameter", "postgresql://u:p@localhost/db?host=ep-quiet-1234.example.test"],
+    ["hostaddr parameter", "postgresql://u:p@localhost/db?hostaddr=203.0.113.7"],
+    [
+      "remote host in the URL, local host parameter",
+      "postgresql://u:p@db.example.test/db?host=localhost",
+    ],
+    ["empty host with a remote host parameter", "postgresql://u:p@/db?host=db.example.test"],
+  ])("DEF-003 refuses a URL with a remote target in the %s", (_name, url) => {
+    expect(() => {
+      assertLocalDatabase(url);
+    }).toThrow(/Refusing/);
+  });
+
+  it("DEF-003 still accepts a local host named again in the host parameter", () => {
+    expect(() => {
+      assertLocalDatabase("postgresql://u:p@localhost:5432/db?host=127.0.0.1");
+    }).not.toThrow();
   });
 });
 
