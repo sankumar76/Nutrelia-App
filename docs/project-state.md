@@ -70,7 +70,7 @@
 
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
-| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Merged 45bc8c8 (Done pending QA) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
+| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Ready (DoR validated) | developer | | | | |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -87,6 +87,7 @@
 | OQ-01..07, OQ-10 | Closed by Santhosh decisions D-006..D-011 (decision log) | BA / PM | Santhosh | — | Closed 2026-12-03 |
 | OQ-08 | Sponsor accepts the D-004 trade-off (59 FRs in v1.0, rest v1.1) | PM | Santhosh | 2026-12-08 | Closed 2026-12-03 — accepted (D-015) |
 | OQ-09 | INDB / IFCT data files + licence evidence (ICMR-NIN for IFCT 2017, Anuvaad terms for INDB) = H4 | PM | Santhosh | 2026-12-22 (before S5) | Open, dependency |
+| Q29 | UX proposal: 16 px input text below 768 px (avoids iOS focus zoom) vs approved "type sizes never change with width" (14 px stays until decided) | ux-expert | Santhosh | Before phone layout of forms (NUT-17) | Open, non-blocking — to show in Sprint 1 review package |
 
 ### Human actions tracked to G8 (Santhosh; agents never do these)
 
@@ -114,7 +115,7 @@
 | C17 | business-analyst | Brief note to 59 FRs, S9, release plan v0.6; glossary (F-06) | G8 at the latest | Open |
 | C18 | qa-engineer | NUT-11: verify the DEF-001 fix at 81b1173 under load, fill in the Fix & Verification rows, close NUT-73 and #15 | NUT-12 story gate, at the latest Sat 12 Dec | Open |
 | C19 | qa-engineer | NUT-11 SEC-10: `curl -sI <preview>/abc/` on the first Vercel preview; record HSTS on the 308; update #14 | First story gate with a preview URL, at the latest Sat 12 Dec | Open |
-| C20 | solution-architect | Architecture §8 rule: redirects from proxy / route handler / server action, never `next.config.ts` `redirects()` (D-017) | Before any story adds a redirect, at the latest Thu 17 Dec | Open |
+| C20 | solution-architect | Architecture §8 rule: redirects from proxy / route handler / server action, never `next.config.ts` `redirects()` (D-017) | Before any story adds a redirect, at the latest Thu 17 Dec | Closed 2026-12-04 — architecture v1.0.3 §8 (d5e6e29) |
 | C21 | developer | QLT-12: move env try/catch + `process.exit` into `src/instrumentation-node.ts` behind the nodejs guard (#14, `tech-debt`) | Next story touching instrumentation, at the latest STORY-01.08 | Open |
 
 ## Blockers
@@ -130,6 +131,12 @@
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
 | 2026-12-04 | housekeeper | housekeeper · deleted 0 files · removed 3 local branches · pushed 0 · issues 3 (scratch + wt-c13 not removed, see housekeeping-log) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-04 | solution-architect | Architecture v1.0.3: C20 redirect rule, style-src-attr ADR gate, /dev/components, NUT-14 deps; #22 closed — d5e6e29 | NUT-1 13967 |
+| 2026-12-04 | ux-expert | UX spec 0.7.1: --on-error, shadow, 768 px, toast 5 s; #21 closed; Q29 proposal — f833517 | NUT-14 13966 |
+| 2026-12-04 | product-owner | NUT-13/NUT-14 QA questions resolved (NUT-14 AC-9 /dev/components; NUT-13 AC-9, Table); DoR re-validated; #21–#23 | NUT-13 13965, NUT-14 13964 |
+| 2026-12-04 | qa-engineer | NUT-13 (106) and NUT-14 (91) test design — 2c7b79a | NUT-13 13962, NUT-14 13963 |
+| 2026-12-04 | housekeeper | Post-NUT-11: 3 local branches removed; wt-c13 + scratch kept (script would delete live worktrees → #20) — fb09f70 | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-04 | qa-engineer | NUT-11 → Done | NUT-11 13960 |
 | 2026-12-04 | orchestrator | PR #9 squash-merged → master 45bc8c8; labels g6-pass/g7-pass | PR #9, Jira NUT-11 |
 | 2026-12-04 | developer | NUT-11 short fix pass: DEF-001/QLT-13, SEC-11, QLT-14 → 81b1173, CI 47352403989 green | NUT-11 13954 |
 | 2026-12-04 | reviewers + QA | NUT-11 round 2 on e8a21ca: perf APPROVE, std/qual/sec AWC (0 B/C/M); QA ACCEPT 8/8; DEF-001 Sev-3 (NUT-73, #15) | NUT-11 13946–13951 |
