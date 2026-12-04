@@ -20,9 +20,15 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-04 by orchestrator (resumed; NUT-11 fix pass) |
+| Last updated       | 2026-12-04 by orchestrator (NUT-11 merged 45bc8c8; NUT-12 next) |
 
-## ⏸ Resume point (paused 2026-12-04, delivery lead pausing mid NUT-11 fix pass)
+## ▶ Current position (2026-12-04, running)
+
+- **NUT-11 merged:** PR #9 squash-merged into `master` as `45bc8c8` after the story gate (CONDITIONAL GO, D-017; conditions C18–C21). Next: NUT-12.
+- **Ledger branch:** this ledger and governance files are committed on `docs/NUT-1-status-sprint-01` (worktree `.claude/tmp/wt-status` — keep it), merged at sprint close. Story PRs do not carry these files.
+- **H-actions:** H1 + H2 Done (D-016). H3 (Resend, guide Part 7) open — Santhosh confirms before Sprint 2 starts.
+
+<details><summary>Previous resume point (paused 2026-12-04, mid NUT-11 fix pass) — resolved</summary>
 
 - **Story:** NUT-11 (STORY-01.01), branch `feat/NUT-11-project-setup-ci`, [PR #9](https://github.com/sankumar76/Nutrelia-App/pull/9) (open, not merged). Jira NUT-11 = In Progress (Changes Requested). PR labels `gate:g6-changes`, `review:standards/quality-changes-requested`, `review:performance/security-approved`.
 - **Round 1 outcome (code 74bd5f5, QA tests 303ae42):** standards REQUEST CHANGES (Major STD-01), quality REQUEST CHANGES (Critical QLT-01, Major QLT-02), performance and security APPROVE WITH COMMENTS, QA REJECT 7/8 (AC-6 = QLT-01), 0 new defects. Fix list: `docs/06-reviews/NUT-11/consolidated.md` (A1–A3 must-fix, B1–B17 Minor, C deferred).
@@ -38,7 +44,8 @@
   2. Re-review wave in parallel: reviewer-standards and reviewer-quality (full re-review of their findings), reviewer-security and reviewer-performance (delta pass on B-items in their areas), QA re-verification of AC-1 (Windows), AC-6 and full regression.
   3. Story gate (auto-pass if all clean, else master), squash-merge PR #9 (all-auto), then NUT-12 (pass architecture §9.2 rules 1–2 to developer and QA; QA test AC3-08 now expects unknown `VERCEL_ENV` refused).
 - **Housekeeping:** done 2026-12-04: remote `tmp/NUT-11-ac4-violations` and `docs/NUT-1-sprint-01-start` deleted. Pending: worktree `.claude/tmp/wt-c13` and local branches `feat/NUT-11-project-setup-ci-wt`, `docs/NUT-1-standards-c13`, `docs/NUT-1-claude-md` (remove only if merged or behind origin; report anything ahead); developer scratch in `.claude/tmp/` (eslint.bak, instr.bak, modified.txt, crlf.txt, safe.txt, probe.test.ts, resume-section.md).
-- **H-actions:** H1 + H2 Done (D-016). H3 (Resend, guide Part 7) open — remind Santhosh before Sprint 2.
+
+</details>
 
 ## Request (G0 Intake)
 
@@ -63,7 +70,7 @@
 
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
-| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Changes Requested | developer | ✅ 74bd5f5 | ❌ round 1 (Crit 1, Major 2) | ❌ QA REJECT 7/8 (AC-6) | PR #9; `docs/06-reviews/NUT-11/consolidated.md` |
+| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Merged 45bc8c8 (Done pending QA) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Ready (DoR validated) | developer | | | | |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -105,6 +112,10 @@
 | C15 | product-manager | F-05 wording; S6 at 10 stories (~81 total); H6a/b/c dates (F-16) | Thu 17 Dec | Open |
 | C16 | ux-expert | Water/Sharing tabs not shown in v1.0 (F-15); header status | Tue 15 Dec | Open |
 | C17 | business-analyst | Brief note to 59 FRs, S9, release plan v0.6; glossary (F-06) | G8 at the latest | Open |
+| C18 | qa-engineer | NUT-11: verify the DEF-001 fix at 81b1173 under load, fill in the Fix & Verification rows, close NUT-73 and #15 | NUT-12 story gate, at the latest Sat 12 Dec | Open |
+| C19 | qa-engineer | NUT-11 SEC-10: `curl -sI <preview>/abc/` on the first Vercel preview; record HSTS on the 308; update #14 | First story gate with a preview URL, at the latest Sat 12 Dec | Open |
+| C20 | solution-architect | Architecture §8 rule: redirects from proxy / route handler / server action, never `next.config.ts` `redirects()` (D-017) | Before any story adds a redirect, at the latest Thu 17 Dec | Open |
+| C21 | developer | QLT-12: move env try/catch + `process.exit` into `src/instrumentation-node.ts` behind the nodejs guard (#14, `tech-debt`) | Next story touching instrumentation, at the latest STORY-01.08 | Open |
 
 ## Blockers
 
@@ -118,6 +129,11 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-04 | orchestrator | PR #9 squash-merged → master 45bc8c8; labels g6-pass/g7-pass | PR #9, Jira NUT-11 |
+| 2026-12-04 | developer | NUT-11 short fix pass: DEF-001/QLT-13, SEC-11, QLT-14 → 81b1173, CI 47352403989 green | NUT-11 13954 |
+| 2026-12-04 | reviewers + QA | NUT-11 round 2 on e8a21ca: perf APPROVE, std/qual/sec AWC (0 B/C/M); QA ACCEPT 8/8; DEF-001 Sev-3 (NUT-73, #15) | NUT-11 13946–13951 |
+| 2026-12-04 | developer | NUT-11 fix pass round 1 finished → e8a21ca, CI 47343314349 green | NUT-11 13944 |
+| 2026-12-04 | master | NUT-11 story gate (G6+G7): CONDITIONAL GO at 81b1173; PR #9 may merge now; C18–C21; D-017; RISK-016 | `docs/00-governance/gate-log.md`, Jira NUT-11, PR #9 |
 | 2026-12-04 | orchestrator | Consolidated NUT-11 round 1: 3 must-fix (QLT-01, QLT-02, STD-01) + 17 Minor; → developer | `docs/06-reviews/NUT-11/consolidated.md` |
 | 2026-12-04 | qa-engineer | NUT-11 QA: REJECT 7/8 (AC-6 = QLT-01); regression 121 unit / 33 e2e green; 0 new defects — 303ae42 | NUT-11 13931, `docs/07-qa/NUT-11-test-report.md` |
 | 2026-12-04 | reviewers | NUT-11 round 1 final: standards RC (Major STD-01), quality RC (Crit QLT-01, Major QLT-02), performance AWC, security AWC | NUT-11 13912/13913/13915/13916 |
