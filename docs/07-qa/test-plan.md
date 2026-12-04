@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | Owner | qa-engineer |
-| Version | 0.1 (created with the first QA run, NUT-11, 2026-12-04) |
+| Version | 0.2 (NUT-12 additions, 2026-12-04; 0.1 was created with NUT-11) |
 | Based on | PRD v0.5 (NFRs), architecture.md §13 test strategy and §9.2 CI, `docs/standards/definition-of-done.md` |
 
 ## 1. Objectives and scope
@@ -57,3 +57,12 @@ test. QA never edits the developer's specs.
 ## 8. Reporting and metrics
 AC coverage (target 100% automated), pass rate, defects by severity, review-vs-QA detection (findings raised by
 reviewers vs by QA), CI duration per job (RISK-014).
+
+## 9. Additions from NUT-12 (database stories)
+- **Integration level (new):** Vitest against real PostgreSQL 17 (project container `nutrelia-db`, or the CI service container), no database mocks. The developer's harness `tests/integration/setup.ts` refuses any non-local host and gives every test file its own `nutrelia_test_<random>` database. QA acceptance tests reuse it (`tests/acceptance/<story>/helpers.ts`). Never use another project's container.
+- **Scratch Prisma project:** mutation and negative checks (extra migration, schema change without migration, failing seed) run in a throwaway copy of `prisma/` under `.claude/tmp/` created and removed by the test, never in the real files.
+- **Data-driven over the repository:** migration, table and reader checks enumerate folders, the catalogue and `git ls-files` so later migrations and files are covered without editing the tests; each such check also has a sensitivity (mutation) case so it cannot pass vacuously.
+- **Faults without stopping shared services:** outage and recovery e2e cases start their own `next start` on a free port against a QA-owned database that the test drops, recreates and disconnects (`pg_terminate_backend`).
+- **Dormant checks:** conditions for a ruling that has not landed yet are `it.todo` and switch on by themselves when the feature exists (file or script content), so re-verification needs no edit. They are listed in the report as pending.
+- **Clean-checkout rule (DEF-002):** CI hides missing install-time steps because its jobs generate files first. Any story that touches build, install or deploy scripts is verified once on a clean `git clone` plus `npm ci` outside the working copy.
+- **Known harness limits:** integration files depend on in-file test order (shuffle files, not tests); the harness host check ignores a `host` query parameter (DEF-003).
