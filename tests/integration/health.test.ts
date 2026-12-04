@@ -1,0 +1,139 @@
+import { createServer, type Server, type Socket } from "node:net";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createMigratedDatabase, type TestDatabase } from "./setup";
+
+const SENTINEL = "SENTINEL_SECRET_7f3a9c";
+const BODY_OK = { status: "ok", db: "ok" };
+const BODY_DOWN = { status: "error", db: "down" };
+
+interface HealthRoute {
+  GET: () => Promise<Response>;
+  dynamic: string;
+}
+
+type GlobalWithDb = typeof globalThis & { nutreliaDb?: { $disconnect(): Promise<void> } };
+
+/** Fresh module graph with the given database URL, so `getEnv()` and the client are rebuilt. */
+async function loadRoute(databaseUrl: string): Promise<HealthRoute> {
+  vi.resetModules();
+  vi.stubEnv("APP_ENV", "ci");
+  vi.stubEnv("EMAIL_TRANSPORT", "outbox");
+  vi.stubEnv("DATABASE_URL", databaseUrl);
+  vi.stubEnv("DATABASE_URL_UNPOOLED", databaseUrl);
+  return import("../../src/app/api/health/route");
+}
+
+async function dropClient(): Promise<void> {
+  const holder = globalThis as GlobalWithDb;
+  await holder.nutreliaDb?.$disconnect();
+  delete holder.nutreliaDb;
+}
+
+describe("AC-6: GET /api/health", () => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+  });
+  afterAll(async () => {
+    await database.drop();
+  });
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(async () => {
+    await dropClient();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("AC-6 answers 200 { status: ok, db: ok } with nothing else when the database is reachable", async () => {
+    const { GET } = await loadRoute(database.url);
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(BODY_OK);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("AC-6 is evaluated on every request, not frozen at build time", async () => {
+    const route = await loadRoute(database.url);
+    expect(route.dynamic).toBe("force-dynamic");
+  });
+
+  it("AC-6 answers 503 { status: error, db: down } and leaks nothing when the database is unreachable", async () => {
+    const { GET } = await loadRoute(`postgresql://user:${SENTINEL}@127.0.0.1:1/qa-secret-db`);
+    const response = await GET();
+    const text = await response.text();
+
+    expect(response.status).toBe(503);
+    expect(JSON.parse(text)).toEqual(BODY_DOWN);
+    const everything = `${text}${JSON.stringify([...response.headers])}`;
+    for (const leak of [
+      SENTINEL,
+      "127.0.0.1",
+      "qa-secret-db",
+      "postgresql://",
+      "P1001",
+      "ECONNREFUSED",
+    ]) {
+      expect(everything).not.toContain(leak);
+    }
+    // The log line is fixed text: no URL, host, password or error detail.
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(SENTINEL);
+  });
+
+  it("AC-6 answers 503 on wrong credentials without echoing them", async () => {
+    const wrong = new URL(database.url);
+    wrong.password = SENTINEL;
+    const { GET } = await loadRoute(wrong.toString());
+    const response = await GET();
+    const text = await response.text();
+
+    expect(response.status).toBe(503);
+    expect(JSON.parse(text)).toEqual(BODY_DOWN);
+    expect(text).not.toContain(SENTINEL);
+  });
+});
+
+describe("AC-6: the probe is bounded when the database hangs", () => {
+  let server: Server;
+  const sockets = new Set<Socket>();
+
+  beforeAll(async () => {
+    // Accepts TCP connections and never answers the PostgreSQL handshake.
+    server = createServer((socket) => {
+      sockets.add(socket);
+      socket.on("error", () => undefined);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  });
+  afterAll(async () => {
+    for (const socket of sockets) socket.destroy();
+    await new Promise<void>((resolve) => {
+      server.close(() => {
+        resolve();
+      });
+    });
+  });
+  afterEach(async () => {
+    for (const socket of sockets) socket.destroy();
+    await dropClient();
+    vi.unstubAllEnvs();
+  });
+
+  it("AC-6 reports the database as down within the timeout instead of waiting for the platform", async () => {
+    const address = server.address();
+    if (address === null || typeof address === "string") throw new Error("no listener address");
+    await loadRoute(`postgresql://user:password@127.0.0.1:${String(address.port)}/hang`);
+    const { isDatabaseUp } = await import("../../src/server/health");
+
+    const started = performance.now();
+    const up = await isDatabaseUp(300);
+    const elapsed = performance.now() - started;
+
+    expect(up).toBe(false);
+    expect(elapsed).toBeLessThan(2_000);
+  });
+});

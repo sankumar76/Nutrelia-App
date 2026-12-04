@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = process.env["E2E_PORT"] ?? "3100";
 const allBrowsers = process.env["E2E_ALL_BROWSERS"] === "true";
+// The docker-compose.yml database (npm run db:up). CI passes its own service-container URLs.
+const LOCAL_DATABASE_URL = "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
 
 /**
  * Runs against a production build (`npm run build` first), as CI does. Chromium only unless
@@ -31,6 +33,8 @@ export default defineConfig({
     env: {
       APP_ENV: process.env["APP_ENV"] ?? "ci",
       EMAIL_TRANSPORT: process.env["EMAIL_TRANSPORT"] ?? "outbox",
+      DATABASE_URL: process.env["DATABASE_URL"] ?? LOCAL_DATABASE_URL,
+      DATABASE_URL_UNPOOLED: process.env["DATABASE_URL_UNPOOLED"] ?? LOCAL_DATABASE_URL,
     },
   },
 });
