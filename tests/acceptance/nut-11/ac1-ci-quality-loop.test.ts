@@ -37,8 +37,10 @@ describe("AC-1: quality loop and security scans are wired into CI", () => {
   it("AC1-05 quality job runs the steps in architecture 9.2 order", () => {
     const commands = runCommands("quality");
     const order = [
+      // NUT-12 (DEF-002, architecture 9.2 rule 3): `npm ci` runs the `postinstall` hook that
+      // generates the Prisma client, so there is no separate generate step. Every run therefore
+      // proves that a clean checkout produces the client from the install alone.
       "npm ci",
-      "npx prisma generate",
       "npx prettier --check .",
       "npm run lint",
       "npx tsc --noEmit",
@@ -84,7 +86,9 @@ describe("AC-1: quality loop and security scans are wired into CI", () => {
       .split(/\r?\n/)
       .filter((line) => !line.trim().startsWith("#"))
       .join("\n");
-    expect(active).not.toMatch(/vercel|neon/i);
+    // NUT-12: the repository's own `vercel-build` script (guard, migrate, seed, build) runs in the
+    // e2e job. That is a local npm script against the service container, not the Vercel service.
+    expect(active.replaceAll("vercel-build", "")).not.toMatch(/vercel|neon/i);
   });
 
   it("AC1-05 every third-party action is pinned to a full commit SHA", () => {

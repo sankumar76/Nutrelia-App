@@ -29,7 +29,6 @@ env:
   DATABASE_URL_UNPOOLED: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
   # Disposable database for the migration drift check (Prisma wipes it).
   SHADOW_DATABASE_URL: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia_shadow
-  PGPASSWORD: nutrelia_ci_only
 
 jobs:
   quality:
@@ -39,7 +38,7 @@ jobs:
     # Ephemeral PostgreSQL 17 for integration tests and the drift check (architecture 9.2).
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
         env:
           POSTGRES_USER: nutrelia
           POSTGRES_PASSWORD: nutrelia_ci_only
@@ -59,14 +58,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+      # `npm ci` runs the `postinstall` hook (prisma generate), and there is deliberately no separate
+      # generate step: every run proves that a clean checkout produces the Prisma client from the
+      # install alone. Install scripts must never be switched off here (architecture 9.2, rule 3).
       - run: npm ci
-      - run: npx prisma generate
       - run: npx prettier --check .
       - run: npm run lint
       - run: npx tsc --noEmit
       # Migration drift check (EAC-1): the committed migrations must produce exactly schema.prisma.
       # `prisma migrate diff --exit-code` exits 2 on drift and 1 on a command error; either fails the job.
       - name: Create shadow database
+        env:
+          PGPASSWORD: nutrelia_ci_only
         run: psql -h localhost -U nutrelia -d nutrelia -c "CREATE DATABASE nutrelia_shadow"
       - name: Migration drift check
         run: npm run db:drift
@@ -81,7 +84,7 @@ jobs:
     # Migrated and seeded before the app starts; discarded with the job.
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
         env:
           POSTGRES_USER: nutrelia
           POSTGRES_PASSWORD: nutrelia_ci_only
@@ -105,12 +108,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run build
-      # The app boots against a migrated and seeded database, as on the preview (architecture 9.2).
-      - name: Apply migrations
-        run: npx prisma migrate deploy
-      - name: Seed synthetic data
-        run: npx prisma db seed
+      # The real preview chain from a clean checkout (architecture 9.2, OQ-3): guard, environment
+      # check, migrate, seed, then next build. VERCEL_ENV is unset in CI, so it runs. The app then
+      # boots against a migrated and seeded database, as on the preview.
+      - name: Preview build chain (vercel-build)
+        run: npm run vercel-build
       - name: Resolve Playwright version
         id: playwright
         run: |

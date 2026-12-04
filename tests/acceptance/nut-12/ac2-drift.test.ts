@@ -15,6 +15,9 @@ import {
 // 2 for a difference and 1 for an error. The negative cases must prove exit 2, otherwise a broken
 // command would "fail" for the wrong reason and would also fail on a clean tree.
 
+/** PostgreSQL 17 pinned by digest (NUT-12 SEC-04), the same image in CI and in the compose file. */
+const POSTGRES_17_DIGEST = /^postgres:17@sha256:[0-9a-f]{64}$/;
+
 /** Arguments of the drift command exactly as the `db:drift` npm script (and so CI) spells them. */
 function driftArguments(schemaPath: string): string[] {
   const scripts = (JSON.parse(readRepoFile("package.json")) as { scripts: Record<string, string> })
@@ -169,22 +172,24 @@ describe("AC-2 / AC-1: the CI workflow wiring (data-driven over every job and st
   it("AC2-10 e2e still needs quality, has its own Postgres 17 container and migrates, then seeds, before the app starts", () => {
     const e2e = workflow.jobs["e2e"];
     expect([e2e?.needs].flat()).toContain("quality");
-    expect(e2e?.services?.["postgres"]?.image).toBe("postgres:17");
+    expect(e2e?.services?.["postgres"]?.image).toMatch(POSTGRES_17_DIGEST);
     const commands = (e2e?.steps ?? []).map((step) => step.run ?? "");
-    const migrate = commands.findIndex((command) => /prisma migrate deploy/.test(command));
-    const seed = commands.findIndex((command) => /prisma db seed/.test(command));
+    // Migrate and seed (in that order, see AC3-xx on the script) now run inside `vercel-build`,
+    // the real preview chain, which replaced the separate migrate and seed steps (NUT-12 round 1).
+    const chain = commands.indexOf("npm run vercel-build");
     const playwright = commands.indexOf("npm run test:e2e");
-    expect(migrate).toBeGreaterThan(-1);
-    expect(seed).toBeGreaterThan(migrate);
-    expect(playwright).toBeGreaterThan(seed);
+    expect(chain).toBeGreaterThan(-1);
+    expect(playwright).toBeGreaterThan(chain);
   });
 
   it("AC1-09 every Postgres service container and the compose file pin the major version 17", () => {
     for (const [name, job] of Object.entries(workflow.jobs)) {
       for (const [service, definition] of Object.entries(job.services ?? {})) {
-        expect(definition.image, `${name}.${service}`).toBe("postgres:17");
+        expect(definition.image, `${name}.${service}`).toMatch(POSTGRES_17_DIGEST);
       }
     }
-    expect(readRepoFile("docker-compose.yml")).toMatch(/image:\s*postgres:17\s*$/m);
+    expect(readRepoFile("docker-compose.yml")).toMatch(
+      /image:\s*postgres:17@sha256:[0-9a-f]{64}\s*$/m,
+    );
   });
 });
