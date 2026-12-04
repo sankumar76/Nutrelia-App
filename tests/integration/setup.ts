@@ -28,7 +28,8 @@ const TEST_POOL_MAX = 2;
  */
 function targetHosts(url: string): string[] {
   const authority = new URL(url).hostname.replace(/^\[(.+)\]$/, "$1");
-  const config = parse(url);
+  // Only the host is read; libpq semantics for sslmode avoid the driver's "treated as verify-full" warning.
+  const config = parse(url, { useLibpqCompat: true });
   return [authority, config.host, config["hostaddr"]].filter(
     (host): host is string => typeof host === "string" && host !== "",
   );

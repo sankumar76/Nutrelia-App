@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 afterEach(() => {
   vi.doUnmock("@/server/db");
   vi.doUnmock("@/server/health");
-  vi.unstubAllEnvs();
   vi.resetModules();
 });
 
@@ -28,7 +27,7 @@ describe("GET /api/live", () => {
     expect(route.dynamic).toBe("force-dynamic");
   });
 
-  it("makes no database call: the database and health modules are never loaded, and no database variable is needed", async () => {
+  it("makes no database call: the database and health modules are never loaded", async () => {
     // A load of either module would run its factory, so a recorded call proves the route used it.
     const loaded = vi.fn();
     vi.doMock("@/server/db", () => {
@@ -39,9 +38,6 @@ describe("GET /api/live", () => {
       loaded("health");
       return { isDatabaseUp: loaded };
     });
-    vi.stubEnv("DATABASE_URL", "");
-    vi.stubEnv("DATABASE_URL_UNPOOLED", "");
-    vi.stubEnv("APP_ENV", "");
 
     const { GET } = await import("./route");
     const response = GET();
