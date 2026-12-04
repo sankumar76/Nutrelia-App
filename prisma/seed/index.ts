@@ -6,6 +6,11 @@ import { seedPreview } from "./preview.ts";
 // DATABASE_URL_UNPOOLED, like migrations. Reference data (reference.ts, STORY-05.xx) is added
 // here when its licence evidence is on record (H4).
 
+/** One connection is enough for a serial seed; a second covers Prisma's own bookkeeping query. */
+const SEED_POOL_MAX = 2;
+/** The seed runs on the build machine against a database that may be waking up (Neon resume). */
+const SEED_CONNECT_TIMEOUT_MS = 10_000;
+
 /** Every seed step, in order. Each must be idempotent and synthetic. */
 export async function runSeed(db: PrismaClient): Promise<void> {
   await seedPreview(db);
@@ -20,7 +25,11 @@ async function main(): Promise<void> {
   }
 
   const db = new PrismaClient({
-    adapter: new PrismaPg({ connectionString, max: 2, connectionTimeoutMillis: 10_000 }),
+    adapter: new PrismaPg({
+      connectionString,
+      max: SEED_POOL_MAX,
+      connectionTimeoutMillis: SEED_CONNECT_TIMEOUT_MS,
+    }),
   });
   try {
     await runSeed(db);
