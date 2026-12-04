@@ -25,3 +25,20 @@ test.describe("AC-6 GET /api/health", () => {
     expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   });
 });
+
+// The monitor target (architecture section 6, probe rule): answers without touching the database.
+// That it stays 200 while the database is down is proven in nut-12-ac6-health.spec.ts.
+test.describe("GET /api/live", () => {
+  test.skip(({ browserName }) => browserName !== "chromium");
+
+  test("answers 200 { status: ok }, uncached, public and without cookies", async ({ request }) => {
+    const response = await request.get("/api/live");
+
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ status: "ok" });
+    expect(response.headers()["content-type"]).toContain("application/json");
+    expect(response.headers()["cache-control"]).toBe("no-store");
+    expect(response.headers()["set-cookie"]).toBeUndefined();
+    expect(response.headers()["content-security-policy"]).toBeDefined();
+  });
+});

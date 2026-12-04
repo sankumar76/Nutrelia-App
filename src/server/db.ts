@@ -12,7 +12,15 @@ const POOL_MAX = 5;
 const CONNECT_TIMEOUT_MS = 5_000;
 /** Release idle connections before the provider closes them from its side. */
 const IDLE_TIMEOUT_MS = 30_000;
+/**
+ * Client-side limit per query, so a query that hangs after connecting frees its pool slot
+ * instead of starving every route (NFR-12). Deliberately not `statement_timeout`: node-postgres
+ * sends it as a startup parameter, and Neon's PgBouncer pooler rejects every startup parameter
+ * it cannot track ("unsupported startup parameter"), which would fail every pooled connection.
+ */
+const QUERY_TIMEOUT_MS = 10_000;
 
+// cast: globalThis has no typed slot for the hot-reload singleton.
 const globalForDb = globalThis as typeof globalThis & { nutreliaDb?: PrismaClient };
 
 function createClient(): PrismaClient {
@@ -21,6 +29,7 @@ function createClient(): PrismaClient {
     max: POOL_MAX,
     connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
     idleTimeoutMillis: IDLE_TIMEOUT_MS,
+    query_timeout: QUERY_TIMEOUT_MS,
   });
   return new PrismaClient({ adapter });
 }

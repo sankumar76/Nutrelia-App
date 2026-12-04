@@ -11,6 +11,7 @@ interface HealthRoute {
   dynamic: string;
 }
 
+// cast: globalThis has no typed slot for the singleton that src/server/db.ts keeps there.
 type GlobalWithDb = typeof globalThis & { nutreliaDb?: { $disconnect(): Promise<void> } };
 
 /** Fresh module graph with the given database URL, so `getEnv()` and the client are rebuilt. */
@@ -80,8 +81,22 @@ describe("AC-6: GET /api/health", () => {
     ]) {
       expect(everything).not.toContain(leak);
     }
-    // The log line is fixed text: no URL, host, password or error detail.
+    // The log line is fixed text plus a coarse reason: no URL, host, password or error detail.
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(SENTINEL);
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      ["health: database check failed (unreachable)"],
+    ]);
+  });
+
+  it("AC-6 an invalid environment (database URL missing) is a 503 with the fixed body and names no variable", async () => {
+    const { GET } = await loadRoute("");
+    const response = await GET();
+    const text = await response.text();
+
+    expect(response.status).toBe(503);
+    expect(JSON.parse(text)).toEqual(BODY_DOWN);
+    expect(text).not.toContain("DATABASE_URL");
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("DATABASE_URL");
   });
 
   it("AC-6 answers 503 on wrong credentials without echoing them", async () => {
@@ -94,6 +109,10 @@ describe("AC-6: GET /api/health", () => {
     expect(response.status).toBe(503);
     expect(JSON.parse(text)).toEqual(BODY_DOWN);
     expect(text).not.toContain(SENTINEL);
+    // The reason says what kind of failure it was, without a code, class or the password.
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      ["health: database check failed (authentication)"],
+    ]);
   });
 });
 
@@ -130,10 +149,10 @@ describe("AC-6: the probe is bounded when the database hangs", () => {
     const { isDatabaseUp } = await import("../../src/server/health");
 
     const started = performance.now();
-    const up = await isDatabaseUp(300);
+    const result = await isDatabaseUp(300);
     const elapsed = performance.now() - started;
 
-    expect(up).toBe(false);
+    expect(result).toEqual({ up: false, reason: "timeout" });
     expect(elapsed).toBeLessThan(2_000);
   });
 });

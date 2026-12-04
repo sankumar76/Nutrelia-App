@@ -210,6 +210,11 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
       expect(down).toMatchObject({ status: 503, body: BODY_DOWN });
       expect(app.child.exitCode).toBeNull();
 
+      // PRF-01: the database-free route a monitor polls stays up while the deep check is down.
+      const live = await fetch(`${app.base}/api/live`, { signal: AbortSignal.timeout(5_000) });
+      expect(live.status).toBe(200);
+      expect(await live.json()).toEqual({ status: "ok" });
+
       await admin.$executeRaw(Prisma.sql`CREATE DATABASE ${Prisma.raw(`"${database.name}"`)}`);
       const recovered = [await health(app)];
       if (recovered[0]?.status !== 200) recovered.push(await health(app));

@@ -139,7 +139,11 @@ describe("AC-6: GET /api/health at handler level", () => {
       for (const leak of [...LEAKS, "qa-secret-host", "qa_secret_db", "127.0.0.1"]) {
         expect(surface, `leaks "${leak}"`).not.toContain(leak);
       }
-      expect(logged).toBe("health: database check failed");
+      // One fixed line plus a coarse reason from a fixed list (NUT-12 STD-01): never an error message,
+      // class name, code or URL, which the leak checks above would catch.
+      expect(logged).toMatch(
+        /^health: database check failed \((timeout|unreachable|authentication|error)\)$/,
+      );
     },
   );
 
@@ -153,8 +157,9 @@ describe("AC-6: GET /api/health at handler level", () => {
   it("SEC-06 the database and probe modules never log, and the route logs one fixed line", () => {
     expect(readRepoFile("src/server/db.ts")).not.toMatch(/console\./);
     expect(readRepoFile("src/server/health.ts")).not.toMatch(/console\./);
-    const logs = readRepoFile("src/app/api/health/route.ts").match(/console\.\w+\([^)]*\)/g) ?? [];
-    expect(logs).toEqual(['console.error("health: database check failed")']);
+    const route = readRepoFile("src/app/api/health/route.ts");
+    expect(route.match(/console\.\w+\(/g) ?? []).toEqual(["console.error("]);
+    expect(route).toContain("console.error(`health: database check failed (${result.reason})`)");
   });
 });
 
