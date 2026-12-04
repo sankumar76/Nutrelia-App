@@ -1,33 +1,20 @@
-import { ESLint } from "eslint";
-import tseslint from "typescript-eslint";
-import { beforeAll, describe, expect, it } from "vitest";
-import { ROOT } from "./helpers";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  createLintProbe,
+  LINT_TEST_TIMEOUT_MS,
+  LINT_WARM_UP_TIMEOUT_MS,
+  type LintProbe,
+} from "../../lint/eslint-probe";
 
-/**
- * Lints in-memory files at their real repository paths with the project's own ESLint config.
- * Type-aware rules are switched off because virtual files are not part of the TypeScript project;
- * the rules under test (`i18next/no-literal-string`, `import/no-restricted-paths`) are not type-aware.
- */
-let eslint: ESLint;
+// The ESLint instance, its warm-up and the budgets are shared with tests/lint/guards.test.ts.
+vi.setConfig({ testTimeout: LINT_TEST_TIMEOUT_MS });
+
+let eslint: LintProbe["eslint"];
+let rulesReported: LintProbe["rulesReported"];
 
 beforeAll(async () => {
-  eslint = new ESLint({
-    cwd: ROOT,
-    overrideConfig: [
-      tseslint.configs.disableTypeChecked,
-      { languageOptions: { parserOptions: { projectService: false, project: null } } },
-    ],
-  });
-  // The first run loads the whole project config (about 30 s); later lints take milliseconds.
-  await eslint.lintText("export const warmUp = 1;\n", { filePath: "src/lib/qa-warm-up.ts" });
-}, 180_000);
-
-async function rulesReported(filePath: string, code: string): Promise<string[]> {
-  const [result] = await eslint.lintText(code, { filePath });
-  return (result?.messages ?? []).flatMap((message) =>
-    message.ruleId === null ? [`PARSE: ${message.message}`] : [message.ruleId],
-  );
-}
+  ({ eslint, rulesReported } = await createLintProbe());
+}, LINT_WARM_UP_TIMEOUT_MS);
 
 const LITERAL = "i18next/no-literal-string";
 const RESTRICTED = "import/no-restricted-paths";

@@ -7,7 +7,8 @@ const withNextIntl = createNextIntlPlugin();
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Fixed security headers on every response, including static assets and redirects (SEC-01).
+  // Fixed security headers on every page, 404 and static asset (SEC-01). Next.js does not apply
+  // headers() to config-level redirects, including the trailing-slash 308 (issue #14, SEC-10).
   // The per-request CSP and its nonce are set in src/proxy.ts.
   headers: () =>
     Promise.resolve([

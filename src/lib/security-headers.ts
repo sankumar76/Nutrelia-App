@@ -37,8 +37,9 @@ export function buildContentSecurityPolicy({
 
 /**
  * Response security headers that never change per request (architecture section 8, NFR-03).
- * `next.config.ts` sends them on every path, including static assets and redirects. Only the
- * nonce-bearing Content-Security-Policy is per request and is set by `src/proxy.ts`.
+ * `next.config.ts` sends them on every page, 404 and static asset. Next.js does not apply
+ * `headers()` to config-level redirects, including the trailing-slash 308 (issue #14, SEC-10).
+ * Only the nonce-bearing Content-Security-Policy is per request and is set by `src/proxy.ts`.
  */
 export const STATIC_SECURITY_HEADERS = {
   "Strict-Transport-Security": `max-age=${String(HSTS_MAX_AGE_SECONDS)}; includeSubDomains`,

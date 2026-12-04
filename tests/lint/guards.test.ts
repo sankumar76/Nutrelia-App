@@ -1,7 +1,10 @@
-import { resolve } from "node:path";
-import { ESLint } from "eslint";
-import tseslint from "typescript-eslint";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  createLintProbe,
+  LINT_TEST_TIMEOUT_MS,
+  LINT_WARM_UP_TIMEOUT_MS,
+  type LintProbe,
+} from "./eslint-probe";
 
 // Regression guard for the lint rules that enforce architecture and NFR-10 (QLT-04). The broad
 // cases (JSX text, aria-label, layering) are covered by tests/acceptance/nut-11/ac4-*.test.ts;
@@ -9,32 +12,19 @@ import { beforeAll, describe, expect, it } from "vitest";
 // (QLT-09), the plugin's default attribute excludes (STD-12), raw HTML (SEC-05) and the
 // default-export override (STD-04).
 
-const ROOT = resolve(import.meta.dirname, "..", "..");
 const LITERAL = "i18next/no-literal-string";
 const NO_DANGER = "react/no-danger";
 const NO_DEFAULT_EXPORT = "no-restricted-exports";
 
-let eslint: ESLint;
+// Shared budgets (tests/lint/eslint-probe.ts): lints take milliseconds after the warm-up, but a
+// machine loaded by other processes must not turn a green suite red (DEF-001).
+vi.setConfig({ testTimeout: LINT_TEST_TIMEOUT_MS });
+
+let rulesReported: LintProbe["rulesReported"];
 
 beforeAll(async () => {
-  // Virtual files are not part of the TypeScript project, so type-aware rules are switched off.
-  eslint = new ESLint({
-    cwd: ROOT,
-    overrideConfig: [
-      tseslint.configs.disableTypeChecked,
-      { languageOptions: { parserOptions: { projectService: false, project: null } } },
-    ],
-  });
-  // The first run loads the whole project config (about 30 s); later lints take milliseconds.
-  await eslint.lintText("export const warmUp = 1;\n", { filePath: "src/lib/guard-warm-up.ts" });
-}, 180_000);
-
-async function rulesReported(filePath: string, code: string): Promise<string[]> {
-  const [result] = await eslint.lintText(code, { filePath });
-  return (result?.messages ?? []).flatMap((message) =>
-    message.ruleId === null ? [`PARSE: ${message.message}`] : [message.ruleId],
-  );
-}
+  ({ rulesReported } = await createLintProbe());
+}, LINT_WARM_UP_TIMEOUT_MS);
 
 const component = (jsx: string): string => `export function Probe() { return ${jsx}; }\n`;
 
