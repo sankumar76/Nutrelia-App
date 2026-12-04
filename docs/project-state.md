@@ -40,7 +40,6 @@
   4. Re-review by the requesting reviewers plus QA re-verification, then the story gate and the squash merge (all-auto).
   5. Then continue Sprint 1 from NUT-12.
 - **Housekeeping pending:** delete remote branch `tmp/NUT-11-ac4-violations` (fake token, closed PR #10; SEC-08: `refs/pull/10/head` keeps it); delete merged `docs/NUT-1-sprint-01-start`; local branch `feat/NUT-11-project-setup-ci-wt` in worktree `.claude/tmp/wt-c13`.
-- **For master at its next governance pass:** record H1 and H2 as done (Santhosh, 2026-12-03); H3 still open, before S2.
 
 ## Request (G0 Intake)
 
@@ -85,16 +84,16 @@
 
 ### Human actions tracked to G8 (Santhosh; agents never do these)
 
-| # | Action | Needed by | Risk |
-|---|--------|-----------|------|
-| H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | Fri 4 Dec (Vercel/Neon by 12 Dec at the latest; D-014) | RISK-008 |
-| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 |
-| H3 | Resend account + API key in Preview | 15 Dec | RISK-008 |
-| H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 |
-| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 |
-| H6a | Backup role, `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`/`BACKUP_ENABLED` variables, `age` key pair (~20 min; architecture §9.7) | Wed 6 Jan (ask with the S5 review, 1 Jan) | RISK-008 |
-| H6b | Sentry, uptime monitor, alert test | Wed 13 Jan | RISK-008 |
-| H6c | Restore drill (one command, ~15 min) | Tue 12 / Wed 13 Jan (retry until 15 Jan) | RISK-008 |
+| # | Action | Needed by | Risk | Status |
+|---|--------|-----------|------|--------|
+| H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | Fri 4 Dec (Vercel/Neon by 12 Dec at the latest; D-014) | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
+| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
+| H3 | Resend account + API key in Preview (guide Part 7) | 15 Dec | RISK-008 | Open — before S2 (Santhosh); `/dev/outbox` until then (D-016) |
+| H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 | Open |
+| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 | Open |
+| H6a | Backup role, `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`/`BACKUP_ENABLED` variables, `age` key pair (~20 min; architecture §9.7) | Wed 6 Jan (ask with the S5 review, 1 Jan) | RISK-008 | Open |
+| H6b | Sentry, uptime monitor, alert test | Wed 13 Jan | RISK-008 | Open |
+| H6c | Restore drill (one command, ~15 min) | Tue 12 / Wed 13 Jan (retry until 15 Jan) | RISK-008 | Open |
 
 ### Open gate conditions
 
@@ -120,6 +119,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-03 | master | D-016: H1 + H2 Done (Santhosh, guide Parts 1–6); H3 Resend open, before S2; RISK-008 → 6 🟢 | NUT-1 13911, `docs/00-governance/` |
 | 2026-12-03 | orchestrator | PAUSED (delivery-lead reboot) mid review wave; WIP drafts committed to PR #9 branch | NUT-11, PR #9 |
 | 2026-12-03 | reviewers + QA | Review/QA wave started, paused with draft reports (see Resume point) | `docs/06-reviews/NUT-11/` |
 | 2026-12-03 | orchestrator | G5 PASS at 74bd5f5 (observation G5-OBS-1 CRLF) | NUT-11 13906 |
