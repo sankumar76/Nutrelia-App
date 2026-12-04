@@ -48,14 +48,25 @@ describe("AC-1: quality loop and security scans are wired into CI", () => {
     expect(commands).toEqual(order);
   });
 
-  it("AC1-05 uses Node 24, a cached npm install and never `npm install`", () => {
+  it("AC1-05 uses Node 24, a cached npm install where deps are installed, and never `npm install`", () => {
     expect(asRecord(workflow["env"])["NODE_VERSION"]).toBe("24");
+    // The security job installs no dependencies (npm audit reads the lockfile), so it carries no
+    // npm cache (consolidated B15b / PRF-06). Jobs that run `npm ci` must cache the npm store.
+    const cached = new Set(["quality", "e2e"]);
     for (const job of ["quality", "e2e", "security"]) {
       const setupNode = stepsOf(workflow, job).find((step) =>
         String(step["uses"]).startsWith("actions/setup-node@"),
       );
       expect(setupNode, `${job} uses setup-node`).toBeDefined();
-      expect(asRecord(setupNode?.["with"])["cache"]).toBe("npm");
+      const setupNodeWith = asRecord(setupNode?.["with"]);
+      expect(setupNodeWith["node-version"], `${job} node-version`).toBe("${{ env.NODE_VERSION }}");
+      if (cached.has(job)) {
+        expect(setupNodeWith["cache"], `${job} npm cache`).toBe("npm");
+        expect(runCommands(job)).toContain("npm ci");
+      } else {
+        expect(setupNodeWith["cache"], `${job} has no unused npm cache`).toBeUndefined();
+        expect(runCommands(job)).not.toContain("npm ci");
+      }
       expect(runCommands(job).some((command) => /^npm install\b/.test(command))).toBe(false);
     }
   });
@@ -115,14 +126,21 @@ describe("AC-1: quality loop and security scans are wired into CI", () => {
     }
   });
 
-  it("AC1-10 Dependabot covers npm and github-actions weekly", () => {
+  it("AC1-10 Dependabot covers npm weekly and github-actions monthly (B12), with a cooldown (B11)", () => {
     const updates = asArray(readYaml(".github/dependabot.yml")["updates"]).map(asRecord);
     expect(updates.map((update) => update["package-ecosystem"]).sort()).toEqual([
       "github-actions",
       "npm",
     ]);
+    const intervals = Object.fromEntries(
+      updates.map((update) => [
+        String(update["package-ecosystem"]),
+        asRecord(update["schedule"])["interval"],
+      ]),
+    );
+    expect(intervals).toEqual({ npm: "weekly", "github-actions": "monthly" });
     for (const update of updates) {
-      expect(asRecord(update["schedule"])["interval"]).toBe("weekly");
+      expect(asRecord(update["cooldown"])["default-days"], "cooldown").toBe(5);
     }
   });
 
@@ -183,9 +201,9 @@ describe("AC-2: docs-only changes are skipped and newer pushes cancel older runs
     expect(ignored).not.toContain(".github/**");
   });
 
-  it("AC2-06 concurrency group is per workflow and ref, with cancel-in-progress", () => {
+  it("AC2-06 concurrency group is per workflow and ref; newer pull-request pushes cancel older runs, master runs never (B15)", () => {
     const concurrency = asRecord(workflow["concurrency"]);
-    expect(concurrency["cancel-in-progress"]).toBe(true);
+    expect(concurrency["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' }}");
     const group = String(concurrency["group"]);
     expect(group).toContain("github.ref");
     expect(group).toContain("github.workflow");
