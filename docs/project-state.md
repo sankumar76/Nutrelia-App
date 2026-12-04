@@ -129,6 +129,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-04 | housekeeper | housekeeper · deleted 0 files · removed 3 local branches · pushed 0 · issues 3 (scratch + wt-c13 not removed, see housekeeping-log) | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-04 | orchestrator | PR #9 squash-merged → master 45bc8c8; labels g6-pass/g7-pass | PR #9, Jira NUT-11 |
 | 2026-12-04 | developer | NUT-11 short fix pass: DEF-001/QLT-13, SEC-11, QLT-14 → 81b1173, CI 47352403989 green | NUT-11 13954 |
 | 2026-12-04 | reviewers + QA | NUT-11 round 2 on e8a21ca: perf APPROVE, std/qual/sec AWC (0 B/C/M); QA ACCEPT 8/8; DEF-001 Sev-3 (NUT-73, #15) | NUT-11 13946–13951 |
