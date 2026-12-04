@@ -154,3 +154,70 @@ condition. QA and the developer should agree on one owner for this spec so it is
   `next.config.ts` or a `prebuild` script), and not only the runtime boot? Not required by AC-6; decide before STORY-01.02 wires Neon.
 - **qa-engineer:** AC4-04 is answered (QLT-10). AC6-08: agree with the developer who owns `e2e/env-fail-fast.spec.ts`.
 - **reviewer-standards:** `npm run lint` fails locally on Windows because of CRLF; already STD-01, not duplicated here.
+
+---
+
+## Round 2 (e8a21ca)
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 (re-review of round-1 findings + fix diff) |
+| Fix diff | `git diff 0a5117a..e8a21ca` (28 files; code part: `src/instrumentation.ts` + test, `src/lib/security-headers.ts`, `src/proxy.ts`, `next.config.ts`, `src/lib/result.ts`, `src/lib/errors.ts`, `src/app/layout.tsx`, `eslint.config.mjs`, `tests/lint/guards.test.ts`, `e2e/env-fail-fast.spec.ts`, `e2e/security-headers.spec.ts`, CI/Dependabot, QA acceptance tests) |
+| Date | 2026-12-04 |
+| **Verdict** | **APPROVE WITH COMMENTS** (0 Blocker, 0 Critical, 0 Major open) |
+
+### Checks run (round 2)
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| CI on head | `gh run view 47343314349` (head `e8a21ca`) | **success**: `quality`, `e2e`, `security`. e2e: `env-fail-fast.spec.ts` passed (511 ms), 35 passed |
+| Unit tests + coverage (local) | `npm test`, 3 runs, Windows, while about 23 other Node processes from parallel agents were running | Runs 1 and 3: **128/132 and 130/132 passed**. Every failure is a `TestTimeoutError` (5,000 ms) on the **first `.tsx` lint** in `tests/lint/guards.test.ts` and `tests/acceptance/nut-11/ac4-lint-violations.test.ts` (run 1 named 3 failing files; my captured output showed only these two). Isolated rerun of those two files: AC4-01 timed out at 5,280 ms. On CI the same tests take 321 ms (each file about 2.3 s), so they pass there. See QLT-13 |
+| Type check, lint, build | CI `quality` job on `e8a21ca` | Pass (I did not re-run them locally because the machine is shared) |
+| Edge-runtime warning | CI build log, `quality` › `npm run build` | Confirmed: `./src/instrumentation.ts:20:5 Warning: A Node.js API is used (process.exit at line: 20) which is not supported in the Edge Runtime.` Build exits 0. See QLT-12 |
+| Regression proof for QLT-02 | Read the test against the code (no mutation run, to keep the shared working copy untouched) | Removing `getEnv()` makes cases 1–2 resolve instead of rejecting with `ExitCalled`, so they fail. Removing the catch makes them reject with `EnvValidationError`, so they fail. Swallowing every error fails case 5. The e2e spec would time out without the exit. Proof is sound |
+
+### Round-1 findings
+| ID | Sev (r1) | Status | Evidence |
+|----|----------|--------|----------|
+| QLT-01 | Critical | **Fixed** | `src/instrumentation.ts:5-22` matches the required code: `NEXT_RUNTIME` guard kept; only `EnvValidationError` is caught; `console.error(error.message)` (names only); `process.exit(1)`; other errors re-thrown. Real `next start` exits 1 with `APP_ENV (invalid)` on stderr and no sentinel value (CI e2e). The README line "refuses to start" is now true |
+| QLT-02 | Major | **Fixed** | `src/instrumentation.test.ts` has the 5 specified cases: invalid exits 1, sentinel absent; missing exits 1; valid neither exits nor logs; edge guard; non-env error re-thrown and no exit. Cleanup is correct (`unstubAllEnvs`, `restoreAllMocks`, `doUnmock`). `e2e/env-fail-fast.spec.ts` matches spec B: no shell, explicit invalid value, 30 s kill timeout, Chromium only. QA's AC6-08 acceptance test is updated to the new behaviour |
+| QLT-03 | Minor | **Fixed** | `STATIC_SECURITY_HEADERS` is `as const`, so `tsc` sees literal keys. `src/proxy.ts:15-22` builds the CSP directly; the `?? ""` fallback is gone. The static headers move to `next.config.ts` `headers()` (SEC-01), with unit and e2e assertions (including a built asset) |
+| QLT-04 | Minor | **Fixed** | `tests/lint/guards.test.ts` covers template literals, default and project attribute excludes, `react/no-danger`, and the default-export guard on `src/proxy.ts`. QA's `ac4-lint-violations.test.ts` covers JSX text, attribute literals and layering. Robustness gap: QLT-13 |
+| QLT-05 | Minor | **Fixed** | `src/lib/result.ts:5-12`: optional `retryAfter` and `requestId`; `message` documented as display text, while the `fieldErrors` values are message keys |
+| QLT-09 | Minor | **Fixed** | `eslint.config.mjs:146-147` `"should-validate-template": true`; tested in `guards.test.ts:41-48`, and `` className={`p-4`} `` still passes (`:56-60`) |
+| QLT-06, QLT-07, QLT-10 | Info | Unchanged; still correct | — |
+| QLT-08 | Info | Unchanged | `await connection()` stays; the trade-off is recorded in architecture v1.0.2 §7 (PRF-04) |
+| QLT-11 | Info | **Accepted / resolved by the architect** | Architecture v1.0.2 §9.2: a bad Preview env fails `vercel-build` (follow-up issue #13). The runtime exit stays as defence in depth |
+
+### New findings (round 2)
+| ID | Severity | File:line | Issue | Impact | Suggested fix | Test that catches it |
+|----|----------|-----------|-------|--------|---------------|----------------------|
+| QLT-12 | Minor (deferral to issue #14 acceptable) | `src/instrumentation.ts:7, 20` | **The Turbopack Edge warning.** Next.js compiles `instrumentation.ts` for the Edge runtime too, and its static check flags `process.exit`, because the Node-only code sits in the same module after an early return. **Does it matter?** Not at runtime. On Edge, `register()` returns at line 7 before it reaches `process.exit`. Next 16 runs `proxy.ts` on Node, and the app has no Edge routes. On Node, `process.exit` exists. Behaviour is verified by CI e2e. | The cost is noise, not a defect: every build prints a warning that the team must learn to ignore. A future **real** Edge-incompatibility warning (for example when a later story adds an Edge route) would be easy to miss among warnings people already ignore. | Use the pattern from the Next.js docs (already proposed in #14). Move the try/catch to `src/instrumentation-node.ts` (`export function validateEnvAtBoot(): void`), and keep `instrumentation.ts` to: `if (process.env.NEXT_RUNTIME === "nodejs") { const { validateEnvAtBoot } = await import("./instrumentation-node"); validateEnvAtBoot(); }`. Use the documented dot-notation form so the bundler can drop the branch from the Edge bundle. Existing unit cases and the e2e spec stay valid; point the unit test's `doMock` at the same env module. Fix it in this story if another fix pass happens; otherwise #14 before the next story touches instrumentation. | Optional: a CI step that fails when the `next build` output contains `Edge Runtime`, so warnings cannot pile up again |
+| QLT-13 | Minor | `tests/lint/guards.test.ts:19-28` (new in this diff). Same pattern in QA's `tests/acceptance/nut-11/ac4-lint-violations.test.ts:13-23` | **Timing-dependent lint tests.** The `beforeAll` warm-up (180 s budget) lints only a `.ts` file. The **first `.tsx`** lint then still pays a large cold-start cost (JSX parse path and the first run of the i18next, react and jsx-a11y rules) inside the default **5 s** per-test timeout. It took 5.3–11 s here in 3 of 3 local runs on Windows under parallel-agent load, against 321 ms on CI. | `npm test`, the G5 command the orchestrator runs locally, can go red on a busy Windows machine although nothing is wrong. Spurious failures teach people to re-run until green. CI is unaffected today (15× margin), so this is not a product or CI defect. | 1) Warm up with JSX too, in the same `beforeAll`: `await eslint.lintText('export function W() { return <p>{"x"}</p>; }\n', { filePath: "src/components/guard-warm-up.tsx" });`. 2) Give the lint suites an explicit budget: `describe("…", { timeout: 30_000 }, () => { … })`. 3) Remove the copy-pasted ESLint setup and `rulesReported` (identical in both files): extract `tests/lint/eslint-probe.ts` (`createProbe(): Promise<(filePath, code) => Promise<string[]>>`) and use it in both. Owner: developer for `guards.test.ts`, QA for `ac4-*` (or developer with QA's agreement). | Re-run `npm test` locally while other processes are busy: the lint tests should no longer time out |
+| QLT-14 | Info | PR #9 description (Dev Record) | Two stale passages remain. "Evidence for the negative ACs → AC-6" still says "`GET /` returns 500", which describes the round-0 behaviour that QLT-01 removed. A second quality-loop table at the end still reports round-0 numbers ("4 files, 31 tests", "7 passed"). | A reader of the PR (or the Jira dev panel) sees evidence that contradicts the fix. | Update the AC-6 evidence line to the exit-1 behaviour and the e2e spec, and drop or relabel the round-0 table as "initial submission". Cross-reference: reviewer-standards (documentation). | — |
+
+### Open findings after round 2
+| Severity | Count | IDs |
+|----------|-------|-----|
+| Blocker | 0 | — |
+| Critical | 0 | — |
+| Major | 0 | — |
+| Minor | 2 | QLT-12 (deferral to #14 acceptable), QLT-13 |
+| Info | 5 | QLT-06, QLT-07, QLT-08, QLT-10, QLT-14 |
+
+**Verdict: APPROVE WITH COMMENTS.** QLT-01 and QLT-02, the round-1 blockers, are fixed and proven end to end in CI. All
+round-1 Minors are fixed. Neither new Minor affects product behaviour or CI. The story gate should note that QLT-13
+can make a **local** `npm test` time out while other processes load the machine; CI is the reliable signal until it is fixed.
+
+### AC conformance (round 2 delta)
+| AC | Change since round 1 | Result |
+|----|----------------------|--------|
+| AC-6 | `register()` exits 1; unit (5 cases) and e2e boot tests | **Met** (was Partially met) |
+| AC-8 | Static headers moved to `next.config.ts` and also asserted on a built asset; CSP only in the proxy | Met (the trailing-slash 308 gap is in #14, security's area) |
+| AC-1, AC-2 | CI and Dependabot config changes, with acceptance assertions updated (AC1-05, AC1-10, AC2-06) | Met |
+| AC-4 | Template literals now covered; guards regression test added | Met (QLT-13 robustness) |
+| AC-3, AC-5, AC-7 | No change | Met |
+
+### Issues for other roles (round 2)
+- **developer:** QLT-13 (cheap; best done in any further pass), QLT-12 via #14, QLT-14 in the PR body.
+- **qa-engineer:** QLT-13 also applies to `ac4-lint-violations.test.ts` (JSX warm-up and an explicit timeout); agree on the shared helper.
+- **orchestrator:** at G5/story gate, a local `npm test` failure that is only a `TestTimeoutError` in the two lint files is QLT-13, not a regression; CI run 47343314349 is green.

@@ -110,3 +110,81 @@ Not applicable (round 1).
 - Open questions: none
 - Risks raised: none new
 - Recommended next agent: orchestrator — consolidate with the other three reviews; `developer` fixes STD-01 (Major) plus the cheap Minors (STD-03..07, STD-12) in the one fix pass; `solution-architect` actions STD-02; `housekeeper` STD-10. Re-review by `reviewer-standards` after the fix.
+
+---
+
+# Round 2 (e8a21ca)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 2 (full re-review of round-1 findings plus the fix diff) |
+| Diff reviewed | `git diff 0a5117a..e8a21ca` (code in `972c4b7` and `e8a21ca`; PR #9 head confirmed as `e8a21cab`) |
+| Date | 2026-12-04 |
+| **Verdict** | **APPROVE WITH COMMENTS** (0 Blocker / 0 Critical / 0 Major open; 1 Minor, 3 Info open) |
+
+## Summary
+All round-1 findings are fixed or accepted. The Major (STD-01) is gone: the Windows working copy now passes `npm run lint` without any flag. The fixes are small and match the consolidated list (A1-A3, B1-B17). Two new points are process hygiene only (a non-Conventional `wip(fix)` commit type, and an unrelated NUT-12 document in this PR). Neither blocks the merge, and a squash merge with a Conventional title removes the first.
+
+| Open severity | Count |
+|---------------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 1 (STD-13) |
+| Info | 3 (STD-08 unchanged, STD-14, STD-15) |
+
+## Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| ESLint | `npx eslint .` | **Pass**, 0 errors, 0 warnings |
+| Prettier | `npx prettier --check .` (no `--end-of-line` flag) | **Pass** ("All matched files use Prettier code style!"). In round 1 the same command failed on 29 files on this checkout |
+| Type check | `npx tsc --noEmit` | **Pass** (exit 0, no output) |
+| Line endings | `git ls-files --eol` | `.gitattributes` now has `* text=auto eol=lf`. 203 files `i/lf w/lf attr/text=auto eol=lf`, 31 `attr/text` (the `.sh`, `.ps1` and `.husky` rules). Three files show a non-LF working tree: `Setup-Update.txt` (CRLF, uncommitted local edit, out of scope), and `docs/00-governance/housekeeping-log.md` and `docs/04-architecture/adr/ADR-001-platform-hosting.md` (mixed, index is LF; written by agent tools on Windows). Git normalises on add, so nothing CRLF reaches the repo. No finding |
+| Unit tests, build, e2e | `npm test`, `npm run build`, `npm run test:e2e` | **Not run by this reviewer** (G5 and QA own them; QA runs in parallel). I read the new specs (`src/instrumentation.test.ts`, `tests/lint/guards.test.ts`, `e2e/env-fail-fast.spec.ts`, header specs) for conventions only |
+| Semgrep pin | `pip index versions semgrep` (read-only) | `1.188.0` exists and is the current latest, so the pin in `ci.yml:119` resolves |
+| GitHub label | `gh label list` | `dependencies` now exists on the repo; `ai-delivery` unchanged |
+| Remote branches | `git ls-remote --heads origin` | No `tmp/*` branch left (STD-10 closed). `refs/pull/10/head` still exists, tracked as SEC-08 |
+| Follow-up issues | `gh issue list` | #13 (ESLint 10, `effect` override, `style-src-attr`) and #14 (308 headers, Edge `process.exit` warning) are open with `follow-up` + `ai-delivery` |
+| Dead code / debug | grep `TODO\|FIXME\|console\.\|debugger` in `src`, `e2e`, `tests` | Only the intentional `console.error` in `src/instrumentation.ts:17` (STD-15) and a type reference in a test |
+| Size | `wc -l` | `eslint.config.mjs` 191, `instrumentation.test.ts` 91, `guards.test.ts` 85; all under the 400-line limit (§1) |
+| New dependency | `package.json`, `package-lock.json` | `yaml` 2.9.1 added as an exact-pinned devDependency (B17). It was already in the lockfile as an optional transitive entry; the lock change only drops `"optional": true`. Not in architecture §11, but it is a test-only dev tool that the tests already import, and it is MIT/ISC-class (ISC in the lockfile). Accepted as a low-risk addition; the architect can add it to §11 if wanted |
+
+## Previous Findings (round-1 verification)
+| ID | Round-1 sev | Status | Evidence |
+|----|-------------|--------|----------|
+| STD-01 | Major | **Fixed** | `.gitattributes:1-4` adds `* text=auto eol=lf` before the specific rules; `*.ps1 text eol=crlf` and `.husky/*` still win. `npx prettier --check .` passes here without a flag, which failed before. `.prettierrc` is unchanged (no `endOfLine: "auto"`), as asked |
+| STD-02 | Info | **Accepted** | `architecture.md` §11 row now reads "ESLint 9.x until `eslint-plugin-import` and `eslint-plugin-jsx-a11y` support 10" with the rationale; follow-up issue #13 exists |
+| STD-03 | Minor | **Fixed** | `src/instrumentation.ts:5-21` now exits with code 1 (A1), so the README line 16 "The server refuses to start..." is true. No doc change needed |
+| STD-04 | Minor | **Fixed** | `eslint.config.mjs:188` now `files: ["*.config.{ts,mjs}"]`. `tests/lint/guards.test.ts:73-76` proves a default export in `src/proxy.ts` is rejected |
+| STD-05 | Minor | **Fixed** | `ci.yml:119` `pip install --user "semgrep==1.188.0"` |
+| STD-06 | Minor | **Fixed** | `dependencies` label added to `scripts/setup-github-labels.sh:15` and `.ps1:22` and created on the repo |
+| STD-07 | Minor | **Fixed** | Doc comments on `ok`, `fail` (`result.ts`) and `isAppError` (`errors.ts:52`). Extra comments on `message`, `retryAfter`, `requestId` explain intent (B9) |
+| STD-12 | Minor | **Fixed** | `eslint.config.mjs:149-164` repeats the plugin defaults plus the project entries, with a comment saying why. `should-validate-template: true` added (B6). `guards.test.ts:43-53` asserts the defaults stay excluded |
+| STD-08 | Info | **Unchanged, accepted** | Duplicate Prettier run in CI still follows the story text; cost is small |
+| STD-09 | Info | **Fixed** | `buildSecurityHeaders` and the `?? ""` fallback are gone; `proxy.ts` uses `buildContentSecurityPolicy` directly and `STATIC_SECURITY_HEADERS` is an `as const` literal object |
+| STD-10 | Info | **Fixed** | `tmp/NUT-11-ac4-violations` no longer exists on the remote. The `refs/pull/10/head` leftover is SEC-08 and belongs to `reviewer-security` |
+| STD-11 | Info | **Still holds** | Good practices kept (SHA-pinned actions, least privilege, names-only env errors, pure `lib`). New fixes follow them: the cache action is SHA-pinned with a version comment, and `Result` fields are documented |
+
+## New Findings (fix diff only)
+| ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------------|-------|--------|---------------|
+| STD-13 | Minor | commit `972c4b7` (subject `wip(fix): ...`) | Coding Standards §9 (Conventional Commits with story ID; one logical change per commit) | `wip` is not a Conventional Commits type, and the commit mixes the code fix pass (A1-A3, B1-B17), architecture v1.0.2, ADR-001, the project-state resume point and a new QA design document. The story ID `[NUT-11]` is present. `e8a21ca` (`test(ci): ...`) and the earlier commits are fine. | The history shows the fix as "wip", so `git log` and release tooling will not classify it. Low impact because the PR is squash-merged (CLAUDE.md §1 branching model) and the squash commit replaces this history. | Do not rewrite pushed history. Make sure the squash commit title is Conventional, e.g. `feat(platform): project setup and CI quality loop [NUT-11]`, and put the fix-pass summary in its body. For later stories, name the commit by its content (`fix(config): ...`) even when the work is paused. |
+| STD-14 | Info | `docs/07-qa/NUT-12-test-cases.md` (293 lines, added in `972c4b7`) | Coding Standards §9 (no unrelated changes) | QA's test design for the next story (NUT-12) is committed on the NUT-11 branch. It is docs-only and matches the lean flow ("QA test design starts when the story is Ready"), but it is outside this PR's scope. | `docs/**` is `paths-ignore` in CI, so it costs nothing; it only adds noise to the NUT-11 diff and review. | Acceptable as is. For later waves put QA test-design files on the story's own branch or a docs branch. No action for this PR. |
+| STD-15 | Info | `src/instrumentation.ts:17` | Coding Standards §4 (structured logs, log levels, no secrets) | `console.error(error.message)` is an unstructured log without a request or correlation ID. It is the only practical option at boot (no logger exists until STORY-01.08), the comment says so, the message names variables only, and `src/instrumentation.test.ts:36-39` proves values are never printed. | None now. | Accepted deviation. When STORY-01.08 adds the redacting logger, replace this call with `logger.error` and keep the `process.exit(1)`. |
+
+## Code-level notes (no finding)
+- `src/instrumentation.ts`: guard clause, narrow `catch`, re-throw of unknown errors, and a comment explaining why it exits rather than throws. Function is 15 lines. Good.
+- `src/instrumentation.test.ts`: AAA, one behaviour per test, fake sentinel value, `vi.unstubAllEnvs`/`restoreAllMocks` in `afterEach`. Complies with §6.
+- `e2e/env-fail-fast.spec.ts`: `spawn` without a shell and with fixed arguments, timeout with kill, sentinel only. No injection or secret concern (depth belongs to `reviewer-security`).
+- `next.config.ts`: `STATIC_SECURITY_HEADERS` imported from `src/lib`, so there is one source for the values. Config files may import from `src/lib` under the layering rules (the rule checks `src` zones only). `headers: () => Promise.resolve([...])` avoids an `async` function with no `await` (the lint rule that would flag it).
+- `src/app/layout.tsx`: the comment explains why the provider is absent (PRF-07). Dead import removed.
+- `ci.yml`: cache key includes the Playwright version and `E2E_ALL_BROWSERS`, so a PR run (Chromium only) and a master run (three browsers) do not share a partial cache. Good.
+
+## Hand-off
+- Status: COMPLETE
+- Artefacts written/updated: `C:\Users\sanku\Documents\Nutrelia App\docs\06-reviews\NUT-11\standards.md` (Round 2 section appended; not committed)
+- Jira / GitHub updates: hand-off comment on Jira NUT-11 (see the orchestrator's summary); nothing posted on GitHub (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none new
+- Recommended next agent: orchestrator. Standards verdict is APPROVE WITH COMMENTS (0 Blocker, 0 Critical, 0 Major, 1 Minor, 3 Info open). Use a Conventional squash-commit title (STD-13). QA and the other re-reviewers decide the story gate.

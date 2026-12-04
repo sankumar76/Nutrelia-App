@@ -55,3 +55,35 @@ Defects: none new (QA references QLT-01, STD-01, QLT-02, QLT-09, SEC-01, PRF-01)
 
 ## Re-review plan
 Re-run `reviewer-standards` and `reviewer-quality` (requested changes), and `reviewer-security` and `reviewer-performance` for B-items in their areas (light delta pass), plus QA re-verification of AC-1 (Windows), AC-6 and full regression.
+
+---
+
+# Round 2 — head `e8a21ca` (QA report `6b51e5b`)
+
+| Area | Verdict | Blocker | Critical | Major | Minor | Info |
+|------|---------|---------|----------|-------|-------|------|
+| Standards | APPROVE WITH COMMENTS | 0 | 0 | 0 | 1 | 3 |
+| Quality | APPROVE WITH COMMENTS | 0 | 0 | 0 | 2 | 5 |
+| Performance | APPROVE | 0 | 0 | 0 | 0 | 5 |
+| Security | APPROVE WITH COMMENTS | 0 | 0 | 0 | 1 | 7 |
+| QA | ACCEPT (8/8 ACs; regression 132 unit, 90 acceptance, 35 e2e; CI 47343314349 green) | — | — | — | — | — |
+
+All round-1 A items (QLT-01, QLT-02, STD-01) and B1–B17 are verified fixed or accepted (B10 partly: see SEC-10).
+Defects: DEF-001 (Sev-3, flaky lint-guard test timeout) = QLT-13 — Jira NUT-73, GitHub #15.
+
+## Fix pass round 2 (short, before the story gate)
+
+| # | ID(s) | Sev | Location | Fix |
+|---|-------|-----|----------|-----|
+| R1 | QLT-13 = DEF-001 | Minor / Sev-3 | `tests/lint/guards.test.ts:19-28`, `tests/acceptance/nut-11/ac4-lint-violations.test.ts:13-23` | Warm up with a `.tsx` file, explicit per-test timeout, one shared helper; no assertion weakened. |
+| R2 | SEC-11 | Minor | `next.config.ts:10`, `src/lib/security-headers.ts:40` | Correct the comments: `headers()` does not cover `redirects()`/trailing-slash 308s (see #14). |
+| R3 | QLT-14 | Info | PR #9 body | Update the description (exit 1, not 500) and the test-count table. |
+
+## Deferred / accepted (for master at the story gate)
+
+| ID(s) | Proposal | Owner |
+|-------|----------|-------|
+| SEC-10 (B10 remainder) | Accept: 308 redirect lacks static headers (no body; next 200 carries them). QA checks `curl -sI /abc/` on first Vercel preview; architecture §8 rule "no `redirects()` in next.config.ts". Issue #14. | qa-engineer, solution-architect |
+| QLT-12 | Accept for now: Turbopack Edge warning on `process.exit` (behind nodejs guard); move to `instrumentation-node.ts` under #14. | developer (later story) |
+| STD-13 | Squash-merge title `feat(platform): project setup and CI quality loop [NUT-11]`. | orchestrator |
+| STD-14, STD-15, SEC-12, PRF-09, PRF-10, others Info | No change in this story. | — |

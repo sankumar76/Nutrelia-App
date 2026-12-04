@@ -80,3 +80,73 @@ None (round 1).
 - Recommended next agent: orchestrator — consolidate the four reviews. No performance finding needs to block the story gate; PRF-01, PRF-02 and PRF-07 are cheap to take into the developer's single fix pass, the rest can go to `tech-debt` issues.
 
 **Verdict: APPROVE WITH COMMENTS. Blocker 0, Critical 0, Major 0, Minor 4, Info 4.**
+
+---
+
+## Round 2 (e8a21ca)
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 (delta pass, B items in the performance area only) |
+| Diff reviewed | `git diff 0a5117a..e8a21ca` (dependabot.yml, ci.yml, next.config.ts, src/proxy.ts, src/lib/security-headers.ts, src/app/layout.tsx, e2e/security-headers.spec.ts, package.json) |
+| CI evidence | Run 47343314349 on `e8a21ca` (PR run, success), job logs and `gh api .../actions/caches` |
+| Date | 2026-12-04 |
+| **Verdict** | **APPROVE** (0 open Blocker, Critical, Major or Minor; 2 new Info) |
+
+### Per-item status
+| Item | Prior finding | Status | Evidence |
+|------|---------------|--------|----------|
+| B12 | PRF-02 | **Fixed** | `dependabot.yml`: npm gets `groups.minor-and-patch` (`update-types: [minor, patch]`), `github-actions` is `monthly`. Majors and security updates stay ungrouped, as intended. Estimate: npm minor and patch fall from up to 5 PRs per week to 1, and actions from weekly to monthly, so the Dependabot load drops from about 40 billed minutes per week (round-1 worst case) to about 4 to 8 per week plus majors. `cooldown: default-days: 5` (B11) delays PRs but does not add any. |
+| B14 | PRF-01 | **Fixed, hit path not yet observed** | Cache step restores `~/.cache/ms-playwright`; key is `playwright-Linux-<version>-<all-browsers flag>`; version is read from `node_modules/@playwright/test/package.json`, so a bump invalidates it. Run 47343314349 was a **miss** by design (first run with the cache): `Cache not found for input keys: playwright-Linux-1.65.2-false`, took the `install --with-deps` branch, and saved 307 MB in the post step (4 s). The `CACHE_HIT=true` branch (`install-deps` only) has not run yet; **verify on the next push to PR #9** (expect `Cache restored from key: playwright-Linux-1.65.2-false` and an Install step of about 10 to 15 s). Savings are smaller than my round-1 figure: on this run the whole Install step took **21 s** (round 1 was 50 s), because `ubuntu-latest` is now Ubuntu 26.04 (`resolute`) with more packages preinstalled. Estimate: a hit saves the browser download, about 5 to 10 s, and the apt work stays. The e2e job took 61 s here (billed 2 min); a hit could bring it under 60 s (1 min), which would take a PR run from 4 to 3 billed minutes. That is an estimate, not a measurement. See PRF-09. |
+| B15 (a) | PRF-06a | **Fixed** | `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`; the group is per `github.ref`, so PR refs still cancel superseded runs and in-flight `master` runs are protected. See PRF-10 for the remaining pending-run behaviour. |
+| B15 (b) | PRF-06b | **Fixed** | `cache: npm` removed from `security`. The log of the `security` job shows no `npm cache is not found` line and no cache save; `setup-node` took 1 s and its post step 0 s. (`quality` and `e2e` keep the cache and `npm ci`, which is correct.) |
+| B16 | PRF-07 | **Fixed** | `NextIntlClientProvider` and its import are removed; `src/` has no `"use client"`, `useTranslations`, `useLocale` or `useMessages`, so nothing consumed the provider. Server components use `getTranslations`, which needs no provider. The build still lists only `/` and `/_not-found` (both dynamic). Effect: no message payload in any response today, and the rule for adding it back with a picked subset is now recorded in architecture §10 (v1.0.2). The saving at today's 374 B is nil; the value is that the pattern is decided before the string set grows. |
+| B10 (effect) | SEC-01 (perf side) | **No regression; small improvement** | Static headers now come from `next.config.ts` `headers()` on `/:path*`; the proxy only builds the nonce and CSP. Measured with the same micro-benchmark on both versions of `security-headers.ts` (Node v24.19.0, 50k warm-up, 300k timed, same process, other agents were running so absolute figures are noisy): round-1 version 91 to 103 µs, current version 56 to 68 µs per request, so about 35 to 45% less proxy work (round 1 measured 45 µs on an idle machine; compare only the ratio). Still about 3 orders of magnitude below the render cost. The matcher is unchanged, so `/_next/static` is still not invoked. The cost of the new headers is about 200 bytes per response (HSTS, nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options), which HTTP/2 header compression reduces on repeat responses; they are applied by Next/Vercel route config, not by a function invocation. The new e2e test asserts the five headers on a built `/_next/static` script, and CI is green. |
+
+### New findings
+| ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------------|-------|--------|---------------|
+| PRF-09 | Info | `.github/workflows/ci.yml:79` (cache key), `:57` (`E2E_ALL_BROWSERS`) | RISK-014, issue #3 | GitHub only lets a PR read caches saved on its own ref or on the default branch. Pushes to `master` run with `E2E_ALL_BROWSERS=true`, so they save `playwright-Linux-<v>-true`; PRs look up `...-false`, which master never saves. Evidence from `gh api .../actions/caches`: the only Playwright cache is `playwright-Linux-1.65.2-false` on `refs/pull/9/merge`, and the other PRs' node and gitleaks caches are stored per PR ref in the same way. Result: **the first run of every PR misses** and writes a new 307 MB cache; only later pushes to the same PR hit. | Estimate: with the issue-#3 assumption of 3 or more runs per story, about 2 of 3 PR runs benefit, not all. Each PR ref also stores about 540 MB (node 230 MB plus Playwright 307 MB). Repo cache use is 488 MB of the 10 GB limit now; about 18 PR refs fill it, after which least-recently-used entries are evicted, which is harmless for closed PRs. No regression: a miss costs the old install plus a 4 s save. | Optional. Either (a) add `restore-keys: playwright-${{ runner.os }}-<version>-` so a PR can start from master's all-browsers cache (`install --with-deps` skips browsers that are already present; the larger restore may cost as much as it saves, so measure first), or (b) accept the first-run miss and note it in architecture §9.2. Do nothing if run counts stay low. |
+| PRF-10 | Info | `.github/workflows/ci.yml:16` | RISK-014, G6 signal coverage | `cancel-in-progress: false` protects the run that is already in flight, but a concurrency group still holds only one pending run: if three merges land while the first run is going, the middle commit's run is cancelled while pending. Cross-browser coverage per merged commit is therefore not guaranteed during bursts. | Low: a master run takes about 3 to 6 minutes and story merges are far apart, so overlapping merges are rare. Cost of the alternative is small too. | None needed now. If it matters later, add the commit SHA to the group name for `push` events (`ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}`) so every master commit gets a run. Note this raises minutes in bursts. |
+
+### Checks run (round 2)
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| Fix diff read | `git diff 0a5117a..e8a21ca -- <files above>` | As summarised in the table above |
+| CI run, cache behaviour | `gh run view 47343314349 --json jobs`, `--log` (e2e Cache and Install steps; security `setup-node`), `gh api repos/sankumar76/Nutrelia-App/actions/caches` and `.../actions/cache/usage` | e2e 61 s (billed 2 min), quality 49 s, security 26 s: **4 billed minutes**, same as round 1. Playwright cache miss then save (307 MB). Cache usage 488 MB, 7 entries. Security job has no npm cache activity |
+| Proxy micro-benchmark | Node v24.19.0, `security-headers.ts` from `74bd5f5` and `e8a21ca` copied to the session scratchpad, 3 runs | Round-1 version 91 to 103 µs, current 56 to 68 µs per request (noisy machine; ratio is the finding) |
+| Provider removal | `grep` for `useTranslations`, `NextIntlClientProvider`, `use client`, `useLocale`, `useMessages` in `src/` | No consumer left |
+| Not measured | Warm-hit run of the Playwright cache; `Cache-Control: immutable` on a static asset after the `headers()` change | **Hit path:** no second run of `e8a21ca` exists yet. **Cache-Control:** no test asserts it, and I did not build (QA owns `.next`); the config adds no `Cache-Control` entry and Next sets that header on `/_next/static` itself, so I expect it to be unchanged. Add `expect(headers["cache-control"]).toContain("immutable")` to the new asset test in `e2e/security-headers.spec.ts` if you want it pinned (optional) |
+
+### NFR impact (round 2)
+| NFR | Risk | Findings |
+|-----|------|----------|
+| NFR-01 (LCP, search) | Low. Messages no longer ride on every response; the rendering trade-off is recorded (architecture §7), warm-TTFB step planned for the S2 review package. | PRF-04 (accepted, C), PRF-07 (fixed) |
+| NFR-03 / NFR-12 (CPU) | None. Proxy work down about 35 to 45%; static headers add no invocations. | - |
+| RISK-014 / issue #3 (Actions minutes) | Low. Dependabot load cut; Playwright cache in place but first run per PR misses and the hit saving is smaller than first estimated. 4 billed minutes per PR run today, possibly 3 on cache hits. | PRF-09, PRF-10 |
+
+### Previous findings
+| ID | Status |
+|----|--------|
+| PRF-01 | Fixed (B14); hit path to be confirmed on the next PR #9 push |
+| PRF-02 | Fixed (B12) |
+| PRF-03 | Info, unchanged (no `public/` folder yet) |
+| PRF-04 | Accepted, recorded in architecture §7 (C) |
+| PRF-05 | Info, unchanged |
+| PRF-06 | (a) and (b) fixed (B15); (c) optional, not taken |
+| PRF-07 | Fixed (B16); rule in architecture §10 |
+| PRF-08 | Info; deferred to branch-protection work (architecture §9.2) |
+
+### Issues for other roles
+- developer (optional): the `cache-control` assertion above; PRF-09 option (a) only if run counts rise.
+- orchestrator: after the next push to PR #9, glance at the e2e Install step to confirm the cache hit (about 10 to 15 s).
+
+### Hand-off
+- Status: COMPLETE
+- Artefacts written/updated: `docs/06-reviews/NUT-11/performance.md` (Round 2 section appended; not committed)
+- Jira / GitHub updates: Jira hand-off comment on NUT-11; nothing posted to GitHub (summary style)
+- Open questions: none
+- Risks raised: none new; PRF-09 and PRF-10 relate to existing RISK-014 / issue #3
+- Recommended next agent: orchestrator, to consolidate the round-2 reviews
+
+**Round 2 verdict: APPROVE. Open: Blocker 0, Critical 0, Major 0, Minor 0, Info 2 new (PRF-09, PRF-10), plus the unchanged Info PRF-03, PRF-05, PRF-08.**

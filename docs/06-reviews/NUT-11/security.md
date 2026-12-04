@@ -150,3 +150,99 @@ rules: { "react/no-danger": "error" },
   used instead). Runtime header check not run locally (no build allowed, so CI e2e evidence was used)
 - Recommended next agent: orchestrator. Consolidate SEC-01, SEC-02, SEC-03 and SEC-05 (Minor, quick fixes)
   into `consolidated.md` with STD-01, QLT-01 and QLT-02
+
+---
+
+## Round 2 (e8a21ca)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-security |
+| Review round | 2 (delta: `git diff 0a5117a..e8a21ca`) |
+| Scope | B2, B10, B11, B13, A1 (no-leak side), the B10 gap ruling (issue #14), plus security-relevant new lines in the fix diff (`actions/cache`, CI expressions) |
+| Date | 2026-12-04 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+| Severity | Open count |
+|----------|-----------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 1 (SEC-11, new) |
+| Info | 7 (SEC-04, 06, 07 carried; SEC-10, 12, 13 new; SEC-01 residual = SEC-10) |
+
+### Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| CI at head | `gh run view 47343314349` | head `e8a21ca`; `quality`, `e2e`, `security` all **success** |
+| Secret scan (CI) | Gitleaks log, run 47343314349 | `13 commits scanned. no leaks found` |
+| Secret scan (local) | Regex grep of the added lines in `0a5117a..e8a21ca` (same patterns as round 1; gitleaks/trufflehog not installed) | 0 real secrets. 2 hits, both `u:p@` placeholders in `docs/07-qa/NUT-12-test-cases.md` (QA test design, not code) |
+| Dependency audit (CI) | `npm audit --audit-level=high`, run 47343314349 | `found 0 vulnerabilities`. Only dependency change: `yaml` 2.9.1 (dev, exact pin, B17) |
+| SAST (CI) | Semgrep `1.188.0` (`p/typescript p/react p/nextjs`), run 47343314349 | Installed at the pinned version, job green |
+| Semgrep pin | PyPI JSON API for `semgrep` | `1.188.0` exists, not yanked, published 2026-12-02 23:44 UTC (latest) |
+| `actions/cache` SHA ↔ tag (new action) | `gh api repos/actions/cache/git/ref/tags/v6.1.0` | `55cc834…` matches the SHA pinned in `ci.yml` |
+| Next.js routing order (B10 gap) | Read `node_modules/next/dist/server/lib/router-utils/resolve-routes.js` (Next 16.5.0) | Route order: `headers` → `redirects` (incl. the internal trailing-slash redirect) → proxy. `headers()` entries collect into `resHeaders`, but a config-level redirect returns `resHeaders: null` (l. 567-573), so **every** `next.config` redirect drops them, not only the trailing-slash 308. A proxy redirect keeps `resHeaders` (l. 515-527) |
+| Unit and lint-guard tests | `npx vitest run tests/lint/guards.test.ts src/instrumentation.test.ts src/lib/security-headers.test.ts tests/acceptance/nut-11/ac6-env-validation.test.ts tests/acceptance/nut-11/ac8-security-header-builder.test.ts` | 55/56 on the first run. The one failure was a QLT-09 guard case that hit the default 5 s timeout while other agents loaded the machine (170 s run). Re-run of `guards.test.ts` with `--testTimeout=120000`: **6/6 passed**, including the SEC-05 `react/no-danger` case |
+| Runtime headers | Not run locally (other agents share `.next`). Evidence: CI e2e green at `e8a21ca`, which asserts the static headers on `/`, a 404 and a built `/_next/static` script, plus the developer's `curl -I` measurement of the 308 | Covered by CI. The 308 gap is confirmed by the Next.js source above |
+| Throwaway branch (SEC-08) | `gh api …/branches/tmp/NUT-11-ac4-violations` | 404, deleted (housekeeping log 2026-12-04) |
+
+### Status of round-1 items in scope
+| Item | Round-1 ID | Status | Evidence |
+|------|-----------|--------|----------|
+| B2 | SEC-02 (Minor) | **Fixed** | `ci.yml:119` `semgrep==1.188.0`; CI installs that exact version. Hash pinning was declined with a stated reason (pip hash mode needs the whole transitive tree; CI-only tool holding no secret). Accepted. Residual is SEC-12 (Info) |
+| B10 | SEC-01 (Minor) | **Fixed**, residual gap ruled below as SEC-10 (Info) | `next.config.ts:10-18` sends `STATIC_SECURITY_HEADERS` (HSTS, nosniff, Referrer-Policy, Permissions-Policy, `X-Frame-Options: DENY`) on `/:path*`; `src/proxy.ts:21-22` sets only the CSP, and the request-side `x-nonce`/CSP overwrite is unchanged (still non-injectable). Single source of values in `src/lib/security-headers.ts:43-50`. e2e covers `/`, 404 and a static asset. CSP values unchanged from round 1 |
+| B11 | SEC-03 (Minor) | **Fixed** | `.github/dependabot.yml`: `cooldown.default-days: 5` on both `npm` and `github-actions`. Security updates are not delayed by cooldown. The new `groups` (B12) keeps majors and security updates in their own PRs |
+| B13 | SEC-05 (Minor) | **Fixed** | `eslint.config.mjs`: `react/no-danger: error` on `**/*.tsx`; `tests/lint/guards.test.ts:64-73` proves `dangerouslySetInnerHTML` is rejected; no raw-HTML sink anywhere in `src/` or `e2e/` |
+| A1 (no-leak side) | QLT-01 (quality owns availability) | **Verified, no leak** | `src/instrumentation.ts:10-21` logs only `error.message` of `EnvValidationError`, which `env.ts:26-31` builds from schema key names and a missing/invalid flag; `z.object` strips unknown keys, so no other name or value can appear. Other errors are re-thrown (normal Next.js path, nothing env-specific). `process.exit(1)` stops the server before it listens, so it can no longer serve 500s. The unit test (`instrumentation.test.ts:36-46`) and the real-`next start` e2e (`e2e/env-fail-fast.spec.ts`) both assert that a sentinel value never reaches stdout or stderr; e2e is green in CI at `e8a21ca`. The e2e spawns `next` without a shell and with fixed arguments |
+| — | SEC-09 (Info) | **Closed** | Architecture §13 now has the "e2e stays secret-free and synthetic" rule (v1.0.2) |
+| — | SEC-08 (Info) | **Closed** | Remote branch deleted. `refs/pull/10/head` remains, accepted (fake value) |
+| — | SEC-04, SEC-06, SEC-07 (Info) | Unchanged, optional | Not in scope of the fix pass |
+
+### B10 gap ruling (issue #14): trailing-slash 308 without security headers
+**Ruling: acceptable for this story. Severity Info (SEC-10). No code change required before merge.**
+
+Why it is Info rather than Minor:
+- The 308 has no body, so `nosniff` and Permissions-Policy have nothing to apply to. Framing is decided by
+  the headers of the final document, which carries both `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
+  A redirect response cannot be rendered in a frame.
+- Referrer-Policy on a redirect only changes the referrer sent to the redirect target. The target is the
+  same origin, and the policy we send is the browser default anyway.
+- HSTS: the redirect is served over HTTPS and the browser follows it at once to a 200 that does carry
+  HSTS. So the only effect is that the policy is recorded one response later. The real first-visit
+  exposure (an `http://` request before any HSTS is seen) is the same with or without this header. It is
+  closed only by HSTS preload, which architecture already records as a domain-owner decision.
+- Vercel runs Next.js in minimal mode, where its edge router, not `resolve-routes.js`, applies headers and
+  redirects. The production-like behaviour may therefore differ from `next start`.
+
+What must follow (none of it blocks NUT-11):
+1. **QA, on the first Vercel preview (NUT-12 or the next story with a preview URL):** `curl -sI https://<preview>/abc/`
+   and record whether the 308 has HSTS. If it does, close issue #14 as "Vercel covers it". Test idea only, no exploit.
+2. **solution-architect, architecture §8 (one line):** the source shows that *every* `next.config.ts`
+   `redirects()` entry drops the `headers()` values on `next start`, not only the trailing-slash 308. Rule: an
+   application redirect is issued from `src/proxy.ts` (`NextResponse.redirect`, which keeps the headers) or from
+   a route handler or server action, not from `redirects()` in `next.config.ts`. Revisit issue #14 (option
+   `skipTrailingSlashRedirect` plus a proxy redirect) only if the preview check fails **and** the HSTS preload
+   decision is made, because only then does the gap matter.
+3. Keep issue #14 open with label `follow-up` and add the finding that it applies to all config redirects (item 1 of #14).
+
+### New findings (round 2)
+| ID | Severity | OWASP / CWE | File:line | Issue | Impact | Suggested fix |
+|----|----------|-------------|-----------|-------|--------|---------------|
+| SEC-10 | Info | A05 / CWE-693 | `next.config.ts:13-18` (Next.js `resolve-routes.js:567-573`) | On `next start`, config-level redirects (the trailing-slash 308 today, any `redirects()` entry later) carry none of the static security headers. | None measurable (ruling above). | Follow-ups 1-3 above. No change in this story. |
+| SEC-11 | Minor | A05 / CWE-1059 (inaccurate documentation) | `next.config.ts:10`, `src/lib/security-headers.ts:40` | Both comments state the static headers are sent "including static assets **and redirects**". The Next.js source and the developer's own measurement show redirects are excluded. | A later developer may trust the comment and add a `redirects()` entry, or remove a proxy-side header, assuming coverage that does not exist. | Comment-only change, e.g. `next.config.ts`: `// Fixed security headers on every page, 404 and static asset (SEC-01). Next.js does not apply headers() to config-level redirects, including the trailing-slash 308 (issue #14, SEC-10).` and the same wording in `security-headers.ts`. Fix in this PR if another developer pass happens; otherwise with issue #14. Does not block the gate. |
+| SEC-12 | Info | A08 / CWE-1357 | `.github/workflows/ci.yml:119` | The Semgrep pin sits in a `run:` line, which Dependabot does not read, so it will never get an update PR and will silently go stale. It was pinned one day after release (2026-12-02), inside the 5-day cooldown this PR adopts for everything else. Transitive Python dependencies float (`certifi>=…`, `click~=…`). | Integrity of the SAST check only; the step holds no secret. No advisory against 1.188.0 known. | Later (optional): move the pin to `.github/ci-requirements/semgrep.txt` (`semgrep==x.y.z`), install with `pip install -r`, and add a `pip` ecosystem entry for that directory to `dependabot.yml` with the same cooldown. Or run the `semgrep/semgrep` image pinned by digest. |
+| SEC-13 | Info (praise) | A08 | `.github/workflows/ci.yml:73-90` | New `actions/cache` pinned to a SHA that matches `v6.1.0`. `cache-hit` reaches the script through `env:` (`CACHE_HIT`), not by `${{ }}` interpolation in `run:`, so there is no expression injection. `$browsers` comes from constants only. Cache scopes stop a fork PR from writing to the `master` cache, so poisoning the cached browsers needs write access to the repository. | None. | None. |
+
+### Issues for other roles (round 2)
+- **solution-architect:** architecture §8 line on redirects (B10 ruling, follow-up 2). Optional: SEC-12 approach for CI tool pins.
+- **qa-engineer:** preview check of the 308 headers (follow-up 1), to be run on the first story with a preview URL.
+- **reviewer-quality / reviewer-performance:** `tests/lint/guards.test.ts` runs ESLint through the API. Under
+  load a QLT-09 case passed only with a longer timeout (default 5 s exceeded). Consider a per-file
+  `testTimeout` so the suite does not flake on busy runners. Not a security issue.
+- **developer:** SEC-11 comment wording (optional in this PR).
+
+### Hand-off (round 2)
+- Status: COMPLETE
+- Verdict: **APPROVE WITH COMMENTS**. Open: Blocker 0, Critical 0, Major 0, Minor 1 (SEC-11), Info 7
+- B2, B10, B11, B13 fixed; A1 verified to leak no value; B10 gap ruled Info and accepted for this story
+- Tooling gaps: gitleaks, trufflehog and semgrep are still not installed locally (CI evidence used); no local runtime header check (shared `.next`)
