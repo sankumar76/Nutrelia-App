@@ -19,6 +19,7 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
 
 $labels = @(
   @('ai-delivery',                          '5319e7', 'Created or managed by the AI delivery team'),
+  @('dependencies',                         '0366d6', 'Dependency update pull request (Dependabot)'),
   @('feature',                              '1d76db', 'Story implementation PR'),
   @('documentation',                        '0075ca', 'Docs-only change'),
   @('bug',                                  'd73a4a', 'Defect found by QA'),

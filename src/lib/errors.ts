@@ -49,6 +49,7 @@ export class AppError extends Error {
   }
 }
 
+/** Type guard for `AppError`, safe on any thrown value. */
 export function isAppError(value: unknown): value is AppError {
   return value instanceof AppError;
 }

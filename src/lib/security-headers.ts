@@ -1,4 +1,4 @@
-/** Inputs for the per-request security headers set by `src/proxy.ts`. */
+/** Inputs for the per-request Content-Security-Policy built for `src/proxy.ts`. */
 export interface SecurityHeaderOptions {
   /** Fresh random value for this request; goes into the CSP and the `x-nonce` request header. */
   readonly nonce: string;
@@ -35,18 +35,19 @@ export function buildContentSecurityPolicy({
     .join("; ");
 }
 
-/** All response security headers for one request (architecture section 8, NFR-03). */
-export function buildSecurityHeaders(
-  options: SecurityHeaderOptions,
-): Readonly<Record<string, string>> {
-  return {
-    "Content-Security-Policy": buildContentSecurityPolicy(options),
-    "Strict-Transport-Security": `max-age=${String(HSTS_MAX_AGE_SECONDS)}; includeSubDomains`,
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  };
-}
+/**
+ * Response security headers that never change per request (architecture section 8, NFR-03).
+ * `next.config.ts` sends them on every path, including static assets and redirects. Only the
+ * nonce-bearing Content-Security-Policy is per request and is set by `src/proxy.ts`.
+ */
+export const STATIC_SECURITY_HEADERS = {
+  "Strict-Transport-Security": `max-age=${String(HSTS_MAX_AGE_SECONDS)}; includeSubDomains`,
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  // Fallback for browsers without CSP `frame-ancestors` support.
+  "X-Frame-Options": "DENY",
+} as const;
 
 /** Random nonce, base64 of a UUID, as recommended by the Next.js CSP guide. */
 export function createNonce(): string {

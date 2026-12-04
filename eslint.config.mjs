@@ -12,6 +12,7 @@ function pluginFromNext(name) {
 }
 
 const jsxA11y = pluginFromNext("jsx-a11y");
+const react = pluginFromNext("react");
 
 // Layering (architecture section 10). Zones: `target` must not import from `from`.
 const layeringZones = [
@@ -142,12 +143,38 @@ export default defineConfig([
         "error",
         {
           mode: "jsx-only",
+          // Also report template literals such as <p>{`Save`}</p> (QLT-09).
+          "should-validate-template": true,
+          // The plugin replaces its default exclude list instead of extending it, so the
+          // defaults (className, styleName, style, type, key, id, width, height) are repeated
+          // here, followed by the project's own entries (STD-12).
           "jsx-attributes": {
-            exclude: ["lang", "className", "id", "type", "href", "name", "role", "data-testid"],
+            exclude: [
+              "className",
+              "styleName",
+              "style",
+              "type",
+              "key",
+              "id",
+              "width",
+              "height",
+              "lang",
+              "href",
+              "name",
+              "role",
+              "data-testid",
+            ],
           },
         },
       ],
     },
+  },
+
+  // No raw HTML sinks in components (architecture section 8, SEC-05).
+  {
+    files: ["**/*.tsx"],
+    plugins: { react },
+    rules: { "react/no-danger": "error" },
   },
 
   // Tests may use looser patterns where the type checker cannot help.
@@ -158,7 +185,7 @@ export default defineConfig([
 
   // Config files need default exports.
   {
-    files: ["*.config.{ts,mjs}", "src/proxy.ts"],
+    files: ["*.config.{ts,mjs}"],
     rules: { "no-restricted-exports": "off" },
   },
 ]);

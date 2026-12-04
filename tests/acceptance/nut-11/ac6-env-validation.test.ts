@@ -194,14 +194,17 @@ describe("AC-6: validation runs at boot through src/instrumentation.ts (QLT-02 g
     vi.stubEnv("APP_ENV", `prod-${SENTINEL}`);
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
     vi.resetModules();
+    // Since QLT-01 register() logs the names and exits instead of rejecting with the error.
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+      throw new Error("process.exit called");
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { register } = await import("../../../src/instrumentation");
-    const failure = await register().then(
-      () => undefined,
-      (error: unknown) => error,
-    );
-    expect(failure).toBeInstanceOf(Error);
-    expect((failure as Error).message).toContain("APP_ENV (invalid)");
-    expect((failure as Error).message).not.toContain(SENTINEL);
+    await expect(register()).rejects.toThrow("process.exit called");
+    expect(exit).toHaveBeenCalledWith(1);
+    const output = JSON.stringify(logged.mock.calls);
+    expect(output).toContain("APP_ENV (invalid)");
+    expect(output).not.toContain(SENTINEL);
   });
 
   it("AC6-08 register() succeeds on the node runtime with a valid environment", async () => {

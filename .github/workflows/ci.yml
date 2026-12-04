@@ -13,7 +13,8 @@ on:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Pushes to master are never cancelled, so every merged commit gets its full cross-browser run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -64,12 +65,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Install Playwright browsers
+      - name: Resolve Playwright version
+        id: playwright
         run: |
-          if [ "$E2E_ALL_BROWSERS" = "true" ]; then
-            npx playwright install --with-deps chromium firefox webkit
+          version=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@playwright/test/package.json', 'utf8')).version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # Browser downloads were about half of the e2e job (RISK-014, issue #3).
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ env.E2E_ALL_BROWSERS }}
+      - name: Install Playwright browsers
+        env:
+          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+        run: |
+          if [ "$E2E_ALL_BROWSERS" = "true" ]; then browsers="chromium firefox webkit"; else browsers="chromium"; fi
+          if [ "$CACHE_HIT" = "true" ]; then
+            # Browsers are cached; only the system packages must be installed on a fresh runner.
+            npx playwright install-deps $browsers
           else
-            npx playwright install --with-deps chromium
+            npx playwright install --with-deps $browsers
           fi
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -95,12 +112,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
       - name: npm audit
         run: npm audit --audit-level=high
       - name: Semgrep
         run: |
-          python3 -m pip install --user semgrep
+          python3 -m pip install --user "semgrep==1.188.0"
           "$HOME/.local/bin/semgrep" scan --error --metrics=off \
             --config p/typescript --config p/react --config p/nextjs \
             src e2e tests

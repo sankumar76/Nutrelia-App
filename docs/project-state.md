@@ -20,26 +20,25 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-03 by orchestrator (PAUSED for delivery-lead reboot) |
+| Last updated       | 2026-12-04 by orchestrator (resumed; NUT-11 fix pass) |
 
-## ⏸ Resume point (paused 2026-12-03, delivery-lead reboot)
+## ⏸ Resume point (paused 2026-12-04, delivery lead pausing mid NUT-11 fix pass)
 
-- **Story:** NUT-11 (STORY-01.01), branch `feat/NUT-11-project-setup-ci`, [PR #9](https://github.com/sankumar76/Nutrelia-App/pull/9) (not merged). Code head before the WIP commit: `74bd5f5` (CI run 47157209776 green).
-- **Gate reached:** G5 PASS (orchestrator) at 74bd5f5: eslint 0, tsc 0, vitest 31 passed (src/lib 100 % lines), build OK, Playwright 7/7.
-- **G5-OBS-1 (line endings):** on Windows (`core.autocrlf=true`) `prettier --check .`, part of `npm run lint`, fails on 29 files because of CRLF only (passes with `--end-of-line auto`). `.gitattributes` forces LF only for `*.sh` and `.husky/*`. reviewer-standards rated it **Major (STD-01)**; fix: add `* text=auto eol=lf` to `.gitattributes`.
-- **In progress: review + QA wave, all paused mid-way.** Draft reports (marked DRAFT) are committed in `docs/06-reviews/NUT-11/`:
-  - standards: provisional REQUEST CHANGES (Major 1 STD-01; Minor 5; Info 4)
-  - quality: provisional REQUEST CHANGES (Critical 1 QLT-01 env failure keeps serving 500s instead of exiting; Major 1 QLT-02 no test fails if the boot-time env check is removed; Minor 3; Info 3)
-  - performance: provisional APPROVE WITH COMMENTS (Minor 3; Info 3)
-  - security: no verdict yet (so far Minor 5; Info 3; no Blocker/Critical/Major)
-  - QA: test design `docs/07-qa/NUT-11-test-cases.md` committed; no AC verified yet, no tests automated, no report.
+- **Story:** NUT-11 (STORY-01.01), branch `feat/NUT-11-project-setup-ci`, [PR #9](https://github.com/sankumar76/Nutrelia-App/pull/9) (open, not merged). Jira NUT-11 = In Progress (Changes Requested). PR labels `gate:g6-changes`, `review:standards/quality-changes-requested`, `review:performance/security-approved`.
+- **Round 1 outcome (code 74bd5f5, QA tests 303ae42):** standards REQUEST CHANGES (Major STD-01), quality REQUEST CHANGES (Critical QLT-01, Major QLT-02), performance and security APPROVE WITH COMMENTS, QA REJECT 7/8 (AC-6 = QLT-01), 0 new defects. Fix list: `docs/06-reviews/NUT-11/consolidated.md` (A1–A3 must-fix, B1–B17 Minor, C deferred).
+- **Fix pass round 1 (developer), WIP commit on the branch — status:**
+  - **Done (unit tests, lint, tsc pass locally; build, e2e and CI NOT yet run):** A1 QLT-01 (`register()` exits 1 on `EnvValidationError`), A2 QLT-02 (`src/instrumentation.test.ts` 5 cases + `e2e/env-fail-fast.spec.ts`, e2e not yet run), A3 STD-01 (`* text=auto eol=lf`; `npm run lint` exits 0 on Windows), B1, B2 (semgrep 1.188.0, no hashes), B3 (`dependencies` label scripted + created), B4, B5, B6, B7 (`tests/lint/guards.test.ts`), B8 + B10 (proxy sets CSP only; `next.config.ts` `headers()` sends static headers incl. `X-Frame-Options` on `/:path*` — 404/redirect coverage unverified until e2e), B9, B11, B12, B13, B14, B15 (CI changes unverified until CI runs), B16 (root `NextIntlClientProvider` removed), B17 (`yaml` 2.9.1 pinned).
+  - **Remaining:**
+    1. `npm test` has 3 failures in QA's `tests/acceptance/nut-11/ac1-ci-quality-loop.test.ts`: it still asserts the old config (`cancel-in-progress: true`, dependabot github-actions `weekly`, third not yet identified). Update to the new config (developer already did the same for `ac6-env-validation.test.ts` and `ac8-security-header-builder.test.ts`; QA re-verifies).
+    2. Run `npm run build` and `npm run test:e2e` (incl. `env-fail-fast` and header coverage on 404/redirect), push, confirm CI green on the new head.
+    3. Update the PR #9 Dev Record (item → fixed/rebutted, evidence) and post the developer hand-off on Jira NUT-11.
+- **Also in this WIP commit:** architecture v1.0.2 + ADR-001 rev 3 (architect, section C decisions; NUT-12 OQ-1: `vercel-build` refuses `production` and unknown `VERCEL_ENV`; QLT-11: bad Preview env fails `vercel-build`, schema split into `env-schema.ts`; follow-up issue #13), `docs/07-qa/NUT-12-test-cases.md`, housekeeping-log row, this ledger.
 - **Next on resume (orchestrator):**
-  1. Fresh agents finish the four reviews (each draft lists "Not yet reviewed"); they read the drafts, not start over.
-  2. In parallel, QA runs the full verification and writes `docs/07-qa/NUT-11-test-report.md`.
-  3. Consolidate all findings in `docs/06-reviews/NUT-11/consolidated.md`; developer fixes in one pass (at least STD-01, QLT-01, QLT-02).
-  4. Re-review by the requesting reviewers plus QA re-verification, then the story gate and the squash merge (all-auto).
-  5. Then continue Sprint 1 from NUT-12.
-- **Housekeeping pending:** delete remote branch `tmp/NUT-11-ac4-violations` (fake token, closed PR #10; SEC-08: `refs/pull/10/head` keeps it); delete merged `docs/NUT-1-sprint-01-start`; local branch `feat/NUT-11-project-setup-ci-wt` in worktree `.claude/tmp/wt-c13`.
+  1. Developer (fresh agent, briefed with this list) finishes Remaining items 1–3. Do not restart the fix pass.
+  2. Re-review wave in parallel: reviewer-standards and reviewer-quality (full re-review of their findings), reviewer-security and reviewer-performance (delta pass on B-items in their areas), QA re-verification of AC-1 (Windows), AC-6 and full regression.
+  3. Story gate (auto-pass if all clean, else master), squash-merge PR #9 (all-auto), then NUT-12 (pass architecture §9.2 rules 1–2 to developer and QA; QA test AC3-08 now expects unknown `VERCEL_ENV` refused).
+- **Housekeeping:** done 2026-12-04: remote `tmp/NUT-11-ac4-violations` and `docs/NUT-1-sprint-01-start` deleted. Pending: worktree `.claude/tmp/wt-c13` and local branches `feat/NUT-11-project-setup-ci-wt`, `docs/NUT-1-standards-c13`, `docs/NUT-1-claude-md` (remove only if merged or behind origin; report anything ahead); developer scratch in `.claude/tmp/` (eslint.bak, instr.bak, modified.txt, crlf.txt, safe.txt, probe.test.ts, resume-section.md).
+- **H-actions:** H1 + H2 Done (D-016). H3 (Resend, guide Part 7) open — remind Santhosh before Sprint 2.
 
 ## Request (G0 Intake)
 
@@ -64,7 +63,7 @@
 
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
-| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | In Review (paused) | developer | ✅ 74bd5f5 | ⏸ drafts | ⏸ | PR #9; G5-OBS-1; see Resume point |
+| STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Changes Requested | developer | ✅ 74bd5f5 | ❌ round 1 (Crit 1, Major 2) | ❌ QA REJECT 7/8 (AC-6) | PR #9; `docs/06-reviews/NUT-11/consolidated.md` |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Ready (DoR validated) | developer | | | | |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -119,6 +118,10 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-04 | orchestrator | Consolidated NUT-11 round 1: 3 must-fix (QLT-01, QLT-02, STD-01) + 17 Minor; → developer | `docs/06-reviews/NUT-11/consolidated.md` |
+| 2026-12-04 | qa-engineer | NUT-11 QA: REJECT 7/8 (AC-6 = QLT-01); regression 121 unit / 33 e2e green; 0 new defects — 303ae42 | NUT-11 13931, `docs/07-qa/NUT-11-test-report.md` |
+| 2026-12-04 | reviewers | NUT-11 round 1 final: standards RC (Major STD-01), quality RC (Crit QLT-01, Major QLT-02), performance AWC, security AWC | NUT-11 13912/13913/13915/13916 |
+| 2026-12-04 | qa-engineer | NUT-12 test design | NUT-12 13914, `docs/07-qa/NUT-12-test-cases.md` |
 | 2026-12-03 | master | D-016: H1 + H2 Done (Santhosh, guide Parts 1–6); H3 Resend open, before S2; RISK-008 → 6 🟢 | NUT-1 13911, `docs/00-governance/` |
 | 2026-12-03 | orchestrator | PAUSED (delivery-lead reboot) mid review wave; WIP drafts committed to PR #9 branch | NUT-11, PR #9 |
 | 2026-12-03 | reviewers + QA | Review/QA wave started, paused with draft reports (see Resume point) | `docs/06-reviews/NUT-11/` |

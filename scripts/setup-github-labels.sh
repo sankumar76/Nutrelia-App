@@ -12,6 +12,7 @@ REPO_ARG=()
 label() { gh label create "$1" --color "$2" --description "$3" --force "${REPO_ARG[@]}" >/dev/null && echo "✓ $1"; }
 
 label "ai-delivery"                         "5319e7" "Created or managed by the AI delivery team"
+label "dependencies"                        "0366d6" "Dependency update pull request (Dependabot)"
 label "feature"                             "1d76db" "Story implementation PR"
 label "documentation"                       "0075ca" "Docs-only change"
 label "bug"                                 "d73a4a" "Defect found by QA"

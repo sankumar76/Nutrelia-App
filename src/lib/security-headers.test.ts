@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildContentSecurityPolicy, buildSecurityHeaders, createNonce } from "./security-headers";
+import {
+  buildContentSecurityPolicy,
+  createNonce,
+  STATIC_SECURITY_HEADERS,
+} from "./security-headers";
 
 const production = { nonce: "abc123", isDevelopment: false } as const;
 
@@ -40,12 +44,13 @@ describe("security headers (AC-8)", () => {
   });
 
   it("sets the fixed security headers", () => {
-    const headers = buildSecurityHeaders(production);
-    expect(headers["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains");
-    expect(headers["X-Content-Type-Options"]).toBe("nosniff");
-    expect(headers["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
-    expect(headers["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=()");
-    expect(headers["Content-Security-Policy"]).toBe(buildContentSecurityPolicy(production));
+    expect(STATIC_SECURITY_HEADERS).toEqual({
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "X-Frame-Options": "DENY",
+    });
   });
 
   it("creates a different base64 nonce each time", () => {

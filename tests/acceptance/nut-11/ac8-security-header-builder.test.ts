@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildContentSecurityPolicy,
-  buildSecurityHeaders,
+  STATIC_SECURITY_HEADERS,
   createNonce,
 } from "../../../src/lib/security-headers";
 
@@ -61,8 +61,12 @@ describe("AC-8: the Content-Security-Policy builder", () => {
   });
 
   it("AC8-04 the header set has CSP, HSTS (>= 1 year, includeSubDomains), nosniff and a strict referrer policy", () => {
-    const headers = buildSecurityHeaders({ nonce: NONCE, isDevelopment: false });
-    const maxAge = Number(/max-age=(\d+)/.exec(headers["Strict-Transport-Security"] ?? "")?.[1]);
+    // Since SEC-01 the fixed headers are static; the proxy only adds the per-request CSP.
+    const headers = {
+      ...STATIC_SECURITY_HEADERS,
+      "Content-Security-Policy": buildContentSecurityPolicy({ nonce: NONCE, isDevelopment: false }),
+    };
+    const maxAge = Number(/max-age=(\d+)/.exec(headers["Strict-Transport-Security"])?.[1]);
     expect(maxAge).toBeGreaterThanOrEqual(31_536_000);
     expect(headers["Strict-Transport-Security"]).toContain("includeSubDomains");
     expect(headers["X-Content-Type-Options"]).toBe("nosniff");

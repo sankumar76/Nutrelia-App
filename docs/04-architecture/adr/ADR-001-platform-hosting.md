@@ -62,8 +62,10 @@ and the OQ-05 legal review):
   data carries over from sprint to sprint. The default branch stays empty or synthetic because it is the parent.
 - **Migrations and seed run in the Vercel build** through the `vercel-build` script in `package.json`
   (Vercel runs it instead of `build`): `prisma migrate deploy` (using `DATABASE_URL_UNPOOLED`) → idempotent
-  synthetic seed → `next build`. The script runs migrations only when `VERCEL_ENV=preview` and fails the build if
-  `VERCEL_ENV=production`, as a guard against misconfiguration.
+  synthetic seed → `next build`. The script fails the build if `VERCEL_ENV=production` or any unknown value, and
+  runs the chain for `preview`, `development` and unset (local, CI), as a guard against misconfiguration. It validates
+  the runtime env schema before touching the database, so a bad Preview env fails the deploy (rev 3; exact rules in
+  architecture.md §9.2 "`vercel-build` rules").
 - CI never depends on the hosted preview: lint, tests, e2e, Lighthouse, k6 and ZAP run in GitHub Actions against a
   local production build with an ephemeral Postgres service container (architecture.md §9.2).
 - A production database, domain and verified email domain are set up by Santhosh at launch (after G8).
@@ -92,3 +94,7 @@ trigger or at launch planning, whichever comes first.
 - 2026-12-03 rev 2: aligned with Santhosh's setup guide (fork `sanprojects76/Nutrelia-App`, production branch
   `release`, native Neon integration with `DATABASE_URL` / `DATABASE_URL_UNPOOLED`, Preview + Development only).
   Removed the `sprint/*` builds and the automation bypass secret.
+- 2026-12-04 rev 3 (NUT-12 OQ-1, NUT-11 QLT-11): the `VERCEL_ENV` rule is an allow-list (`preview`, `development`,
+  unset run; `production` and unknown values refuse), replacing "migrations only when `VERCEL_ENV=preview`", which
+  disagreed with NUT-12 AC-3 for `development` and unset. `vercel-build` now validates the env schema before migrating.
+  Decision unchanged otherwise.
