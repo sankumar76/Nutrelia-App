@@ -1,8 +1,13 @@
-// Minimal schema so `prisma generate` works. Models, the datasource URL wiring and migrations
-// are added by STORY-01.02.
+// Prisma 7: the datasource URL is not set here. Migrations read DATABASE_URL_UNPOOLED from
+// prisma.config.ts; the runtime client gets the pooled DATABASE_URL through the pg adapter in
+// src/server/db.ts. Models arrive with the stories that need them (auth: STORY-02.01,
+// email_outbox: STORY-01.03, profile: STORY-03.01).
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // Explicit `.ts` import paths let Node run the generated client directly (prisma/seed), without
+  // a TypeScript loader dependency.
+  importFileExtension = "ts"
 }
 
 datasource db {

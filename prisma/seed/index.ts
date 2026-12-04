@@ -1,0 +1,38 @@
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../../src/generated/prisma/client.ts";
+import { seedPreview } from "./preview.ts";
+
+// Entry point of `prisma db seed` (command set in prisma.config.ts). Runs over the direct
+// DATABASE_URL_UNPOOLED, like migrations. Reference data (reference.ts, STORY-05.xx) is added
+// here when its licence evidence is on record (H4).
+
+/** Every seed step, in order. Each must be idempotent and synthetic. */
+export async function runSeed(db: PrismaClient): Promise<void> {
+  await seedPreview(db);
+}
+
+async function main(): Promise<void> {
+  const connectionString = process.env["DATABASE_URL_UNPOOLED"];
+  if (connectionString === undefined || connectionString === "") {
+    console.error("Seed stopped: DATABASE_URL_UNPOOLED is missing. See .env.example.");
+    process.exitCode = 1;
+    return;
+  }
+
+  const db = new PrismaClient({
+    adapter: new PrismaPg({ connectionString, max: 2, connectionTimeoutMillis: 10_000 }),
+  });
+  try {
+    await runSeed(db);
+    console.log("Seed finished.");
+  } catch (error) {
+    // Name and code only: connection errors can carry host names or credentials.
+    const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+    console.error(`Seed failed (${error instanceof Error ? error.name : "error"}, code ${code}).`);
+    process.exitCode = 1;
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+if (import.meta.main) await main();

@@ -1,0 +1,27 @@
+# Local development database (architecture section 9.1). PostgreSQL 17 to match Neon and CI.
+# The credentials are a local-only dummy, never reused anywhere else; the port is bound to loopback.
+name: nutrelia
+
+services:
+  db:
+    image: postgres:17
+    container_name: nutrelia-db
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:55432:5432"
+    environment:
+      POSTGRES_USER: nutrelia
+      POSTGRES_PASSWORD: nutrelia_local_only
+      POSTGRES_DB: nutrelia
+    volumes:
+      - nutrelia-db-data:/var/lib/postgresql/data
+      # Creates the disposable shadow database for `npm run db:drift` on first start.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutrelia -d nutrelia"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  nutrelia-db-data:

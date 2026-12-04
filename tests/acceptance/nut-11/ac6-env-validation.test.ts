@@ -3,7 +3,12 @@ import { EnvValidationError, parseEnv, type EnvSource } from "../../../src/serve
 import { git, readText } from "./helpers";
 
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
-const valid: EnvSource = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox" };
+// The database URLs became required in STORY-01.02 (NUT-12), so every valid source carries them.
+const DATABASE_URLS = {
+  DATABASE_URL: "postgresql://user:password@localhost:5432/app",
+  DATABASE_URL_UNPOOLED: "postgresql://user:password@localhost:5432/app",
+} as const;
+const valid: EnvSource = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox", ...DATABASE_URLS };
 
 function failureOf(source: EnvSource): EnvValidationError {
   try {
@@ -40,6 +45,7 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
     expect(parseEnv({ ...valid, APP_ENV: "preview", EMAIL_TRANSPORT: "resend" })).toEqual({
       APP_ENV: "preview",
       EMAIL_TRANSPORT: "resend",
+      ...DATABASE_URLS,
     });
   });
 
@@ -51,7 +57,11 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
   });
 
   it("AC6-03 several problems are reported together, missing and invalid apart", () => {
-    const error = failureOf({ APP_ENV: "prod", DATABASE_URL: "http://example.invalid/db" });
+    const error = failureOf({
+      APP_ENV: "prod",
+      DATABASE_URL: "http://example.invalid/db",
+      DATABASE_URL_UNPOOLED: DATABASE_URLS.DATABASE_URL_UNPOOLED,
+    });
     expect(error.variables).toEqual(["APP_ENV", "EMAIL_TRANSPORT", "DATABASE_URL"]);
     expect(error.message).toContain("APP_ENV (invalid)");
     expect(error.message).toContain("EMAIL_TRANSPORT (missing)");
@@ -127,13 +137,19 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
     expect(parseEnv({ ...valid, ...later })).toEqual({
       APP_ENV: "local",
       EMAIL_TRANSPORT: "outbox",
+      ...DATABASE_URLS,
     });
   });
 
   it("AC6-07 the parsed object does not carry unrelated process variables (no accidental exposure)", () => {
     const parsed = parseEnv({ ...valid, PATH: "/bin", SECRET_THING: SENTINEL });
     expect(JSON.stringify(parsed)).not.toContain(SENTINEL);
-    expect(Object.keys(parsed).sort()).toEqual(["APP_ENV", "EMAIL_TRANSPORT"]);
+    expect(Object.keys(parsed).sort()).toEqual([
+      "APP_ENV",
+      "DATABASE_URL",
+      "DATABASE_URL_UNPOOLED",
+      "EMAIL_TRANSPORT",
+    ]);
   });
 
   it("AC6-12 env.ts is server-only so client bundles cannot include it", () => {
@@ -211,6 +227,8 @@ describe("AC-6: validation runs at boot through src/instrumentation.ts (QLT-02 g
     vi.stubEnv("NEXT_RUNTIME", "nodejs");
     vi.stubEnv("APP_ENV", "ci");
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
+    vi.stubEnv("DATABASE_URL", DATABASE_URLS.DATABASE_URL);
+    vi.stubEnv("DATABASE_URL_UNPOOLED", DATABASE_URLS.DATABASE_URL_UNPOOLED);
     vi.resetModules();
     const { register } = await import("../../../src/instrumentation");
     await expect(register()).resolves.toBeUndefined();
