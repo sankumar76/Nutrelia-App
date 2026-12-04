@@ -20,12 +20,12 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-04 by orchestrator (NUT-11 merged 45bc8c8; NUT-12 next) |
+| Last updated       | 2026-12-04 by orchestrator (NUT-12 round-1 fix pass; PR #16 merged 4706640) |
 
 ## ▶ Current position (2026-12-04, running)
 
 - **NUT-11 merged:** PR #9 squash-merged into `master` as `45bc8c8` after the story gate (CONDITIONAL GO, D-017; conditions C18–C21). Next: NUT-12.
-- **Ledger branch:** this ledger and governance files are committed on `docs/NUT-1-status-sprint-01` (worktree `.claude/tmp/wt-status` — keep it), merged at sprint close. Story PRs do not carry these files.
+- **Ledger branch:** this ledger and governance files are committed on `docs/NUT-1-status-sprint-01-b` (worktree `.claude/tmp/wt-status` — keep it; first part merged as PR #16, 4706640), merged before the next story that needs its docs and at sprint close. Story PRs do not carry these files.
 - **H-actions:** H1 + H2 Done (D-016). H3 (Resend, guide Part 7) open — Santhosh confirms before Sprint 2 starts.
 
 <details><summary>Previous resume point (paused 2026-12-04, mid NUT-11 fix pass) — resolved</summary>
@@ -71,7 +71,7 @@
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
-| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Ready (DoR validated) | developer | | | | |
+| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Changes Requested | developer | ✅ 06ae229 | ❌ round 1 (Blocker 1, Major 3) | ❌ QA REJECT 7/8 (DEF-002 Sev-2) | PR #24; `docs/06-reviews/NUT-12/consolidated.md`; architecture v1.0.4 rulings |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -113,7 +113,7 @@
 | C15 | product-manager | F-05 wording; S6 at 10 stories (~81 total); H6a/b/c dates (F-16) | Thu 17 Dec | Open |
 | C16 | ux-expert | Water/Sharing tabs not shown in v1.0 (F-15); header status | Tue 15 Dec | Open |
 | C17 | business-analyst | Brief note to 59 FRs, S9, release plan v0.6; glossary (F-06) | G8 at the latest | Open |
-| C18 | qa-engineer | NUT-11: verify the DEF-001 fix at 81b1173 under load, fill in the Fix & Verification rows, close NUT-73 and #15 | NUT-12 story gate, at the latest Sat 12 Dec | Open |
+| C18 | qa-engineer | NUT-11: verify the DEF-001 fix at 81b1173 under load, fill in the Fix & Verification rows, close NUT-73 and #15 | NUT-12 story gate, at the latest Sat 12 Dec | Closed 2026-12-04 — QA, e978236 (NUT-73 Done, #15 closed) |
 | C19 | qa-engineer | NUT-11 SEC-10: `curl -sI <preview>/abc/` on the first Vercel preview; record HSTS on the 308; update #14 | First story gate with a preview URL, at the latest Sat 12 Dec | Open |
 | C20 | solution-architect | Architecture §8 rule: redirects from proxy / route handler / server action, never `next.config.ts` `redirects()` (D-017) | Before any story adds a redirect, at the latest Thu 17 Dec | Closed 2026-12-04 — architecture v1.0.3 §8 (d5e6e29) |
 | C21 | developer | QLT-12: move env try/catch + `process.exit` into `src/instrumentation-node.ts` behind the nodejs guard (#14, `tech-debt`) | Next story touching instrumentation, at the latest STORY-01.08 | Open |
@@ -131,6 +131,12 @@
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
 | 2026-12-04 | housekeeper | housekeeper · deleted 0 files · removed 3 local branches · pushed 0 · issues 3 (scratch + wt-c13 not removed, see housekeeping-log) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-04 | orchestrator | NUT-12 consolidated round 1: A1–A4 must-fix + B1–B13; → developer; Jira In Progress (Changes Requested) | `docs/06-reviews/NUT-12/consolidated.md`, PR #24 |
+| 2026-12-04 | qa-engineer | NUT-12 QA: REJECT 7/8 (AC-3 = DEF-002 Sev-2, NUT-74/#26); DEF-003 Sev-4 (NUT-75/#27); regression 383 unit / 48 e2e; C18 closed — e978236 | NUT-12, PR #24 |
+| 2026-12-04 | reviewers | NUT-12 round 1: quality RC (Blocker QLT-01, Major QLT-02), performance RC (Major PRF-01, PRF-02), standards AWC, security AWC | NUT-12 13974–13979 |
+| 2026-12-04 | solution-architect | Architecture v1.0.4: /api/live for monitors (PRF-01), postinstall generate (PRF-02), vercel-build guard SEC-01, seed guard rule SEC-02 (S2) — af15b26 | NUT-12 13977 |
+| 2026-12-04 | orchestrator | G5 PASS NUT-12 at 06ae229 (CI 47364092538; npm test 244/244); docs PR #16 merged 4706640 | NUT-12 13973 |
+| 2026-12-04 | developer | NUT-12 implemented, PR #24 ready | NUT-12 13972 |
 | 2026-12-04 | solution-architect | Architecture v1.0.3: C20 redirect rule, style-src-attr ADR gate, /dev/components, NUT-14 deps; #22 closed — d5e6e29 | NUT-1 13967 |
 | 2026-12-04 | ux-expert | UX spec 0.7.1: --on-error, shadow, 768 px, toast 5 s; #21 closed; Q29 proposal — f833517 | NUT-14 13966 |
 | 2026-12-04 | product-owner | NUT-13/NUT-14 QA questions resolved (NUT-14 AC-9 /dev/components; NUT-13 AC-9, Table); DoR re-validated; #21–#23 | NUT-13 13965, NUT-14 13964 |
