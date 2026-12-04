@@ -9,3 +9,20 @@
 !.claude/tmp/.gitkeep
 # Personal MyFitnessPal exports (real food diary data) - never commit
 MyFitnessPal_*.pdf
+
+# Dependencies and build output
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+next-env.d.ts
+src/generated
+
+# Env files hold real values; only the names-only template is tracked
+!.env.example
+
+# Licence-restricted reference data never committed (D-005, architecture B5)
+data/reference/incoming/

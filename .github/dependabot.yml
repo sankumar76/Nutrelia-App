@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Wait a few days after a release before proposing it: hijacked releases are usually pulled
+    # within days. Security updates are not delayed by the cooldown (SEC-03).
+    cooldown:
+      default-days: 5
+    # One PR per week for minor and patch releases keeps CI minutes in budget (PRF-02, RISK-014).
+    # Major releases and security updates stay in their own PRs.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, ai-delivery]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    labels: [dependencies, ai-delivery]

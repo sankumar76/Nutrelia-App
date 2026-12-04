@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
-| Previous | 1.0 (2026-12-03: aligned with PRD/release plan v0.5 for G2 condition C9: 59 v1.0 FRs incl. TGT-07 safety rule (§4 C05, §14), short S9 and moved sprints (AUTH-05 S4, LOG-03 S5, CAL S8), D-006 parser target, D-009 no no-match counter in v1.0, D-010 invite-only/legal review. Builds on 0.2: fork preview, §9.5 setup actions) |
+| Version | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
+| Previous | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
+| Earlier | 1.0 (2026-12-03: aligned with PRD/release plan v0.5 for G2 condition C9: 59 v1.0 FRs incl. TGT-07 safety rule (§4 C05, §14), short S9 and moved sprints (AUTH-05 S4, LOG-03 S5, CAL S8), D-006 parser target, D-009 no no-match counter in v1.0, D-010 invite-only/legal review. Builds on 0.2: fork preview, §9.5 setup actions) |
 | Owner | solution-architect |
 | Status | In Review (input to lean G4 = G3 + G4 checklists) |
 | Date | 2026-12-03 |
@@ -270,6 +271,23 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 | NFR-19 | Usable screens every sprint | Vertical-slice source tree (feature folders); stories merge to `master` after their story gate, and the fork sync turns `master` into the preview (§9.5) | all | Review package checklist (names the `master` commit) |
 | NFR-20 | Preview per sprint, separate DB, 0 real personal data, owner-run setup | ADR-001 topology; §9.5 setup actions; synthetic seed (`prisma/seed/preview.ts`) with demo accounts; outbox copy of all preview mail; "test version" banner | DB, C14 | QA verifies the review steps on a local build of the named `master` commit; Santhosh confirms the synced preview opens (review step 3); seed-data scan in CI |
 
+**Rendering trade-off: every page is dynamic (PRF-04, NUT-11, accepted 2026-12-04).** The CSP nonce (NFR-03) is new on
+every request, and a nonce cannot go into prerendered HTML, so `await connection()` in the root layout renders every
+route per request: sign-in, legal pages and the 404 included. Their HTML is never served from the CDN; each view is a
+function call, and TTFB includes function start-up. Accepted because the signed-in pages (Diary, Add food, Settings)
+are per-user and dynamic anyway, the CPU cost is small against NFR-12 (estimate: about 10 min of Active CPU per month
+at 50 DAU, below the 3 h trigger in §9.4), and a hash-based CSP for static pages adds a second policy for little gain
+in an invite-only v1.0. **Checks:** (1) `nfr.yml` Lighthouse CI asserts `server-response-time` ≤ 600 ms on Log in and an
+unknown URL (404) on the local build (regression guard only; it cannot show the CDN difference). (2) Hosted check,
+manual, because agents cannot reach the preview: at the S2 review Santhosh opens Log in and an unknown URL twice on
+the preview and reads "Waiting for server response" for the second (warm) load in Chrome DevTools → Network; target
+≤ 800 ms (web.dev "good" TTFB). Product-owner adds this step to the S2 review package. **If a public page misses
+its budget:** write an ADR before changing anything. The option is to move `connection()` into the `(app)` route-group
+layout and serve `(auth)`, `(legal)` and the 404 statically with Next.js SRI (`experimental.sri`). Its limits, checked
+2026-12-04 in the Next.js source: SRI is experimental, built by a webpack plugin (Turbopack support unconfirmed) and
+covers only external `src` scripts; inline RSC bootstrap scripts still need a nonce, so static pages would need a
+weaker `script-src` (NFR-03). Do not relax `script-src` to gain TTFB.
+
 ## 8. Security and privacy architecture
 
 **AuthN/AuthZ:** ADR-002. Deny by default: every page under `(app)` and every action/route calls `requireUser()`;
@@ -288,6 +306,13 @@ purpose limitation (no marketing, no analytics in v1.0); minimisation (IP stored
 rights: access/export (AUTH-09), correction (Settings), erasure (30-day grace; legal review before any public launch, D-010), grievance contact in
 the privacy policy; 18+ only (avoids DPDP verifiable parental consent); cross-border hosting (Singapore) disclosed;
 breach response: Santhosh notifies the Data Protection Board and affected users (runbook line in the release package).
+
+**CSP style rule (NUT-11, 2026-12-04).** Production `style-src` stays `'self' 'nonce-…'` with no `'unsafe-inline'`
+(`src/lib/security-headers.ts`). Server-rendered `style="…"` attributes (some shadcn/Radix components, e.g. Progress)
+cannot carry a nonce. The only permitted relaxation is `style-src-attr 'unsafe-inline'`, and only when a story's e2e
+CSP console check shows a violation from a shadcn/Radix component; the story records it in its PR and in this
+section. `style-src-elem`, `script-src` and `default-src` never get `'unsafe-inline'`. Tracked in the NUT-11 follow-up
+issue ([#13](https://github.com/sankumar76/Nutrelia-App/issues/13)).
 
 | Boundary | Threat | STRIDE | Mitigation |
 |----------|--------|--------|------------|
@@ -348,6 +373,32 @@ variable `BACKUP_ENABLED` is `true`. `dependabot.yml`: weekly npm and Actions.
 `master` produces a **Preview** deployment. Vercel runs the `vercel-build` script from `package.json`:
 `prisma migrate deploy` (over `DATABASE_URL_UNPOOLED`) → `prisma db seed` (idempotent, synthetic only) → `next build`.
 It refuses to run when `VERCEL_ENV=production`. Function region `sin1` is set in `vercel.json`.
+
+**`vercel-build` rules (binding for NUT-12, decided 2026-12-04):**
+1. **`VERCEL_ENV` rule (NUT-12 OQ-1).** One allow-list governs; it replaces ADR-001's "only when `VERCEL_ENV=preview`"
+   and matches AC-3 ("not production") for every value Vercel sets. Normalise with trim + lower-case, then:
+   `production` → refuse (AC-4 message, exit 1); `preview`, `development`, unset or empty → run the full chain
+   (unset/empty = local and CI, so QA and the OQ-3 CI step exercise the real script); **any other value → refuse,
+   exit 1** ("unknown VERCEL_ENV"; fail closed, because Vercel never sets one, so it can only be a misconfiguration).
+   The message names the variable and the rule, never other variable values.
+2. **Env check fails the deploy (QLT-11).** Yes: a Preview with a bad environment must fail its Vercel build, not
+   deploy and then exit on every cold start. Order inside `scripts/vercel-build.ts`: (a) the `VERCEL_ENV` guard;
+   (b) `parseEnv(process.env)` with the **same schema** the runtime uses, printing the `EnvValidationError` message
+   (names only) and exiting 1; (c) migrate → seed → build. Nothing touches the database before (a) and (b) pass. To
+   share the schema, split `src/server/config/env.ts`: a pure `env-schema.ts` (schema, `parseEnv`, `EnvValidationError`,
+   no `server-only`, importable from `scripts/`) and `env.ts` (`import "server-only"`, `getEnv()`, re-exports). The
+   runtime check in `src/instrumentation.ts` stays (defence in depth). `npm run build` (CI quality job) does not run
+   this check; CI gets its env from the workflow. Tests: unit tests with a fake executor prove zero executor calls when
+   (a) or (b) fails, and the message contains names and no values.
+
+**Branch protection and required checks (PRF-08).** `master` has none today. When it is enabled (playbook §6.3), the
+workflow-level `paths-ignore` must go first: GitHub leaves required checks of a path-skipped workflow "pending", so a
+docs-only PR could never merge. Pattern: a first `changes` job (plain `git diff --name-only` against the base, no
+third-party action) outputs `code=true|false`; `quality`, `e2e` and `security` run `if: needs.changes.outputs.code ==
+'true'`; a final `ci-gate` job with `if: always()` and `needs: [changes, quality, e2e, security]` fails when any needed
+job is `failure` or `cancelled` and passes when they are `success` or `skipped`. **Only `ci-gate` is a required check**,
+so job renames never break protection. Docs-only and `.claude/**`-only PRs then cost two short jobs. Owner: orchestrator
+(enables protection); developer implements it in the same change.
 
 **Sprint increment flow (fork):** stories are squash-merged into `sankumar76` `master` after their story gate
 (MERGE_POLICY all-auto), so at sprint end `master` holds the whole increment. The orchestrator writes the review
@@ -586,6 +637,16 @@ Rules: unit tests sit next to the code (`*.test.ts`). `lib` imports nothing from
 (except Next.js route files). Prisma models PascalCase mapped to snake_case singular tables (`@@map`). Every repository
 function takes `userId` as its first argument when it reads user data. Money-free numerics: `numeric(10,2)`, grams base units.
 
+**Strings on the client (PRF-07, NFR-01, NFR-10; decided 2026-12-04).** HTML is never CDN-cached (§7), so every byte
+of messages sent to the browser is paid on every view. Rules: (1) Server Components translate on the server
+(`getTranslations` / `useTranslations` in RSC); this needs no provider. (2) **No `NextIntlClientProvider` in the root
+layout**, and never one without a `messages` prop: in next-intl 4 that serialises all of `en.json` into every response.
+(3) A Client Component that needs one or two strings gets them as props from its server parent. (4) A client subtree that
+needs more gets a provider at the **nearest route-group layout or server parent** with only its namespaces:
+`messages={pick(messages, ["Diary", "Common"])}` (a small typed `pick` in `src/lib`, no new dependency). Namespaces in
+`en.json` follow features (`Auth`, `Diary`, `Foods`, `Settings`, `Common`) so the pick stays short. Reviewers check this
+under coding standards §7.
+
 ## 11. Technology stack
 
 Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pins exact versions in `package-lock.json`.
@@ -606,11 +667,15 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | Export zip | fflate | 0.8 | Small, streaming | MIT | — |
 | Reference converters (dev) | exceljs | 4.4 | Read INDB/IFCT workbooks | MIT | ADR-006 |
 | Tests | Vitest (+ coverage-v8), Playwright, @axe-core/playwright, k6 (QA, local/preview) | 5.x / 1.65 / 4.14 | Mandated tooling | MIT / Apache-2.0 / MPL-2.0 (dev only); k6 AGPL-3.0 (external tool, not shipped) | — |
-| Lint / format | ESLint 10 (next, typescript-eslint strict-type-checked, jsx-a11y, import, i18next), Prettier + tailwind plugin, Husky + lint-staged | latest | Coding standards §11 | MIT | — |
+| Lint / format | ESLint (next, typescript-eslint strict-type-checked, jsx-a11y, import, i18next), Prettier + tailwind plugin, Husky + lint-staged | **ESLint 9.x until `eslint-plugin-import` and `eslint-plugin-jsx-a11y` support 10** (NUT-11 STD-02: `import/order` crashes on 10, `jsx-a11y` 6.10 peers `^9`); others latest | Coding standards §11 requires both plugins; they outweigh the major version | MIT | — |
 | Security CI | Gitleaks, Semgrep CE, npm audit, Dependabot | latest | Coding standards §11 | MIT / LGPL (tools, not shipped) | — |
 
 Not adopted for v1.0 (add when a v1.1 story needs it): Recharts (charts), `motion`, a PDF text extractor (IMP-01), Vercel Blob (uploads).
-Vulnerability check: no package is installed yet; `npm audit --audit-level=high` runs in the S1 setup story and in CI on every PR.
+Vulnerability check: `npm audit --audit-level=high` runs in CI on every PR (clean at NUT-11, 2026-12-04).
+**Approved temporary exception:** `overrides.effect = 3.22.1` in `package.json` (NUT-11) lifts `prisma` → `@prisma/config`'s
+`effect` 3.20.0 past the high ReDoS advisory GHSA-7589-6fvf-x4pw instead of lowering the audit level. Remove it when
+Prisma's own dependency reaches ≥ 3.22.1. The ESLint 10 move, this removal and the `style-src-attr` rule (§8) are tracked
+in one follow-up issue ([#13](https://github.com/sankumar76/Nutrelia-App/issues/13)).
 
 ## 12. UX reconciliation (approved UX is binding; feasibility and v1.0 effects)
 
@@ -650,7 +715,12 @@ Vulnerability check: no package is installed yet; `npm audit --audit-level=high`
 **Test data rules (D-005):** fixtures, seeds and factories are synthetic; emails use `example.test`; no real names,
 diaries, MyFitnessPal exports or licence-restricted reference files in the repo or CI until the licence evidence is on
 record (D-010, H4). A seed-data scan test fails on any other email domain. Time-dependent rules (token expiry, deletion purge) are
-tested by moving stored timestamps, not by sleeping. **Environments:** local Docker Postgres and CI service
+tested by moving stored timestamps, not by sleeping. **e2e stays secret-free and synthetic (SEC-09, 2026-12-04):** the
+repository is public, so anyone signed in to GitHub can download the Playwright report and traces (network, DOM,
+typed input) uploaded on failure. The `e2e` job and `nfr.yml` therefore receive no repository secret and no hosted
+credential (for example no `PREVIEW_DEMO_PASSWORD`), and use only synthetic seed and factory data. If a story ever
+needs a credential in a browser test, it must turn off trace, video and screenshots for that spec and drop the artifact
+upload for that job, with reviewer-security approval in the PR. **Environments:** local Docker Postgres and CI service
 container for all automated tests; the hosted preview is for Santhosh's manual review only (no agent access). **Pipeline:** §9.2. **Coverage targets:** `lib/` ≥ 80% lines (gate); changed code ≥ 80%
 (review); every AC has at least one automated test; every repository function has a cross-user test.
 
@@ -697,7 +767,7 @@ the sprint in every cell matches the PRD.
 | Risk / debt | Impact | Mitigation | Addressed by |
 |-------------|--------|------------|--------------|
 | Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
-| GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3) |
+| GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule) |
 | IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
 | Parser target ≥ 95% of meals (D-006) not reached after S6 tuning | GOAL-01 not met at G8 | Thresholds in config, aliases (S5), match memory; "please choose" / "not found" count as correct when right; ADR-004 re-open trigger | S6 LOG-07 tuning story; RISK-013 |
 | S9 is the only slack (3 stories, 16–19 Jan) | Late architecture work (restore drill, ZAP, release regression) competes with the S9 FRs | The backup job is built in S6 (§9.7); H6a is due by 6 Jan, so the drill (H6c) runs on 12 or 13 Jan with a retry possible until 15 Jan; the restore drill and the `nfr.yml` ZAP run stay in S8, not S9 | scrum-master plan; C8 re-forecast 17 Dec; consistency report F-04 |
@@ -729,6 +799,11 @@ gives him the two install commands.
 formats are as in ADR-006 (by 22 Dec).
 
 **Issues for other roles**
+- **NUT-11 rulings (2026-12-04):** *product-owner:* add the warm-TTFB step (§7, PRF-04) to the S2 review package; NUT-12
+  AC-3 stays as written, and the `vercel-build` rules in §9.2 (unknown `VERCEL_ENV` fails closed; env check before
+  migrate) are its technical reading, no AC change needed. *developer (NUT-12):* follow §9.2 rules 1 and 2. *developer
+  (NUT-11, B16):* remove the root-layout `NextIntlClientProvider` per §10. *orchestrator:* the `ci-gate` pattern (§9.2)
+  when branch protection is enabled. *qa-engineer:* AC3-08 unknown values now expect refusal (exit 1).
 - **product-manager (C10, in progress):** NFR-12 / A-06 still say Neon Free has 0.5 GB. It is now 1 GB per project, and compute
   (100 CU-h), not storage, is the binding limit (§9.4). NFR-08's "1-min external uptime monitor" likely needs a paid monitor:
   accept a 3–5 min interval or budget one. The release plan's S2 row still promises date arrows and the SCR-11 picker

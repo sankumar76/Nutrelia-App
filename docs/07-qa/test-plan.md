@@ -1,0 +1,59 @@
+# Test Plan: Nutrelia v1.0
+
+| Field | Value |
+|-------|-------|
+| Owner | qa-engineer |
+| Version | 0.1 (created with the first QA run, NUT-11, 2026-12-04) |
+| Based on | PRD v0.5 (NFRs), architecture.md §13 test strategy and §9.2 CI, `docs/standards/definition-of-done.md` |
+
+## 1. Objectives and scope
+- **In scope:** every story's acceptance criteria (AC) with at least one automated test named by AC ID; full regression on
+  every story; the non-functional and security checks that apply to the story; accessibility for UI stories.
+- **Out of scope for QA:** developer unit/integration tests (reviewed, not rewritten); hosted preview (Santhosh's manual
+  review only, no agent access); load tests and ZAP (`nfr.yml`, before G8).
+- **Assumptions:** synthetic data only (D-005); Postgres from S1 story 01.02 on is a local Docker or CI service container.
+
+## 2. Test approach
+| Level | Purpose | Owner | Tooling | Location | Entry / exit |
+|-------|---------|-------|---------|----------|--------------|
+| Unit | Logic of `lib/*`, `env`, header builder | developer | Vitest (+ v8 coverage gate, 80% lines per file in `src/lib`) | next to code (`*.test.ts`) | Every PR |
+| Acceptance (config and rules) | AC-level facts about config, workflows, lint guards, env leakage | qa-engineer | Vitest, ESLint API, `yaml` | `tests/acceptance/<story>/` | Runs inside `npm test` |
+| E2E | Story journeys, headers, a11y basics | qa-engineer + developer | Playwright, Chromium on PRs, all three browsers on `master` | `e2e/` (QA files named `<story>-ac<n>-*.spec.ts`) | After `npm run build` |
+| Scripted negatives | Destructive cases (bad commit, removed test, bad lockfile, bad env boot) | qa-engineer | Scratch clone under the scratchpad, throwaway identity, never pushed | report only | Per story |
+| CI probes | Workflow behaviour (path filter, cancel, red runs) | qa-engineer | Throwaway branch and PR, closed and deleted at once | report only | Per story that changes `ci.yml` |
+| Non-functional | Security headers, secrets, perf timing, a11y | qa-engineer | `curl`, Playwright, Gitleaks image, axe from STORY-01.04 on | report | Per story, as applicable |
+| Exploratory | Risk discovery | qa-engineer | Charters | report | Per story |
+
+## 3. Risk-based prioritisation
+| Area | Impact | Likelihood | Risk | Depth |
+|------|--------|-----------|------|-------|
+| CI guards (lint layering, i18n, Gitleaks, coverage gate) | High (a silent hole lets every later story ship unguarded) | Medium | High | Negative tests per guard, red-run evidence |
+| Security headers and CSP nonce | High (NFR-03/04) | Medium | High | Header spec on every page type, nonce uniqueness, negative control |
+| Env validation and secrets | High | Medium | High | Sentinel leak tests, boot behaviour |
+| Cross-user access (from STORY-01.02) | Critical | Medium | Critical | One cross-user test per repository function |
+| Placeholder UI | Low | Low | Low | Smoke + structural a11y |
+
+## 4. Environments and test data
+Windows 11 Git Bash (developer machine, `core.autocrlf=true`) and `ubuntu-latest` (CI). No shared or production
+environment is ever used. Data is synthetic; fake secrets are non-live patterns built at runtime, live only in a throwaway
+clone that is never pushed, and are deleted right after the check (never use a `sk_live_` prefix).
+
+## 5. Entry and exit criteria
+- Entry (story): G5 passed, build green, branch pushed.
+- Exit (story): every AC passed, no open Sev-1/Sev-2, full regression green on a Linux-equivalent (LF) checkout.
+- Exit (release): see G8.
+
+## 6. Defect management
+Sev-1 Critical (blocks use, data loss, security hole), Sev-2 Major (AC not met, no workaround), Sev-3 Moderate,
+Sev-4 Minor. Jira Bug linked to the story (priority from severity) plus a mirrored GitHub issue (`bug`, `sev-n`,
+`ai-delivery`). A finding already raised by a reviewer is referenced, not duplicated. Lifecycle: New, Open, Fixed,
+Verified, Closed or Reopened.
+
+## 7. Regression strategy
+`npm test` (unit + acceptance), `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run test:e2e`; QA also runs
+them on an LF checkout because the Windows working copy fails Prettier on CRLF (STD-01). A flaky test is a defect of type
+test. QA never edits the developer's specs.
+
+## 8. Reporting and metrics
+AC coverage (target 100% automated), pass rate, defects by severity, review-vs-QA detection (findings raised by
+reviewers vs by QA), CI duration per job (RISK-014).

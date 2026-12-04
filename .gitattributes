@@ -1,5 +1,12 @@
+# Every text file is checked out with LF on every platform, so Prettier (endOfLine: lf) passes on a
+# Windows working copy too. Rules below override this for the files that need something else.
+* text=auto eol=lf
+
 # Keep Unix line endings for shell scripts so Claude Code's hooks run under
 # Git Bash on Windows (CRLF line endings break bash scripts).
 *.sh   text eol=lf
 # PowerShell scripts work with either; use Windows line endings.
 *.ps1  text eol=crlf
+
+# Husky hook scripts must keep LF so they run under Git Bash on Windows.
+.husky/* text eol=lf
