@@ -42,6 +42,9 @@ describe("AC-1: quality loop and security scans are wired into CI", () => {
       "npx prettier --check .",
       "npm run lint",
       "npx tsc --noEmit",
+      // Added by STORY-01.02 (NUT-12): the migration drift check sits between tsc and the tests.
+      'psql -h localhost -U nutrelia -d nutrelia -c "CREATE DATABASE nutrelia_shadow"',
+      "npm run db:drift",
       "npm test",
       "npm run build",
     ];

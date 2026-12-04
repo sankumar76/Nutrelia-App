@@ -47,7 +47,11 @@ describe("AC-3: the e2e job runs Playwright against the built app", () => {
     const env = asRecord(workflow["env"]);
     expect(env["APP_ENV"]).toBe("ci");
     expect(env["EMAIL_TRANSPORT"]).toBe("outbox");
-    expect(JSON.stringify(workflow)).not.toMatch(/DATABASE_URL/);
+    // STORY-01.02 (NUT-12) adds the database URLs; they must point at the job's own service
+    // container on localhost, never at a hosted database.
+    for (const name of ["DATABASE_URL", "DATABASE_URL_UNPOOLED"]) {
+      expect(String(env[name]), name).toContain("@localhost:5432/");
+    }
   });
 
   it("AC3-02 the smoke spec reads the app name from en.json instead of duplicating it", () => {
