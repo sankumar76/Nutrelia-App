@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
-| Previous | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
+| Version | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
+| Previous | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
+| Earlier | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
 | Earlier | 1.0 (2026-12-03: aligned with PRD/release plan v0.5 for G2 condition C9: 59 v1.0 FRs incl. TGT-07 safety rule (§4 C05, §14), short S9 and moved sprints (AUTH-05 S4, LOG-03 S5, CAL S8), D-006 parser target, D-009 no no-match counter in v1.0, D-010 invite-only/legal review. Builds on 0.2: fork preview, §9.5 setup actions) |
 | Owner | solution-architect |
 | Status | In Review (input to lean G4 = G3 + G4 checklists) |
@@ -309,10 +310,18 @@ breach response: Santhosh notifies the Data Protection Board and affected users 
 
 **CSP style rule (NUT-11, 2026-12-04).** Production `style-src` stays `'self' 'nonce-…'` with no `'unsafe-inline'`
 (`src/lib/security-headers.ts`). Server-rendered `style="…"` attributes (some shadcn/Radix components, e.g. Progress)
-cannot carry a nonce. The only permitted relaxation is `style-src-attr 'unsafe-inline'`, and only when a story's e2e
-CSP console check shows a violation from a shadcn/Radix component; the story records it in its PR and in this
-section. `style-src-elem`, `script-src` and `default-src` never get `'unsafe-inline'`. Tracked in the NUT-11 follow-up
-issue ([#13](https://github.com/sankumar76/Nutrelia-App/issues/13)).
+cannot carry a nonce. **Default (v1.0.3): `style-src-attr 'unsafe-inline'` is not allowed.** If a story's e2e CSP
+console check shows a violation from a shadcn/Radix component, the developer first moves the value to a class or a
+CSS variable set from a stylesheet; if that is not possible, the developer records the violation in the PR and stops
+that change, and the relaxation merges only with an accepted ADR from solution-architect that names the component
+and updates this section. `style-src-elem`, `script-src` and `default-src` never get `'unsafe-inline'`. Tracked in
+[#13](https://github.com/sankumar76/Nutrelia-App/issues/13).
+
+**Redirect rule (C20, D-017, SEC-10; 2026-12-04).** Application redirects come from `src/proxy.ts`
+(`NextResponse.redirect`), a route handler or a server action, never from `redirects()` in `next.config.ts`: Next.js
+does not apply `headers()` to config-level redirects, so they would ship without HSTS and the framing headers. The
+built-in trailing-slash 308 is the accepted exception ([#14](https://github.com/sankumar76/Nutrelia-App/issues/14)).
+Reviewers flag any `redirects()` entry as a Major finding.
 
 | Boundary | Threat | STRIDE | Mitigation |
 |----------|--------|--------|------------|
@@ -611,6 +620,7 @@ src/
     (legal)/                 privacy, terms, attributions
     api/                     auth/[...all], foods/search, log/match, diary/[date]/meals, me/export, cron/daily, health
     dev/outbox/, dev/fail/   test mailbox and alert-test route (404 unless EMAIL_TRANSPORT=outbox or APP_ENV=preview)
+    dev/components/          shadcn component gallery (NUT-14; 404 unless APP_ENV is local, ci or preview; never production)
   actions/                   Server Actions per feature (thin: auth guard → Zod → service → Result)
   components/ui/             shadcn/ui (CLI-generated only)
   components/<feature>/      app-shell, diary, food, auth, targets, account, common
@@ -657,6 +667,8 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | Language | TypeScript (strict) | 6.0.x (7.x not yet supported by typescript-eslint, peer < 6.1) | Mandated | Apache-2.0 | — |
 | Framework | Next.js App Router, React | 16.5 / 19.3 | Mandated; RSC + Server Actions | MIT | ADR-001 |
 | UI | shadcn/ui CLI, Tailwind CSS, Radix, Lucide, next-themes, sonner | shadcn 4.x, Tailwind 4.3 | Approved UX mapping | MIT / ISC | ADR-005 |
+| UI helpers (NUT-14, #22) | `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css` (installed by the shadcn CLI); `@tailwindcss/postcss` (Tailwind 4 build plugin) | Exact-pinned in `package.json` | Implied by ADR-005; no alternative without leaving shadcn | MIT | ADR-005 |
+| Font | Inter via `next/font/google` | bundled with Next.js | Downloaded at build time and self-hosted from `/_next/static` at runtime: no browser request to Google (NFR-04, §12 row 19). A build needs network access to Google Fonts; fallback if that breaks the build: commit the OFL file and use `next/font/local` | OFL-1.1 | ADR-005 |
 | Forms / validation | react-hook-form, Zod, @hookform/resolvers | 7.x / 4.x | Coding standards | MIT | — |
 | Client data | TanStack Query | 5.x | Abortable live search | MIT | — |
 | Strings | next-intl | 4.x | NFR-10 | MIT | — |
@@ -667,6 +679,7 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | Export zip | fflate | 0.8 | Small, streaming | MIT | — |
 | Reference converters (dev) | exceljs | 4.4 | Read INDB/IFCT workbooks | MIT | ADR-006 |
 | Tests | Vitest (+ coverage-v8), Playwright, @axe-core/playwright, k6 (QA, local/preview) | 5.x / 1.65 / 4.14 | Mandated tooling | MIT / Apache-2.0 / MPL-2.0 (dev only); k6 AGPL-3.0 (external tool, not shipped) | — |
+| Test dev dependencies | `@axe-core/playwright` (devDependency, exact-pinned, added by NUT-14); `yaml` 2.9.1 (devDependency, parses workflow files in acceptance tests; accepted at NUT-11 by reviewer-standards) | as stated | Accessibility checks (NFR-05); CI workflow assertions | MPL-2.0 / ISC (dev only, not shipped) | — |
 | Lint / format | ESLint (next, typescript-eslint strict-type-checked, jsx-a11y, import, i18next), Prettier + tailwind plugin, Husky + lint-staged | **ESLint 9.x until `eslint-plugin-import` and `eslint-plugin-jsx-a11y` support 10** (NUT-11 STD-02: `import/order` crashes on 10, `jsx-a11y` 6.10 peers `^9`); others latest | Coding standards §11 requires both plugins; they outweigh the major version | MIT | — |
 | Security CI | Gitleaks, Semgrep CE, npm audit, Dependabot | latest | Coding standards §11 | MIT / LGPL (tools, not shipped) | — |
 
