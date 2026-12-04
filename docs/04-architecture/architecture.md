@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
-| Previous | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
+| Version | 1.0.4 (2026-12-04: rulings on the NUT-12 reviews. PRF-01: uptime monitors target a new DB-free `GET /api/live`; `/api/health` stays the deep check (AC-6 unchanged) and must never be polled on a schedule (§6, §7 NFR-08, §9.3, §9.4, §9.5 8b, §10). PRF-02: `postinstall: prisma generate`, CI drops its explicit generate step so every run proves a clean checkout builds (§9.2 rule 3). SEC-01: `vercel-build` guard also refuses `VERCEL=1` with empty `VERCEL_ENV` and a non-preview `VERCEL_TARGET_ENV` (§9.2 rule 1). SEC-02: seed environment guard due with STORY-02.02 (§9.2 rule 4). No FR or date change; NFR-08 measurement wording to product-manager (§16)) |
+| Previous | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
+| Earlier | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
 | Earlier | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
 | Earlier | 1.0 (2026-12-03: aligned with PRD/release plan v0.5 for G2 condition C9: 59 v1.0 FRs incl. TGT-07 safety rule (§4 C05, §14), short S9 and moved sprints (AUTH-05 S4, LOG-03 S5, CAL S8), D-006 parser target, D-009 no no-match counter in v1.0, D-010 invite-only/legal review. Builds on 0.2: fork preview, §9.5 setup actions) |
 | Owner | solution-architect |
@@ -223,8 +224,15 @@ aborted, which does not suit 300 ms live search. No public API and no versioning
 | Meal totals | `GET /api/diary/{date}/meals` | — | `[{ meal, count, kcal }]` for SCR-28 | 401 | own diary | yes |
 | Export | `GET /api/me/export?format=json\|csv` | — | streamed attachment (JSON document or zip of CSVs, `schemaVersion: 1`) | 401 | own data | yes |
 | Daily job | `GET /api/cron/daily` | `Authorization: Bearer CRON_SECRET` | `{ purged: {...} }` | 401 | secret | yes |
-| Health | `GET /api/health` | — | `{ status, db }` (no data) | 503 | public | yes |
+| Health (deep) | `GET /api/health` | — | `{ status, db }` (no data); runs `SELECT 1` on Neon | 503 | public | yes |
+| Liveness (v1.0.4) | `GET /api/live` | — | `{ status: "ok" }`, 200, `no-store`; **no database access** | — | public | yes |
 | Auth | `/api/auth/*` | Better Auth handler (verify link, session) | — | — | per Better Auth | — |
+
+**Probe rule (v1.0.4, NUT-12 PRF-01).** Neon suspends compute after 5 min without queries, so anything that queries
+the database on a schedule is a keep-warm pinger (§9.4). Uptime monitors and any other scheduled caller use
+`/api/live`, which proves the function runtime and its env check are up and never imports `@/server/db` or
+`@/server/health`. `/api/health` is for people, QA, CI and incident checks only and is never polled on a schedule.
+Both are excluded from the auth redirect, and `src/proxy.ts` must not query the database for them (cookie check only).
 
 `FoodRow` = `{ id, catalog, name, brand, isVerified, sourceLabel, originRecordId, base: { qty, unit, grams, nutrients },
 units: [{ key, label, grams }], defaultUnitKey }`: everything the three-line row needs to recompute line 3 locally (UX round 4).
@@ -258,7 +266,7 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 | NFR-05 | WCAG 2.2 AA, axe 0 serious, keyboard, reduced motion, SR pass | shadcn/Radix (ADR-005); `eslint-plugin-jsx-a11y` as errors; focus management helpers (route change → H1); `motion-safe:` animations | C01, all UI | `@axe-core/playwright` on every v1.0 screen at 360 and 1440 px; QA manual SR pass (Log in, Add food, Diary) per sprint |
 | NFR-06 | No page horizontal scroll at 360/768/1024/1440 | Fluid grid, max 1280 px container, per-table scroll wrapper with sticky first column, bottom bar < 768 px | C01, C11 | Playwright viewport matrix asserts `scrollWidth ≤ clientWidth` on `<html>` |
 | NFR-07 | Latest 2 Chrome, Edge, Safari/iOS, Firefox | Baseline-2024 features only; no browser-specific APIs | all UI | Playwright Chromium/Firefox/WebKit on pushes to `master`; manual Edge + iOS Safari (Santhosh's phone on the preview) before G8 |
-| NFR-08 | Daily backup, RPO ≤ 24 h, RTO ≤ 8 h, restore drill, ≥ 99.5%, Prisma only, 0 drift | `backup.yml` (§9.7): `pg_dump` twice a day (12 h apart, so one dropped or late scheduled run still keeps RPO ≤ 24 h), checked with `pg_restore --list`, encrypted with `age`, 35-day artifact retention; GitHub's failure email goes to Santhosh; Neon 6 h restore window covers recent mistakes; `restore.sh` runbook (RTO estimate < 1 h hands-on); drift check in CI; uptime monitor on `/api/health` | DB, CI | Backup round-trip self-test in CI on every change to the backup files (S6 enabler); restore drill record from Santhosh's one-command drill (H6c, S8); CI drift job; monitor report (3 to 5 min interval accepted, PRD v0.6) |
+| NFR-08 | Daily backup, RPO ≤ 24 h, RTO ≤ 8 h, restore drill, ≥ 99.5%, Prisma only, 0 drift | `backup.yml` (§9.7): `pg_dump` twice a day (12 h apart, so one dropped or late scheduled run still keeps RPO ≤ 24 h), checked with `pg_restore --list`, encrypted with `age`, 35-day artifact retention; GitHub's failure email goes to Santhosh; Neon 6 h restore window covers recent mistakes; `restore.sh` runbook (RTO estimate < 1 h hands-on); drift check in CI; uptime monitor on the DB-free `/api/live` (§6 probe rule, v1.0.4), so the monitor does not keep Neon awake; database outages surface through Sentry 5xx alerts (§9.3) | DB, CI | Backup round-trip self-test in CI on every change to the backup files (S6 enabler); restore drill record from Santhosh's one-command drill (H6c, S8); CI drift job; monitor report on `/api/live` (3 to 5 min interval accepted, PRD v0.6; it measures app and platform availability, not database availability, see §16) |
 | NFR-09 | ≥ 80% lines on `lib/`; named parser tests; journey in CI | Vitest coverage threshold on `src/lib/**`; one test per REQ §6.2 form; v1.0 journey per PRD v0.5: register → onboarding → log food by free text → edit or delete with Undo → export (Copy yesterday, S9, has its own e2e; copy-from-date and share journeys apply from v1.1) | tests | CI coverage gate; Playwright journey |
 | NFR-10 | 100% strings in one file | `next-intl` (single locale `en`, no locale routing) with `src/messages/en.json`; `eslint-plugin-i18next` `no-literal-string` on `src/app` and `src/components` | C13 | ESLint in CI; review |
 | NFR-11 | Parser p95 ≤ 20 ms; parse + match p95 ≤ 500 ms (5 items) / 1.5 s (30); ≥ 95% of typed meals parsed correctly, median ≤ 20 s to log a meal (D-006) | ADR-004: pure parser; one batched `LATERAL` trigram query for all items; memory first; thresholds in `config/matching.ts`, tuned in S6 (LOG-07 tuning story) against the phrase set; aliases (FDB-11, S5) lift recall | C09, C10 | Vitest bench; `Server-Timing` header asserted in e2e (warm DB); phrase suite ≥ 100 synthetic meals / ≥ 300 items from foods in the v1.0 data, scored per meal (PRD NFR-11 definition); timed walkthrough for the 20 s median |
@@ -361,7 +369,7 @@ local production build (`next build && next start`) and an **ephemeral Postgres 
 seeded with synthetic data in the job and discarded afterwards. No Vercel or Neon secret exists in the main repo for CI.
 
 `ci.yml` on pull requests and pushes to `master`, `paths-ignore: docs/**`, `concurrency: cancel-in-progress`:
-1. **quality**: `npm ci` (cached) → `prisma generate` → `prettier --check .` → `npm run lint` → `npx tsc --noEmit` →
+1. **quality**: `npm ci` (cached; its `postinstall` runs `prisma generate`, rule 3) → `prettier --check .` → `npm run lint` → `npx tsc --noEmit` →
    migration drift check → `npm test` (Vitest unit + integration against the service container, coverage gate) → `npm run build`.
 2. **e2e** (needs quality): `prisma migrate deploy` + synthetic seed on the service container → `next start` with
    `EMAIL_TRANSPORT=outbox` → `npm run test:e2e` (Playwright + axe, viewport matrix). Chromium only on PRs;
@@ -379,7 +387,8 @@ variable `BACKUP_ENABLED` is `true`. `dependabot.yml`: weekly npm and Actions.
 
 **Deployment (Vercel, owned by Santhosh):** the Vercel project `nutrelia` is connected to the fork
 `sanprojects76/Nutrelia-App`, root directory `./`, Production Branch `release` (never created). Syncing the fork's
-`master` produces a **Preview** deployment. Vercel runs the `vercel-build` script from `package.json`:
+`master` produces a **Preview** deployment. Vercel's install step (`npm install`) runs `postinstall` → `prisma generate`
+(no database access); then Vercel runs the `vercel-build` script from `package.json`:
 `prisma migrate deploy` (over `DATABASE_URL_UNPOOLED`) → `prisma db seed` (idempotent, synthetic only) → `next build`.
 It refuses to run when `VERCEL_ENV=production`. Function region `sin1` is set in `vercel.json`.
 
@@ -390,6 +399,11 @@ It refuses to run when `VERCEL_ENV=production`. Function region `sin1` is set in
    (unset/empty = local and CI, so QA and the OQ-3 CI step exercise the real script); **any other value → refuse,
    exit 1** ("unknown VERCEL_ENV"; fail closed, because Vercel never sets one, so it can only be a misconfiguration).
    The message names the variable and the rule, never other variable values.
+   **Added in v1.0.4 (NUT-12 SEC-01), evaluated with the same normalisation; any refusal wins:** (i) `VERCEL=1` (set on
+   every Vercel build) with `VERCEL_ENV` unset or empty → refuse, exit 1 ("VERCEL_ENV missing on a Vercel build"):
+   unset/empty means local or CI **only when `VERCEL` is not `1`**. (ii) `VERCEL_TARGET_ENV`: unset, empty, `preview`
+   or `development` → no effect; `production` → refuse (AC-4 message); any other value → refuse (custom environments
+   do not exist on Hobby, so fail closed as above). Unit tests cover each new row of the table.
 2. **Env check fails the deploy (QLT-11).** Yes: a Preview with a bad environment must fail its Vercel build, not
    deploy and then exit on every cold start. Order inside `scripts/vercel-build.ts`: (a) the `VERCEL_ENV` guard;
    (b) `parseEnv(process.env)` with the **same schema** the runtime uses, printing the `EnvValidationError` message
@@ -399,6 +413,18 @@ It refuses to run when `VERCEL_ENV=production`. Function region `sin1` is set in
    runtime check in `src/instrumentation.ts` stays (defence in depth). `npm run build` (CI quality job) does not run
    this check; CI gets its env from the workflow. Tests: unit tests with a fake executor prove zero executor calls when
    (a) or (b) fails, and the message contains names and no values.
+3. **Prisma client generation (v1.0.4, NUT-12 PRF-02).** `src/generated` is gitignored, so the client must be
+   generated on every fresh install: `package.json` gets `"postinstall": "prisma generate"` (Vercel's documented
+   pattern; `prisma.config.ts` already tolerates missing database URLs). It runs at install, before `vercel-build`, and
+   touches no database, so rule 2's order (guard → env check → migrate → seed → build) is unchanged and `BUILD_STEPS`
+   stays exactly migrate, seed, build (AC-3). `npm run build` keeps its explicit `prisma generate` (idempotent, ~1 s).
+   The CI `quality` job **drops its separate `npx prisma generate` step**: CI checks out a clean tree, so every run then
+   proves that install alone produces the client (the regression check for PRF-02). Never install with
+   `--ignore-scripts` in CI or on Vercel.
+4. **Seed environment guard (v1.0.4, NUT-12 SEC-02; due with STORY-02.02, not NUT-12).** `prisma db seed` can be run
+   without `vercel-build`, so before the seed writes demo accounts (STORY-02.02) `prisma/seed/index.ts` must apply the
+   same guard as rule 1 (shared function, not a copy) and require an `APP_ENV` from the env schema's allow-list
+   (`local`, `ci`, `preview`), exiting 1 before it connects. Today's seed writes nothing, so NUT-12 needs no change for this rule.
 
 **Branch protection and required checks (PRF-08).** `master` has none today. When it is enabled (playbook §6.3), the
 workflow-level `paths-ignore` must go first: GitHub leaves required checks of a path-skipped workflow "pending", so a
@@ -421,7 +447,9 @@ Structured JSON logs to stdout (Vercel keeps 1 h on Hobby) with `requestId`, rou
 error code; never request bodies, emails, names or nutrient values. Sentry (server-side SDK) receives every 5xx with the
 request ID; alert rule: error count ≥ 10 in 5 min (ASSUMPTION A-ARCH-03: a count threshold stands in for "5xx > 2%"
 because request totals are not exported on Hobby; revisit with Vercel Pro log drains). `Server-Timing` headers on search
-and match. Uptime monitor on `/api/health`. SLO for v1.0 preview: none formal; NFR-08 availability measured from launch.
+and match. Uptime monitor on the DB-free `/api/live` (§6 probe rule; v1.0.4, NUT-12 PRF-01); `/api/health` (deep,
+queries Neon) is used by hand or by QA, never on a schedule. A database outage shows as Sentry 5xx alerts on real
+requests. SLO for v1.0 preview: none formal; NFR-08 availability measured from launch.
 
 ### 9.4 Free-tier validation and upgrade triggers (C5 a)
 Figures checked on 2026-12-03 at neon.com/pricing, vercel.com/docs/plans/hobby and the Vercel cron docs. **Correction
@@ -436,7 +464,10 @@ not the binding limit**: 700 MB (70%) lasts ~2.5 years at 100 DAU.
 *Compute is the binding limit.* 100 CU-h/month at 0.25 CU = 400 active hours (~13 h/day). Neon only suspends after
 5 min without queries, so with 100 DAU spread over ~16 waking hours the compute stays awake ~15 h/day ≈ 112 CU-h:
 **over the free allowance, and Neon then suspends compute until next month (an outage)**. The free tier safely carries
-the preview and roughly **30–50 DAU**. A keep-warm pinger is not allowed (it would burn ~180 CU-h).
+the preview and roughly **30–50 DAU**. A keep-warm pinger is not allowed (it would burn ~180 CU-h). **Any scheduled
+request that queries the database counts as one** (v1.0.4, NUT-12 PRF-01): with a 5-min suspend, a poll every ≤ 5 min
+costs ~182 CU-h, every 10 min ~90, every 30 min ~30. Uptime monitors therefore use the DB-free `/api/live` (§6); the
+GitHub Actions backup (two short runs a day, §9.7) is the only scheduled database caller.
 
 *Latency (NFR-01, NFR-11).* Parser: microseconds. Match: one SQL round trip (~10–40 ms warm, same region) + function
 overhead → well inside 500 ms / 1.5 s. Search at 20,000 rows with a GIN trigram index: low tens of ms. All targets are
@@ -471,7 +502,7 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 | Production Branch = `release` | Same | None. Every build of the fork's `master` is a Preview; no production deploy in v1.0 |
 | Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same | None. The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
 | `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct, migrations) | Same names, injected by the integration | None. Runtime uses `DATABASE_URL`; `prisma migrate deploy` uses `DATABASE_URL_UNPOOLED` |
-| Vercel Authentication on | Same | None. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped**: CI never calls the preview (§9.2) |
+| Vercel Authentication on | Same | None. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped** for CI: CI never calls the preview (§9.2). The uptime monitor (action 8b, from Jan) is its only user, on `/api/live` only (OQ-ARCH-12) |
 | Fork `sanprojects76/Nutrelia-App` connected to Vercel, synced by hand | Same | Addition: the sprint increment must be on `sankumar76` `master` before the sync (§9.2 sprint flow) |
 | (not in the guide) Function region | `sin1`, set in the repo's `vercel.json` | Addition, no action needed. Vercel's default region (US East) would add ~200 ms per database query against Singapore and break NFR-01/11. Check that Settings → Functions shows Singapore |
 
@@ -487,7 +518,7 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 | 6 | **Opening each review package:** 1. Sync the fork (sanprojects76/Nutrelia-App → Sync fork → Update branch). 2. Wait for the Vercel build (Deployments shows "Ready", about 3–5 min; migrations and the synthetic seed run inside the build). 3. Open the preview link on laptop and phone and follow the package's steps. Then glance at the Neon usage figure (compute hours, storage) against §9.4 | Each review: 12, 17, 22, 27 Dec; 1, 6, 11, 15 Jan; S9 / release on Tue 19 Jan |
 | 7 | INDB workbook, IFCT 2017 table and licence evidence (ADR-006). Put the files in `data/reference/incoming/` on this computer (gitignored) | Tue 22 Dec |
 | 8a (H6a) | **Backup switch-on, about 20 min, no code change** (§9.7): 1. Install `age` (`winget install FiloSottile.age`), run `age-keygen -o nutrelia-backup.key`, and keep the key file in your password manager plus one offline copy, never in the repo or chat. 2. In the Neon SQL Editor on branch `preview/master`, run the role script from `ops/backup/README.md`, using your own strong password. 3. GitHub `sankumar76/Nutrelia-App` → Settings → Secrets and variables → Actions: add the secret `BACKUP_DATABASE_URL` (the role's **direct**, non-pooled connection string with `sslmode=require`); add the variables `BACKUP_AGE_RECIPIENT` (the `age1…` public key printed by `age-keygen`) and `BACKUP_ENABLED` = `true`. 4. Actions → backup → Run workflow once, and check it is green | **Wed 6 Jan (S6 review) at the latest. Recommended with the S5 review on Fri 1 Jan.** Steps 1 to 3 can be done any time, even before the S6 story merges |
-| 8b (H6b) | Sentry project (`SENTRY_DSN` in Preview), one alert test via `/dev/fail` on the preview, and an uptime monitor on `/api/health` (setting the monitor up earlier gives more availability data for NFR-08) | Wed 13 Jan |
+| 8b (H6b) | Sentry project (`SENTRY_DSN` in Preview), one alert test via `/dev/fail` on the preview, and an uptime monitor on **`/api/live`** (v1.0.4; never on `/api/health`, which wakes the database, §9.4). The preview is behind Vercel Authentication, so the monitor needs Vercel's Protection Bypass for Automation (sent as the `x-vercel-protection-bypass` header, or query parameter if the monitor cannot send headers); see OQ-ARCH-12. Setting the monitor up earlier gives more availability data for NFR-08 | Wed 13 Jan |
 | 9 (H6c) | **Restore drill, one command, about 15 min, in Git Bash with Docker running:** `bash ops/backup/restore-drill.sh --key <path to nutrelia-backup.key>`. Pass the report file it prints (timings and row counts, no personal data) to QA | Tue 12 or Wed 13 Jan (S8), with a retry possible until Fri 15 Jan |
 
 Migrations: yes, they run in the Vercel build (`prisma migrate deploy` over `DATABASE_URL_UNPOOLED`, then the
@@ -618,7 +649,7 @@ src/
     (app)/                   signed-in shell: diary/[date], diary/[date]/add-food, foods, foods/new, foods/[id]/edit,
                              foods/find, onboarding/[step], settings/(profile|targets|security|data)
     (legal)/                 privacy, terms, attributions
-    api/                     auth/[...all], foods/search, log/match, diary/[date]/meals, me/export, cron/daily, health
+    api/                     auth/[...all], foods/search, log/match, diary/[date]/meals, me/export, cron/daily, health, live
     dev/outbox/, dev/fail/   test mailbox and alert-test route (404 unless EMAIL_TRANSPORT=outbox or APP_ENV=preview)
     dev/components/          shadcn component gallery (NUT-14; 404 unless APP_ENV is local, ci or preview; never production)
   actions/                   Server Actions per feature (thin: auth guard → Zod → service → Result)
@@ -808,10 +839,25 @@ A-ARCH-09 while TGT-07 applies, custom calories (TGT-02) cannot go below mainten
 Docker Desktop (already used for local development) and an authenticated `gh` CLI for the H6c drill (§9.7); if not, QA
 gives him the two install commands.
 
-**Open questions:** none new. OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
-formats are as in ADR-006 (by 22 Dec).
+**Open questions:** OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
+formats are as in ADR-006 (by 22 Dec). **OQ-ARCH-12 (v1.0.4; owner solution-architect with Santhosh; needed by H6b,
+Wed 13 Jan):** which free monitor Santhosh uses and whether it can send the `x-vercel-protection-bypass` header. Vercel
+Authentication blocks unauthenticated requests before any function runs, so a monitor without the bypass sees only
+401. The bypass secret then lives in the monitor's settings; it skips Deployment Protection only, not app sign-in, and
+Santhosh rotates it in Vercel if the monitor account is closed. ASSUMPTION A-ARCH-11: the chosen free monitor accepts a
+custom header or the query-parameter form; if neither works, NFR-08 availability is taken from Vercel's deployment
+status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **NUT-12 rulings (v1.0.4, 2026-12-04):** *developer (NUT-12):* add `GET /api/live` and keep `/api/health` as is
+  (§6 probe rule); `postinstall` and the CI step removal (§9.2 rule 3); the extra guard rows (§9.2 rule 1, SEC-01). The
+  full list is on Jira NUT-12. AC-6 is unchanged; `/api/live` is an architecture addition recorded in the Dev Record, not
+  a new AC. *qa-engineer:* add test conditions for `/api/live` (200, body exactly `{ "status": "ok" }`, `no-store`, still
+  200 with the database stopped) and the SEC-01 guard rows; verify PRF-02 by the CI `quality` job passing without the
+  explicit generate step (a clean checkout). *product-manager:* restate PRD NFR-08's measurement column: the 3–5 min
+  monitor targets the DB-free `/api/live`, so it measures app and platform availability; database availability is
+  evidenced by Sentry 5xx alerts and the backup runs (a scheduled database probe would exhaust Neon Free compute, §9.4).
+  No target changes. *scrum-master (STORY-02.02):* quote §9.2 rule 4 (seed guard) in the Dev Context.
 - **NUT-11 rulings (2026-12-04):** *product-owner:* add the warm-TTFB step (§7, PRF-04) to the S2 review package; NUT-12
   AC-3 stays as written, and the `vercel-build` rules in §9.2 (unknown `VERCEL_ENV` fails closed; env check before
   migrate) are its technical reading, no AC change needed. *developer (NUT-12):* follow §9.2 rules 1 and 2. *developer
