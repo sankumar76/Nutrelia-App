@@ -299,3 +299,99 @@ After the merge, qa-engineer sets NUT-11 to Done (CLAUDE.md §4).
 - The only post-review change is a test harness fix plus comments. Master checked it line by line, and no assertion was changed.
 
 What remains is one Sev-3 test defect that QA still has to verify, two low-impact items accepted with owners, and one out-of-scope docs file. None puts users, data, security or correctness at risk. Holding the merge for them would cost a round trip and gain nothing.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.02 · NUT-12 — 2026-12-05
+
+- **Decision:** CONDITIONAL GO
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Attempt:** 1. Round 1 never reached the gate: QA REJECT on DEF-002 (Sev-2) and two reviewers asked for changes, so the orchestrator sent it back with the consolidated fix list.
+- **Why master and not auto-pass (lean §3.6):** the gate has to rule on the STD-05 exception to coding-standards §10, which only master can record. It also has to accept the consolidated section C deferrals and say whether the hosted-preview checks H-01..H-09 and the AC2-03 red CI run block the story.
+- **Artefacts evaluated:**
+  - [PR #24](https://github.com/sankumar76/Nutrelia-App/pull/24), head `e25ca78`: open, ready, `MERGEABLE`. Code head `7f5f71b`, which matches the reviewed `d6ef1b5` (`git diff d6ef1b5 7f5f71b` touches only the four review files). Test head `b1dfc37`.
+  - `docs/06-reviews/NUT-12/{standards,quality,performance,security}.md` (Round 2 sections, on `d6ef1b5`) and `consolidated.md` (round 1 list plus the Round 2 summary).
+  - `docs/07-qa/NUT-12-test-report.md` (Round 2, `017b956`), `docs/07-qa/NUT-12-test-cases.md` (H-01..H-09, AC2-03).
+  - `docs/standards/coding-standards.md` §10, architecture v1.0.4 (ledger branch), PRD v0.7 (`d990e78`).
+  - CI run [47534952561](https://github.com/sankumar76/Nutrelia-App/actions/runs/47534952561) on `017b956`: quality, security and e2e all success. Run 47535510802 on `e25ca78` was queued when this gate was decided.
+  - Jira NUT-12 comments 14004–14049; NUT-74 and NUT-75 are Done; GitHub issues #25, #26, #27 (both closed), #29.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present (standards, quality, performance, security) | ✱ | ✅ | Each has a Round 2 section on `d6ef1b5`, and all four say APPROVE WITH COMMENTS: `standards.md` l.118–185, `quality.md` l.125–200, `performance.md` l.114–188, `security.md` l.117–194 |
+| G6-2 | Zero open Blocker/Critical findings | ✱ | ✅ | Round 2 open counts are 0 Blocker and 0 Critical in every area (`consolidated.md` Round 2 table). The round 1 Blocker QLT-01 (= PRF-02 = DEF-002) is fixed: `package.json:20` adds `postinstall: prisma generate`, the CI quality job no longer has its own generate step, the e2e job runs the real `vercel-build`, and a clean clone passes twice (QA AC-3) |
+| G6-3 | Major findings fixed or explicitly accepted | | ✅ | No Major is open. Round 1 Majors QLT-02 (CI proof from a clean tree), PRF-01 (DB-free `/api/live`) and PRF-02 are each marked Fixed by the reviewer who raised them (`quality.md` R2 table, `performance.md` R2 table). None was accepted unfixed. The PRF-03/B11 partial rebuttal (`query_timeout` in place of `statement_timeout`) is a Minor, and reviewer-performance accepted it after tracing the slot release in `pg`/`pg-pool` |
+| G6-4 | Findings cite file:line | | ✅ | Every Round 2 finding has a location, e.g. STD-18 `package.json:51`, STD-20 `scripts/vercel-build.ts:38,62`, QLT-09 `scripts/vercel-build.ts:163-171`, PRF-08 `src/server/db.ts:15-23,32`, SEC-09 `docker-compose.yml:8`/`ci.yml:41,87`, SEC-11 `tests/integration/setup.ts:29-36` |
+| G6-5 | Changes after the reviewed head are safe | | ✅ | Master checked `git diff 7f5f71b e25ca78` restricted to `src scripts prisma .github package.json package-lock.json vercel.json docker-compose.yml`: it is empty, so no production code, build or CI change was made after review. Test-only additions: `tests/acceptance/nut-12/round2-reverify.test.ts` (+231) and `e2e/nut-12-ac6-health.spec.ts` (+47). Neither removes a case. The one `Prisma.raw` in the e2e spec quotes a generated database name and the file is on the SEC-05 allow-list (`tests/config/nut-12-config.test.ts:66-70`). Lint is 0 on the head (QA R2) |
+| G7-1 | Every AC has a verification result with evidence | ✱ | ✅ | QA Round 2 passes 8 of 8 on `7f5f71b`/`b1dfc37` (per-AC table), with the PRF-01 `/api/live` addition also passing. AC-3, the round 1 failure, now passes: a fresh clone runs `npm ci`, which triggers `postinstall`, then `vercel-build` exits 0 twice, and the CI e2e job runs the same chain. **H-01..H-09** are hosted-preview confirmations that agents cannot run (D-002a: Vercel Authentication, the fork belongs to Santhosh), and the design scopes them to Santhosh after merge. Every AC they touch (1, 3, 4, 5, 6, 8) already has local and CI evidence, so they confirm the environment and add no AC evidence: **condition C23, not blocking** (D-019). **AC2-03** (a deliberately red CI run) is covered by equivalent evidence, so no condition (D-019) |
+| G7-2 | No open Sev-1/Sev-2 defects | ✱ | ✅ | DEF-002 (Sev-2, NUT-74, #26) and DEF-003 (Sev-4, NUT-75, #27) are verified fixed and closed (Jira Done, GitHub closed). Round 2 raised no new defect, so 0 are open at any severity |
+| G7-3 | Regression result recorded and green | ✱ | ✅ | QA R2 on the head: `npm test` 517/517 (31 files, 0 skipped/todo, `src/lib` coverage 100 %), lint 0, `tsc` 0, build 0, e2e 52/52 with 0 flaky, `npm audit` 0 high. CI 47534952561 succeeded on `017b956`, the last commit that touches code or tests. `e25ca78` changes docs only, but the PR's `paths-ignore` looks at the whole PR, so CI reruns on it (47535510802, queued) → **merge step M3** |
+| G7-4 | Exploratory testing notes present | | ✅ | EXP-1..EXP-3 (round 1, about 100 min) found DEF-002 and DEF-003. EXP-4 (round 2, 15 min, guard look-alikes and liveness under DB drop) found no defect |
+| G7-5 | Accessibility checks for UI stories | | ✅ | Not applicable: the story has no UI, only machine-facing routes (`/api/health`, `/api/live`). Recorded as n/a in the test report NFR table |
+| G7-6 | Non-functional checks | | ✅ | Security smoke (sentinel secrets on every failure path, 6 injection payloads, no shell, guard look-alikes), `/api/health` p50 34 ms / p95 66 ms locally, and the hanging-DB case answered within the 3 s budget. The CI cost of the new chain is about 5 billed minutes per push (PRF-09, RISK-014 unchanged) |
+| X-1 | Previous decisions applied consistently | | ✅ | D-002a/D-016: the hosted preview is verified by Santhosh and QA uses local builds, so C23 follows the same pattern as C19. D-013 and D-012a do not apply (no auth, no UI). D-017 scope rule: see X-2 |
+| X-2 | PR carries only in-scope changes (playbook §5.5, D-017 rule) | | ⚠️ | `git diff origin/master...e25ca78` contains `docs/project-state.md` (+29/−32: the orchestrator's 2026-12-05 resume note and the NUT-12 board row). The ledger lives on `docs/NUT-1-status-sprint-01-b`, and the ledger itself says "Story PRs do not carry these files". Squashing it in would overwrite master's ledger with a stale resume point and cause the next ledger conflict (the same kind that blocked CI at `af01395`) → **merge step M2**. In scope: `docs/07-qa/test-plan.md` v0.2 (QA practice caused by this story), the DEF-001 file (C18 closure verified in this story), and the NUT-12 reviews, QA files and defects |
+| X-3 | STD-05 coding-standards §10 exception | | ✅ | Ruled: **granted, D-018** (see below). Two production uses, both constant `Prisma.sql\`SELECT 1\``: `src/server/health.ts:67` and `prisma/seed/preview.ts:12` |
+| X-4 | Consolidated section C deferrals each have an owner and a date | | ✅ | All accepted with owners in D-019: SEC-02 → C24; PRF-04 → C25; STD-09/QLT-07 → C26. NFR-08 wording is **already done** (PRD v0.7, `d990e78`). OQ-ARCH-12 stays tracked in architecture §16 with Santhosh and the architect, needed by H6b on Wed 13 Jan, and needs no new condition. SEC-06/07/08, PRF-06/07, QLT-05/08 and the other Info items need no change. Round 2 Minors: SEC-09 → #29, now also labelled `tech-debt`; QLT-09, STD-19, STD-20, STD-21 → new [#30](https://github.com/sankumar76/Nutrelia-App/issues/30) (`tech-debt`); STD-18 → C26; STD-22 → merge step M1 |
+
+**Rulings**
+- **STD-05 (D-018): exception to coding-standards §10 granted, narrowly.** §10 allows raw SQL "only for trigram/full-text food search (`pg_trgm`), always through `Prisma.sql`". There are two allowed uses besides that one:
+  1. A constant connectivity probe (`SELECT 1`, no interpolated value) through `Prisma.sql`, in `src/server/health.ts` and the preview seed. Prisma has no model-free round-trip API, there are no tables yet, and a probe that read a table would tie health to the schema.
+  2. Test-harness catalogue queries and DDL (`CREATE`/`DROP DATABASE`, role set-up) against local or CI databases only. They go through `Prisma.sql`, plus `Prisma.raw` for self-generated quoted identifiers, but only in files on the SEC-05 allow-list.
+  
+  `$queryRawUnsafe`, `$executeRawUnsafe` and `Prisma.raw` stay forbidden everywhere else, and the static test enforces this. Proposed standards text is in D-018 (C22, human-owned like C13).
+- **H-01..H-09:** not blocking → C23 (Santhosh runs them, QA records them). A failure there is a NUT-12 defect raised against `master`, and RISK-008 goes back to P3 (D-016 trigger).
+- **AC2-03:** not run, and accepted as covered with no condition. Three pieces of evidence together show the CI drift step fails the job:
+  1. QA ran the exact `db:drift` script locally and it returns exit 2 on drift.
+  2. Static assertions show no `continue-on-error` or `|| true` at any level, and the drift step sits between `tsc` and `npm test`.
+  3. The step is green in CI.
+  
+  A red run would add only the GitHub Actions default (a non-zero step fails the job), and it would cost a throwaway branch.
+
+**Accepted findings (explicit; reasons in D-019)**
+| ID | Sev | Decision | Tracking |
+|----|-----|----------|----------|
+| STD-05 | Minor | Exception granted | D-018, C22 |
+| SEC-02 | Minor | Deferred to STORY-02.02; it is a precondition for demo accounts | C24 |
+| PRF-04 | Minor | Deferred to the S5 reference-data story | C25 |
+| STD-09, QLT-07, STD-18, SEC-12, QLT-10 | Minor/Info | Architecture text and approvals | C26 (#25 item 3 for QLT-07) |
+| QLT-09, STD-19, STD-20, PRF-08, SEC-11 | Minor/Info | Deferred; no user, data or security impact | #30, C27 |
+| SEC-09 | Minor | Deferred; local and CI image only | #29, C27 |
+| STD-21, STD-26 | Minor/Info | Deferred (QA-owned tests) | #30, C28 |
+| STD-22 | Minor | Fixed before merge (PR body only) | M1 |
+| SEC-06/07/08/10, PRF-06/07/09, QLT-05/08/10/11, STD-23..25/27 | Info | No change in this story (reviewer recommendation); STD-23 is folded into QLT-09 | report files |
+
+**Conditions / remediation**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C22 | Santhosh (human: no agent may write `docs/standards/`, as with C13) | `docs/standards/coding-standards.md` §10 SQL | Apply the D-018 text. Until then D-018 binds reviewers | Thu 17 Dec 2026 (with C8); not merge-blocking |
+| C23 | Santhosh (runs) · qa-engineer (records) | `docs/07-qa/NUT-12-test-report.md` addendum or the S1 review package evidence; GitHub #14 for C19 | After PR #24 merges and the fork is synced, run H-01..H-09 from `NUT-12-test-cases.md` §12. Also confirm two things: H-01's Vercel log shows `Generated Prisma Client` during install (QLT-10, RISK-017), and §9.5 action 1 "Automatically expose System Environment Variables" is on (SEC-12). Combine with C19 (`curl -sI <preview>/abc/`). QA records pass or fail. A failure is a defect linked to NUT-12 | S1 review, Sat 12 Dec 2026 |
+| C24 | scrum-master (Dev Context) → developer (code) | STORY-02.02 (Jira) Dev Context and AC | Quote architecture §9.2 rule 4 (seed environment guard, SEC-02) as an AC of STORY-02.02 so it ships with the demo accounts. If STORY-02.02 slips out of S2, the missing guard becomes a blocking finding on any story gate that adds seed data with accounts | STORY-02.02 Ready, before S2 starts Sun 13 Dec 2026 |
+| C25 | scrum-master | The S5 story that loads reference data (STORY-05.xx, FDB-08) Dev Context | Quote the PRF-04 batching rule: one multi-row `INSERT … ON CONFLICT DO NOTHING` / `createMany({ skipDuplicates })` per table, or a content-hash short-circuit | That story's DoR, before S5 |
+| C26 | solution-architect | `docs/04-architecture/architecture.md` v1.0.5 | (1) STD-09: add `tests/config`, `tests/scripts`, `tests/support`, `src/server/health.ts` and `src/app/api/live` to the §10 tree. (2) QLT-07: fix the §5.3 migration-0001 wording (#25 item 3). (3) STD-18: approve or decline `pg-connection-string` 2.14.1 (devDependency, already present through `pg`) in §11. If declined, the developer imports it through `pg` (#30). (4) QLT-10: add a watch item in §9.2 rule 3 (npm `allowScripts` gating of lifecycle scripts). (5) SEC-12: in §9.2 rule 1, state which variable the production refusal names | Thu 17 Dec 2026 (with C20) |
+| C27 | developer | #30 developer rows; #29 | QLT-09, STD-19, STD-20, PRF-08, optional SEC-11; Dependabot `docker-compose` entry (SEC-09) | Next story that touches `scripts/vercel-build.ts`, `src/server/db.ts` or `tests/config/`, at the latest Thu 17 Dec 2026 |
+| C28 | qa-engineer | #30 QA rows | STD-21 casts, STD-26, and the stale DEF-003 line in `test-plan.md` §9 | QA's next edit of the NUT-12 files, at the latest Thu 17 Dec 2026 |
+
+**Merge:** allowed after steps M1–M3. No condition needs a code change in PR #24. Under MERGE_POLICY all-auto the orchestrator squash-merges once these are done:
+- **M1 (developer):** edit the PR #24 description (Dev Record) and delete the stale second "Follow-ups" paragraph. Then update the AC-1 test list to match B10 (STD-22). This changes the PR body only, with no commit.
+- **M2 (orchestrator):** restore `docs/project-state.md` on the PR branch to `origin/master`, using `git checkout origin/master -- docs/project-state.md` and one docs commit. The ledger stays on `docs/NUT-1-status-sprint-01-b` (D-017 scope rule).
+- **M3 (orchestrator):** all required checks are green on the final head, after M2.
+- **M4 (orchestrator):** set the labels to `review:{standards,quality,performance,security}-approved`, `gate:g6-pass` and `gate:g7-pass`. Remove `review:quality-changes-requested`, `review:performance-changes-requested`, `gate:g6-changes` and `gate:g7-rejected`.
+- **M5 (orchestrator):** use a squash title such as `feat(db): Prisma, Neon, first migration and vercel-build [NUT-12]` and summarise fix round 1 in the body. Include no local user file (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`).
+- **M6 (orchestrator or developer):** update #25: items 1 and 2 are done in this PR, and item 3 moves to C26.
+
+After the merge, qa-engineer sets NUT-12 to Done (CLAUDE.md §4).
+
+**Risks registered:** RISK-017 is new: npm lifecycle-script gating could skip `postinstall` on Vercel (QLT-10), scored 6 🟢. RISK-008 gets a note: the first fork build after this merge is its trigger (C23). RISK-014 is unchanged (PRF-09).
+**Decisions recorded:** D-018 (STD-05 §10 exception) and D-019 (NUT-12 story-gate acceptances, H-checks, AC2-03, PR-scope step).
+
+**Rationale:**
+- All four reviewers approve, and every round 1 Blocker and Major (QLT-01/PRF-02, QLT-02, PRF-01) is fixed and proven from a clean checkout in CI and by QA.
+- All eight ACs pass, 0 defects are open, and full regression is green.
+- No code changed after the reviewed head.
+
+What remains:
+- A narrow standards exception that the reviewers themselves proposed.
+- Hosted-preview confirmations that only the sponsor can run.
+- Minor items with owners and dates.
+- A ledger file that must be dropped from the PR before the squash.
+
+None of these puts users, data, security or correctness at risk. Holding the merge would delay S1's critical path (NUT-14 and NUT-15 depend on this story) and gain nothing.

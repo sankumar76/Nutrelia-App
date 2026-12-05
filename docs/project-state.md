@@ -20,32 +20,16 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-04 by orchestrator (NUT-12 round-1 fix pass; PR #16 merged 4706640) |
+| Last updated       | 2026-12-05 by orchestrator (NUT-12 story gate CONDITIONAL GO; merging) |
 
-## ▶ Current position (2026-12-04, running)
+## ⏸ Resume point (2026-12-05, running)
 
-- **NUT-11 merged:** PR #9 squash-merged into `master` as `45bc8c8` after the story gate (CONDITIONAL GO, D-017; conditions C18–C21). Next: NUT-12.
-- **Ledger branch:** this ledger and governance files are committed on `docs/NUT-1-status-sprint-01-b` (worktree `.claude/tmp/wt-status` — keep it; first part merged as PR #16, 4706640), merged before the next story that needs its docs and at sprint close. Story PRs do not carry these files.
-- **H-actions:** H1 + H2 Done (D-016). H3 (Resend, guide Part 7) open — Santhosh confirms before Sprint 2 starts.
-
-<details><summary>Previous resume point (paused 2026-12-04, mid NUT-11 fix pass) — resolved</summary>
-
-- **Story:** NUT-11 (STORY-01.01), branch `feat/NUT-11-project-setup-ci`, [PR #9](https://github.com/sankumar76/Nutrelia-App/pull/9) (open, not merged). Jira NUT-11 = In Progress (Changes Requested). PR labels `gate:g6-changes`, `review:standards/quality-changes-requested`, `review:performance/security-approved`.
-- **Round 1 outcome (code 74bd5f5, QA tests 303ae42):** standards REQUEST CHANGES (Major STD-01), quality REQUEST CHANGES (Critical QLT-01, Major QLT-02), performance and security APPROVE WITH COMMENTS, QA REJECT 7/8 (AC-6 = QLT-01), 0 new defects. Fix list: `docs/06-reviews/NUT-11/consolidated.md` (A1–A3 must-fix, B1–B17 Minor, C deferred).
-- **Fix pass round 1 (developer), WIP commit on the branch — status:**
-  - **Done (unit tests, lint, tsc pass locally; build, e2e and CI NOT yet run):** A1 QLT-01 (`register()` exits 1 on `EnvValidationError`), A2 QLT-02 (`src/instrumentation.test.ts` 5 cases + `e2e/env-fail-fast.spec.ts`, e2e not yet run), A3 STD-01 (`* text=auto eol=lf`; `npm run lint` exits 0 on Windows), B1, B2 (semgrep 1.188.0, no hashes), B3 (`dependencies` label scripted + created), B4, B5, B6, B7 (`tests/lint/guards.test.ts`), B8 + B10 (proxy sets CSP only; `next.config.ts` `headers()` sends static headers incl. `X-Frame-Options` on `/:path*` — 404/redirect coverage unverified until e2e), B9, B11, B12, B13, B14, B15 (CI changes unverified until CI runs), B16 (root `NextIntlClientProvider` removed), B17 (`yaml` 2.9.1 pinned).
-  - **Remaining:**
-    1. `npm test` has 3 failures in QA's `tests/acceptance/nut-11/ac1-ci-quality-loop.test.ts`: it still asserts the old config (`cancel-in-progress: true`, dependabot github-actions `weekly`, third not yet identified). Update to the new config (developer already did the same for `ac6-env-validation.test.ts` and `ac8-security-header-builder.test.ts`; QA re-verifies).
-    2. Run `npm run build` and `npm run test:e2e` (incl. `env-fail-fast` and header coverage on 404/redirect), push, confirm CI green on the new head.
-    3. Update the PR #9 Dev Record (item → fixed/rebutted, evidence) and post the developer hand-off on Jira NUT-11.
-- **Also in this WIP commit:** architecture v1.0.2 + ADR-001 rev 3 (architect, section C decisions; NUT-12 OQ-1: `vercel-build` refuses `production` and unknown `VERCEL_ENV`; QLT-11: bad Preview env fails `vercel-build`, schema split into `env-schema.ts`; follow-up issue #13), `docs/07-qa/NUT-12-test-cases.md`, housekeeping-log row, this ledger.
-- **Next on resume (orchestrator):**
-  1. Developer (fresh agent, briefed with this list) finishes Remaining items 1–3. Do not restart the fix pass.
-  2. Re-review wave in parallel: reviewer-standards and reviewer-quality (full re-review of their findings), reviewer-security and reviewer-performance (delta pass on B-items in their areas), QA re-verification of AC-1 (Windows), AC-6 and full regression.
-  3. Story gate (auto-pass if all clean, else master), squash-merge PR #9 (all-auto), then NUT-12 (pass architecture §9.2 rules 1–2 to developer and QA; QA test AC3-08 now expects unknown `VERCEL_ENV` refused).
-- **Housekeeping:** done 2026-12-04: remote `tmp/NUT-11-ac4-violations` and `docs/NUT-1-sprint-01-start` deleted. Pending: worktree `.claude/tmp/wt-c13` and local branches `feat/NUT-11-project-setup-ci-wt`, `docs/NUT-1-standards-c13`, `docs/NUT-1-claude-md` (remove only if merged or behind origin; report anything ahead); developer scratch in `.claude/tmp/` (eslint.bak, instr.bak, modified.txt, crlf.txt, safe.txt, probe.test.ts, resume-section.md).
-
-</details>
+- **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-b` (worktree `.claude/tmp/wt-status`, PR #28). Story PRs do not carry them. Always read this copy (`git show origin/docs/NUT-1-status-sprint-01-b:docs/project-state.md`).
+- **NUT-11:** Done, merged 45bc8c8.
+- **NUT-12:** story gate **CONDITIONAL GO** 2026-12-05 (D-018 STD-05 exception, D-019 rulings; C22–C28; RISK-017). QA round 2 ACCEPT 8/8; CI 47534952561 green. Merge steps M1–M6 in progress, then squash-merge PR #24 and set Jira to Done.
+- **Next:** housekeeper (incl. `.claude/tmp/qa-r2-clone`, `qa-nut12-*`), then NUT-13 → NUT-19 one at a time (developer → G5 → 4 reviewers + QA → story gate → merge).
+- **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
+- **Do not touch:** `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` (user's own changes).
 
 ## Request (G0 Intake)
 
@@ -71,7 +55,7 @@
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
-| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Changes Requested | developer | ✅ 06ae229 | ❌ round 1 (Blocker 1, Major 3) | ❌ QA REJECT 7/8 (DEF-002 Sev-2) | PR #24; `docs/06-reviews/NUT-12/consolidated.md`; architecture v1.0.4 rulings |
+| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | In Review → merging | orchestrator | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -117,6 +101,13 @@
 | C19 | qa-engineer | NUT-11 SEC-10: `curl -sI <preview>/abc/` on the first Vercel preview; record HSTS on the 308; update #14 | First story gate with a preview URL, at the latest Sat 12 Dec | Open |
 | C20 | solution-architect | Architecture §8 rule: redirects from proxy / route handler / server action, never `next.config.ts` `redirects()` (D-017) | Before any story adds a redirect, at the latest Thu 17 Dec | Closed 2026-12-04 — architecture v1.0.3 §8 (d5e6e29) |
 | C21 | developer | QLT-12: move env try/catch + `process.exit` into `src/instrumentation-node.ts` behind the nodejs guard (#14, `tech-debt`) | Next story touching instrumentation, at the latest STORY-01.08 | Open |
+| C22 | **Santhosh** | Apply D-018 text (STD-05 raw-SQL exception) to `docs/standards/coding-standards.md` §10 | Thu 17 Dec | Open |
+| C23 | Santhosh runs, qa-engineer records | NUT-12 hosted checks H-01..H-09 after merge + fork sync; `Generated Prisma Client` in Vercel log (QLT-10); system env exposure (SEC-12); with C19 | S1 review, Sat 12 Dec | Open |
+| C24 | scrum-master → developer | SEC-02 seed environment guard as an AC of STORY-02.02 | Before S2, Sun 13 Dec | Open |
+| C25 | scrum-master | PRF-04 batching rule in the Dev Context of the S5 reference-data story | That story's DoR | Open |
+| C26 | solution-architect | Architecture v1.0.5: STD-09, QLT-07, STD-18 (`pg-connection-string`), QLT-10 watch, SEC-12 wording | Thu 17 Dec | Open |
+| C27 | developer | #30 developer rows (QLT-09, STD-19, STD-20, PRF-08, opt. SEC-11) and #29 (SEC-09) | Next story touching those files, at the latest Thu 17 Dec | Open |
+| C28 | qa-engineer | #30 QA rows (STD-21, STD-26, stale DEF-003 line in `test-plan.md` §9) | Thu 17 Dec | Open |
 
 ## Blockers
 
@@ -130,6 +121,12 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-05 | master | NUT-12 story gate: CONDITIONAL GO; D-018, D-019; C22–C28; RISK-017; #30 | NUT-12 14051, gate-log |
+| 2026-12-05 | orchestrator | NUT-12 round 2 consolidated summary — e25ca78 | `docs/06-reviews/NUT-12/consolidated.md` |
+| 2026-12-05 | qa-engineer | NUT-12 round 2 ACCEPT 8/8; unit 517, e2e 52, lint/tsc/build 0; DEF-002/003 closed; CI 47534952561 — 017b956 | NUT-12 14048, PR #24 |
+| 2026-12-05 | orchestrator | Resumed. No CI on af01395 because PR #24 conflicted with master (ledger); merged master → 78691ce | PR #24 |
+| 2026-12-04 | orchestrator | Paused mid NUT-12 QA round 2 | PR #24 |
+| 2026-12-04 | qa-engineer | NUT-12 round 2 partial: DEF-002 clean-clone pass, DEF-003 + SEC-01 73/73 — 9c04d6e | `tests/acceptance/nut-12/round2-reverify.test.ts` |
 | 2026-12-04 | housekeeper | housekeeper · deleted 0 files · removed 3 local branches · pushed 0 · issues 3 (scratch + wt-c13 not removed, see housekeeping-log) | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-04 | orchestrator | NUT-12 consolidated round 1: A1–A4 must-fix + B1–B13; → developer; Jira In Progress (Changes Requested) | `docs/06-reviews/NUT-12/consolidated.md`, PR #24 |
 | 2026-12-04 | qa-engineer | NUT-12 QA: REJECT 7/8 (AC-3 = DEF-002 Sev-2, NUT-74/#26); DEF-003 Sev-4 (NUT-75/#27); regression 383 unit / 48 e2e; C18 closed — e978236 | NUT-12, PR #24 |
