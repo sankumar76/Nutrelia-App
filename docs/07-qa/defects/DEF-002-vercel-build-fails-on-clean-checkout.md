@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (AC not met on the target environment, no workaround without a code change; every Vercel preview build would fail at the seed step) |
 | Priority | P1 |
 | Type | Product |
-| Status | New |
+| Status | Verified fixed and closed (round 2, 2026-12-05) |
 | Found by / date | qa-engineer, 2026-12-04 (verification of PRF-02 requested by the review wave) |
 | Build / commit | `06ae229` on `feat/NUT-12-prisma-neon-vercel-build` |
 | Environment | Windows 11, Git Bash, Node 24.19.0, `git clone` of the repository checked out at `06ae229` in a scratch folder outside the working copy, `npm ci`, local `nutrelia-db` (a fresh throwaway database, dropped afterwards) |

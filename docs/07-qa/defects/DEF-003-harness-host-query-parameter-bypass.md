@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor (needs a deliberately odd URL in a developer's shell; the harness drops databases, so the blast radius would be a hosted database) |
 | Priority | P3 |
 | Type | Test (harness hardening) |
-| Status | New |
+| Status | Verified fixed and closed (round 2, 2026-12-05) |
 | Found by / date | qa-engineer, 2026-12-04 |
 | Build / commit | `06ae229` on `feat/NUT-12-prisma-neon-vercel-build` |
 | Environment | Windows 11, Node 24.19.0, `pg-connection-string` as installed with `@prisma/adapter-pg` 7.10.1 |

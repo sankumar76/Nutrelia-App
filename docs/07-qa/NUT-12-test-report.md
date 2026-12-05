@@ -7,7 +7,7 @@
 | Environment | Windows 11, Git Bash, Node 24.19.0, project container `nutrelia-db` (Postgres 17, `127.0.0.1:55432`); Linux checks in `node:24` Docker; CI run 47364092538 (green) as developer evidence. No hosted database, no Vercel, no other project's database (`accucut-demo-db` untouched). |
 | Date | 2026-12-04 |
 | Design | [NUT-12-test-cases.md](NUT-12-test-cases.md) (automated and executed as designed, deviations in section "Deviations") |
-| **Recommendation** | **REJECT** (AC-3 fails on a clean checkout: DEF-002, Sev-2). 7 of 8 ACs pass. |
+| **Recommendation** | Round 1: **REJECT** (AC-3 fails on a clean checkout: DEF-002, Sev-2). **Round 2 (code head `7f5f71b`, test head `b1dfc37`): ACCEPT**, see section "Round 2" at the end. |
 
 ## Summary
 Seven of eight acceptance criteria pass with automated, data-driven evidence (migrations, drift, production guard, seed, health, seed scan, region and connection config). **AC-3 fails on the target environment**: on a clean checkout (what Vercel builds) `npm run vercel-build` applies the migration and then dies at `prisma db seed` because nothing generates the gitignored Prisma client (`ERR_MODULE_NOT_FOUND`); CI never sees it because its jobs generate the client first. The fix is small and already ruled in architecture v1.0.4 (`postinstall: prisma generate`), but a Sev-2 on the story's main purpose ("so that the preview build can run") stops the gate. Everything else is green: full `npm test` three times (383 passed), lint, `tsc`, build, 48 e2e tests. C18 (NUT-11 DEF-001) is verified and closed.
@@ -99,3 +99,67 @@ Open by severity: Sev-1 0, Sev-2 1, Sev-3 0, Sev-4 1.
 - **Re-verification needed after the developer pass:** DEF-002, PRF-01, SEC-01, plus the whole suite again (the `ci.yml` and `package.json` changes touch QA's NUT-11 tests `ac1` and the NUT-12 config tests; QA will confirm they still hold their intent and update only mechanical expectations).
 - First real Vercel build is still unproven (H1/H2); DEF-002 is exactly the kind of failure that only a clean install shows, so CI proof after the fix (quality job without the explicit generate step) is the right gate.
 - New file `tests/acceptance/nut-12/helpers.ts` creates scratch folders under `.claude/tmp` (git-ignored); the housekeeper can empty them.
+
+---
+
+# Round 2 (re-verification after the developer fix pass)
+
+| Field | Value |
+|-------|-------|
+| Tester | qa-engineer |
+| Date | 2026-12-05 |
+| Code under test | `7f5f71b` (developer fix pass plus round-2 reviews). No file under `src/`, `scripts/`, `prisma/`, `.github/`, `package.json`, `vercel.json` or `docker-compose.yml` changed after it (checked with `git diff 7f5f71b HEAD`); later commits are docs, QA tests and the master merge (`78691ce`). Test head: `b1dfc37` (adds the e2e spec only). |
+| Environment | Windows 11, Git Bash, Node 24.19.0, `nutrelia-db` (Postgres 17, `127.0.0.1:55432`); production build of the head (`npm run build`) served by Playwright's web server. No hosted DB, no Vercel. `accucut-demo-db` untouched. |
+| **Recommendation** | **ACCEPT**: 8 of 8 ACs pass, full regression green, no open defect of any severity. |
+
+## Regression (run one at a time on the head, logs in `.claude/tmp/r2-*.log`)
+| Suite | Command | Result | Counts | Exit |
+|-------|---------|--------|--------|------|
+| New e2e spec alone | `CI=1 npx playwright test e2e/nut-12-ac6-health.spec.ts` | Pass | 14 of 14 (incl. LIVE-01..03, AC6-09), 53.4 s | 0 |
+| Unit and integration, all | `npm test` (Vitest with coverage) | Pass | 31 files, **517 of 517** passed, 0 failed, 0 skipped, 0 todo, 0 expected-fail; 154.6 s; `src/lib/**` coverage 100 % (22/22 statements, 6/6 branches, 9/9 functions, 21/21 lines) | 0 |
+| NUT-12 subset (JSON report) | `npx vitest run tests/acceptance/nut-12 tests/integration tests/config` | Pass | 280 of 280 | 0 |
+| Lint | `npm run lint` (ESLint + Prettier) | Pass | 0 errors, Prettier clean | 0 |
+| Types | `npx tsc --noEmit` | Pass | 0 errors | 0 |
+| Build | `npm run build` (`prisma generate && next build`) | Pass | routes `/`, `/_not-found`, `/api/health`, `/api/live` (all dynamic); only the known OBS-5 Turbopack warning | 0 |
+| End-to-end, all | `CI=1 npm run test:e2e` (Chromium) | Pass | **52 of 52**, 0 failed, 0 flaky, 1.8 min | 0 |
+| Dependency audit | `npm audit --audit-level=high` | Pass | 0 vulnerabilities | 0 |
+| Clean-clone chain | fresh clone of `7f5f71b`, `npm ci`, `npm run vercel-build` twice (earlier round-2 run, code unchanged since) | Pass | exit 0 both; migration applied, `pg_trgm` present | 0 |
+
+Change since round 1: 391 to 517 vitest tests (the developer's round-1 tests, QA's 73 round-2 re-verification tests, and the 7 formerly `todo` v1.0.4 rows, which now run for real); e2e 48 to 52. The `it.fails` pin for DEF-003 was turned into a normal passing test by the developer (B3) and still passes (`x-harness-safety.test.ts` 17 of 17). CI run 47493949402 on `78691ce` = success (2 m 48 s).
+
+## Per-AC re-verification
+| AC | Round 1 | Round 2 | Evidence on the head |
+|----|---------|---------|----------------------|
+| AC-1 migration 0001, `pg_trgm`, second run changes nothing | Pass | **Pass** | `ac1-migrations.test.ts` 13/13, developer `migrations.test.ts` 7/7 in the green `npm test`; B10 (no "exactly one migration" assertions) did not weaken them: schema fingerprint still changes when a further migration is applied |
+| AC-2 drift 0, negative fails (exit 2) | Pass | **Pass** | `ac2-drift.test.ts` 12/12, `drift.test.ts` 3/3; CI step "Migration drift check" green in run 47493949402; `ci.yml` assertions (no `continue-on-error`, drift step after `tsc`) still pass after the A2 edits |
+| AC-3 order migrate, seed, build over the unpooled URL | **Fail (DEF-002)** | **Pass** | Clean clone of `7f5f71b`: `npm ci` runs `postinstall: prisma generate`, `vercel-build` exit 0 twice. `ac3-ac4-vercel-build.test.ts` 47/47; `architecture-v104.test.ts` PRF-02 rows active and green (`postinstall` is `prisma generate`, CI `quality` has no explicit generate step, no `--ignore-scripts`); CI e2e job now runs `vercel-build` and is green |
+| AC-4 production refused before any step | Pass | **Pass** | Same file 47/47 incl. AC3-08; SEC-01 rows verified in `round2-reverify.test.ts` 73/73: `VERCEL=1` with `VERCEL_ENV` unset, empty or blank refused; `VERCEL_TARGET_ENV=production` in any case and any value other than empty, `preview`, `development` refused; zero steps run and DB untouched; unset, empty, `preview`, `development` have no effect |
+| AC-5 seed idempotent | Pass | **Pass** | `ac5-seed.test.ts` 8/8, `seed.test.ts` 5/5; mutation proof (blind insert fails, `ON CONFLICT DO NOTHING` passes) unchanged; B7 constants did not change behaviour |
+| AC-6 `/api/health` | Pass | **Pass** | `ac6-health.test.ts` 15/15, `health.test.ts` 6/6, `e2e/nut-12-ac6-health.spec.ts` 14/14. B6 (503 log carries error class only) and B11 (pool timeouts) hold: fixed 503 body, no secret/host/URL in body, headers or log, hanging DB answered within the 3 s budget on the built app, DB dropped and recreated gives 503 then 200, server-side session kill survived. AC6-14: p50 34 ms, p95 66 ms, max 1.66 s (first call of the parallel burst, machine loaded by the build) |
+| AC-6 addition, PRF-01 `GET /api/live` (architecture v1.0.4) | todo | **Pass** | `architecture-v104.test.ts` 15/15: 200 `{"status":"ok"}`, `no-store`, never imports db/health/Prisma, 200 with unreachable DB variables. E2E on the built app: LIVE-01 HEAD empty body, POST/PUT/DELETE/PATCH 405, query string not reflected; LIVE-02 not in `prerender-manifest.json`, no `live.body`, `no-store`, `nosniff`, `Referrer-Policy`, no `x-nonce`; LIVE-03 30 parallel calls 200 and identical body; AC6-09 case: `/api/live` stays 200 while the QA-owned DB is dropped and `/api/health` answers 503 |
+| AC-7 seed-data scan | Pass | **Pass** | `ac7-seed-scan.test.ts` 23/23, developer `seed-scan.test.ts` in `npm test` |
+| AC-8 region and connections | Pass | **Pass** | `ac8-config.test.ts` 10/10, `nut-12-config.test.ts` 26/26 (B5 raw-SQL rule, B4 digest pin, allow-list of `DATABASE_URL*` readers still enforced; `vercel.json` `{"regions":["sin1"]}`) |
+
+**AC pass count: 8 of 8.**
+
+## Defects (round 2)
+| ID | Title | Severity | Round-2 status | Evidence |
+|----|-------|----------|----------------|----------|
+| DEF-002 ([NUT-74](https://sankumar76.atlassian.net/browse/NUT-74), [#26](https://github.com/sankumar76/Nutrelia-App/issues/26)) | `vercel-build` fails on a clean checkout | Sev-2 | **Verified fixed, closed** | Clean clone of `7f5f71b`, `npm ci` then `vercel-build` twice exit 0; CI quality job without the explicit generate step green |
+| DEF-003 ([NUT-75](https://sankumar76.atlassian.net/browse/NUT-75), [#27](https://github.com/sankumar76/Nutrelia-App/issues/27)) | Harness host check bypassable with `?host=` | Sev-4 | **Verified fixed, closed** | `x-harness-safety.test.ts` 17/17 incl. the former `it.fails` case now a plain passing test; 73/73 in `round2-reverify.test.ts` |
+| SEC-01 (reviewer-security, no defect id) | `VERCEL_ENV` unset/empty and `VERCEL_TARGET_ENV` not guarded | Minor (rule) | **Verified fixed** | See AC-4 row |
+
+New defects in round 2: **none** (Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 0). Open defects: 0.
+
+## Non-functional and exploratory (round 2)
+- **Security smoke:** `/api/live` reflects nothing from the query string, sets no cookie, exposes no nonce header, and carries no host or driver text; SEC-01 guard cases refuse before any step with the database untouched; `npm audit` 0 high or critical. No finding.
+- **Performance:** see AC-6 row; `/api/live` has no DB access by test, so it cannot hang on a cold Neon.
+- **Accessibility:** not applicable (machine-facing routes).
+- **Exploratory session EXP-4 (about 15 min, charter "break the new guard rows and the liveness route"):** `VERCEL_ENV` with zero-width and full-width look-alikes, blank and whitespace, `VERCEL_TARGET_ENV=PRODUCTION`, HEAD and verb mix, markup in the query string, 30 parallel calls, live during a DB drop. No defect.
+
+## Observations carried forward (unchanged, no defect)
+OBS-1, OBS-2, OBS-3, OBS-4, OBS-5 (Turbopack warning still printed by `next build`, from NUT-11) and OBS-6 stand as in round 1. H-01..H-09 (hosted preview, PgBouncer, real Neon and Vercel behaviour) remain not run on this machine; they are Santhosh's checks after H1/H2 and do not block the story gate. Deviation unchanged: AC2-03 (red CI run on a throwaway branch) not run.
+
+## Housekeeping notes
+- The scratch clone `.claude/tmp/qa-r2-clone` (about 1 GB, git-ignored) still exists; QA's delete was refused by the permission system. Housekeeper or Santhosh removes it.
+- Uncommitted files belonging to the user (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`) were not touched.
