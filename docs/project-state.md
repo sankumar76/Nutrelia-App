@@ -20,7 +20,7 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-05 by orchestrator (NUT-12 Done, merged a0e600f; NUT-14 next) |
+| Last updated       | 2026-12-05 by orchestrator (NUT-14 in development) |
 
 ## ⏸ Resume point (2026-12-05, running)
 
@@ -57,7 +57,7 @@
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
-| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | In Progress | developer | | | | |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
@@ -121,6 +121,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-05 | orchestrator | PR #28 squash-merged → master 499ed59 (arch v1.0.4, PRD v0.7, governance); ledger continues on `docs/NUT-1-status-sprint-01-c`; NUT-14 → developer | NUT-14 14057 |
 | 2026-12-05 | housekeeper | After NUT-12: 100 scratch items deleted (~1 GB); worktrees moved to `Nutrelia App-worktrees/`; branches kept (NUT-12 branch needs `-D` by a person) — 0435626 | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-05 | qa-engineer | NUT-12 → Done | NUT-12 14056 |
 | 2026-12-05 | orchestrator | M1–M6 done; PR #24 squash-merged → master **a0e600f** (CI 47536368924) | PR #24 |
