@@ -59,3 +59,23 @@ NUT-11 condition C18 closed by QA (NUT-73 Done, #15 closed).
 After the developer pass: reviewer-quality and reviewer-performance (requested changes) re-review A1–A3 and their items;
 reviewer-security delta pass on A4, B3–B5; reviewer-standards delta on B1, B6–B12; QA re-verifies AC-3 with a
 clean-clone `vercel-build`, turns on the v1.0.4 rows (`/api/live`, guard cases), and runs full regression.
+
+---
+
+# Round 2 summary (orchestrator, 2026-12-05)
+
+Code head `7f5f71b` (no production code change since); test head `b1dfc37`; final head `017b956`; CI run 47534952561 green.
+
+| Area | Round 2 verdict | Open B / C / M | Open Minor / Info | Report |
+|------|-----------------|----------------|-------------------|--------|
+| Standards | APPROVE WITH COMMENTS | 0 / 0 / 0 | 5 / 5 | `standards.md` (Round 2) |
+| Quality | APPROVE WITH COMMENTS | 0 / 0 / 0 | 1 (QLT-09) / 2 (QLT-10, QLT-11) | `quality.md` (Round 2) |
+| Performance | APPROVE WITH COMMENTS | 0 / 0 / 0 | see report | `performance.md` (Round 2); B11 / PRF-03 partial rebuttal accepted |
+| Security | APPROVE WITH COMMENTS | 0 / 0 / 0 | 2 / 6 | `security.md` (Round 2) |
+| QA | ACCEPT, 8 of 8 ACs | DEF-002 (Sev-2) and DEF-003 (Sev-4) verified fixed and closed; 0 new | — | `docs/07-qa/NUT-12-test-report.md` (Round 2) |
+
+Regression on the head: unit 517/517, lint 0, tsc 0, build 0, e2e 52/52, npm audit (high) 0.
+
+**Items for the story gate (master):** STD-05 coding-standards §10 exception for the raw `SELECT 1` health probe (section C).
+Section C deferrals with owners: SEC-02 → S2, PRF-04 → S5, STD-09/QLT-07 → architect, NFR-08 wording → PM, OQ-ARCH-12 → H6b.
+QA did not run hosted-preview checks H-01..H-09 (they need Santhosh's Neon/Vercel set-up) or AC2-03 (a deliberately red CI run on a throwaway branch).
