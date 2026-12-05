@@ -108,3 +108,81 @@ const adapter = new PrismaPg({
 
 ## Previous Findings (re-review only)
 n/a (round 1).
+
+---
+
+# Round 2 (d6ef1b5)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-performance |
+| Review round | 2 (delta `0e7033b..d6ef1b5`, 6 commits, 29 files) |
+| Date | 2026-12-04 |
+| CI evidence | run 47419560266 (green), read-only via `gh run view` |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+## Summary
+Both Major findings are closed and the developer's rebuttal on PRF-03 is accepted. `GET /api/live` is database-free by construction (no imports, a unit test that fails if either module loads, an e2e check that it stays 200 while the database is down) and nothing in the repo (workflow, `vercel.json`, README) schedules a call to `/api/health`. `postinstall: prisma generate` is proven from a clean tree in CI: `npm ci` prints `Generated Prisma Client` in the `quality` job, there is no other generate step in either job, and the `e2e` job runs the real `vercel-build` (migrate, seed, `next build`) on that install. The pool now has a 10 s `query_timeout`, which I traced to a real slot release. No new Blocker, Critical or Major finding. The CI cost of the new chain is measured below and is acceptable.
+
+## Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Fix diff | `git diff 0e7033b..d6ef1b5` (`package.json`, `src/`, `ci.yml`, `vercel-build.ts`, seed, README, e2e, harness) | Read in full; no new query code, no new dependency in `dependencies` (`pg-connection-string` is a devDependency, test harness only) |
+| Clean-checkout generate | CI log run 47419560266, `quality` job `Run npm ci` | `> prisma generate`, `Generated Prisma Client (7.10.1)` in 7 ms; no separate generate step in the job |
+| Preview chain from clean install | same run, `e2e` job, step `Preview build chain (vercel-build)` | `migrate deploy` applied 1 migration, `db seed` finished, then `next build`; whole step 8 s |
+| `query_timeout` semantics | read `node_modules/pg/lib/client.js:702-730` (pg 8.23.1), `pg-pool/index.js:436-490`, `@prisma/adapter-pg/dist/index.mjs:776-799` | See PRF-03 below |
+| Scheduled callers of `/api/health` | `grep api/health` in workflows, `vercel.json`, config; `grep cron\|schedule` in `.github/workflows` | None. `vercel.json` has only `regions: ["sin1"]` |
+| CI timing | `gh run view 47419560266 --json jobs` | See PRF-06 below |
+| Benchmarks, query plans, live Neon | n/a | No tables or queries yet; `statement_timeout` through the Neon pooler could not be tested (no shared environment access, by rule) |
+
+## Previous Findings
+| ID | Round-1 severity | Status | Evidence |
+|----|------------------|--------|----------|
+| PRF-01 | Major | **Fixed** | `src/app/api/live/route.ts`: synchronous `GET`, `dynamic = "force-dynamic"`, `Cache-Control: no-store`, body `{ "status": "ok" }`, zero imports. `route.test.ts` proves (a) 200 and body, (b) neither `@/server/db` nor `@/server/health` factory runs, (c) the source has no import or Prisma token. `e2e/health.spec.ts` checks headers on a live server; `nut-12-ac6-health.spec.ts:213-216` asserts `/api/live` is 200 while `/api/health` is 503 with the database gone. `/api/health` keeps AC-6 behaviour; its route comment and README (lines 50-57) say it must never be monitored, polled or scheduled. Architecture v1.0.4 §6, §9.3, §9.4 and §9.5 (8b) now agree with each other. Residual, accepted by the architecture: `/api/health` is still public, so a third party could wake Neon; on the preview it sits behind Vercel Authentication (§15). Cross-reference: reviewer-security. No new action in this story |
+| PRF-02 | Major | **Fixed** | `package.json:20` `"postinstall": "prisma generate"`; `ci.yml` drops the explicit generate step with a comment forbidding `--ignore-scripts`. CI evidence above. `BUILD_STEPS` order is unchanged (migrate, seed, build). Cost at install: about 1 s on a cache-warm runner (`npm ci` 11 s in both jobs). The `prisma generate needs no database variable` test (AC2-09) still covers the Vercel case where no database URL is present at install |
+| PRF-03 / B11 | Minor | **Fixed (rebuttal accepted)** | See below |
+| PRF-04 | Minor | **Deferred, accepted** (consolidated C: seed batching with the S5 reference data) | Seed constants are now named (`SEED_POOL_MAX`, `SEED_CONNECT_TIMEOUT_MS`, behaviour unchanged). The batching note for story-05 Dev Context is still owed by the scrum-master; no code change here. Stays open as a tracked Minor |
+| PRF-05 | Info | **Closed** | README (lines 67-70) documents `connect_timeout=15` on `DATABASE_URL_UNPOOLED` for a slow Neon resume (B13) |
+| PRF-06 | Info | **Re-measured**, no action | Below |
+| PRF-07 | Info | **Open, no change needed** | No `Server-Timing` or probe duration yet; the new failure log carries a coarse reason (`timeout`, `unreachable`, `authentication`, `error`), which is enough to tell a slow database from a broken one. Cold-start measurement stays a QA / S2 item |
+
+### PRF-03 / B11 detail: `query_timeout` instead of `statement_timeout`
+- **Rebuttal.** node-postgres sends `statement_timeout` in the connection startup packet, and Neon's pooled endpoint (PgBouncer) refuses startup parameters it does not track. The developer's reasoning is consistent with Neon's published pooler limitations, which I know from vendor documentation but could not re-check against a live pooled endpoint in this session, so the claim itself is unverified here. The decision is safe either way: sending the parameter risks failing every pooled connection (an outage), while omitting it only loses a server-side backstop. Accepted.
+- **Does the client-side timeout free the slot?** Yes, on the path the app uses. `adapter-pg` runs non-transaction queries through `pool.query`, and `pg-pool` calls `client.release(err)` on the callback. `query_timeout` fires `queryCallback(new Error("Query read timeout"))` (`client.js:707-713`), so the pool receives an error and `_release` removes and ends that connection (`pg-pool:392`) instead of returning it. A hung query therefore holds its slot at most 10 s, then the connection is closed and a fresh one is opened on demand. This also bounds the abandoned query behind the 3 s health probe, which is the exact leak raised in round 1.
+- **Interactive transactions** (`$transaction(async tx => ...)`, `startTransaction` holds a checked-out client): the timeout still returns an error to the caller, but slot release depends on Prisma rolling back and releasing. Not used in this story. Record for the first story that opens an interactive transaction (Info, below).
+- **Sizing.** 10 s is above the NFR-01 p95 (300 ms), the parse and match budgets and the 3 s probe, so it cannot clip a healthy query, and short enough that 5 stuck slots clear in 10 s rather than starving the instance.
+- **Residual.** `keepAlive` (suggested in round 1) was not added. With `query_timeout` the practical effect is covered; I do not require it.
+
+## New Findings
+| ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------------|-------|--------|---------------|
+| PRF-08 | Info | `src/server/db.ts:15-23,32`, `tests/` | NFR-12, coding standards §7 | Nothing asserts that the pool is built with `query_timeout`. `grep query_timeout tests e2e src` finds only `db.ts`. A later refactor of `createClient` could drop the guard silently. | No measured impact today; it protects against a hung-query pool starvation that only shows up under real load (S2 onward). | One unit test that mocks `PrismaPg` and checks the constructor receives `max`, `connectionTimeoutMillis` and `query_timeout` (or add the check to the existing config test). Optional, when STORY-02.01 first adds real queries: set `ALTER ROLE <app role> SET statement_timeout = '10s'` on the Neon role, which works through the pooler where a startup parameter does not (vendor behaviour, unverified here), to get the server-side backstop. When the first interactive transaction appears, check that a timed-out statement releases its client |
+| PRF-09 | Info | `.github/workflows/ci.yml:60-62,108-115` | RISK-014 (CI minutes), architecture §9.4 | Cost of the round-2 CI changes, measured on run 47419560266. `quality` 92 s (round 1: 71 s): `npm test` 24.6 s (round 1: about 10 s) because the suite grew to 30 files, of which `ac3-ac4-vercel-build.test.ts` alone takes 13.8 s running the real script. `e2e` 82 s: the new `vercel-build` step takes 8 s and replaces the separate build, migrate and seed steps, so the move to the real chain is cost-neutral. `security` 25 s. The two long jobs run one after the other (`e2e` needs `quality`), so wall time per push is about 3 min (2 min 57 s measured). `quality` still runs `npm run build` (6 s) and `e2e` builds again inside `vercel-build`. | Billed minutes round up per job: about 2 + 2 + 1 = 5 min per push, about the same as round 1. At about 60 pushes a month that is about 300 min, 15 % of a 2,000 min allowance and far below the 1,500 min trigger. Digest-pinned `postgres:17` did not change the 14 to 16 s `Initialize containers` step (image pull). | No action. Watch `npm test` as the acceptance suites grow (it roughly doubled in one story); if it passes about 45 s, move the three real-script acceptance files to the `e2e` job or shard them. The duplicate `next build` is the cheap thing to drop (about 6 s) if minutes get tight, but the `quality` build is also the coverage and type gate, so leave it |
+
+No Blocker, Critical or Major finding was found in the delta. Items checked and judged fine: `spawnStep` now resolves the `prisma` and `next` entry points through each package's `bin` field once per step (two small file reads, no measurable cost); the `isDatabaseUp` classifier is a handful of `Set` lookups on the failure path only; `getDb()` is still lazy and a `globalThis` singleton; the seed pool is still `max: 2` and disconnects in `finally`; `assertLocalDatabase` parses one URL per test file; `pg-connection-string` is a devDependency and adds nothing to the Vercel function bundle.
+
+## NFR impact (round 2)
+| NFR | Risk now | Findings |
+|-----|----------|----------|
+| NFR-12 (1,000 registered / 100 DAU / 50 concurrent; Neon free compute) | **Low** (was High): no scheduled caller reaches the database; the probe path that did is no longer a monitor target; pool slots recover in 10 s from a hung query | PRF-01 (fixed), PRF-03 (fixed), PRF-08 |
+| NFR-08 (uptime monitor) | Low: the monitor goes to `/api/live`. Note the figure it reports measures app and platform availability, not the database (architecture §16, PRD wording owed by product-manager) | PRF-01 (fixed) |
+| NFR-19 / NFR-20 (usable preview each sprint, preview DB) | Low (was High): generate runs at install; chain proven from a clean tree in CI; `vercel-build` step 8 s | PRF-02 (fixed), PRF-05 (closed) |
+| NFR-01 (p95 ≤ 300 ms) | Low: no query code; timeouts bound the tail | PRF-03, PRF-08 |
+| Cold start target 3 s or less | Low: still unmeasured | PRF-07 |
+| RISK-014 (CI minutes) | Low: about 5 billed min per push, 15 % of the allowance at 60 pushes | PRF-09 |
+
+## Open findings after round 2
+| Severity | Count | IDs |
+|----------|-------|-----|
+| Blocker | 0 | |
+| Critical | 0 | |
+| Major | 0 | |
+| Minor | 1 | PRF-04 (deferred to S5, accepted by consolidated section C) |
+| Info | 3 | PRF-07, PRF-08, PRF-09 |
+
+**Verdict: APPROVE WITH COMMENTS.** G6 performance criteria (zero open Blocker, Critical or Major) are met.
+
+## Issues for other roles (round 2)
+- **scrum-master:** quote the PRF-04 batching rule (one multi-row `INSERT ... ON CONFLICT DO NOTHING` or `createMany skipDuplicates` per table, or a content-hash short-circuit) in the STORY-05.xx Dev Context.
+- **product-manager:** restate PRD NFR-08's measurement column (monitor on `/api/live`, app and platform availability), as already listed in consolidated section C.
+- **developer (S2):** PRF-08 test and the optional role-level `statement_timeout` belong with the first story that adds real queries.

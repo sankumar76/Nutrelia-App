@@ -119,3 +119,82 @@ n/a (round 1)
 - Risks raised: QLT-01 blocks the Sprint 1 preview (links to RISK-008) until fixed
 - Issues for other roles: solution-architect: arch §5.3 wording (QLT-07); qa-engineer: OQ-3 real-chain step becomes QLT-02
 - Recommended next agent: developer, to fix QLT-01..04 in one pass via `consolidated.md`, then re-review by reviewer-quality
+
+---
+
+# Round 2 (d6ef1b5)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-quality |
+| Review round | 2 (re-review of the fix diff `0e7033b..d6ef1b5`, 6 commits, 29 files) |
+| Rulings applied | architecture v1.0.4 §6 probe rule, §9.2 rules 1–3; `consolidated.md` A1–A3 |
+| Date | 2026-12-04 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+| Severity (open) | Count |
+|-----------------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 1 (QLT-09, new) |
+| Info | 2 (QLT-10, QLT-11, new) |
+
+## Checks run (round 2)
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| Full suite at `d6ef1b5` | `npx vitest run --coverage` (reports dir in the scratchpad, text summary only; QA's `coverage/` untouched) | **30 files, 444 passed, 0 failed, 0 skipped**; `src/lib` gate 100% lines (21/21). QA's uncommitted `round2-reverify.test.ts` appeared after the run began and is not in this count |
+| CI on the head | `gh run view 47419560266` | head `d6ef1b5`, all three jobs green. **quality** steps: `npm ci` → prettier → lint → tsc → shadow DB → drift → `npm test` → build, with **no** `prisma generate` step. **e2e**: `npm ci` → "Preview build chain (vercel-build)" → Playwright |
+| Clean install generates the client (A1) | e2e job log | `> nutrelia@0.1.0 postinstall` / `> prisma generate` / `Generated Prisma Client (7.10.1) to ./src/generated/prisma` during `npm ci` |
+| Real chain from a clean checkout (A2) | e2e job log | `vercel-build: prisma migrate deploy` (applied `20261204120000_enable_pg_trgm`) → `vercel-build: prisma db seed` (`Seed finished.`) → `vercel-build: next build` (`Compiled successfully`; `ƒ /api/health`, `ƒ /api/live`) |
+| Developer clean-clone run | PR #24 Dev Record | fresh clone, `npm ci`, `vercel-build` twice → exit 0 both times; the same steps on `06ae229` failed with `ERR_MODULE_NOT_FOUND` (reproduces QLT-01 and shows the fix). Not repeated here because the C: drive is ~98% full |
+| `query_timeout` semantics (B11) | `node_modules/pg/lib/client.js:702-731`, `pg-pool/index.js:350` | On timeout the query errors and pg-pool releases the client with the error, which destroys it, so the pool slot is freed. The `db.ts` comment is accurate |
+
+## Previous findings
+| ID | Round-1 severity | Status | Evidence |
+|----|------------------|--------|----------|
+| QLT-01 (= A1, PRF-02, DEF-002) | Blocker | **Fixed** | `package.json:20` `"postinstall": "prisma generate"`. `BUILD_STEPS` is still migrate → seed → build (AC-3, arch §9.2 rule 3). The regression guard works three ways: the CI quality job has no generate step, so `tsc` and the integration tests fail without the client; `tests/config/nut-12-config.test.ts:97-99,175-181` checks the hook and forbids a generate step and `--ignore-scripts`; QA's `architecture-v104` PRF-02 rows pass. The README fresh-clone flow is fixed by the same hook. |
+| QLT-02 (= A2) | Major | **Fixed** | `ci.yml` e2e job: `npm run vercel-build` replaces build + migrate + seed. `nut-12-config.test.ts:164-173` asserts the step comes before Playwright and that no hand-written copy remains. NUT-11 `ac3` AC3-03 follows. CI run 47419560266 shows the real chain green from a clean checkout. |
+| QLT-03 (= B1, STD-03) | Minor | **Fixed** (follow-on gap QLT-09) | `scripts/vercel-build.ts:116-181`: entry points are resolved through each package's `bin` field from the script's location; spawn errors are logged by code; there are unit tests for a missing package, no bin, a missing bin file, string and object bin, and a real exit code. The reason it finds is then discarded; see QLT-09. |
+| QLT-04 (= B2) | Minor | **Fixed** | New `ac3-e2e-job.test.ts:59-79` walks the workflow, job and step `env` maps (and requires at least 3 URLs, so it cannot pass vacuously). `secrets.` other than `GITHUB_TOKEN` is forbidden in `ac1-ci-quality-loop.test.ts:83`, `nut-12-config.test.ts:196` and `ac2-drift.test.ts:163`. A small residual gap is noted in QLT-11. |
+| QLT-05 | Info | **Fixed** | README "Preview build": "reads only the process environment, as on Vercel: export the variables to run it locally". |
+| QLT-06 (= B13) | Info | **Fixed** | `tests/integration/health.test.ts`: an empty URL gives 503 with the fixed body, and the body and log name no variable. |
+| QLT-07 | Info | **Accepted / deferred** | Arch §5.3 wording. solution-architect owns it (consolidated C). |
+| QLT-08 | Info | **Closed** | The guard I asked for now exists: the e2e real chain runs the seed on the generated client under Node type stripping. |
+| A3 (PRF-01, cross-check) | Major (performance) | **Fixed** (quality view; reviewer-performance decides) | `src/app/api/live/route.ts`: 200 `{status:"ok"}`, `no-store`, `force-dynamic`, no imports at all. `route.test.ts` proves with module mocks that neither the db nor the health module loads, and checks the source. `e2e/nut-12-ac6-health.spec.ts` shows `/api/live` stays 200 while `/api/health` is 503. The `/api/health` comment and README say it is never polled. Matches arch §6. |
+
+**Deviations and rebuttals checked:**
+- **B6 (STD-01) deviation: accepted.** `isDatabaseUp` now returns `{ up, reason }` with one of four fixed words (`timeout | unreachable | authentication | error`). Reasons are drawn from codes and driver-adapter kinds read as identifiers, and the message is never read. This is safer than logging a raw code and is consistent with QA's leak checks. Integration tests assert the exact log lines for unreachable, authentication and timeout. A timeout is identified by object identity (`error === timeout`), which cannot be confused with a driver error. The 503 for an invalid env goes through `classify` → `"error"`, which is correct.
+- **B11 (PRF-03) partial rebuttal: no quality objection.** The client-side `query_timeout` frees the slot (see Checks). Leaving out `statement_timeout` because the Neon pooler rejects startup parameters is a performance decision; reviewer-performance rules on it.
+- **B3 `pg-connection-string` devDependency: no quality objection.** It is exact-pinned and was already in the lockfile through `pg`. `targetHosts` uses the driver's own parser, requires *every* resolved host to be local, and refuses when no host is found. The architect decides whether to sign off the dependency, as the developer flagged.
+- **B4 digest pin: fine.** The same digest is asserted in all three places (`nut-12-config.test.ts:199-205`). The manual-bump follow-up is noted in the Dev Record.
+- **Edits to other roles' tests** (NUT-11 `ac1`, `ac3`; QA `ac2-drift`, `ac6-health`, `x-harness-safety`, `nut-12-ac6-health.spec.ts`): none of them weakens a test. In `ac6-health`, an exact line became a four-word allow-list regex anchored at both ends, and the leak loops are unchanged. The `ac1` `vercel|neon` scan drops only the literal `vercel-build`. The DEF-003 `it.fails` became `it`, with four more negative cases.
+
+## New findings (round 2)
+| ID | Severity | File:line | Issue | Impact | Suggested fix | Test that catches it |
+|----|----------|-----------|-------|--------|---------------|----------------------|
+| QLT-09 | Minor | `scripts/vercel-build.ts:163-171` | `spawnStep` catches every `resolveBinEntry` failure and always logs `cannot find the <bin> command in node_modules (run npm ci ...)`. The specific fixed reasons that `resolveBinEntry` builds (`declares no <bin> command`, `entry point is missing`) are thrown away, and so is a resolver `code` such as `ERR_PACKAGE_PATH_NOT_EXPORTED`. Those are exactly the "a Prisma/Next upgrade moved or hid the entry" cases that B1 was meant to make diagnosable, and for them "run npm ci" is the wrong advice. | A failed preview build after a dependency bump says to reinstall, which does not help; the cause is found only by reading code. It does not affect correctness. | Keep the generic line and add the reason, using fixed text or a code only (no paths or values): `catch (error) { const why = error instanceof BinResolutionError ? error.message : (field(error,"code") ?? "unresolved"); log.error(\`vercel-build: cannot find the ${step.bin} command (${why}); run npm ci from the repository root.\`); }`, with `resolveBinEntry` throwing a small `BinResolutionError` class for its two fixed messages. | Extend "rejects a package that declares no such command…": `spawnStep(probe, () => noBin, log)` → `messages[0]` contains `declares no prisma command`; and a resolver that throws `Object.assign(new Error("x /secret/path"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" })` → the message contains the code and not `/secret/path`. |
+| QLT-10 | Info | CI log, job e2e, step `npm ci` (run 47419560266) | The runner's npm prints `install-scripts … not yet covered by allowScripts` and lists `@prisma/engines`, `prisma` (preinstall), `@swc/core` and `@parcel/watcher`: their install scripts did not run. The **root** `postinstall` did run, and A1 depends on it. If a future npm (on GitHub runners or on Vercel's build image) also gates root lifecycle scripts, the client is no longer generated. | Today: none; the chain is green. Later: QLT-01 could come back silently on Vercel only. CI would catch it, because the quality job's `tsc` and integration tests need the client. | No code change. QA's preview H-checks (H1/H2) should confirm `Generated Prisma Client` in the **Vercel** build log. Record the npm `allowScripts` change as a watch item for the architect (§9.2 rule 3). | Existing: quality job `tsc` and `npm test` fail without the client. |
+| QLT-11 | Info | `tests/acceptance/nut-11/ac3-e2e-job.test.ts:71` | The AC3-07 "local" regex checks only the URL authority, so `postgresql://u:p@localhost:5432/db?host=ep-x.neon.tech` passes. This is the DEF-003 pattern that the harness now rejects. | Low: a real hosted URL would come from `secrets.*`, which three tests forbid. | Optional: also assert that `new URL(value).searchParams` has no `host`/`hostaddr`, or reuse the harness's `assertLocalDatabase`. | Add a fixture row with `?host=` and expect the test to fail. |
+
+## AC conformance (round 2)
+| AC | Round 1 | Round 2 | Evidence change |
+|----|---------|---------|-----------------|
+| AC-1 | Met | Met | Migration tests no longer pin counts (B10). 0001 is found by name and checked to be the oldest |
+| AC-2 | Met | Met | Postgres image pinned by digest; drift step unchanged; CI "No difference detected" |
+| AC-3 | **Not met in target env** | **Met** | The client is generated at install (QLT-01). The real chain runs from a clean checkout in CI e2e: migrate (unpooled) → seed → `next build` (QLT-02). Order unit tests unchanged |
+| AC-4 | Met | Met | Added v1.0.4 rows (`VERCEL=1` + empty `VERCEL_ENV`; `VERCEL_TARGET_ENV` production/unknown), each with zero executor calls; production message wins; unknown values not echoed |
+| AC-5 | Met | Met | Seed pool constants named (B7); behaviour unchanged |
+| AC-6 | Met | Met | Fixed reason word in the 503 log (B6); invalid-env 503 case (QLT-06); `/api/live` added (arch addition, not an AC) |
+| AC-7 | Met | Met | Unchanged |
+| AC-8 | Met | Met | `query_timeout` on the pooled client; the static reader scan still passes with the new `/api/live` test (d6ef1b5) |
+
+## Hand-off (round 2)
+- Status: COMPLETE
+- Verdict: **APPROVE WITH COMMENTS**. Open: Blocker 0, Critical 0, Major 0, Minor 1 (QLT-09), Info 2 (QLT-10, QLT-11). Round-1 QLT-01..06 and 08 closed; QLT-07 deferred to the architect
+- Artefacts written/updated: `docs/06-reviews/NUT-12/quality.md` (this section; not committed)
+- Jira / GitHub updates: hand-off comment on NUT-12; no GitHub post (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: QLT-10 watch item (npm `allowScripts` gating of lifecycle scripts) for solution-architect
+- Issues for other roles: qa-engineer, confirm `Generated Prisma Client` in the Vercel preview build log during H1/H2 (QLT-10); solution-architect, §5.3 wording (QLT-07) and the `pg-connection-string` sign-off the developer requested
+- Recommended next agent: orchestrator. Quality has no blocking items; QLT-09 and QLT-11 are cheap and can go into the next developer pass or a follow-up. The story gate waits on reviewer-performance (A3, B11) and QA re-verification

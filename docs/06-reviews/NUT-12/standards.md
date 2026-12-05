@@ -112,3 +112,74 @@ and remove `expect(snapshot.tables).toEqual({})` and the `not.toMatch(/^\s*model
 
 ## Previous Findings (re-review only)
 Not applicable (round 1).
+
+---
+
+# Round 2 (d6ef1b5)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 2 (delta review) |
+| Diff reviewed | `git diff 0e7033b..d6ef1b5` (6 commits, 29 files, +790 / -205) |
+| Date | 2026-12-04 |
+| **Verdict** | **APPROVE WITH COMMENTS** (0 Blocker, 0 Critical, 0 Major; 5 Minor, 5 Info open) |
+
+## Summary
+All seven assigned items (B1, B6, B7, B8, B9, B10, B12) are fixed, and the fixes follow the standards. The new
+`GET /api/live` route and `tests/support/files.ts` match the conventions: named exports, doc comments that say why,
+no business logic, tests next to the code. The three tooling gates pass. D-017 holds. The new findings are small
+(a dependency approval trail, two duplicated literals, residual `as` casts in QA-owned files, a stale PR paragraph)
+and none blocks the story gate.
+
+## Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| ESLint | `npx eslint .` | **Pass**, exit 0, no errors or warnings |
+| Prettier | `npx prettier --check .` | **Pass** (`scripts/` is now inside the check, B12) |
+| Type check | `npx tsc --noEmit` | **Pass**, exit 0 |
+| Tests / build / e2e | `npm test`, `npm run build`, `npm run test:e2e` | **Not run by this reviewer** (QA's parallel wave; the working copy is shared). Relying on the Dev Record (444 passed, 49 e2e) and CI run 47419560266 green on `d6ef1b5`; not independently verified |
+| D-017 scope | `git diff --name-only 0e7033b..d6ef1b5` | **Holds.** 29 files, all `src/`, `tests/`, `e2e/`, `prisma/`, `scripts/`, `.github/workflows/ci.yml`, `.prettierignore`, `README.md`, `docker-compose.yml`, `package*.json`. No `docs/`, `.claude/`, `Setup-Update.txt` or `settings.json`. Against `origin/master` the PR also carries the NUT-12 review, QA and defect documents under `docs/06-reviews/NUT-12`, `docs/07-qa` (all NUT-12 artefacts) and no other story's files |
+| Dependencies | `package.json`, `package-lock.json` diff | One new direct entry: `pg-connection-string` 2.14.1 (devDependency, exact pin, already in the lock through `pg`); see STD-18. `hasInstallScript` flag is the `postinstall` addition |
+| Secrets / URLs | read of the fix diff | None. Digest pin, dummy local credentials only; `PGPASSWORD` now step-scoped |
+| Size / complexity | `wc -l`, read | Largest changed file `tests/scripts/vercel-build.test.ts` 370 lines (limit 400, see STD-23 note); `scripts/vercel-build.ts` 186; no function over 40 lines outside `describe` bodies |
+| Version control | `git log 0e7033b..d6ef1b5` | Six Conventional Commits, each with `[NUT-12]` and the session trailer; branch name correct (see STD-24) |
+
+## Previous Findings (verification)
+| ID | Round-1 sev | Item | Status | Evidence |
+|----|-------------|------|--------|----------|
+| STD-03 | Minor | B1 | **Fixed** | `scripts/vercel-build.ts:128-186`: `resolveBinEntry` finds each tool through its own `bin` field via `createRequire(import.meta.url)` (script location, not `cwd`); `spawnStep` logs `cannot find the <bin> command in node_modules (run npm ci ...)` and reports spawn errors by code; never a value. Tested in `tests/scripts/vercel-build.test.ts` (missing package, no `bin`, string and object `bin`). See STD-23 (Info) |
+| STD-01 | Minor | B6 | **Fixed** | `src/server/health.ts:11-45` classifies into four fixed words; message, class and code are never read into the log; `route.ts:20` logs `health: database check failed (<reason>)`. The deviation from "class/code" is sound: the allow-list of four words is safer than raw codes and is documented in the `ProbeFailure` comment. The line is still plain `console.error`, not structured with a request ID; carried until the logger from architecture §9.3 lands (as agreed in round 1) |
+| STD-02 | Minor | B7 | **Fixed** | `prisma/seed/index.ts:9-13` `SEED_POOL_MAX`, `SEED_CONNECT_TIMEOUT_MS` with a reason each; `tests/integration/setup.ts` `TEST_POOL_MAX`; `db.ts` adds named `QUERY_TIMEOUT_MS` with the Neon PgBouncer reason |
+| STD-04 | Minor | B8 | **Fixed** | `ci.yml:72` `PGPASSWORD` only on "Create shadow database"; workflow-level entry removed; asserted in `tests/config/nut-12-config.test.ts:181-188` |
+| STD-06 | Minor | B9 | **Fixed** for the developer's files, residual in QA's (STD-21) | `db.ts:23` and `tests/integration/health.test.ts:13` carry a `// cast:` justification; `tests/support/files.ts` validates with `asRecord`/`asArray`/`asString`; `drift.test.ts`, `nut-12-config.test.ts`, NUT-11 helpers and the harness use it. The one cast left in the helper (`files.ts:22`) is justified by the checks above it |
+| STD-07 | Minor | B9 | **Fixed** | Readers live once in `tests/support/files.ts`; NUT-11 `helpers.ts` re-exports them, QA `helpers.ts` delegates `readRepoFile`; no copy remains in the developer's tests |
+| STD-08 | Minor | B10 | **Fixed** | `tests/integration/migrations.test.ts`: migration 0001 found by name and checked to be the oldest; the "no tables" and "no `model`" tests are gone. Remaining `toHaveLength(3)` in `tests/scripts/vercel-build.test.ts:207,258` pin the AC-3 chain itself (migrate, seed, build), which the story defines, so they are intended |
+| STD-10 | Minor | B12 | **Fixed** | `.prettierignore` no longer lists `scripts`; `prettier --check .` passes |
+| STD-13 | Info | - | **Fixed** | QA's `tests/acceptance/nut-12/*` now lint and format clean (the full `eslint .` and `prettier --check .` pass) |
+| STD-05 | Minor | master | **Open, accepted by plan** | `SELECT 1` probe unchanged; consolidated C: master records the §10 SQL exception at the story gate. No code change |
+| STD-09 | Minor | architect | **Open, accepted by plan** | `tests/support/` now has a second use (`files.ts`), still not in architecture §10. Architect to list `tests/config`, `tests/scripts`, `tests/support`, `src/server/health.ts`, `src/app/api/live` |
+| STD-11 | Info | - | **Not fixed** | See STD-25 |
+| STD-12, STD-14, STD-15, STD-16, STD-17 | Info | - | **No action needed** | STD-12 still below the rule of three; STD-14 not repeated, see STD-24 for this round |
+
+## Findings (new in round 2)
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-18 | Minor | `package.json:51`, `package-lock.json:32` | Coding Standards §5 (no new library without architect approval) | `pg-connection-string` 2.14.1 is a new direct devDependency. It was already installed through `pg` (MIT, same maintainer), and consolidated B3 told the developer to use it, but it is not in architecture §11 and no architect approval is recorded. The developer flagged it in the Dev Record. | An unrecorded approval; the next reviewer cannot tell whether the dependency was accepted. The risk is low because nothing new is installed. | Solution-architect (or master at the story gate) records the approval in one line in §11 or the decision log. If declined, drop the direct entry and import it through `pg`. |
+| STD-19 | Minor | `tests/config/nut-12-config.test.ts:66-70` and `:79-83` | Coding Standards §1 (DRY, no magic strings) | The raw-SQL allow-list of three test files is written twice (a `Set` in one test, an array in the next) to prove the list "names real files". | Adding a fourth entry in only one place silently weakens the guard or breaks the second test. | Hoist one `const RAW_SQL_ALLOWED = [...] as const` above both tests and build the `Set` from it. |
+| STD-20 | Minor | `scripts/vercel-build.ts:38` and `:62` | Coding Standards §1 (no magic strings) | The allow-list `["", "preview", "development"]` appears twice, once for `VERCEL_ENV` and once for `VERCEL_TARGET_ENV`, each with its own `includes` call. | The two rules are meant to stay identical (architecture §9.2 rule 1); a change in one place would diverge. | `const RUNNABLE_ENVS: readonly string[] = ["", "preview", "development"];` next to `normalise`, used in both places (a comment says why they share one list). |
+| STD-21 | Minor | `tests/acceptance/nut-12/ac2-drift.test.ts:23,119`; `ac3-ac4-vercel-build.test.ts:175`; `ac8-config.test.ts:104,136`; `architecture-v104.test.ts:17,145` | Coding Standards §10 TS (no `as` except on validated data) | QA-owned tests still cast the result of `JSON.parse` and YAML `parse` with `as {...}`. This is the residual of STD-06 outside the developer's files; the helpers in `tests/support/files.ts` now make it cheap to fix. | Same rule weakness as round 1, in the QA suite. | QA: replace each cast with `readJson` / `readYaml` plus `asRecord` / `asString` from `tests/support/files.ts`, or defer to a follow-up with an owner. Not a gate blocker. |
+| STD-22 | Minor | PR #24 body, "Follow-ups" (second paragraph) | Coding Standards §8 (docs match behaviour) | The Dev Record carries two "Follow-ups" paragraphs. The second is stale: it says the CI `vercel-build` step is still open and that `scripts/` "is in `.prettierignore` today; the file was formatted by hand". Both are fixed in this diff (`bc12461`, `43a0c92`). The AC-1 row also still says "no extra tables" for a test that was removed (B10). | The Dev Record is the record of truth in `jira+github` mode; a reader sees contradictory status. | Delete the second Follow-ups paragraph and update the AC-1 test list. |
+| STD-23 | Info | `scripts/vercel-build.ts:165-171` | Coding Standards §4 | `spawnStep` catches every error from `resolveBinEntry` and prints one fixed message, so "package not installed", "declares no command" and "entry point missing" all read as "run npm ci". The specific `Error` messages written in `resolveBinEntry` are discarded. Also `tests/scripts/vercel-build.test.ts` is 370 of 400 lines. | A little less diagnostic detail in a Vercel log; no secret risk either way. | Append `error.message` (own strings, no values) to the log line. Split the test file when it next grows. |
+| STD-24 | Info | commit `a1b44c6` | Coding Standards §9 (one logical change per commit) | One commit holds `/api/live` (A3), the 503 reason (B6) and the query timeout (B11); its 94-character subject lists all three. The other five commits are well scoped. | Harder to bisect; the squash merge (CLAUDE.md §1) removes the long-term cost. | None needed. |
+| STD-25 | Info | `tests/config/nut-12-config.test.ts:225,229` | Coding Standards §1 | Carry-over of STD-11: the test title and assertion still name port `55460` "used by another project". | Bakes one workstation into the repo. | Drop the `not.toContain("55460")` line and the title clause. |
+| STD-26 | Info | `tests/acceptance/nut-12/x-harness-safety.test.ts:59` vs `:66` | Coding Standards §6 | The single `DEF-003` test and the first `it.each` row use the same URL. | One redundant case. | Remove one when QA next edits the file. |
+| STD-27 | Info | `src/app/api/live/route.ts`, `src/app/api/live/route.test.ts`, `tests/support/files.ts` | Good practice | Worth keeping: the route header explains why it must never import the database; the test proves "no database" three ways (response, module mocks, static scan); `files.ts` narrows `unknown` with a justified single cast; `resolveBinEntry` takes an injectable resolver so it is tested without touching `node_modules`; the README states the probe rule in plain words. | None | None. |
+
+## Reviewer notes
+- **Edits to other roles' tests** (NUT-11 `ac1`, `ac3`, `helpers`; QA `ac2-drift`, `ac6-health`, `helpers`, `x-harness-safety`, `nut-12-ac6-health.spec.ts`): each is a mechanical follow-on to a real change (digest pin, `vercel-build` in e2e, log reason, harness fix) and each keeps its intent. AC3-07 is stricter than before. Nothing is removed, skipped or weakened. The `vercel|neon` scan now strips only the repo's own `vercel-build` name.
+- **Conventions in new files:** `route.ts` follows the Next.js named-handler exception; `files.ts` sits where round 1 suggested; test names follow the file's existing sentence style; AAA structure holds.
+- **Cross-references, not duplicated:** the `query_timeout` versus `statement_timeout` trade-off (B11 rebuttal) to reviewer-performance; digest pinning, `Prisma.raw` allow-list and the host check to reviewer-security; test adequacy of the `/api/live` static scan to reviewer-quality.
+
+## Round 2 verdict
+**APPROVE WITH COMMENTS.** Counts (open after round 2): Blocker 0, Critical 0, Major 0, Minor 5 (STD-18 to STD-22), Info 5 (STD-23 to STD-27). Carried and not mine to close: STD-05 (master), STD-09 (architect). Nothing here blocks G6 for the standards area.
