@@ -20,14 +20,14 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-05 by orchestrator (NUT-12 story gate CONDITIONAL GO; merging) |
+| Last updated       | 2026-12-05 by orchestrator (NUT-12 Done, merged a0e600f; NUT-14 next) |
 
 ## ⏸ Resume point (2026-12-05, running)
 
-- **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-b` (worktree `.claude/tmp/wt-status`, PR #28). Story PRs do not carry them. Always read this copy (`git show origin/docs/NUT-1-status-sprint-01-b:docs/project-state.md`).
+- **Ledger home:** this file and `docs/00-governance/*` live on the current status branch (`docs/NUT-1-status-sprint-01-c` after PR #28 merges), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status` (moved out of `.claude/tmp` on 2026-12-05 so the housekeeping script cannot delete it). Story PRs do not carry these files.
 - **NUT-11:** Done, merged 45bc8c8.
-- **NUT-12:** story gate **CONDITIONAL GO** 2026-12-05 (D-018 STD-05 exception, D-019 rulings; C22–C28; RISK-017). QA round 2 ACCEPT 8/8; CI 47534952561 green. Merge steps M1–M6 in progress, then squash-merge PR #24 and set Jira to Done.
-- **Next:** housekeeper (incl. `.claude/tmp/qa-r2-clone`, `qa-nut12-*`), then NUT-13 → NUT-19 one at a time (developer → G5 → 4 reviewers + QA → story gate → merge).
+- **NUT-12:** **Done**. Story gate CONDITIONAL GO 2026-12-05 (D-018, D-019; C22–C28; RISK-017); PR #24 squash-merged **a0e600f** (CI 47536368924); Jira Done. Housekeeping applied (100 scratch items deleted, ~1 GB freed).
+- **Next:** NUT-14 → NUT-15 → NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16 (sprint-plan order; NUT-13 needs NUT-14). Per story: developer → G5 → 4 reviewers + QA → story gate → merge → housekeeper.
 - **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
 - **Do not touch:** `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` (user's own changes).
 
@@ -55,7 +55,7 @@
 | Story ID | Title | Status | Owner agent | G5 | G6 | G7 | Notes |
 |----------|-------|--------|-------------|----|----|----|-------|
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
-| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | In Review → merging | orchestrator | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
+| STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
@@ -121,6 +121,9 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-05 | housekeeper | After NUT-12: 100 scratch items deleted (~1 GB); worktrees moved to `Nutrelia App-worktrees/`; branches kept (NUT-12 branch needs `-D` by a person) — 0435626 | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-05 | qa-engineer | NUT-12 → Done | NUT-12 14056 |
+| 2026-12-05 | orchestrator | M1–M6 done; PR #24 squash-merged → master **a0e600f** (CI 47536368924) | PR #24 |
 | 2026-12-05 | master | NUT-12 story gate: CONDITIONAL GO; D-018, D-019; C22–C28; RISK-017; #30 | NUT-12 14051, gate-log |
 | 2026-12-05 | orchestrator | NUT-12 round 2 consolidated summary — e25ca78 | `docs/06-reviews/NUT-12/consolidated.md` |
 | 2026-12-05 | qa-engineer | NUT-12 round 2 ACCEPT 8/8; unit 517, e2e 52, lint/tsc/build 0; DEF-002/003 closed; CI 47534952561 — 017b956 | NUT-12 14048, PR #24 |
