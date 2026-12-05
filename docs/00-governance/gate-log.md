@@ -232,3 +232,70 @@
 
 **Effect on reviews:** reviewers follow coding-standards §10 directly; D-012a stays the authority behind it and settles any reading question. **Still open after G4:** C8, C14, C15 (now also covers the release plan's S1 date, D-014), C16, C17.
 **Decisions recorded in the same pass:** D-014 (Sprint 1 starts Thu 3 Dec; G8-ready 19 Jan unchanged) and D-015 (OQ-08 closed: trade-off accepted). Risks: RISK-015 to 6 🟢, RISK-010 to 6 🟢, RISK-008 note only.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.01 · NUT-11 — 2026-12-04
+
+- **Decision:** CONDITIONAL GO
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Attempt:** 1 (round 1 never reached the gate: the orchestrator sent it straight back with the consolidated fix list)
+- **Why master and not auto-pass (lean §3.6):** DEF-001 (Sev-3) was fixed in `81b1173` after QA's ACCEPT on `e8a21ca`, and QA has not verified the fix yet. SEC-10 and QLT-12 also need an explicit acceptance.
+- **Artefacts evaluated:**
+  - Head `81b1173` on `feat/NUT-11-project-setup-ci`, [PR #9](https://github.com/sankumar76/Nutrelia-App/pull/9) (open, ready, `MERGEABLE`/`CLEAN`).
+  - `docs/06-reviews/NUT-11/{standards,quality,performance,security}.md` (round 2 sections, on `e8a21ca`) and `consolidated.md` (round 2).
+  - `docs/07-qa/NUT-11-test-report.md` (round 2, `6b51e5b`) and `docs/07-qa/defects/DEF-001-guards-test-timeout-flaky.md`.
+  - `git diff e8a21ca..81b1173` (5 files), CI runs [47343314349](https://github.com/sankumar76/Nutrelia-App/actions/runs/47343314349) and [47352403989](https://github.com/sankumar76/Nutrelia-App/actions/runs/47352403989).
+  - Jira NUT-11 comments 13946–13955; GitHub issues #13, #14, #15.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present (standards, quality, performance, security) | ✱ | ✅ | All four have a round 2 section on `e8a21ca`. Standards: APPROVE WITH COMMENTS (`standards.md` l.116–190). Quality: APPROVE WITH COMMENTS (`quality.md` l.160–223). Performance: APPROVE (`performance.md` l.86–152). Security: APPROVE WITH COMMENTS (`security.md` l.156–248). Jira 13946–13950 |
+| G6-2 | Zero open Blocker/Critical findings | ✱ | ✅ | Round 2 totals: 0 Blocker and 0 Critical in all four areas (`consolidated.md` Round 2 table). Round 1 Critical QLT-01 is fixed: `src/instrumentation.ts` exits with code 1, shown by the real `next start` e2e spec in CI and by QA's 5 boot cases (test report AC-6) |
+| G6-3 | Major findings fixed or explicitly accepted | | ✅ | No Major is open. Round 1 Majors STD-01 (CRLF) and QLT-02 (boot test) are verified fixed by the reviewers and QA (`standards.md` l.155, `quality.md` round 2 table, test report AC-1/AC-6). None was accepted, so nothing needs logging under DoD §G6 |
+| G6-4 | Findings cite file:line | | ✅ | Every round 2 finding has file:line, e.g. STD-13 commit `972c4b7`, QLT-12 `src/instrumentation.ts:7,20`, QLT-13 `tests/lint/guards.test.ts:19-28`, SEC-10 `next.config.ts:13-18` + `resolve-routes.js:567-573`, SEC-11 `next.config.ts:10`, PRF-09 `ci.yml:79` |
+| G6-5 | Round 2 fix pass (R1–R3) applied without side effects | | ✅ | Master read `git diff e8a21ca..81b1173`. R1: shared `tests/lint/eslint-probe.ts`, a `.tsx` warm-up and explicit budgets (180 s hook, 30 s per test). Only the import lines changed among lines that mention `expect`/`it`, so **no assertion changed** (grep). R2: comment-only in `next.config.ts:10-11` and `src/lib/security-headers.ts:40-42`, wording as SEC-11 asked. R3: the PR body now says exit 1, not 500, and labels the round-0 table historical. No production logic changed after the reviewed head, so the round 2 reviews still hold |
+| G7-1 | Every AC has a verification result with evidence | ✱ | ✅ | QA round 2 passed 8 of 8 on `e8a21ca` (test report l.25–34), including AC-1 on a fresh Windows `autocrlf=true` clone and AC-6 with a real `next start` (exit 1 in 3.1 s, names only, sentinel absent). The delta to `81b1173` is test harness and comments only (G6-5), so the AC evidence carries over |
+| G7-2 | No open Sev-1/Sev-2 defects | ✱ | ✅ | The only defect is DEF-001: Sev-3, test-only, fixed in `81b1173` and awaiting QA verification (Jira NUT-73, GitHub #15, `sev-3`) → condition C18 |
+| G7-3 | Regression result recorded and green | ✱ | ✅ | QA round 2 (`e8a21ca`): unit 132, acceptance 90, e2e 35; lint, tsc and build exit 0; CI 47343314349 green. At `81b1173`: developer ran `npm test` 3 times in a row, 132/132 each, no timeouts (Jira 13954); the orchestrator ran it once more, 132/132 (13955). CI 47352403989 passed quality, security and e2e: Vitest 131 passed + 1 skipped of 132, Playwright 35 passed. The CI skip is by design: AC1-12 `skipIf(!baseBranchReachable)` in `ac1-ci-quality-loop.test.ts:172` needs `origin/master`, which the shallow checkout lacks. It was skipped the same way in 47343314349, and it runs locally. Master confirmed its subject directly: `git diff origin/master...81b1173 -- .github/pull_request_template.md` is empty |
+| G7-4 | Exploratory testing notes present | | ✅ | Test report "Exploratory Testing" (40 min charter: request shapes, network, injected markup, failing-env boot) |
+| G7-5 | Accessibility checks for UI stories | | ✅ | Placeholder page only: `nut-11-a11y-basics.spec.ts` (4) checks `lang`, title, one `main`/`h1`, named focusables and no keyboard trap. Axe arrives with STORY-01.04 as planned (test report NFR table) |
+| G7-6 | Non-functional checks (security, performance) | | ✅ | Gitleaks: no leaks. `npm audit`: 0 vulnerabilities. Semgrep 1.188.0 green. CSP nonce statistics, headers on `/`, 404 and static assets (AC-8). Proxy cost down 35–45% (PRF). PRF-01's open "hit path" check is now **closed**: run 47352403989 shows `Cache restored from key: playwright-Linux-1.65.2-false` |
+| X-1 | Previous decisions applied consistently | | ✅ | D-012a: no UI styling in this story, so nothing to apply. D-013: no auth in this story, so it does not apply. C13 closed before this gate as required |
+| X-2 | PR contains only in-scope changes (playbook §5.5) | | ⚠️ | One out-of-scope file: `docs/07-qa/NUT-12-test-cases.md` (STD-14, Info, docs-only, QA's own artefact, CI `paths-ignore`). All other non-code files are NUT-11 reviews, QA artefacts, governance, or the architecture v1.0.2 / ADR-001 changes these reviews asked for. Accepted under **D-017** with a rule for later stories |
+
+**Accepted findings (explicit; reasons in D-017)**
+| ID | Sev | Decision | Tracking |
+|----|-----|----------|----------|
+| SEC-10 | Info | Accepted. The 308 has no body, and its 200 target carries HSTS and the framing headers. The gap applies to every `next.config` redirect | #14 (`follow-up`) + conditions C19, C20 |
+| QLT-12 | Minor | Accepted and deferred. The Edge-runtime build warning has no runtime effect because of the `NEXT_RUNTIME` guard | #14, now also labelled `tech-debt` + condition C21 |
+| STD-13 | Minor | Resolved at merge, not deferred: the squash title is `feat(platform): project setup and CI quality loop [NUT-11]` and the body summarises fix rounds 1–2 | orchestrator, merge action |
+| STD-14 | Info | Accepted for this PR only (D-017 rule) | — |
+| STD-15, SEC-12, PRF-09, PRF-10, other Info | Info | No change in this story (reviewer recommendation) | report files |
+
+**Conditions / remediation**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C18 | qa-engineer | DEF-001 (`docs/07-qa/defects/DEF-001-…md` Fix & Verification), Jira NUT-73, GitHub #15 | 1. Verify the `81b1173` fix: run `npm test` while the machine is under load (at least 2 consecutive green runs) and confirm `ac4-lint-violations.test.ts` (a QA-owned file the developer changed under QLT-13) still asserts the same rules (master's diff check found no assertion change). 2. Fill in the Fix & Verification rows. 3. Close NUT-73 and #15 (`state_reason: completed`). If it still times out, raise a new Sev-3 against `master`; NUT-11 is not reopened for a test-harness defect | NUT-12 story gate, at the latest S1 review Sat 12 Dec 2026 |
+| C19 | qa-engineer | NUT-12 test report (or the first story with a Vercel preview URL), issue #14 | SEC-10 follow-up 1: `curl -sI https://<preview>/abc/` on the first protected preview. Record whether the 308 carries HSTS, then close #14 item 1 as "Vercel covers it" or keep it open with the evidence | First story gate with a preview URL, at the latest S1 review Sat 12 Dec 2026 |
+| C20 | solution-architect | `docs/04-architecture/architecture.md` §8 | SEC-10 follow-up 2, one rule: application redirects come from `src/proxy.ts` (`NextResponse.redirect`), a route handler or a server action, never from `redirects()` in `next.config.ts`, because Next.js drops `headers()` values on config redirects | Before any story adds a redirect, at the latest Thu 17 Dec 2026 (with C8) |
+| C21 | developer | `src/instrumentation.ts` → `src/instrumentation-node.ts`, issue #14 item 2 | QLT-12: move the env try/catch and `process.exit(1)` into a Node-only module that is imported behind the `NEXT_RUNTIME === "nodejs"` guard, so `next build` prints no Edge warning. Keep the unit cases and `e2e/env-fail-fast.spec.ts` green | The next story that touches `src/instrumentation.ts`, at the latest STORY-01.08 (redacting logger, which also replaces the boot `console.error`, STD-15) |
+
+**Merge:** allowed now. No condition needs a code change in PR #9, and none blocks the merge. Under MERGE_POLICY all-auto the orchestrator squash-merges PR #9 at `81b1173`. Before merging it:
+1. Confirms CI on the head is green (it is: 47352403989).
+2. Sets the PR labels to `review:{standards,quality,performance,security}-approved`, `gate:g6-pass` and `gate:g7-pass`, removing the `*-changes-requested` and `gate:g6-changes` labels.
+3. Uses the STD-13 squash title.
+4. Includes no unrelated local file (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`).
+
+After the merge, qa-engineer sets NUT-11 to Done (CLAUDE.md §4).
+
+**Risks registered:** RISK-016 (new: shared working copy under parallel agents → false-red local runs and skipped local checks, 6 🟢). RISK-014: note only (PRF-09, the first PR run misses the Playwright cache).
+**Decisions recorded:** D-017 (NUT-11 story-gate acceptances SEC-10, QLT-12, STD-14, plus a scope rule for QA test-design files).
+
+**Rationale:**
+- All four reviewers approve.
+- Every round 1 Critical and Major is fixed and proven, in CI and by QA with a real `next start`.
+- All eight ACs pass with evidence, and regression is green on the reviewed head and again on the final head.
+- The only post-review change is a test harness fix plus comments. Master checked it line by line, and no assertion was changed.
+
+What remains is one Sev-3 test defect that QA still has to verify, two low-impact items accepted with owners, and one out-of-scope docs file. None puts users, data, security or correctness at risk. Holding the merge for them would cost a round trip and gain nothing.
