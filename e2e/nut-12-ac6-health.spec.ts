@@ -88,6 +88,53 @@ test.describe("AC-6 public contract on the shared server", () => {
   });
 });
 
+test.describe("PRF-01 public contract of GET /api/live on the shared server", () => {
+  test.skip(({ browserName }) => browserName !== "chromium");
+
+  test("LIVE-01 HEAD answers without a body, other methods are refused, the query string is never reflected", async ({
+    request,
+  }) => {
+    const head = await request.head("/api/live");
+    expect(head.status()).toBe(200);
+    expect(await head.text()).toBe("");
+
+    for (const method of ["post", "put", "delete", "patch"] as const) {
+      const response = await request[method]("/api/live");
+      expect(response.status(), method).toBe(405);
+      expect(await response.text(), method).not.toContain(SENTINEL);
+    }
+
+    const probe = `<script>${SENTINEL}</script>`;
+    const withQuery = await request.get(`/api/live?x=${encodeURIComponent(probe)}`);
+    expect(withQuery.status()).toBe(200);
+    expect(await withQuery.text()).toBe('{"status":"ok"}');
+  });
+
+  test("LIVE-02 is evaluated per request: not prerendered, no-store, security headers, no nonce header", async ({
+    request,
+  }) => {
+    const manifest = readFileSync(resolve(ROOT, ".next", "prerender-manifest.json"), "utf8");
+    expect(manifest).not.toContain("/api/live");
+    expect(existsSync(resolve(ROOT, ".next", "server", "app", "api", "live.body"))).toBe(false);
+
+    const headers = (await request.get("/api/live")).headers();
+    expect(headers["cache-control"]).toBe("no-store");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["x-nonce"]).toBeUndefined();
+  });
+
+  test("LIVE-03 30 parallel calls all answer 200 with the identical body", async ({ request }) => {
+    const burst = await Promise.all(Array.from({ length: 30 }, () => request.get("/api/live")));
+    expect(burst.map((response) => response.status())).toEqual(
+      Array.from({ length: 30 }, () => 200),
+    );
+    expect(new Set(await Promise.all(burst.map((response) => response.text())))).toEqual(
+      new Set(['{"status":"ok"}']),
+    );
+  });
+});
+
 /** A free TCP port on loopback. */
 async function freePort(): Promise<number> {
   const server = createServer();
