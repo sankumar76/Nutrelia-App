@@ -23,3 +23,9 @@ Notes 2026-12-04 (after NUT-11 merge):
 - Disk recovery pending: `.claude/tmp/qa-r2-clone` (~1 GB), `qa-nut12*` folders, scratch logs/scripts. Fix: make the script skip registered worktrees, or move `wt-status` outside `.claude/tmp` with `git worktree move`, then rerun `--apply`.
 - Branch `feat/NUT-12-prisma-neon-vercel-build` (local and remote): kept. Squash-merged in PR #24, so it is not an ancestor of master and `git branch -d` refuses; `-D` is not allowed for the housekeeper. Needs a person (or orchestrator) to delete it.
 - Kept: `feat/NUT-11-project-setup-ci-wt` (worktree wt-c13, unmerged by ancestry), `docs/NUT-1-status-sprint-01` (6 commits ahead of master), `docs/NUT-1-status-sprint-01-b` (live), `docs/NUT-1-sprint-01-start`, `docs/NUT-1-inception`, `tmp/NUT-11-ac4-violations`. Untouched: `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`.
+
+### Follow-up 2026-12-05 (after worktrees moved out of .claude/tmp)
+
+- `--apply` run: deleted 100 (scratch in `.claude/tmp/` incl. `qa-r2-clone`, `qa-nut12*`, logs, scripts, `.claude/tmp/.claude/`; plus `coverage/`, `playwright-report/`, `test-results/`), pushed 0, branches removed 0. C: free 17 GB -> 18 GB (df, rounded). Worktrees untouched.
+- Still kept/needs a person: branch `feat/NUT-12-prisma-neon-vercel-build` (squash-merged, `-D` needed), `feat/NUT-11-project-setup-ci-wt` (wt-c13 with untracked NUT-11 drafts), `docs/NUT-1-sprint-01-start`, `docs/NUT-1-inception`, `tmp/NUT-11-ac4-violations`.
+- Note: the script also appended its own row to the main checkout's `docs/00-governance/housekeeping-log.md` (uncommitted on master checkout); discard or ignore it.
