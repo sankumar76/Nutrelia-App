@@ -16,5 +16,4 @@ CLAUDE.md
 *.docx
 .github/pull_request_template.md
 .mcp.json
-scripts
 .gitattributes

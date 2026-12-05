@@ -20,6 +20,8 @@ describe("register() boot validation (AC-6, QLT-01, QLT-02)", () => {
     vi.stubEnv("NEXT_RUNTIME", "nodejs");
     vi.stubEnv("APP_ENV", "ci");
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
+    vi.stubEnv("DATABASE_URL", "postgresql://user:password@localhost:5432/app");
+    vi.stubEnv("DATABASE_URL_UNPOOLED", "postgresql://user:password@localhost:5432/app");
     exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new ExitCalled();
     });

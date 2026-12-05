@@ -17,9 +17,19 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "prepare": "husky"
+    "postinstall": "prisma generate",
+    "prepare": "husky",
+    "vercel-build": "node scripts/vercel-build.ts",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "db:drift": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "next": "16.5.0",
     "next-intl": "4.16.3",
     "react": "19.3.1",
@@ -29,7 +39,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "@prisma/client": "7.10.1",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
@@ -39,6 +48,7 @@
     "eslint-plugin-i18next": "6.1.5",
     "husky": "9.1.7",
     "lint-staged": "17.6.3",
+    "pg-connection-string": "2.14.1",
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "prisma": "7.10.1",

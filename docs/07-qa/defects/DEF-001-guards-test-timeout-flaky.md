@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate (does not block the story: passes in isolation, in the next full run and in CI run 47343314349) |
 | Priority | P2 |
 | Type | Test (developer-owned test file) |
-| Status | New |
+| Status | Closed (verified 2026-12-04, C18 / master D-017) |
 | Found by / date | qa-engineer, 2026-12-04 |
 | Build / commit | `e8a21ca` on `feat/NUT-11-project-setup-ci` |
 | Environment | Windows 11, Git Bash, Node 24.19.0, local working copy |
@@ -31,6 +31,19 @@ Run 2 (immediately after, `npm test`): 132 of 132 passed, exit 0. Three isolated
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-04 | `81b1173` on the NUT-11 branch (now on master through the squash merge `45bc8c8`): warm-up with a `.tsx` file under `src/components`, explicit documented budgets (180 s warm-up, 30 s per lint test), one shared helper `tests/lint/eslint-probe.ts` |
+| Regression test added | developer | 2026-12-04 | The fix is in the test code itself: `tests/lint/guards.test.ts` and `tests/acceptance/nut-11/ac4-lint-violations.test.ts` both use the shared probe, so the first `.tsx` lint can no longer hit the 5 s default |
+| Verified | qa-engineer | 2026-12-04 | See below |
+
+### Verification (C18)
+- **No assertion changed (QA's file):** `git show 81b1173 -- tests/acceptance/nut-11/ac4-lint-violations.test.ts` removes only the local `ESLint` setup, the warm-up and the `rulesReported` helper (moved to `tests/lint/eslint-probe.ts`) and adds `vi.setConfig({ testTimeout })`; every `it(...)` body and `expect` is untouched. The same holds for `tests/lint/guards.test.ts`.
+- **Full `npm test` on the NUT-12 branch (head `06ae229` plus QA's new tests), under load from the other agents and QA's own concurrent runs:**
+
+| Run | Command | Load | Result | Duration |
+|-----|---------|------|--------|----------|
+| 1 | `npm test` | review wave running | 383 passed, 0 failed | 133.9 s |
+| 2 | `npm test -- --sequence.shuffle.files` | review wave running | 383 passed, 0 failed | 143.1 s |
+| 3 | `npm test` | review wave plus `npm run lint` and `npx tsc --noEmit` started at the same time | 383 passed, 0 failed | 206.6 s |
+
+  The unloaded baseline at the start of the session was 244 passed in 69 s. The two lint files on their own (verbose run, 21 tests) show every test in 1 to 278 ms after the warm-up, so the first `.tsx` lint no longer sits inside a 5 s window. No `TestTimeoutError` in any of the four runs (logs under `.claude/tmp/qa-nut12/`, not committed).
+- Jira NUT-73 and GitHub issue #15 closed with this evidence.

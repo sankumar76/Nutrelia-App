@@ -5,28 +5,81 @@ Requirements, architecture and the backlog live in [`docs/`](docs/); the deliver
 
 ## Getting started
 
-Requires Node.js 24 LTS.
+Requires Node.js 24 LTS and Docker (for the local PostgreSQL 17).
 
 ```bash
-npm ci                      # install exact locked versions (also installs the Husky pre-commit hook)
-cp .env.example .env.local  # then fill in the values; names only are tracked
-npm run dev                 # http://localhost:3000
+npm ci                      # install exact locked versions; postinstall generates the Prisma client; installs the Husky hook
+cp .env.example .env.local  # then fill in the values (see Database below); names only are tracked
+npm run db:up               # local PostgreSQL 17 in Docker, waits until it is ready
+npm run db:deploy           # apply the committed migrations
+npm run db:seed             # synthetic seed data (safe to repeat)
+npm run dev                 # http://localhost:3000, health check at /api/health
 ```
 
 The server refuses to start when a required variable is missing or malformed. The error names the
 variable, never its value (`src/server/config/env.ts`, checked at boot from `src/instrumentation.ts`).
 
+## Database
+
+The local database is the `db` service in `docker-compose.yml`: PostgreSQL 17 on `127.0.0.1:55432`, user, password
+and database `nutrelia` / `nutrelia_local_only` / `nutrelia` (a local-only dummy). Put these in `.env.local`:
+
+```bash
+APP_ENV=local
+EMAIL_TRANSPORT=outbox
+DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
+DATABASE_URL_UNPOOLED=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
+SHADOW_DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia_shadow
+```
+
+| Command              | What it does                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run db:up`      | Starts the database and waits for it (also creates the disposable `nutrelia_shadow` database) |
+| `npm run db:down`    | Stops it; the data stays. `docker compose down -v` also deletes the data                      |
+| `npm run db:migrate` | `prisma migrate dev`: create and apply a migration after a schema change                      |
+| `npm run db:deploy`  | `prisma migrate deploy`: apply the committed migrations (what the preview build does)         |
+| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent                                  |
+| `npm run db:drift`   | Fails when `schema.prisma` and the migrations disagree (exit 2). Needs `SHADOW_DATABASE_URL`  |
+
+Rules (architecture section 5.3): schema changes go through Prisma Migrate only, never by hand. Migrations follow
+expand then contract, and a merged migration is never edited. The runtime uses the pooled `DATABASE_URL` through
+`@prisma/adapter-pg`; migrations and the seed use `DATABASE_URL_UNPOOLED`. Seeds, fixtures and factories are synthetic and
+use `example.test` addresses; a test fails on any other email domain. If the shadow database is missing (an older volume),
+create it once with `docker exec nutrelia-db createdb -U nutrelia nutrelia_shadow`.
+
+Two probe routes (architecture section 6), both public and uncached:
+
+- `GET /api/live` answers `200 { "status": "ok" }` and never touches the database. Point uptime monitors and any
+  other scheduled caller here.
+- `GET /api/health` is the deep check: it runs `SELECT 1` and answers `200 { "status": "ok", "db": "ok" }` or
+  `503 { "status": "error", "db": "down" }`, with no other data. It is for people, QA, CI and incident checks, and
+  must **never be monitored, polled or scheduled**: Neon suspends compute after 5 minutes idle, so a poll every few
+  minutes keeps the database awake around the clock and uses up the free compute allowance.
+
+### Preview build (`vercel-build`)
+
+Vercel installs (`npm install` runs `postinstall`, which generates the Prisma client; never install with
+`--ignore-scripts`), then runs `npm run vercel-build` (`scripts/vercel-build.ts`). It refuses `VERCEL_ENV=production`,
+`VERCEL_TARGET_ENV=production`, unknown values of either, and a Vercel build (`VERCEL=1`) with no `VERCEL_ENV`. It then
+checks the environment with the same schema the app uses and runs `prisma migrate deploy`, `prisma db seed` and
+`next build`. It reads only the process environment, as on Vercel: export the variables to run it locally.
+`vercel.json` sets the function region to `sin1` (Singapore, next to the Neon database).
+
+The Prisma CLI gives a new connection 5 seconds. If a build fails on a database that was suspended, add
+`connect_timeout=15` to `DATABASE_URL_UNPOOLED` in the Vercel project (for example `...?sslmode=require&connect_timeout=15`)
+and redeploy.
+
 ## Commands (the quality loop)
 
-| Command                  | What it does                                                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `npx prettier --check .` | Formatting check                                                                                                            |
-| `npm run lint`           | ESLint, then Prettier check                                                                                                 |
-| `npx tsc --noEmit`       | Type check (strict)                                                                                                         |
-| `npm test`               | Vitest unit tests with the coverage gate (>= 80% lines per file in `src/lib/**`)                                            |
-| `npm run build`          | `prisma generate && next build`                                                                                             |
-| `npm run test:e2e`       | Playwright against `next start` (run `npm run build` first); Chromium only. `E2E_ALL_BROWSERS=true` adds Firefox and WebKit |
-| `npm run format`         | Prettier write                                                                                                              |
+| Command                  | What it does                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx prettier --check .` | Formatting check                                                                                                                                      |
+| `npm run lint`           | ESLint, then Prettier check                                                                                                                           |
+| `npx tsc --noEmit`       | Type check (strict)                                                                                                                                   |
+| `npm test`               | Vitest unit and integration tests (integration needs `npm run db:up`) with the coverage gate (>= 80% lines per file in `src/lib/**`)                  |
+| `npm run build`          | `prisma generate && next build`                                                                                                                       |
+| `npm run test:e2e`       | Playwright against `next start` (run `npm run build` first, database up and migrated); Chromium only. `E2E_ALL_BROWSERS=true` adds Firefox and WebKit |
+| `npm run format`         | Prettier write                                                                                                                                        |
 
 A Husky pre-commit hook runs Prettier and ESLint on staged files (lint-staged).
 
@@ -37,13 +90,14 @@ src/app            Next.js routes and pages (Server Components by default)
 src/actions        Server Actions (thin: auth guard, Zod, service, Result)
 src/components     ui/ (shadcn/ui, CLI-generated) and one folder per feature
 src/lib            Pure domain code, no I/O, shared with the browser (coverage gate)
-src/server         Server-only code: config/env.ts, services, repositories (import "server-only")
+src/server         Server-only code: config/env.ts, db.ts, services, repositories (import "server-only")
 src/config         Constants and feature flags
 src/messages       en.json: every user-visible string
 src/proxy.ts       Per-request CSP nonce and security headers
-prisma/            Schema (models and migrations arrive with STORY-01.02)
+prisma/            schema.prisma, migrations/, seed/ (models arrive with the stories that need them)
+scripts/           vercel-build.ts (guard, migrate, seed, build for the preview)
 e2e/               Playwright specs
-tests/             Integration tests, fixtures, test stubs
+tests/             integration/ (real PostgreSQL, no mocks), fixtures/, factories/, acceptance/, stubs/
 ```
 
 Layering is enforced by ESLint (`import/no-restricted-paths`): `lib` imports nothing from `server`,
@@ -56,8 +110,10 @@ call `server/repositories`. User-visible strings in `src/app` and `src/component
 `.github/workflows/ci.yml` runs on pull requests and on pushes to `master` (skipped for `docs/**`-only changes;
 a newer push cancels the older run):
 
-1. `quality`: `npm ci`, `prisma generate`, Prettier, ESLint, `tsc`, unit tests with coverage gate, build.
-2. `e2e` (after `quality`): Playwright against `next start`.
+1. `quality`: `npm ci` (its `postinstall` generates the Prisma client, so every run proves a clean checkout builds), Prettier, ESLint, `tsc`, migration drift check, unit and integration tests
+   (PostgreSQL 17 service container) with coverage gate, build.
+2. `e2e` (after `quality`): `npm run vercel-build` (the real preview chain: guard, migrate, seed, `next build`) against
+   the service container, then Playwright against `next start`.
 3. `security`: Gitleaks, `npm audit --audit-level=high`, Semgrep.
 
 CI never depends on the hosted preview, and no Vercel or Neon secret exists in this repository.

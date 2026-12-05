@@ -14,7 +14,9 @@ describe("AC-3: the e2e job runs Playwright against the built app", () => {
     const commands = stepsOf(workflow, "e2e").flatMap((step) =>
       typeof step["run"] === "string" ? [step["run"]] : [],
     );
-    const build = commands.findIndex((command) => command === "npm run build");
+    // NUT-12: the build is `npm run vercel-build` (guard, migrate, seed, then `next build`), the
+    // same chain the preview runs, instead of a bare `npm run build` plus hand-written steps.
+    const build = commands.findIndex((command) => command === "npm run vercel-build");
     const run = commands.findIndex((command) => command === "npm run test:e2e");
     expect(build).toBeGreaterThanOrEqual(0);
     expect(run).toBeGreaterThan(build);
@@ -47,7 +49,33 @@ describe("AC-3: the e2e job runs Playwright against the built app", () => {
     const env = asRecord(workflow["env"]);
     expect(env["APP_ENV"]).toBe("ci");
     expect(env["EMAIL_TRANSPORT"]).toBe("outbox");
-    expect(JSON.stringify(workflow)).not.toMatch(/DATABASE_URL/);
+    // STORY-01.02 (NUT-12) adds the database URLs; they must point at the job's own service
+    // container on localhost, never at a hosted database.
+    for (const name of ["DATABASE_URL", "DATABASE_URL_UNPOOLED"]) {
+      expect(String(env[name]), name).toContain("@localhost:5432/");
+    }
+  });
+
+  it("AC3-07 no DATABASE_URL* at workflow, job or step level can point anywhere but this machine", () => {
+    // A job or step `env` overrides the workflow-level value, so every level is walked (NUT-12 QLT-04).
+    const jobs = Object.keys(asRecord(workflow["jobs"]));
+    const maps = [
+      workflow["env"],
+      ...jobs.flatMap((job) => [
+        asRecord(asRecord(workflow["jobs"])[job])["env"],
+        ...stepsOf(workflow, job).map((step) => step["env"]),
+      ]),
+    ]
+      .filter((map) => map !== undefined)
+      .map(asRecord);
+    const local = /^postgres(ql)?:\/\/[^@/]*@(localhost|127\.0\.0\.1)(:\d+)?\//;
+    const urls = maps.flatMap((map) =>
+      Object.entries(map).filter(([name]) => name.includes("DATABASE_URL")),
+    );
+    expect(urls.length).toBeGreaterThanOrEqual(3);
+    for (const [name, value] of urls) {
+      expect(String(value), name).toMatch(local);
+    }
   });
 
   it("AC3-02 the smoke spec reads the app name from en.json instead of duplicating it", () => {

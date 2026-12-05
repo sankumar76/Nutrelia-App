@@ -21,15 +21,35 @@ permissions:
 
 env:
   NODE_VERSION: "24"
-  # Placeholders only. CI holds no Vercel or Neon secret (architecture 9.2).
+  # Placeholders only. CI holds no Vercel or Neon secret (architecture 9.2). Both database URLs point
+  # at the Postgres service container below; the password is a throwaway value for that container.
   APP_ENV: ci
   EMAIL_TRANSPORT: outbox
+  DATABASE_URL: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
+  DATABASE_URL_UNPOOLED: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
+  # Disposable database for the migration drift check (Prisma wipes it).
+  SHADOW_DATABASE_URL: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia_shadow
 
 jobs:
   quality:
     name: quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Ephemeral PostgreSQL 17 for integration tests and the drift check (architecture 9.2).
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_USER: nutrelia
+          POSTGRES_PASSWORD: nutrelia_ci_only
+          POSTGRES_DB: nutrelia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nutrelia -d nutrelia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +58,21 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+      # `npm ci` runs the `postinstall` hook (prisma generate), and there is deliberately no separate
+      # generate step: every run proves that a clean checkout produces the Prisma client from the
+      # install alone. Install scripts must never be switched off here (architecture 9.2, rule 3).
       - run: npm ci
-      - run: npx prisma generate
       - run: npx prettier --check .
       - run: npm run lint
       - run: npx tsc --noEmit
-      # The migration drift check is added by STORY-01.02.
+      # Migration drift check (EAC-1): the committed migrations must produce exactly schema.prisma.
+      # `prisma migrate diff --exit-code` exits 2 on drift and 1 on a command error; either fails the job.
+      - name: Create shadow database
+        env:
+          PGPASSWORD: nutrelia_ci_only
+        run: psql -h localhost -U nutrelia -d nutrelia -c "CREATE DATABASE nutrelia_shadow"
+      - name: Migration drift check
+        run: npm run db:drift
       - run: npm test
       - run: npm run build
 
@@ -52,6 +81,21 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Migrated and seeded before the app starts; discarded with the job.
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_USER: nutrelia
+          POSTGRES_PASSWORD: nutrelia_ci_only
+          POSTGRES_DB: nutrelia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nutrelia -d nutrelia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       # Chromium only on pull requests; all three browsers on pushes to master.
       E2E_ALL_BROWSERS: ${{ github.event_name == 'push' && 'true' || 'false' }}
@@ -64,7 +108,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # The real preview chain from a clean checkout (architecture 9.2, OQ-3): guard, environment
+      # check, migrate, seed, then next build. VERCEL_ENV is unset in CI, so it runs. The app then
+      # boots against a migrated and seeded database, as on the preview.
+      - name: Preview build chain (vercel-build)
+        run: npm run vercel-build
       - name: Resolve Playwright version
         id: playwright
         run: |
@@ -119,4 +167,4 @@ jobs:
           python3 -m pip install --user "semgrep==1.188.0"
           "$HOME/.local/bin/semgrep" scan --error --metrics=off \
             --config p/typescript --config p/react --config p/nextjs \
-            src e2e tests
+            src e2e tests scripts prisma
