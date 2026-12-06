@@ -1,0 +1,35 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+export interface GalleryFeedbackLabels {
+  readonly toastButton: string;
+  readonly toastMessage: string;
+  readonly toastAction: string;
+  readonly tooltipButton: string;
+  readonly tooltipBody: string;
+}
+
+/** A button that fires a Sonner toast with an action, and a tooltip trigger (AC-9). */
+export function GalleryFeedback({ labels }: { readonly labels: GalleryFeedbackLabels }) {
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Button
+        variant="outline"
+        onClick={() => {
+          toast(labels.toastMessage, { action: { label: labels.toastAction, onClick: () => {} } });
+        }}
+      >
+        {labels.toastButton}
+      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost">{labels.tooltipButton}</Button>
+        </TooltipTrigger>
+        <TooltipContent>{labels.tooltipBody}</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
