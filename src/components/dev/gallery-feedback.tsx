@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export interface GalleryFeedbackLabels {
   readonly toastButton: string;
@@ -24,12 +24,15 @@ export function GalleryFeedback({ labels }: { readonly labels: GalleryFeedbackLa
       >
         {labels.toastButton}
       </Button>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button variant="ghost">{labels.tooltipButton}</Button>
-        </TooltipTrigger>
-        <TooltipContent>{labels.tooltipBody}</TooltipContent>
-      </Tooltip>
+      {/* Scoped here, not in the root layout: Radix Tooltip adds about 30 KB gzipped to every route. */}
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost">{labels.tooltipButton}</Button>
+          </TooltipTrigger>
+          <TooltipContent>{labels.tooltipBody}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     </div>
   );
 }

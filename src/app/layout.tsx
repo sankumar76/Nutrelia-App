@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { ThemeProvider } from "@/components/common/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Inter is downloaded at build time and served from /_next/static: no browser request to Google
 // (NFR-04). Weights 400, 600 and 700 only (UX section 7). `preload: false` because Next.js sends a
@@ -40,7 +39,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>
         <ThemeProvider nonce={nonce}>
-          <TooltipProvider>{children}</TooltipProvider>
+          {children}
           <Toaster />
         </ThemeProvider>
       </body>
