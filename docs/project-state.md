@@ -29,8 +29,9 @@
 - **Done by the main session 2026-12-06:** merged NUT-12 branch deleted locally and remotely; worktree wt-c13 and branch `feat/NUT-11-project-setup-ci-wt` removed (drafts superseded by final reports).
 - **NUT-11, NUT-12:** Done (45bc8c8, a0e600f).
 - **NUT-14 (Jira In Progress = Changes Requested), PR #32, branch `feat/NUT-14-design-tokens-components`:** consolidated fix list `docs/06-reviews/NUT-14/consolidated.md` committed **3a0ccc9** (A1–A5 must-fix, B1–B14 same pass, C deferred). PR labels `gate:g6-changes`, standards/quality changes-requested, performance/security approved.
-  - **Running now:** developer fix pass (main worktree) **and** qa-engineer phase 1 (worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-nut14-qa`, local branch `qa/NUT-14-automation`, tests only, no suite runs). Jira NUT-14 brief 14121.
-  - **If paused here:** check `git log origin/feat/NUT-14-design-tokens-components` for the developer's fix commits and `git -C <wt-nut14-qa> log` for QA commits; re-brief whichever is unfinished. Then: QA phase 2 (merge `qa/NUT-14-automation` into the story branch, full regression, test report) in parallel with re-review by standards + quality + security delta (SEC-01/03/06); story gate; merge PR #32; housekeeper (remove wt-nut14-qa and `qa/NUT-14-automation` after merge).
+  - **Fix pass done:** developer → **c50c7ec** (7 commits, A1–A5 + B1–B14; NUT-14 comment 14131; PR body updated, deviations 13–15). **G5 PASS** at c50c7ec: orchestrator re-ran lint 0, tsc 0, unit 600/600; CI 47661511761 green; developer build 0, e2e 80, `/` JS 185.1 KB.
+  - **Running now (round 2):** reviewer-quality, reviewer-standards, reviewer-security delta (brief NUT-14 14137; reports written, uncommitted, in `docs/06-reviews/NUT-14/` of the main worktree — orchestrator commits them) **and** QA phase 2 in the main worktree (merging `qa/NUT-14-automation` e5aaa00, full serial regression, test report). Performance approved in round 1, not re-run.
+  - **If paused here:** commit any finished review reports; check whether QA pushed its merge and report; re-brief what is unfinished. Then story gate (auto-pass rule or master), merge PR #32, Jira Done (QA), housekeeper (remove `wt-nut14-qa` and `qa/NUT-14-automation`).
 - **Housekeeping script fix (#20):** small developer chore PR with full review, after the NUT-14 developer pass (serial local builds). Worktrees now live outside `.claude/tmp`, so the risk is latent until then.
 - **C26:** architect says v1.0.5 delivers it; master has not verified yet (schedule with the NUT-14 story gate).
 - **C23:** Santhosh's assistant runs the hosted checks from a step-by-step page; results come back through the main session; QA records them later. Keep open.
@@ -64,7 +65,7 @@
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
-| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Changes Requested (fix pass running) | developer + qa-engineer | ✅ 2d8960d | ❌ round 1 (Crit 1, Major 3) | | |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | In Review (round 2) + QA | reviewers + qa-engineer | ✅ 2d8960d; fixes c50c7ec | ❌ round 1 (Crit 1, Major 3) | | |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
@@ -128,6 +129,9 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-06 | orchestrator | NUT-14 G5 PASS at c50c7ec (lint, tsc, unit 600; CI 47661511761); round-2 reviewers (quality, standards, security delta) + QA phase 2 launched | NUT-14 14137 |
+| 2026-12-06 | developer | NUT-14 fix pass A1–A5, B1–B14 → c50c7ec; Jira In Review | NUT-14 14131, PR #32 |
+| 2026-12-06 | qa-engineer | NUT-14 phase 1: test cases v0.2 (UX 0.7.2), automation on `qa/NUT-14-automation` e5aaa00 (not run yet) | wt-nut14-qa |
 | 2026-12-06 | orchestrator | NUT-14 consolidated fix list (A1–A5, B1–B14) — 3a0ccc9; Jira In Progress; developer fix pass + QA phase 1 (own worktree) launched | NUT-14 14121, PR #32 |
 | 2026-12-06 | master | C22 closed: §10 matches D-018 byte-for-byte — 01c87df | NUT-1 14120, gate-log |
 | 2026-12-06 | orchestrator | Resumed. PR #36 squash-merged → master f0f33c5 (docs-only, no CI by path filter). Recorded main-session cleanup: NUT-12 branch deleted, wt-c13 + `feat/NUT-11-project-setup-ci-wt` removed | PR #36 |
