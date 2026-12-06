@@ -223,6 +223,7 @@ export default async function ComponentGalleryPage() {
             <CardContent>
               <div
                 className="flex flex-col gap-3"
+                role="status"
                 aria-busy="true"
                 aria-label={t("skeleton.label")}
               >
