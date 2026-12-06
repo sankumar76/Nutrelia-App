@@ -72,7 +72,7 @@ export interface ThemeTokens {
   readonly light: ReadonlyMap<string, string>;
   /** Declarations of the top-level `.dark` block (only tokens whose dark value differs). */
   readonly dark: ReadonlyMap<string, string>;
-  /** Every declaration of `name` in the whole stylesheet, per selector path (for "defined once"). */
+  /** Every declaration of `name` in the whole stylesheet, per selector path ("defined once"). */
   readonly occurrences: ReadonlyMap<string, readonly string[]>;
 }
 

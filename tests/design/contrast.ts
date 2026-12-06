@@ -49,7 +49,7 @@ export function composite(top: Rgba, bottom: Rgba): Rgba {
   return { r: mix(top.r, bottom.r), g: mix(top.g, bottom.g), b: mix(top.b, bottom.b), a: 1 };
 }
 
-/** Mixes two colours in sRGB, `share` (0..1) being the weight of `first` (CSS color-mix in srgb). */
+/** Mixes two colours in sRGB; `share` (0..1) is the weight of `first` (CSS color-mix in srgb). */
 export function mixSrgb(first: Rgba, second: Rgba, share: number): Rgba {
   const mix = (a: number, b: number): number => a * share + b * (1 - share);
   return { r: mix(first.r, second.r), g: mix(first.g, second.g), b: mix(first.b, second.b), a: 1 };
@@ -64,7 +64,7 @@ export function luminance(colour: Rgba): number {
   return 0.2126 * linear(colour.r) + 0.7152 * linear(colour.g) + 0.0722 * linear(colour.b);
 }
 
-/** Contrast ratio of a foreground over a background (both composited over `canvas` if translucent). */
+/** Contrast ratio of a foreground over a background (both composited over `canvas` if clear). */
 export function contrastRatio(foreground: Rgba, background: Rgba, canvas: Rgba): number {
   const bottom = composite(background, canvas);
   const top = composite(foreground, bottom);
