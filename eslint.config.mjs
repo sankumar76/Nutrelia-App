@@ -162,7 +162,13 @@ export default defineConfig([
               "href",
               "name",
               "role",
-              "data-testid",
+              // Technical, never shown to users: element id references, input autofill tokens
+              // and data-* markers (shadcn's data-slot).
+              "htmlFor",
+              "autoComplete",
+              "aria-describedby",
+              "aria-labelledby",
+              "data-.*",
             ],
           },
         },
