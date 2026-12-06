@@ -1,0 +1,373 @@
+/* Scan only src/ for class names (docs/ holds HTML wireframes that would add stray utilities). */
+@import "tailwindcss" source("../");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Nutrelia design tokens (UX spec section 7, palette B "Calm Teal", ADR-005).
+ *
+ * This is the only place a colour literal may appear (coding standards section 10, "no hex in
+ * components"; enforced by tests/design/tokens.test.ts). Every token is declared once for light
+ * (:root) and once for dark (.dark) where the value differs. The shadcn variables and the Tailwind
+ * theme below only alias these tokens.
+ */
+
+/* `.dark` on <html> (next-themes, class strategy) switches every `dark:` utility. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Typography: one family, four sizes, three weights (UX section 7). */
+  --font: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-h1: 24px;
+  --fs-h2: 18px;
+  --fs-body: 14px;
+  --fs-small: 12px;
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Spacing scale. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  /* Shape and depth: one radius, one shadow, one glass blur. */
+  --radius: 12px;
+  --radius-full: 999px;
+  --shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  --blur: blur(12px);
+  /* Tap target: 44 px on the phone layout, 40 px from 768 px (UX section 4.1, set below). */
+  --tap: 44px;
+
+  /* Brand. */
+  --brand: #0f766e;
+  --brand-hover: #115e59;
+  --on-brand: #ffffff;
+  --brand-ink: #0f766e;
+  --logo-a: #0d9488;
+  --logo-b: #0f766e;
+  --logo-ink: #ffffff;
+
+  /* Neutrals. */
+  --bg: #f6f8fb;
+  --surface: rgba(255, 255, 255, 0.8);
+  --surface-solid: #ffffff;
+  --surface-2: #eef2f6;
+  --border: #d7dee7;
+  --field-border: #64748b;
+  --text: #0f172a;
+  --text-2: #475569;
+
+  /* Status (words are always shown too) and the text colour on an error fill. */
+  --success: #14703a;
+  --warning: #8a5a00;
+  --error: #a8102a;
+  --on-error: #ffffff;
+
+  /* Series colours: dots, bars and underlines only, never text. */
+  --carbs: #2563eb;
+  --fat: #c2410c;
+  --protein: #3b1a85;
+  --fiber: #c026d3;
+  --calories: var(--brand);
+
+  /* Side menu. */
+  --nav-bg: #f1f5f9;
+  --nav-text: #1e293b;
+  --nav-muted: #526277;
+  --nav-active-bg: #d3efec;
+  --nav-active-text: #0b4a45;
+  --nav-bar: #0f766e;
+  --nav-cta-bg: #0f766e;
+  --nav-cta-text: #ffffff;
+  --nav-border: #d7dee7;
+
+  /* Tables. */
+  --th-bg: #1e293b;
+  --th-text: #f8fafc;
+  --th-line: #2dd4bf;
+  --band-bg: #e4f2f1;
+  --zebra: rgba(15, 23, 42, 0.035);
+  --row-hover: rgba(15, 118, 110, 0.07);
+  --foot-bg: #edf1f6;
+
+  /* shadcn/ui variables mapped to the tokens above (ADR-005). */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-solid);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-2);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--text);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--field-border);
+  --ring: var(--brand-ink);
+  --sidebar: var(--nav-bg);
+  --sidebar-foreground: var(--nav-text);
+  --sidebar-primary: var(--nav-cta-bg);
+  --sidebar-primary-foreground: var(--nav-cta-text);
+  --sidebar-accent: var(--nav-active-bg);
+  --sidebar-accent-foreground: var(--nav-active-text);
+  --sidebar-border: var(--nav-border);
+  --sidebar-ring: var(--brand-ink);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+
+  --brand: #2dd4bf;
+  --brand-hover: #5eead4;
+  --on-brand: #042f2e;
+  --brand-ink: #2dd4bf;
+  --logo-a: #2dd4bf;
+  --logo-b: #14b8a6;
+  --logo-ink: #042f2e;
+
+  --bg: #0b1220;
+  --surface: rgba(19, 28, 46, 0.78);
+  --surface-solid: #131c2e;
+  --surface-2: #1b2740;
+  --border: #2d3b55;
+  --field-border: #7d8ca5;
+  --text: #f1f5f9;
+  --text-2: #b6c2d4;
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --on-error: #450a0a;
+
+  --carbs: #8ec5fc;
+  --fat: #fb923c;
+  --protein: #8160f6;
+  --fiber: #f472d0;
+
+  --nav-bg: #0f172a;
+  --nav-text: #e2e8f0;
+  --nav-muted: #9aa8bd;
+  --nav-active-bg: #134e4a;
+  --nav-active-text: #ccfbf1;
+  --nav-bar: #2dd4bf;
+  --nav-cta-bg: #2dd4bf;
+  --nav-cta-text: #042f2e;
+  --nav-border: #2d3b55;
+
+  --th-bg: #26354f;
+  --band-bg: #123a3a;
+  --zebra: rgba(255, 255, 255, 0.04);
+  --row-hover: rgba(45, 212, 191, 0.1);
+  --foot-bg: #1b2740;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --tap: 40px;
+  }
+}
+
+/*
+ * Tailwind theme. Entries only alias the tokens above (`inline` keeps the live var() reference, so
+ * a theme switch needs no rebuild). Namespaces reset to `initial` remove Tailwind defaults that
+ * the design system does not allow: other font sizes, weights and shadows.
+ */
+@theme inline {
+  --font-sans: var(--font);
+
+  /* Type scale (UX section 7): 24 / 18 / 14 / 12 px. text-xs, text-sm, text-base, text-lg and
+     text-2xl are aliases so the shadcn components keep working; text-base maps to the 14 px body
+     size because inputs are 14 px (story assumption 2). */
+  --text-*: initial;
+  --text-h1: var(--fs-h1);
+  --text-h1--line-height: 1.25;
+  --text-h2: var(--fs-h2);
+  --text-h2--line-height: 1.25;
+  --text-body: var(--fs-body);
+  --text-body--line-height: 1.5;
+  --text-small: var(--fs-small);
+  --text-small--line-height: 1.5;
+  --text-2xl: var(--fs-h1);
+  --text-2xl--line-height: 1.25;
+  --text-lg: var(--fs-h2);
+  --text-lg--line-height: 1.25;
+  --text-base: var(--fs-body);
+  --text-base--line-height: 1.5;
+  --text-sm: var(--fs-body);
+  --text-sm--line-height: 1.5;
+  --text-xs: var(--fs-small);
+  --text-xs--line-height: 1.5;
+
+  /* Three weights: 400, 600, 700. shadcn's font-medium (500) is mapped to 600. */
+  --font-weight-*: initial;
+  --font-weight-normal: var(--fw-regular);
+  --font-weight-medium: var(--fw-semibold);
+  --font-weight-semibold: var(--fw-semibold);
+  --font-weight-bold: var(--fw-bold);
+
+  /* One radius (12 px) for cards, buttons, inputs and sheets; rounded-full stays for pills. */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
+
+  /* One shadow. */
+  --shadow-*: initial;
+  --shadow-elevated: var(--shadow);
+
+  /* Motion: 200 ms ease-out (UX section 7). */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: ease-out;
+
+  /* Colours. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-on-brand: var(--on-brand);
+  --color-logo-ink: var(--logo-ink);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-2: var(--surface-2);
+  --color-field-border: var(--field-border);
+  --color-text-2: var(--text-2);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-calories: var(--calories);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --color-protein: var(--protein);
+  --color-fiber: var(--fiber);
+  --color-band: var(--band-bg);
+  --color-zebra: var(--zebra);
+  --color-row-hover: var(--row-hover);
+  --color-foot: var(--foot-bg);
+  --color-th: var(--th-bg);
+  --color-th-foreground: var(--th-text);
+  --color-th-line: var(--th-line);
+}
+
+/* The one glass surface (UX section 7): 80% surface, 12 px blur, 1 px border, the one shadow. */
+@utility glass {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* Numbers that must line up (calories, macros, totals) use tabular figures (UX section 7). */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    font-family: var(--font);
+    scroll-padding-top: var(--s8);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-size: var(--fs-h1);
+    font-weight: var(--fw-bold);
+    line-height: 1.25;
+  }
+
+  h2 {
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-semibold);
+    line-height: 1.25;
+  }
+
+  a {
+    color: var(--brand-ink);
+    font-weight: var(--fw-semibold);
+  }
+
+  /* One focus ring everywhere (UX section 8): 3 px --brand-ink outline, 2 px offset. An outline,
+     not a box-shadow, so it survives forced-colors mode. */
+  :focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion switches off every animation, transition and smooth scroll (UX section 8). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Sonner reads these variables: an inverted toast on the one radius (UX section 6, toasts). They
+   live here, not in a style attribute, so the nonce-only CSP stays strict. */
+[data-sonner-toaster] {
+  --normal-bg: var(--text);
+  --normal-text: var(--bg);
+  --normal-border: var(--text);
+  --border-radius: var(--radius);
+  font-family: var(--font);
+}
