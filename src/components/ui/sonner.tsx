@@ -15,9 +15,13 @@ import {
   Loader2Icon,
 } from "lucide-react";
 
-// Local edits (NUT-14): narrow the theme name instead of casting it (strict tsconfig); toast
-// duration 5 s (UX section 7); no inline style attribute and no unused `cn-toast` hook class (the
-// toast variables are set in globals.css, so the nonce-only CSP stays strict).
+/** How long a toast stays: 5 s (UX section 7, A-07). Sonner's own default is 4 s. */
+export const TOAST_DURATION_MS = 5000;
+
+// Local edits (NUT-14): narrow the theme name instead of casting it (strict tsconfig); the toast
+// duration is TOAST_DURATION_MS; no inline style attribute and no unused `cn-toast` hook class.
+// The inverted look and the focus ring are set in globals.css (toast block), so the nonce-only CSP
+// stays strict.
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme();
   const toasterTheme = theme === "light" || theme === "dark" ? theme : "system";
@@ -33,7 +37,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: <OctagonXIcon className="size-4" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
-      duration={5000}
+      duration={TOAST_DURATION_MS}
       {...props}
     />
   );

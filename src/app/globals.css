@@ -28,7 +28,9 @@
   --fw-semibold: 600;
   --fw-bold: 700;
 
-  /* Spacing scale. */
+  /* Spacing scale (UX section 7): feature code uses these steps, 4 to 64 px. Tailwind's spacing is
+     left as is on purpose (NUT-14 QLT-08): the sub-steps that the shadcn CLI writes (2, 6, 10, 14
+     and 72 px) are accepted inside the generated `components/ui` primitives only. */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -362,12 +364,80 @@
   }
 }
 
-/* Sonner reads these variables: an inverted toast on the one radius (UX section 6, toasts). They
-   live here, not in a style attribute, so the nonce-only CSP stays strict. */
-[data-sonner-toaster] {
+/* Toasts (UX section 7, "Toast look" and "Toast focus ring"; NUT-14 QLT-01, QLT-02, QLT-11).
+   The toast is inverted on purpose: surface --text, text --bg. Sonner injects its own unlayered
+   <style> at runtime, after this stylesheet, and its rules have a specificity of up to (0,3,0)
+   (for example `[data-sonner-toaster][data-sonner-theme="dark"]` and
+   `[data-sonner-toast][data-styled="true"] [data-button]`). Every rule below therefore starts with
+   `:root [data-sonner-toaster]` so it wins on specificity, not on source order, and stays out of
+   @layer (an unlayered rule beats a layered one whatever its specificity, so the global focus ring
+   in @layer base cannot reach Sonner's `outline: 0`). Tokens only: no hex, no new token. */
+:root [data-sonner-toaster][data-sonner-theme] {
   --normal-bg: var(--text);
   --normal-text: var(--bg);
   --normal-border: var(--text);
   --border-radius: var(--radius);
   font-family: var(--font);
+}
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] {
+  padding: var(--s3) var(--s4);
+  gap: var(--s3);
+  font-size: var(--fs-body);
+  box-shadow: var(--shadow);
+}
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-title],
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-description] {
+  font-weight: var(--fw-regular);
+  color: inherit;
+}
+
+/* Undo and any other toast action: the ghost look (transparent, radius, --tap high, 14 px
+   semibold) with --bg text and an underline; ghost's own --brand-ink fails on this surface in dark
+   (1.70:1). Never a filled button. */
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-button] {
+  background: transparent;
+  color: var(--bg);
+  border-radius: var(--radius);
+  min-height: var(--tap);
+  height: auto;
+  padding: 0 var(--s4);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+}
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-button]:hover {
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+}
+
+/* Close button (when a toast shows one): --bg icon on the toast surface, so it stays visible where
+   it overlaps the toast corner. */
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-close-button] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled]:hover [data-close-button]:hover {
+  background: color-mix(in srgb, var(--bg) 16%, var(--text));
+  border-color: var(--text);
+}
+
+/* Focus ring: 3 px solid, 2 px offset, as everywhere (UX section 8). The toast itself sits on the
+   page, so it uses --brand-ink; the action and the close button sit on the toast surface (--text),
+   where --brand-ink would be 1.70:1 in dark, so they use --bg. Sonner's focus box-shadow ring is
+   replaced: the toast keeps its resting --shadow, the buttons get none. */
+:root [data-sonner-toaster] [data-sonner-toast]:focus-visible {
+  outline: 3px solid var(--brand-ink);
+  outline-offset: 2px;
+  box-shadow: var(--shadow);
+}
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-button]:focus-visible,
+:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-close-button]:focus-visible {
+  outline: 3px solid var(--bg);
+  outline-offset: 2px;
+  box-shadow: none;
 }

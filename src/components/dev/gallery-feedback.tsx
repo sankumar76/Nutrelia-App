@@ -12,14 +12,20 @@ export interface GalleryFeedbackLabels {
   readonly tooltipBody: string;
 }
 
-/** A button that fires a Sonner toast with an action, and a tooltip trigger (AC-9). */
+/**
+ * A button that fires a Sonner toast with an action and a close button (so the toast, the action
+ * and the close button can each be focused), and a tooltip trigger (AC-9).
+ */
 export function GalleryFeedback({ labels }: { readonly labels: GalleryFeedbackLabels }) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       <Button
         variant="outline"
         onClick={() => {
-          toast(labels.toastMessage, { action: { label: labels.toastAction, onClick: () => {} } });
+          toast(labels.toastMessage, {
+            action: { label: labels.toastAction, onClick: () => {} },
+            closeButton: true,
+          });
         }}
       >
         {labels.toastButton}
