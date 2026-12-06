@@ -1,13 +1,15 @@
 "use client";
 
 import type * as React from "react";
-import { cn } from "cn";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import { CheckIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Local edits (NUT-14): the Radix Indicator is replaced by a plain icon shown from the root's
-// data-state, because Indicator renders style="pointer-events:none", which the nonce-only CSP blocks
-// (architecture section 8). Radix's hidden form input still renders an inline style: see the PR.
+// data-state, because Indicator renders style="pointer-events:none", which the nonce-only CSP
+// blocks (architecture section 8). Radix's hidden form input still renders an inline style: see
+// the PR. The box keeps rounded-[4px], an accepted exception to the one 12 px radius: a 20 px
+// control cannot carry a 12 px corner (STD-06).
 function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root

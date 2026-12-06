@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 // Local edits to the CLI output (ADR-005, NUT-14): --tap min height, --field-border border on a
 // solid surface, 14 px text, 2 px --error border when invalid; no per-component focus ring (the

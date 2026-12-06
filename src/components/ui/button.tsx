@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "cn";
 import { Slot } from "radix-ui";
+import { cn } from "@/lib/utils";
 
 // Local edits to the CLI output (ADR-005, NUT-14): four variants only (UX section 7), one size
 // (min height --tap: 44 px phone, 40 px from 768 px), solid fills from tokens, destructive text is

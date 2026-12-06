@@ -1,8 +1,8 @@
 "use client";
 
 import type * as React from "react";
-import { cn } from "cn";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
+import { cn } from "@/lib/utils";
 
 function TooltipProvider({
   delayDuration = 0,
@@ -17,6 +17,12 @@ function TooltipProvider({
   );
 }
 
+/**
+ * Radix Tooltip root. It needs a `TooltipProvider` ancestor and throws without one. The provider is
+ * deliberately not in the root layout (about 30 KB gzipped on every route): the `(app)` layout adds
+ * it in NUT-15 (architecture section 10, UI rule 4); until then wrap the tooltip yourself, as the
+ * component gallery does.
+ */
 function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
@@ -43,6 +49,7 @@ function TooltipContent({
         {...props}
       >
         {children}
+        {/* rounded-[2px]: accepted exception to the one 12 px radius (small arrow, NUT-14 STD-06). */}
         <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]" />
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
