@@ -89,7 +89,7 @@
 
 - All schema changes via Prisma Migrate (`prisma migrate dev` locally, `prisma migrate deploy` in CI/CD). Never edit the database by hand, and never edit a migration that has been merged.
 - Naming: tables and columns `snake_case` (map Prisma models with `@@map` / `@map`); tables are singular (`food`, `diary_entry`; ADR-003); indexes `idx_<table>_<columns>`; unique constraints `uq_<table>_<columns>`; foreign keys `fk_<table>_<ref>`.
-- Use Prisma queries by default. Raw SQL only for trigram/full-text food search (`pg_trgm`), always through `Prisma.sql` tagged templates (parameterised, never string-built).
+- Use Prisma queries by default. Raw SQL only for (a) trigram/full-text food search (`pg_trgm`), (b) a constant connectivity probe (`SELECT 1`) in the health check and seed, and (c) test-harness catalogue queries and DDL against local/CI databases; always through `Prisma.sql` tagged templates (parameterised, never string-built). `Prisma.raw` and the `*Unsafe` methods are allowed only in the test files on the raw-SQL allow-list, for identifiers the test generated itself (D-018).
 - No `SELECT *`; use explicit `select` in Prisma and explicit column lists in raw SQL.
 - Every query that reads user data filters by `user_id` from the session (row-level authorisation, NFR-03); there's a test for each repository function proving another user's rows are not returned.
 - Index every foreign key and every column used in search or date filters (e.g. `diary_entry(user_id, entry_date)`).
