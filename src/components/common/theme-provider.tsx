@@ -19,7 +19,8 @@ const THEME_SETTINGS = {
 /**
  * Light/dark theme that follows the system setting (AC-4). The `dark` class is set on `<html>`
  * before first paint by next-themes' inline script, which carries the request's CSP nonce.
- * No `disableTransitionOnChange`: it would inject a style element, which the nonce-only CSP blocks.
+ * Never enable `disableTransitionOnChange`: next-themes would then write the nonce into a
+ * `<style nonce>` attribute, which CSS selectors can read and which defeats nonce hiding (SEC-06).
  */
 export function ThemeProvider({ children, nonce }: ThemeProviderProps) {
   return (

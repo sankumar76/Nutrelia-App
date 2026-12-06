@@ -65,6 +65,15 @@ describe("style nonce bridge (NUT-14 AC-4: Sonner under a nonce-only CSP)", () =
     expect(Object.hasOwn(doc, "createElement")).toBe(false);
   });
 
+  it("SEC-01 b: restores createElement in a microtask when end is never called", async () => {
+    const doc = createFakeDocument();
+    beginStyleNonce(doc);
+    expect(Object.hasOwn(doc, "createElement")).toBe(true);
+    await Promise.resolve();
+    expect(Object.hasOwn(doc, "createElement")).toBe(false);
+    expect(create(doc, "style").nonce).toBe("");
+  });
+
   it("does nothing when the page has no nonce (development, tests)", () => {
     const doc = createFakeDocument();
     Reflect.set(doc, "scriptNonce", undefined);
