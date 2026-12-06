@@ -20,14 +20,20 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
 | Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-05 by orchestrator (NUT-14 G5 PASS; review + QA wave running) |
+| Last updated       | 2026-12-06 by orchestrator (PAUSED on user request, NUT-14 round-1 review done, QA not started) |
 
-## ⏸ Resume point (2026-12-05, running)
+## ⏸ Resume point (paused 2026-12-06 on user request)
 
-- **Ledger home:** this file and `docs/00-governance/*` live on the current status branch (`docs/NUT-1-status-sprint-01-c` after PR #28 merges), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status` (moved out of `.claude/tmp` on 2026-12-05 so the housekeeping script cannot delete it). Story PRs do not carry these files.
+- **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status` (moved out of `.claude/tmp` on 2026-12-05 so the housekeeping script cannot delete it). Story PRs do not carry these files.
 - **NUT-11:** Done, merged 45bc8c8.
 - **NUT-12:** **Done**. Story gate CONDITIONAL GO 2026-12-05 (D-018, D-019; C22–C28; RISK-017); PR #24 squash-merged **a0e600f** (CI 47536368924); Jira Done. Housekeeping applied (100 scratch items deleted, ~1 GB freed).
-- **In flight:** NUT-14 PR #32: G5 PASS (2d8960d); 4 reviewers + QA running; solution-architect ruling on #33 (incl. Radix Checkbox style-src-attr, which NUT-17 needs) and C26 in this worktree. On resume: re-launch any agent that has no report file in `docs/06-reviews/NUT-14/` or `docs/07-qa/NUT-14-test-report.md`.
+- **Also merged:** PR #28 (ledger part 2, architecture v1.0.4, PRD v0.7) → master **499ed59**. Master head = 499ed59.
+- **NUT-14 (In Review, Jira In Review), PR #32, branch `feat/NUT-14-design-tokens-components`, head 5e354bb (code 2d8960d + review reports):**
+  - G5 PASS at 2d8960d: lint 0, tsc 0, unit 578/578, build 0; CI 47603703541 green (e2e 75/75).
+  - Round-1 reviews (committed 5e354bb): standards **REQUEST CHANGES** (Major STD-01 `cn` not in §11; 8 Minor), quality **REQUEST CHANGES** (Critical QLT-01 no focus ring on toast; Major QLT-02 Sonner CSS overrides toast tokens; Major QLT-03 `cn` drops colour with `text-h2`; 6 Minor), performance **AWC** (3 Minor), security **AWC** (4 Minor).
+  - Rulings done (this branch, PR #31): UX spec 0.7.2 toast look + in-toast `--bg` focus ring (ea7beb5); architecture v1.0.5 + ADR-007 `style-src-attr 'unsafe-inline'` (lands in NUT-15/NUT-17, not NUT-14), `cn` approved in §11 (clears STD-01 once configured), Sonner bridge approved, baseColor neutral accepted, C26 delivered, #33 and #25 closed, new #35 JS-budget CI check (ec1d1ad).
+  - **QA not started** (paused before any test, suite or report; no defects logged). Observations to check: Radix Checkbox style-src-attr on /dev/components; AC-6 hex scan flags `#123`-style text in comments (Sev-4 at most).
+  - **Exact next steps:** (1) orchestrator writes `docs/06-reviews/NUT-14/consolidated.md`: A must-fix = QLT-01, QLT-02 (per UX 0.7.2), QLT-03 + architect change 1 (`createCn` in `src/lib/utils.ts`, all ui imports from `@/lib/utils`, 2 utils tests), architect change 2 (`no-restricted-imports` for `sonner`/`cn` + tests/lint probe), change 3 (PR body: baseColor neutral); B = all Minor (STD-02..09, QLT Minor, PRF-01..03 where cheap, SEC-01, SEC-03, SEC-06). (2) Re-launch qa-engineer (fresh) for full NUT-14 QA in parallel with (3) developer fix pass. (4) Re-review by standards + quality (+ security delta for SEC-01/03), QA re-verify, story gate, merge.
 - **Next:** NUT-14 → NUT-15 → NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16 (sprint-plan order; NUT-13 needs NUT-14). Per story: developer → G5 → 4 reviewers + QA → story gate → merge → housekeeper.
 - **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
 - **Do not touch:** `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` (user's own changes).
@@ -58,7 +64,7 @@
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
-| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | In Review | reviewers + QA | ✅ 2d8960d | | | |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | In Review (paused) | developer + QA next | ✅ 2d8960d | ❌ round 1 (Crit 1, Major 3) | | |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
@@ -122,6 +128,10 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-06 | orchestrator | PAUSED on user request; NUT-14 reviews committed 5e354bb; QA paused before starting; Resume point updated | PR #32, PR #31 |
+| 2026-12-05 | solution-architect | Architecture v1.0.5, ADR-007, #33 rulings, C26 done; #25/#33 closed, #35 new — ec1d1ad | NUT-1 14093, NUT-14 14094 |
+| 2026-12-05 | ux-expert | UX spec 0.7.2 toast look + focus ring (QLT-02/11) — ea7beb5 | NUT-14 14091 |
+| 2026-12-05 | reviewers | NUT-14 round 1: standards RC (Major STD-01), quality RC (Crit QLT-01, Major QLT-02/03), performance AWC, security AWC | NUT-14 14086–14089 |
 | 2026-12-05 | orchestrator | NUT-14 G5 PASS at 2d8960d (lint, tsc, unit 578, build; CI 47603703541); review + QA wave started; architect on #33 + C26 | NUT-14 14084, NUT-1 14085 |
 | 2026-12-05 | developer | NUT-14 implemented, PR #32; issues #33 (architecture) and #34 (follow-up) | NUT-14 14083 |
 | 2026-12-05 | orchestrator | PR #28 squash-merged → master 499ed59 (arch v1.0.4, PRD v0.7, governance); ledger continues on `docs/NUT-1-status-sprint-01-c`; NUT-14 → developer | NUT-14 14057 |
