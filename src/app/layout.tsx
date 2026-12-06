@@ -10,11 +10,15 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Inter is downloaded at build time and served from /_next/static: no browser request to Google
-// (NFR-04). Weights 400, 600 and 700 only (UX section 7).
+// (NFR-04). Weights 400, 600 and 700 only (UX section 7). `preload: false` because Next.js sends a
+// preload hint as a `Link` response header that repeats the request's CSP nonce, and the nonce must
+// appear only in the CSP header and the HTML (NUT-11 AC-8, e2e/nut-11-ac8-headers-extended.spec.ts AC8-11). The font is then found
+// through the stylesheet; `display: swap` with the adjusted fallback keeps layout shift near zero.
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "600", "700"],
   display: "swap",
+  preload: false,
   variable: "--font-inter",
 });
 

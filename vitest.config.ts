@@ -16,7 +16,7 @@ export default defineConfig({
     // Integration tests start the Prisma CLI and create databases; the 5 s default is too tight.
     testTimeout: 60_000,
     hookTimeout: 60_000,
-    include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/**/*.test.ts"],
     coverage: {
       provider: "v8",
       include: ["src/lib/**/*.ts"],

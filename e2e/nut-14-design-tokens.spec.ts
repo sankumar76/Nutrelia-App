@@ -289,21 +289,20 @@ test.describe("gallery (AC-9)", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(GALLERY);
     await page.keyboard.press("Tab");
-    const focus = await page.evaluate(() => {
-      const style = getComputedStyle(document.activeElement ?? document.body);
-      return {
-        style: style.outlineStyle,
-        width: style.outlineWidth,
-        offset: style.outlineOffset,
-        color: style.outlineColor,
-      };
-    });
-    expect(focus).toEqual({
-      style: "solid",
-      width: "3px",
-      offset: "2px",
-      color: "rgb(15, 118, 110)",
-    });
+    // Colours transition for 200 ms (UX motion), so wait for the final value.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const style = getComputedStyle(document.activeElement ?? document.body);
+          return {
+            style: style.outlineStyle,
+            width: style.outlineWidth,
+            offset: style.outlineOffset,
+            color: style.outlineColor,
+          };
+        }),
+      )
+      .toEqual({ style: "solid", width: "3px", offset: "2px", color: "rgb(15, 118, 110)" });
 
     const radii = await page.evaluate(() =>
       ["[data-slot=card]", "[data-slot=input]", "[data-slot=button]", "[data-slot=alert]"].map(
