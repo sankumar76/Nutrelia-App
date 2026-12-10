@@ -88,7 +88,7 @@ Status (Thu 10 Dec): **Done** NUT-11 (8), NUT-12 (3) = 11 pts. **In QA** NUT-14 
 | 3. NUT-17 AC-3/4 (common-password list, meter polish) to S2 | Follow-up at head of S2 | about 0.5 to 1 day | Holds |
 All three together: S1 end about **Mon 14 to Thu 17 Dec**. No review, QA or test is reduced by any option; only story or AC scope moves, and the moved work adds to S2 and later load (RISK-001). Scope beyond this ladder (release plan L1 to L3) is for product-manager and Santhosh at C8.
 
-**For master to update (risk-register and decision-log are not mine to edit):** RISK-015 trigger fired, restate P (2 to 4 suggested, score 12) with cause "4 days lost plus load"; RISK-001 note: measured 0.5 to 1 story per day vs about 2.3 needed, G8 19 Jan at risk, early C8 escalation; decision-log entry for S1 end-date slip, S2 start (H3 gate) and the moved C8 basis; RISK-008: H2 (due today) and H3 status; record C14 as done.
+**For master to update (risk-register and decision-log are not mine to edit):** RISK-015 trigger fired, restate P (2 to 4 suggested, score 12) with cause "4 days lost plus load"; RISK-001 note: measured 0.5 to 1 story per day vs about 2.3 needed, G8 19 Jan at risk, early C8 escalation; decision-log entry for S1 end-date slip, S2 start (H3 gate) and the moved C8 basis; RISK-008: H3 status (H1 and H2 were Done on 3 Dec, D-016); record C14 as done.
 
 ## Re-forecast checkpoint C8 (Thu 17 Dec, end of S2)
 The scrum-master states the projected end date against Tue 19 Jan 2027 from actual throughput:
@@ -121,8 +121,8 @@ The early start (D-014) adds 5 calendar days to S1 only. Dates for S2 onward, C8
 
 | ID | Description | Impact | Owner | Action | Target date | Status |
 |----|-------------|--------|-------|--------|-------------|--------|
-| IMP-S1-01 | H1: Santhosh's fork, Vercel project and Neon integration not yet confirmed | No preview on 12 Dec; first Vercel build fails until STORY-01.02 merges (expected) | Santhosh | Confirm by Fri 4 Dec (sprint started Thu 3 Dec, D-014); orchestrator reminds | Fri 4 Dec (latest Sat 12 Dec) | Open |
-| IMP-S1-02 | H2: Preview env vars (`BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD`, `APP_ENV`, `EMAIL_TRANSPORT`), Vercel Authentication | Register/login cannot run on the preview | Santhosh | Enter in Vercel Preview env (architecture §9.5, action 3) by Thu 10 Dec | Thu 10 Dec | Open |
+| IMP-S1-01 | H1: Santhosh's fork, Vercel project and Neon integration not yet confirmed | No preview on 12 Dec; first Vercel build fails until STORY-01.02 merges (expected) | Santhosh | Confirm by Fri 4 Dec (sprint started Thu 3 Dec, D-014); orchestrator reminds | Fri 4 Dec (latest Sat 12 Dec) | Closed (Done 3 Dec, D-016; build confirmation pending first Vercel build and S1 review) |
+| IMP-S1-02 | H2: Preview env vars (`BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD`, `APP_ENV`, `EMAIL_TRANSPORT`), Vercel Authentication | Register/login cannot run on the preview | Santhosh | Enter in Vercel Preview env (architecture §9.5, action 3) by Thu 10 Dec | Thu 10 Dec | Closed (Done 3 Dec, D-016) |
 | IMP-S1-03 | Docs PR #1 must be merged into `master` before the first story branch | Developer has no base branch | orchestrator | Merged to `master` (bc1aee4) | Thu 3 Dec | Closed |
 
 ## Assumptions made while planning (for product-owner and others to acknowledge)
