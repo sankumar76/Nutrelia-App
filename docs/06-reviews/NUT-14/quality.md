@@ -3,118 +3,96 @@
 | Field | Value |
 |-------|-------|
 | Reviewer | reviewer-quality |
-| Review round | 1 |
-| Base…branch | `origin/master...origin/feat/NUT-14-design-tokens-components` (PR #32) |
-| Commit reviewed | `2d8960de272fa4d4dcfd976e054686b616445d5f` |
-| Date | 2026-12-05 |
-| **Verdict** | **REQUEST CHANGES** |
+| Review round | 2 (delta re-review) |
+| Base…branch | `3a0ccc9..c50c7ec` on `feat/NUT-14-design-tokens-components` (PR #32) |
+| Commit reviewed | `c50c7ec25225398ae7d267b8072ae418801d64d0` |
+| Date | 2026-12-06 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
 
 ## Summary
-The token layer, Button, theme, CSP handling and the tests behind AC-1, AC-5 and AC-6 are well built. The token test compares against a typed-in oracle and includes mutation checks and a file-count guard, which is the right approach. Three defects stop the story, and all three come from cascade or merge rules that the current tests do not exercise:
-- **(1)** Sonner's own unlayered CSS overrides the global focus ring, so the toast and its Undo action do not meet AC-7.
-- **(2)** The toast token variables in `globals.css` have lower specificity than Sonner's theme rules, so the toast renders in Sonner's own colours, 8 px radius and system font.
-- **(3)** The `cn` helper treats the new type-scale classes (`text-h1/h2/body/small`) as text colours, so it silently removes colour classes when later stories compose components.
+All three blocking findings from round 1 are fixed, and each fix has a test that would have caught the original defect.
+- **Toast cascade (QLT-01, QLT-02, QLT-11).** Every toast rule is now unlayered, and each one sits at a higher specificity than the Sonner rule it overrides (checked against `node_modules/sonner/dist/styles.css` below). The look and the focus rings follow UX 0.7.2 §7, and the e2e test checks the computed values in both themes.
+- **`cn` (QLT-03).** The helper is configured for the custom type scale and shadow names. Every `ui/*` component goes through `@/lib/utils`, and lint enforces it.
+- **New findings.** There are two Minor findings and one Info. The main one (QLT-13): Sonner places the close button over the toast's top-left corner. About two thirds of its `--bg` focus ring therefore falls on the page, where `--bg` is invisible. UX §7 assumed the close button sits on the toast surface. No product screen shows a close button yet, and the third of the ring that sits on the toast has 17:1 contrast. So this does not block the story, but ux-expert needs to make a ruling before any story turns the close button on.
 
-| Severity | Count |
+| Severity | Count (open, round 2) |
 |----------|-------|
 | Blocker | 0 |
-| Critical | 1 |
-| Major | 2 |
-| Minor | 6 |
-| Info | 3 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 2 |
+| Info | 2 |
 
 ## Checks Run
-Read-only, per the brief: no build, unit, e2e or coverage run (QA runs them). The developer's results in the PR body (578 unit tests and 75 e2e tests passed, lint, tsc and build exit 0) are **reported, not verified** by this review.
+Read-only, per the brief. I ran no build, unit, e2e or coverage suite, because QA runs them serially on this head. The PR body reports the test results. This review **reports them but has not verified them**.
 
 | Check | Command / source | Result |
 |-------|------------------|--------|
-| Diff and changed files | `git diff origin/master...origin/feat/NUT-14-design-tokens-components`; full read of all 41 changed files' source and tests | — |
-| Sonner CSS cascade | `node_modules/sonner/dist/styles.css` and `index.mjs` (`__insertCSS` appends `<style>` to the **end** of `<head>`, unlayered) | `[data-sonner-toast]{outline:none}`, `[data-button]{outline:none}`, `[data-sonner-toaster][data-sonner-theme='light'\|'dark']{--normal-bg:#fff\|#000 …}` (specificity 0,2,0), `[data-sonner-toaster]{font-family:ui-sans-serif…;--border-radius:8px}` |
-| Built CSS layering | `.next/static/chunks/19xf6apmcws2q.css` (existing build at 2d8960d) | `:focus-visible{outline:3px …}` is inside `@layer base`; `[data-sonner-toaster]{--normal-bg:var(--text)…}` is unlayered at specificity 0,1,0 |
-| `cn` merge probe | `node -e "import { cn } from 'cn'; …"` (read-only) | `cn("text-foreground","text-h2")` → `"text-h2"`; `cn("text-primary-foreground text-sm","text-small")` → `"text-sm text-small"` |
-| Contrast probe | WCAG formula (node) | dark `--brand-ink` on `--text` (inverted toast) = **1.70:1**; light = 3.26:1 |
+| Delta diff | `git diff 3a0ccc9..c50c7ec` (38 files), full read of `globals.css` toast block, `sonner.tsx`, `utils.ts`, `bridge.ts`, `tooltip.tsx`, `eslint.config.mjs`, gallery files, new tests | — |
+| Specificity vs Sonner | `node_modules/sonner/dist/styles.css` | Variables `:root [data-sonner-toaster][data-sonner-theme]` (0,3,0) > `[data-sonner-toaster][data-sonner-theme='dark']` (0,2,0); toast (0,4,0) > (0,2,0); action (0,5,0) > (0,3,0); action focus (0,6,0) > (0,4,0); close (0,5,0) > dark close (0,4,0); close hover (0,7,0) > (0,5,0); toast focus (0,4,0) > `[data-sonner-toast]:focus-visible` (0,2,0). All unlayered. **Wins in every case.** |
+| Close-button geometry | Sonner CSS: `[data-close-button]{position:absolute;top:0;left:var(--toast-close-button-start);width:20px;transform:translate(-35%,-35%)}` | The button overhangs the toast corner by 7 px. Ring (2 px offset + 3 px) runs at a radius of 12–15 px around a centre 3 px inside the corner, so only about 115°/360° of it lies over the toast (QLT-13) |
+| `data-styled` value | `index.mjs`: `"data-styled": !Boolean(toast.jsx \|\| toast.unstyled \|\| unstyled)` | React renders `"false"`, so the attribute is present on custom and unstyled toasts (QLT-14) |
+| Sonner hotkey | `index.mjs` 1108-1115, 1153-1157 | Alt+T focuses `ol[data-sonner-toaster]` (`tabIndex=-1`). Sonner's unlayered `outline:none` on it beats the base ring (QLT-15) |
+| B4 typo probe | `tsc --strict` on a scratch file (scratchpad, not the repo): `ReadonlySet<(typeof APP_ENVS)[number]> = new Set([... "previw"])` | **TS2322** `Did you mean '"preview"'`. The typed allow-list catches typos |
+| Remaining direct vendor imports | `grep -rn 'from "(cn\|sonner)"' src` excluding the two entry files | none |
+| ESLint override safety | `grep no-restricted-imports eslint.config.mjs` | No earlier `no-restricted-imports` block that the new blocks could silently replace |
+| Test split (STD-03, no weakening) | `it(` count: old `tokens.test.ts` 17 → `tokens-ac1` 8 + `contrast-ac5` 6 + `no-hex-ac6` 3 | 17 = 17, plus new toast pairs |
 
-## AC Conformance
+## AC Conformance (at `c50c7ec`)
 
 | AC | Implemented in | Tested by | Result |
 |----|----------------|-----------|--------|
-| AC-1 tokens once, light and dark, shadcn mapping, radius 12 | `src/app/globals.css:18-177` | `tests/design/tokens.test.ts:123-187` (oracle values, declared once, aliases, removed tokens) | **Pass** |
-| AC-2 Inter self-hosted, 24/18/14/12, 3 weights, tabular, spacing | `layout.tsx:16-22`, `globals.css:21-39,190-221,307-309` | e2e `font`, `type scale and tabular` | **Pass with comments**: the spacing scale is not enforced (QLT-08); the toast is not in Inter (QLT-02) |
-| AC-3 base components through the CLI, Button 4 variants, 1 size, destructive `--on-error` | `src/components/ui/*` | `button.test.tsx`, e2e heights, toast, tooltip | **Pass with comments**: `form` → `field` substitute awaits the architect (#33); toast styling misses the tokens (QLT-02) |
-| AC-4 system theme, no flash, no CSP or console errors | `theme-provider.tsx`, `layout.tsx:32-44`, `style-nonce/*`, `zod-config.ts` | e2e theme ×2 schemes, no-flash, nonce on inline scripts, strict CSP | **Pass** (code review; QA runs the e2e). The known `style-src-attr` from the Radix checkbox is recorded in #33 |
-| AC-5 contrast pairs + destructive pair; rendered AA failures are defects | tokens | `tokens.test.ts:320-362`, e2e button contrast, axe | **Pass at token level.** The toast is not measured, and the inverted-toast focus ring would fail in dark (QLT-11) |
-| AC-6 no hex outside `globals.css` | `tests/design/hex-scan.ts` | `tokens.test.ts:372-434` | **Pass** |
-| AC-7 3 px `--brand-ink` outline with 2 px offset on **any** focusable component; reduced motion | `globals.css:348-363` | e2e `:286-333` (first Tab stop only) | **FAIL (partial)**: toast and toast action (QLT-01); the test covers one element (QLT-07) |
-| AC-8 Logo gradient `--logo-a/-b`, text "Nutrelia", gradient nowhere else | `common/logo.tsx` | `logo.test.tsx`, e2e stops | **Pass**: "nowhere else" is not tested (QLT-07) |
-| AC-9 `/dev/components` with every state, env gate, 404 otherwise | `app/dev/components/page.tsx`, `components/dev/*` | `page.test.tsx`, e2e gallery | **Pass**: the 404 branch is reachable only with a mocked env, because no other valid `APP_ENV` exists yet (#33 item 5); typing gap (QLT-06) |
+| AC-1 tokens | `globals.css` | `tests/design/tokens-ac1.test.ts`, `token-oracle.ts` | **Pass** |
+| AC-2 Inter, scale, spacing | `layout.tsx`, `globals.css` (spacing decision comment :31-33) | e2e font / type scale; toast `fontFamily` /Inter/ | **Pass**: QLT-08 decision recorded; the toast now renders in Inter |
+| AC-3 base components | `src/components/ui/*` via `@/lib/utils`; toast block `globals.css:367-443` | `button.test.tsx`, `utils.test.ts`, e2e `toast: light/dark` look and Undo tests | **Pass** |
+| AC-4 theme, no flash, no CSP/console errors | `theme-provider.tsx`, `style-nonce/*` (microtask failsafe) | `bridge.test.ts` SEC-01 b, e2e gallery exact allowed set | **Pass** (code review; QA runs e2e) |
+| AC-5 contrast pairs | tokens | `contrast-ac5.test.ts` incl. toast text, toast action/close ring, action hover mix; e2e computed toast colours | **Pass**: note QLT-13 for the overhanging part of the close-button ring |
+| AC-6 no hex | `hex-scan.ts` | `no-hex-ac6.test.ts` | **Pass** |
+| AC-7 focus ring on any focusable component | base layer + unlayered toast rules `globals.css:432-443` | e2e toast / Undo / close ring (style, width, offset, colour, no Sonner box-shadow), both themes; per-component loop = QA AC7-01 | **Pass with comments**: QLT-13 (close button, not shown in product), QLT-15 (toaster region on Alt+T) |
+| AC-8 logo gradient nowhere else | `common/logo.tsx` | `scans-ac8-ac9.test.ts` (non-vacuous, positive control) | **Pass** |
+| AC-9 gallery, env gate | `app/dev/components/page.tsx` (typed `GALLERY_ENVS`), `components/dev/*` | `page.test.tsx`, `scans-ac8-ac9.test.ts` import check, e2e | **Pass** |
 
-## Findings
+## Findings (new in round 2)
 
 | ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
 |----|----------|-----------|-----------------|-------|--------|---------------|
-| QLT-01 | **Critical** | `src/app/globals.css:348-351`; `src/components/ui/sonner.tsx:26-38` | AC-7, NFR-05 (WCAG 2.4.7 / 1.4.11), UX §8 "Undo reachable with Tab" | The global ring sits in `@layer base`. Sonner injects unlayered CSS with `[data-sonner-toast]{outline:none}` and `[data-sonner-toast][data-styled='true'] [data-button]{outline:none}`, and unlayered rules beat layered ones whatever their specificity. The toast (`tabIndex=0`) and its action button instead get a `0 0 0 2px rgba(0,0,0,.4)` (or `.2`) box-shadow. On Sonner's dark toast (`#000`) that ring is invisible; on the light toast it is under 3:1. | Keyboard users cannot see focus on the Undo action that the diary delete flow depends on (LOG-UI-04). The story's own AC-7 is unmet, and AC-5 counts a rendered AA failure as a defect in this story. | Add an **unlayered** rule in `globals.css` that beats Sonner's specificity: `:root [data-sonner-toaster] [data-sonner-toast]:focus-visible, :root [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible, :root [data-sonner-toaster] [data-sonner-toast] [data-close-button]:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; box-shadow: none; }`. Agree the ring colour on the inverted toast with ux-expert (QLT-11). **Test:** e2e that shows a toast, Tabs or focuses `[data-sonner-toast] [data-button]` and asserts `outlineStyle/Width/Offset/Color` in light and dark (QA case AC7-01 already lists "toast action and close"). |
-| QLT-02 | **Major** | `src/app/globals.css:367-373`; `src/components/ui/sonner.tsx:18-20` | UX §7 (one radius, tokens), AC-2 (Inter), AC-3 / QA AC3-14 "uses tokens" | Upstream shadcn sets `--normal-bg` and the other toast variables through an inline `style` on the Toaster, which beats any selector. The CSP edit moved them to `[data-sonner-toaster]` (0,1,0). Sonner's `[data-sonner-toaster][data-sonner-theme='light'\|'dark']` (0,2,0) overrides `--normal-bg/-text/-border` with `#fff`/`#000`/grays. Sonner's own `[data-sonner-toaster]{font-family:…;--border-radius:8px}` has equal specificity and is appended later, so it wins too. The block is dead code, and its comment ("an inverted toast on the one radius") is not what renders. | Every toast in the app (saves, Undo, errors) ignores the design system: wrong colours, 8 px corners, system font. Later stories will inherit this and assume it works. The e2e "toast is styled" check only asserts `position: fixed`, so it cannot catch this. | Raise the specificity above Sonner's: `:root [data-sonner-toaster][data-sonner-theme] { --normal-bg: …; --normal-text: …; --normal-border: …; --border-radius: var(--radius); font-family: var(--font); }` (0,3,0). The alternative is `toastOptions.classNames` with token utilities. **Test:** e2e asserting the computed `backgroundColor`, `borderRadius` (`12px`) and `fontFamily` (`/Inter/`) of `[data-sonner-toast]` in both themes, plus the rendered text contrast of the toast (QA AC5-04). |
-| QLT-03 | **Major** | `src/lib/utils.ts:1`; `src/app/globals.css:196-204,233-234`; every `src/components/ui/*.tsx` (`import { cn } from "cn"`) | Correctness of the shared composition helper; NFR-05 | `cn` (shadcn-ui/cn, zero-config) does not know the custom theme. It classifies `text-h1`, `text-h2`, `text-body` and `text-small` as **text colours** and `shadow-elevated` as unknown. Verified: `cn("text-foreground","text-h2")` → `"text-h2"` (colour dropped); `cn("text-primary-foreground text-sm","text-small")` → `"text-sm text-small"` (colour dropped, two sizes kept, so the CSS source order decides the size). | The first later story that writes `<Button className="text-small">` or `<CardDescription className="text-body">` loses the component's text colour. That gives wrong-colour text, possibly below AA, with no error. No current call site triggers it, but this story defines both the type-scale API and the helper. | Configure the helper once and route components through it: `import { createCn } from "cn/config"; export const cn = createCn({ extend: { classGroups: { "font-size": [{ text: ["h1", "h2", "body", "small"] }], shadow: [{ shadow: ["elevated"] }] } } });` in `src/lib/utils.ts`. Change the `ui/*` imports to `@/lib/utils` (the `components.json` `utils` alias, a lint/type-only edit). **Test:** in `utils.test.ts`, assert `cn("text-foreground","text-h2") === "text-foreground text-h2"` and `cn("text-sm","text-small") === "text-small"`. |
-| QLT-04 | Minor | `src/components/ui/tooltip.tsx:20-22`; `src/components/dev/gallery-feedback.tsx:28` | Design / maintainability | `TooltipProvider` was correctly taken out of the root layout (it costs about 30 KB), but `Tooltip` still requires a provider ancestor, and none exists app-wide. The next story that uses `<Tooltip>` without adding a provider gets a runtime throw ("`Tooltip` must be used within `TooltipProvider`") on that page. | A latent crash for later stories, enforced only by a PR note. | Wrap the provider inside `Tooltip` (the upstream shadcn v4 pattern: `<TooltipProvider><TooltipPrimitive.Root …/></TooltipProvider>`). The cost stays scoped to pages that use a tooltip, and callers need nothing extra. **Test:** `renderToStaticMarkup(<Tooltip><TooltipTrigger>x</TooltipTrigger></Tooltip>)` does not throw. |
-| QLT-05 | Minor | `src/components/ui/sonner.tsx:4-9`; `src/lib/zod-config.ts:6`; `src/components/dev/gallery-form.tsx:3` | Maintainability (hidden ordering contracts) | Two correctness rules exist only as comments. (a) Nobody may import from `"sonner"` except `ui/sonner.tsx`, or the nonce bridge no longer brackets the module's evaluation. (b) Every client module that builds a Zod schema must import `@/lib/zod-config` first. | Breaking either rule brings CSP violation reports back on whichever pages QA's e2e does not visit. | Add ESLint `no-restricted-imports`: block `"sonner"` everywhere except `src/components/ui/sonner.tsx`. Then either add a `@/lib/zod` module (`import "./zod-config"; export { z } from "zod";`) and restrict direct `"zod"` imports in `src/components/**` and `src/app/**/*.tsx`, or import `zod-config` once from a root client module. **Test:** the lint run fails on a fixture import. |
-| QLT-06 | Minor | `src/app/dev/components/page.tsx:18,25` | AC-9, type safety | `GALLERY_ENVS: readonly string[]` repeats values from `APP_ENVS` without the type link, so a typo (`"previw"`) compiles and silently gives 404 on the preview. Also, an `APP_ENV` outside the schema makes `getEnv()` throw (500), not 404. The instrumentation start-up check makes this theoretical for now. | Santhosh could lose the review page on the preview through a one-character edit, with no failing check. | `const GALLERY_ENVS: ReadonlySet<(typeof APP_ENVS)[number]> = new Set(["local", "ci", "preview"]);` (import `APP_ENVS` from `@/server/config/env`). When a `production` value is added to the schema, the existing unit test covers it. |
-| QLT-07 | Minor | `e2e/nut-14-design-tokens.spec.ts:286-305,378-384,169`; `tests/design/tokens.test.ts` | Test adequacy (AC-7, AC-8, AC-9) | AC-7 says "any focusable component", but the e2e checks only the first Tab stop (the Primary button). Input, Checkbox, tooltip trigger and the toast action are not checked, which is how QLT-01 got through. AC-8 "gradient appears nowhere else" has no check. AC-9 "built only from `ui/` and `common/`" is named in a test title but not verified. The page imports `components/dev/*`, which is acceptable composition of `ui/` parts, but the claim is untested. | Regressions in these AC clauses would not be detected. | Loop the focus assertion over one element per component (QA AC7-01). Add a unit scan: no `--logo-a`, `--logo-b` or `gradient` in `src/**` outside `common/logo.tsx` and `globals.css`. Add a check that `components/dev/*` import only from `@/components/ui`, `@/components/common`, `@/lib` and libraries. |
-| QLT-08 | Minor | `src/app/globals.css:31-39`; e.g. `src/components/ui/field.tsx:88` (`gap-0.5`), `tooltip.tsx:40` (`py-1.5`, `gap-1.5`), `alert.tsx:6` (`pr-18`), `field.tsx:99` (`p-2.5`) | AC-2 (spacing scale 4…64) | `--s1…--s8` are declared but no utility uses them (only `scroll-padding-top`). Tailwind's `--spacing` multiplier still allows any step, and the CLI output uses 2, 6, 10, 14 and 72 px. AC-2's scale exists only as unused tokens. | Spacing drifts from the scale from the first story onward. Cross-reference reviewer-standards. | Either constrain Tailwind spacing to the scale in `@theme` (`--spacing-*: initial;` plus named steps), or document that the CLI's sub-steps are accepted inside `ui/` primitives only and add a lint or scan for feature code. Record the decision in the PR. |
-| QLT-09 | Minor | `components.json:9` | ADR-005 (`baseColor: "slate"`) | `baseColor` is `"neutral"`. This is not listed in the PR deviations or in #33 (only `style: radix-nova` is). | A later `npx shadcn add` that writes CSS variables (sidebar, chart) would produce neutral-based values and break the "tokens once" rule. Cross-reference reviewer-standards. | Set `"baseColor": "slate"`, or add the deviation to #33 for architect sign-off. |
-| QLT-10 | Info | `src/lib/utils.ts:1`; `package-lock.json:8528` | Consistency | `@/lib/utils` is used by no component, because all `ui/*` import `"cn"` directly and bypass the `components.json` alias. The lockfile holds `cn@0.5.2` (app) and `cn@^0.2.4` (from the `shadcn` devDependency). | Two ways to reach the same helper. Fixing QLT-03 resolves this. | See QLT-03. |
-| QLT-11 | Info | `src/app/globals.css:367-370` (design intent) | UX §6/§8, AC-5 | Once QLT-02 makes the toast inverted, the 3 px `--brand-ink` ring with 2 px offset around the action button sits on the toast background. In dark that is `--text` `#f1f5f9`: `#2dd4bf` on it is **1.70:1** (light: 3.26:1, passes). The UX §8 focus-ring pairs do not include this surface. | The QLT-01 fix would still fail 3:1 in dark. | ux-expert to choose the ring colour inside the inverted toast, for example the toast's own `--normal-text`, or an inset ring. Add the pair to `tokens.test.ts`. |
-| QLT-12 | Info | `src/components/common/style-nonce/bridge.ts`; `tests/design/*` | Praise / note | Good practice: the nonce bridge is tightly scoped (one synchronous module evaluation, reads the nonce from `script.nonce` so nonce hiding is respected, restores the prototype by deleting the own property). The token test uses an independent oracle, measures both themes, has mutation and vacuity guards, and the hex scan has a file-count guard. Note: if `sonner` threw during evaluation, `end.ts` would never run and `createElement` would stay patched. The effect is benign (it only stamps the nonce on style elements). | — | None required. |
+| QLT-13 | Minor (needs ux-expert ruling) | `src/app/globals.css:417-421,438-443`; `src/components/dev/gallery-feedback.tsx:27`; `e2e/nut-14-design-tokens.spec.ts` (close-ring contrast assertion) | AC-7, UX 0.7.2 §7 "Toast focus ring", WCAG 1.4.11 | Sonner positions the close button at `top:0; left:0; transform: translate(-35%,-35%)`, so it overhangs the toast's top-left corner. The `--bg` ring (3 px, 2 px offset) around it is about 68 % over the **page** (`--bg`), where it is about 1:1 in both themes and invisible. Only the arc over the toast (about 32 %, 16.8 / 17.1:1) shows. UX §7 assumed the close button sits on the toast surface. The developer saw the overlap for the button's fill (deviation b) but not for the ring. The e2e computes contrast against an *assumed* background (`expected.surface`), so it cannot detect this. | No product screen sets `closeButton` yet (UX "if shown"), and the visible arc meets 3:1, so this is not a hard AA failure today. The first story that turns the close button on would ship a mostly invisible focus ring. | **ux-expert to rule** on one of these options: (a) keep the close button inside the toast surface, e.g. `--toast-close-button-transform: none` plus `top/left: var(--s2)` with matching toast padding; or (b) another ring colour or a double ring for the close button. Until the ruling, record in the PR that `closeButton` is gallery-only. **Test:** e2e that reads `getBoundingClientRect()` of the toast and of the close button, expanded by 5 px (offset + width), and asserts that the expanded close-button rectangle lies inside the toast rectangle (or whatever the ruling defines). |
+| QLT-14 | Minor | `src/app/globals.css:383,390-391,399,411,417,423,438-439` | Correctness of selectors | The toast-look rules match `[data-styled]` by **presence**. Sonner writes `data-styled="false"` for `toast.custom(...)` and `unstyled` toasts, so those also get the padding, gap, font size, shadow and button and close overrides that `unstyled` is meant to switch off. | Nothing breaks today because no custom or unstyled toast exists. A later story that uses `toast.custom` for a richer Undo row would inherit styles it opted out of, which is hard to trace. | Use `[data-styled="true"]` in every toast-look selector. Specificity is unchanged, so the cascade analysis above still holds. **Test:** e2e or component test that `toast.custom(() => <div/>)` renders with `padding: 0px` (Sonner's unstyled default). |
+| QLT-15 | Info | Sonner `index.mjs:1108-1115` (hotkey), `globals.css` (no rule for `[data-sonner-toaster]:focus-visible`) | AC-7 / WCAG 2.4.7 (edge) | Sonner's hotkey (Alt+T) focuses the `ol[data-sonner-toaster]` region (`tabIndex=-1`). Its unlayered `outline: none` beats the base ring, so the focused region shows no indicator. The next Tab reaches the toast, which shows a ring. | Low: the hotkey is undocumented to users and the region is not in the Tab order. | For the Undo story (LOG-UI-04): ux-expert to decide whether the region gets a `--brand-ink` ring or the hotkey is disabled (`hotkey={[]}`). No change needed in this story. |
+| QLT-16 | Info | `src/lib/utils.ts`, `tests/lint/vendor-imports.test.ts`, `bridge.ts:44-51`, `page.tsx:20` | Praise | Good fixes. The `cn` tests cover colour+size coexistence, size-replaces-size, colour-replaces-colour and the shadow step. The lint probe proves each rule both rejects and allows, including the cross-restriction between the two entry files. The microtask failsafe compares the restore function by identity, so it never ends a bridge that a later `begin` started. The AC-8 and AC-9 scans have non-vacuity guards and a positive control. | — | None. |
 
-<details><summary>Detailed notes & code suggestions</summary>
+<details><summary>Detailed notes</summary>
 
-### QLT-01 / QLT-02: toast cascade
-**Current** (`globals.css`)
-```css
-@layer base { :focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; } }
-[data-sonner-toaster] { --normal-bg: var(--text); --normal-text: var(--bg); --normal-border: var(--text); --border-radius: var(--radius); font-family: var(--font); }
-```
-**Suggested** (unlayered, specificity 0,3,0 or higher, so it wins over Sonner's 0,2,0 rules that are appended later)
-```css
-:root [data-sonner-toaster][data-sonner-theme] {
-  --normal-bg: var(--text);
-  --normal-text: var(--bg);
-  --normal-border: var(--text);
-  --border-radius: var(--radius);
-  font-family: var(--font);
-}
-:root [data-sonner-toaster] [data-sonner-toast]:focus-visible,
-:root [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible,
-:root [data-sonner-toaster] [data-sonner-toast] [data-close-button]:focus-visible {
-  outline: 3px solid var(--brand-ink); /* colour on the inverted toast: see QLT-11 */
-  outline-offset: 2px;
-  box-shadow: none;
-}
-```
-Sonner's action button also sets `font-weight: 500`. Inter ships only 400/600/700, so the browser falls back to 400; consider `font-weight: var(--fw-semibold)` in the same block.
+### UX 0.7.2 deviations listed by the developer (PR #32 body, "Small deviations inside the fix pass")
+| # | Deviation | Quality view |
+|---|-----------|--------------|
+| (a) | The toast keeps its resting `--shadow` on focus instead of `box-shadow: none` | **Acceptable, no ruling needed.** UX §7 asks that *Sonner's* focus box-shadow ring be removed (it is: the e2e asserts no `0px 0px 0px 2px`). The resting `--shadow` is part of the UX "Shape and depth" row, so keeping it is consistent with the spec. |
+| (b) | The close button keeps the toast surface (`--text` fill) instead of "transparent" | **Acceptable as an interim; ux-expert to ratify together with QLT-13.** Where the button overlaps the toast it looks identical to transparent. Where it overhangs, a transparent button would leave part of the `--bg` icon invisible on the page. This is the same geometry problem as QLT-13, and one ruling should settle both. |
+| (c) | The gallery toast shows a close button | **Acceptable.** The gallery is the place to show every state, and this is what made the close ring testable. It is also what exposes QLT-13. |
+| (d) | Radix checkbox console lines are allowed up to one per checkbox | **Acceptable** (security owns B2). The CSP violations are asserted exactly (3 on `INPUT`), and every other line stays fatal. `<=` only allows for browsers that fold repeated console lines. |
 
-### QLT-03: `cn` and the custom type scale
-**Suggested** `src/lib/utils.ts`
-```ts
-import { createCn } from "cn/config";
-
-// The design system's own size and shadow names (globals.css @theme), so cn merges them as sizes
-// and shadows instead of treating `text-h2` as a colour.
-export const cn = createCn({
-  extend: {
-    classGroups: {
-      "font-size": [{ text: ["h1", "h2", "body", "small"] }],
-      shadow: [{ shadow: ["elevated"] }],
-    },
-  },
-});
-```
+### QLT-13 geometry
+Close button 20 px, translated −35 % → spans −7…13 px from the toast's top-left corner, centre (3, 3). With `border-radius: 50%` the outline follows a circle of radius 12–15 px. The points with x ≥ 0 and y ≥ 0 cover the angles from about −13° to 103°. The toast's 12 px corner radius removes none of that arc at these distances.
 </details>
 
 ## Issues for other roles
-- **ux-expert:** focus-ring colour on the inverted toast in dark (QLT-11). Dark `--error` on `--band-bg` is 4.49:1 (already in #34).
-- **solution-architect:** `components.json` `baseColor` deviation (QLT-09), to add to #33 if kept.
-- **qa-engineer:** QA cases AC7-01 and AC3-14/AC5-04 will reproduce QLT-01 and QLT-02 in a browser; please attach computed values.
-- **reviewer-standards:** cross-reference QLT-08 and QLT-09.
+- **ux-expert:** QLT-13 together with developer deviation (b): where the close button sits and what colour its ring is. QLT-15 can wait for the Undo story.
+- **qa-engineer:** add the close-button geometry check from QLT-13 to AC7-01 evidence if you capture screenshots of the focused close button.
+- **developer (optional, same PR or follow-up):** QLT-14 is a one-word selector change.
 
 ## Previous Findings (re-review only)
-n/a (round 1).
+
+| ID | Round-1 severity | Status | Evidence |
+|----|------------------|--------|----------|
+| QLT-01 | Critical | **Fixed** | `globals.css:432-443`: unlayered rules at (0,4,0) and (0,6,0) beat Sonner's `outline:none` and its focus box-shadows. Colours follow UX 0.7.2 (`--brand-ink` on the toast, `--bg` on Undo and close). e2e `toast: light/dark` asserts style, width, offset and colour, and that Sonner's ring is gone, for all three elements. Residual for the close button: QLT-13. |
+| QLT-02 | Major | **Fixed** | `globals.css:375-430`: variables at (0,3,0) > Sonner's (0,2,0); radius, font, padding, shadow, title weight and the ghost-style action follow UX §7. The misleading comment has been replaced. e2e asserts the computed background, colour, border, 12 px radius, 14 px, Inter and shadow, plus the Undo colour, transparency, radius, 600 weight, underline, 40 px height and hover tint, in both themes. |
+| QLT-03 | Major | **Fixed** | `utils.ts` uses `createCn` with the `font-size` and `shadow` groups extended. All `ui/*` import from `@/lib/utils`, and lint enforces it (`eslint.config.mjs:152-168`). `utils.test.ts` contains the requested cases plus colour-replacement and two shadow cases. |
+| QLT-04 | Minor | **Fixed as ruled** (B14) | `tooltip.tsx:20-25` JSDoc states the provider requirement and that the `(app)` layout adds it in NUT-15, per architecture v1.0.5. No behaviour change, as the ruling says. |
+| QLT-05 | Minor | **Fixed (sonner half); zod half Accepted-deferred** | The `sonner` single entry point is lint-enforced, with allow and deny probes in `tests/lint/vendor-imports.test.ts`. The zod half is deferred to NUT-17 (consolidated §C). |
+| QLT-06 | Minor | **Fixed** | `page.tsx:20` `ReadonlySet<(typeof APP_ENVS)[number]>`. A tsc probe confirmed that a typo fails with TS2322. |
+| QLT-07 | Minor | **Fixed** | `tests/design/scans-ac8-ac9.test.ts` (AC-8 gradient scan, AC-9 import check, both non-vacuous). AC-7 toast elements are covered in the e2e. The per-component loop stays with QA AC7-01, as agreed. |
+| QLT-08 | Minor | **Fixed (decision recorded)** | `globals.css:31-33` comment and the PR body: CLI sub-steps are allowed only inside `components/ui`. |
+| QLT-09 | Minor | **Accepted** | ADR-005 amended in architecture v1.0.5. Listed as accepted deviation 13 in the PR body (A5). |
+| QLT-10 | Info | **Fixed** | Resolved with QLT-03. There is a single path to `cn`. |
+| QLT-11 | Info | **Fixed** | UX 0.7.2 ruling implemented (`--bg` ring inside the toast). The oracle pairs "toast text", "toast action and close ring" and the hover mix are in `contrast-ac5.test.ts`. |
+| QLT-12 | Info | **Fixed (note addressed)** | The `bridge.ts:44-51` microtask failsafe has a unit test (`bridge.test.ts` "SEC-01 b"). |
