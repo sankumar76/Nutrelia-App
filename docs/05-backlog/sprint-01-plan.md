@@ -65,6 +65,31 @@ Any move is a product-owner decision and is logged; no silent drop. The sprint g
 | ~~Docs PR #1 not merged, so story branches have no base~~ | **Closed 2026-12-03:** PR #1 merged to `master` (bc1aee4) | orchestrator |
 | Sprint started 5 days early with an unchanged end date; H1/H2 and the F-07 standards update now land inside the sprint | H1 reminder moved to Fri 4 Dec; master closes F-07 now (see Issues for other roles) | orchestrator, master |
 
+## Mid-sprint check 10 Dec (C14), scrum-master, 2026-12-10
+Status (Thu 10 Dec): **Done** NUT-11 (8), NUT-12 (3) = 11 pts. **In QA** NUT-14 (5), round-2 reviews passed, story gate expected Thu 10 or Fri 11 Dec. **Not started** NUT-15 (5), NUT-17 (8), NUT-13 (3), NUT-18 (5), NUT-19 (3), NUT-16 (3) = 27 pts, order NUT-15, 17, 13, 18, 19, 16 (NUT-13 needs NUT-14). Through the story gate: **2 of 9** stories (11 of 43 pts); 3 / 16 pts once NUT-14 passes.
+
+**Days lost:** 4 calendar days (6 to 9 Dec; Thu 10 Dec resumed). The run paused on Sun 6 Dec and the machine was shut down; this is an environment interruption, not a quality loop or spike overrun.
+
+**Measured throughput:** about 1 to 2 working days per story through dev, 2 review rounds and QA (3 stories over roughly 6 working days; about 2.7 pts per working day). Only 3 stories, and S1 opened with the heaviest enablers, so treat as a wide range until C8.
+
+**Trigger:** RISK-015 "fewer than 3 stories through the story gate by Thu 10 Dec" **has fired** (2 so far). Not a quality problem; it is the lost days plus the 43-point load.
+
+**Revised S1 finish for the remaining 6 stories at full quality** (single developer, QA and reviews overlapping the next story, start Thu 10 Dec): 1 day per story gives **Wed 16 Dec**, 2 days per story gives **Mon 21 Dec**; planning value **Fri 18 Dec**. S1 therefore closes **Wed 16 to Mon 21 Dec**, i.e. 4 to 9 days after the planned Sat 12 Dec. On Sat 12 Dec the review package can show NUT-11, 12, 14 and probably NUT-15 (shell, empty Diary) only; the sprint goal (register, log in, 18+ gate) is **not** reachable by 12 Dec.
+
+**Impact on S2:** S2 cannot start Sun 13 Dec. Two gates: S1 stories still occupy the developer until 16 to 21 Dec, and Santhosh's H3 (Resend setup) must be complete before S2 starts (NUT-13 / AUTH-03 depend on it). Earliest realistic S2 start **Thu 17 to Tue 22 Dec**. C8 on Thu 17 Dec is meaningful only as a re-forecast on S1 actuals (S2 will not be finished by then); suggest C8 is held 17 Dec on S1 data and repeated at the S2 midpoint.
+
+**Impact on G8-ready (Tue 19 Jan 2027):** shifting S2 to S9 by 4 to 9 days alone gives about **23 to 28 Jan** if sprints of 10 stories in 5 days still held. They have not: the plan needs about 72 more stories in the 31 days from 19 Dec (about 2.3 stories per day), against 0.5 to 1 story per day measured. On current evidence **19 Jan is not reachable at full scope and quality**. This meets the RISK-001 / C8 blocker-level escalation trigger early; final figures wait for the 17 Dec re-forecast.
+
+**Cut-order options from this plan (PROPOSALS only; product-owner and Santhosh decide, each logged; I have changed no scope):**
+| Option | Effect | Saves (est.) | Sprint goal |
+|--------|--------|--------------|-------------|
+| 1. NUT-13 (3) to S2 | S1 = 8 stories / 40 pts, S2 loses a slot (NUT-13 becomes its first story, needs H3) | 1 to 2 days: S1 end **Tue 15 to Sat 19 Dec** | Holds |
+| 2. NUT-16 AC-4/5 (keyboard, reduced motion) to S2 | AC-1, 2, 7 stay | about 0.5 day | Holds |
+| 3. NUT-17 AC-3/4 (common-password list, meter polish) to S2 | Follow-up at head of S2 | about 0.5 to 1 day | Holds |
+All three together: S1 end about **Mon 14 to Thu 17 Dec**. No review, QA or test is reduced by any option; only story or AC scope moves, and the moved work adds to S2 and later load (RISK-001). Scope beyond this ladder (release plan L1 to L3) is for product-manager and Santhosh at C8.
+
+**For master to update (risk-register and decision-log are not mine to edit):** RISK-015 trigger fired, restate P (2 to 4 suggested, score 12) with cause "4 days lost plus load"; RISK-001 note: measured 0.5 to 1 story per day vs about 2.3 needed, G8 19 Jan at risk, early C8 escalation; decision-log entry for S1 end-date slip, S2 start (H3 gate) and the moved C8 basis; RISK-008: H2 (due today) and H3 status; record C14 as done.
+
 ## Re-forecast checkpoint C8 (Thu 17 Dec, end of S2)
 The scrum-master states the projected end date against Tue 19 Jan 2027 from actual throughput:
 - Inputs: stories and points through the story gate in S1 (12 Dec) and S2 (17 Dec); average review loops per story; defects found in QA; carried-over stories.
