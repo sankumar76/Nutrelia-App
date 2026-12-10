@@ -403,3 +403,12 @@ None of these puts users, data, security or correctness at risk. Holding the mer
 | C22 (coding-standards §10 SQL) | ✅ Closed 2026-12-06 | `docs/standards/coding-standards.md` §10 "SQL (PostgreSQL via Prisma)" now carries the D-018 text. It was squash-merged to `master` as f0f33c5 (PR #36, docs-only, MERGE_POLICY all-auto, authorised by Santhosh; CI ignores `docs/**`, so no checks ran, as expected). The diff is one line (line 92). Master compared it with the replacement text proposed in D-018 (`decision-log.md` line 36): the two are byte-identical (481 bytes). They cover (a) pg_trgm search, (b) the constant `SELECT 1` probe in the health check and seed, (c) test-harness catalogue queries and DDL on local/CI only, always through `Prisma.sql`, and `Prisma.raw`/`*Unsafe` only in allow-listed test files for test-generated identifiers. No other line in the file conflicts. §5 line 39 ("parameterised queries only") still holds, because the only non-parameterised form left is a test-generated identifier, with no untrusted input |
 
 **Effect on reviews:** standards and security reviewers apply coding-standards §10 directly. D-018 stays the authority behind it and settles any reading question, with the static allow-list in `tests/config/nut-12-config.test.ts` as the enforced boundary. **Still open from the NUT-12 story gate:** C23, C24, C25, C26, C27, C28. No new decision or risk: the C13 precedent applies (closure recorded here only), and C22 had no risk attached.
+
+### G4 condition update — 2026-12-10 (C14 mid-sprint check)
+
+| # | Status | Evidence |
+|---|--------|----------|
+| C14 (S1 mid-sprint check) | ✅ Closed 2026-12-10 | `sprint-01-plan.md` §"Mid-sprint check 10 Dec (C14)" (8c62e0d; NUT-1 14658). Trigger fired (2 of 9 through the gate). Cut order presented as proposals only; product-owner and Santhosh decide (NUT-1 14660) |
+| C8 (re-forecast) | Open, basis changed | Thu 17 Dec on S1 actuals, repeated at the S2 midpoint (D-020) |
+
+Recorded by master: D-020; RISK-015 → 12 🟡; RISK-001 → 20 🔴 (escalated); RISK-008 note (H2 Done per D-016; C23 still open).

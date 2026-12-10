@@ -15,12 +15,12 @@
 | Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
 | Docs branch / PR   | Inception [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) merged (bc1aee4, 2026-12-03); sprint-start docs `docs/NUT-1-sprint-01-start` |
 | Current phase      | Sprint 1 in progress (story cycle) |
-| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C14–C17; C13 closed by PR #6) |
+| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C15–C17; C13 closed by PR #6, C14 closed 2026-12-10) |
 | Next gate          | Story gates (G5–G7) for NUT-11..19; CR after Sprint 1 (non-blocking) |
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
-| Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
-| Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-06 by orchestrator (resumed; NUT-14 fix pass + QA phase 1 running) |
+| Current sprint     | Sprint 1 active (from Thu 3 Dec, D-014; planned end Sat 12 Dec, now **Wed 16 – Mon 21 Dec**, D-020; S2 after S1 closes and H3; Jira "NUT Sprint 1" id 38) |
+| Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020); awaiting Santhosh (NUT-1 14660) |
+| Last updated       | 2026-12-10 by master (C14 closed; D-020; RISK-015/001/008) |
 
 ## ⏸ Resume point (updated 2026-12-10, resumed after a 4-day machine shutdown)
 
@@ -30,7 +30,7 @@
   - **Running now:** qa-engineer finishing QA phase 2 from its uncommitted work (brief NUT-14 14656): serial suites, DEF-004 (Sev-4) and DEF-005 (Sev-3) to Jira + GitHub, test report, push (local e5aaa00, b87eaa6, daa2548 not yet pushed), CI green.
   - **If paused here:** check `git status` in the main worktree and whether QA pushed; re-brief what is unfinished.
   - **Then:** story gate via master (Sev-3/4 defects and Minors: fix now or defer with dated condition), merge PR #32, Jira Done, housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
-- **Schedule:** RISK-015 trigger hit (fewer than 3 stories through the story gate by Thu 10 Dec; 4 days lost to the shutdown 6-10 Dec). Sprint 1 will overrun past Sat 12 Dec. Scrum-master + master record the slip (C14 mid-sprint check, RISK-015, RISK-001, C8 input); no quality cut.
+- **Schedule:** RISK-015 trigger hit (fewer than 3 stories through the story gate by Thu 10 Dec; 4 days lost to the shutdown 6-10 Dec). Sprint 1 will overrun past Sat 12 Dec. Scrum-master + master record the slip (C14 mid-sprint check, RISK-015, RISK-001, C8 input); no quality cut. **Recorded by master 2026-12-10:** D-020, RISK-015 12 🟡, RISK-001 20 🔴, escalation NUT-1 14660 (decision by the S1 review).
 - **Housekeeping script fix (#20):** not done; stays a tracked follow-up (risk latent: worktrees live outside `.claude/tmp`). Do not run `housekeeping.sh --apply` with worktrees under `.claude/tmp`.
 - **C26:** master to verify with the NUT-14 story gate. **C23:** keep open.
 - **Next:** NUT-14 → NUT-15 → NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16. Per story: developer → G5 → 4 reviewers + QA → story gate → merge → housekeeper.
@@ -84,7 +84,7 @@
 | # | Action | Needed by | Risk | Status |
 |---|--------|-----------|------|--------|
 | H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | Fri 4 Dec (Vercel/Neon by 12 Dec at the latest; D-014) | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
-| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
+| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016); fork build after NUT-12 not yet confirmed (C23) |
 | H3 | Resend account + API key in Preview (guide Part 7) | 15 Dec | RISK-008 | Open — before S2 (Santhosh); `/dev/outbox` until then (D-016) |
 | H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 | Open |
 | H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 | Open |
@@ -96,10 +96,10 @@
 
 | # | Owner | Change | Due | Status |
 |---|-------|--------|-----|--------|
-| C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput; confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
+| C8 | scrum-master | Re-forecast vs 19 Jan on S1 actuals, repeated at the S2 midpoint (D-020); confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
 | C9–C12 | architect / PM / BA / PO | Architecture coverage, PRD NFR text, brief dates, S5 data sequencing | G4 | Closed (verified at G4) |
 | C13 | orchestrator → **Santhosh** | Apply D-012a replacement text to `docs/standards/coding-standards.md` §10; reviewers now follow §10 directly (D-012a is the authority behind it); F-07 closed with it | before first S1 story gate | Closed 2026-12-03 — bed5eb1 / PR #6 (gate-log G4 condition update) |
-| C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Open |
+| C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Closed 2026-12-10 — sprint-01-plan C14 (8c62e0d, NUT-1 14658); trigger fired; cuts proposed, none applied (D-020, NUT-1 14660) |
 | C15 | product-manager | F-05 wording; S6 at 10 stories (~81 total); H6a/b/c dates (F-16) | Thu 17 Dec | Open |
 | C16 | ux-expert | Water/Sharing tabs not shown in v1.0 (F-15); header status | Tue 15 Dec | Open |
 | C17 | business-analyst | Brief note to 59 FRs, S9, release plan v0.6; glossary (F-06) | G8 at the latest | Open |
@@ -127,6 +127,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-10 | master | C14 closed; D-020 (S1 ends 16–21 Dec; S2 after S1 close + H3; C8 on S1 actuals); RISK-015 → 12 🟡, RISK-001 → 20 🔴, RISK-008 note (H2 Done per D-016); escalation to Santhosh | NUT-1 14660, `docs/00-governance/` |
 | 2026-12-06 | orchestrator | NUT-14 G5 PASS at c50c7ec (lint, tsc, unit 600; CI 47661511761); round-2 reviewers (quality, standards, security delta) + QA phase 2 launched | NUT-14 14137 |
 | 2026-12-06 | developer | NUT-14 fix pass A1–A5, B1–B14 → c50c7ec; Jira In Review | NUT-14 14131, PR #32 |
 | 2026-12-06 | qa-engineer | NUT-14 phase 1: test cases v0.2 (UX 0.7.2), automation on `qa/NUT-14-automation` e5aaa00 (not run yet) | wt-nut14-qa |
