@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { ThemeInitScript } from "@/components/common/theme-init-script";
 import { ThemeProvider } from "@/components/common/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -35,9 +36,13 @@ export default async function RootLayout({ children }: { readonly children: Reac
   // No NextIntlClientProvider yet: without a `messages` prop it serialises every string into every
   // response. Add it with a picked subset when a Client Component needs translations (PRF-07).
   // `suppressHydrationWarning` is required by next-themes: it sets the `dark` class on <html>
-  // before React hydrates.
+  // before React hydrates. The same class is set by the script in <head> first, so no frame can
+  // show the wrong theme before the script inside <body> has run (DEF-006).
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <ThemeInitScript nonce={nonce} />
+      </head>
       <body>
         <ThemeProvider nonce={nonce}>
           {children}
