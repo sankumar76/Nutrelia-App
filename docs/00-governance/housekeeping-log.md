@@ -29,3 +29,12 @@ Notes 2026-12-04 (after NUT-11 merge):
 - `--apply` run: deleted 100 (scratch in `.claude/tmp/` incl. `qa-r2-clone`, `qa-nut12*`, logs, scripts, `.claude/tmp/.claude/`; plus `coverage/`, `playwright-report/`, `test-results/`), pushed 0, branches removed 0. C: free 17 GB -> 18 GB (df, rounded). Worktrees untouched.
 - Still kept/needs a person: branch `feat/NUT-12-prisma-neon-vercel-build` (squash-merged, `-D` needed), `feat/NUT-11-project-setup-ci-wt` (wt-c13 with untracked NUT-11 drafts), `docs/NUT-1-sprint-01-start`, `docs/NUT-1-inception`, `tmp/NUT-11-ac4-violations`.
 - Note: the script also appended its own row to the main checkout's `docs/00-governance/housekeeping-log.md` (uncommitted on master checkout); discard or ignore it.
+| 2026-12-11 | 144 | 0 | 0 | 3 (local qa/NUT-14-automation, local feat/NUT-14-design-tokens-components, remote feat/NUT-14-design-tokens-components) | 2 (see below) |
+
+Notes 2026-12-11 (after NUT-14 merge, PR #32 squash 731cac8):
+
+- Main checkout switched to master and fast-forwarded to 731cac8; the user's uncommitted `Setup-Update.txt`, `.claude/settings.json` and untracked `.claude/agent-memory/` were left untouched.
+- Removed worktree `wt-nut14-qa` and branch `qa/NUT-14-automation` (e5aaa00, ancestor of the NUT-14 branch; never pushed). Deleted `feat/NUT-14-design-tokens-components` (f49c6b1) locally and on origin with `-D` per the orchestrator's instruction: PR squash-merged, and `git diff origin/feat/NUT-14... 731cac8` differs only in `docs/standards/coding-standards.md`, a line that came from the later master commit f0f33c5 (#36), so no NUT-14 content is unmerged.
+- `--apply` run: deleted 144 (scratch in `.claude/tmp/`, `coverage/`, `playwright-report/`, `test-results/`). `wt-status` was untouched (worktrees live outside `.claude/tmp/`; `git worktree list` checked before apply).
+- Issues (2): uncommitted user changes in the main checkout (not ours to commit); remote `docs/NUT-1-sprint-01-start` is gone but not merged by ancestry, kept.
+- The script again appended its own row to the master checkout's log; that stray line was restored away (`git restore` on that one file) and this entry replaces it.
