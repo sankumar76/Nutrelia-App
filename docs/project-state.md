@@ -27,7 +27,7 @@
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** f0f33c5. NUT-11, NUT-12 Done (45bc8c8, a0e600f). C22 closed (PR #36).
 - **NUT-14, PR #32:** round-2 reviews committed **daa2548** (quality, standards, security APPROVE WITH COMMENTS, 0 B/C/M; standards Minors STD-09/14/15; security SEC-02 must close before a Checkbox is used in a production form, NUT-15/NUT-17). Performance AWC in round 1, not re-run (lean §3.5, did not request changes).
-  - **Running now:** qa-engineer finishing QA phase 2 from its uncommitted work (brief NUT-14 14656): serial suites, DEF-004 (Sev-4) and DEF-005 (Sev-3) to Jira + GitHub, test report, push (local e5aaa00, b87eaa6, daa2548 not yet pushed), CI green.
+  - **Running now (re-briefed 2026-12-11 after session end):** fresh qa-engineer finishing QA phase 2 from the uncommitted work: serial suites, test report, push (local e5aaa00, b87eaa6, daa2548 not yet pushed), CI green. Defects already logged 6 Dec: DEF-005 Sev-3 = NUT-77 / #37, DEF-004 Sev-4 = NUT-78 / #38.
   - **If paused here:** check `git status` in the main worktree and whether QA pushed; re-brief what is unfinished.
   - **Then:** story gate via master (Sev-3/4 defects and Minors: fix now or defer with dated condition), merge PR #32, Jira Done, housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
 - **Schedule:** RISK-015 trigger hit (fewer than 3 stories through the story gate by Thu 10 Dec; 4 days lost to the shutdown 6-10 Dec). Sprint 1 will overrun past Sat 12 Dec. Scrum-master + master record the slip (C14 mid-sprint check, RISK-015, RISK-001, C8 input); no quality cut. **Recorded by master 2026-12-10:** D-020, RISK-015 12 🟡, RISK-001 20 🔴, escalation NUT-1 14660 (decision by the S1 review).
@@ -134,6 +134,7 @@
 | 2026-12-06 | orchestrator | NUT-14 consolidated fix list (A1–A5, B1–B14) — 3a0ccc9; Jira In Progress; developer fix pass + QA phase 1 (own worktree) launched | NUT-14 14121, PR #32 |
 | 2026-12-06 | master | C22 closed: §10 matches D-018 byte-for-byte — 01c87df | NUT-1 14120, gate-log |
 | 2026-12-06 | orchestrator | Resumed. PR #36 squash-merged → master f0f33c5 (docs-only, no CI by path filter). Recorded main-session cleanup: NUT-12 branch deleted, wt-c13 + `feat/NUT-11-project-setup-ci-wt` removed | PR #36 |
+| 2026-12-11 | orchestrator | Resumed after session end; QA re-briefed (defects NUT-77/#37, NUT-78/#38 already logged); S1 slip D-020 escalated (NUT-1 14660) | NUT-14, PR #32 |
 | 2026-12-10 | orchestrator | Resumed after machine shutdown; NUT-14 round-2 reviews committed daa2548; QA phase 2 re-briefed; #20 still open | NUT-14 14656, PR #32 |
 | 2026-12-06 | orchestrator | PAUSED on user request; NUT-14 reviews committed 5e354bb; QA paused before starting; Resume point updated | PR #32, PR #31 |
 | 2026-12-05 | solution-architect | Architecture v1.0.5, ADR-007, #33 rulings, C26 done; #25/#33 closed, #35 new — ec1d1ad | NUT-1 14093, NUT-14 14094 |
