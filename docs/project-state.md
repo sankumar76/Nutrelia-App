@@ -20,7 +20,7 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (from Thu 3 Dec, D-014; planned end Sat 12 Dec, now **Wed 16 – Mon 21 Dec**, D-020; S2 after S1 closes and H3; Jira "NUT Sprint 1" id 38) |
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
-| Last updated       | 2026-12-10 by master (D-021: no S1 cuts; RISK-001/015 notes) |
+| Last updated       | 2026-12-11 by master (NUT-14 story gate: NO-GO for merge, fix pass F1–F7, conversion rule; D-022; C26 closed; C29–C34; RISK-018) |
 
 ## ⏸ Resume point (updated 2026-12-10, resumed after a 4-day machine shutdown)
 
@@ -63,7 +63,7 @@
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
-| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | In Review (round 2) + QA | reviewers + qa-engineer | ✅ 2d8960d; fixes c50c7ec | ❌ round 1 (Crit 1, Major 3) | | |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | In Review (round 2) + QA | reviewers + qa-engineer | ✅ 2d8960d; fixes c50c7ec | ⛔ NO-GO for merge 2026-12-11 (round 2: 4 × APPROVE/AWC, 0 B/C/M); becomes CONDITIONAL GO on E1–E6 | ⛔ NO-GO for merge (QA ACCEPT 9/9 Chromium; push-matrix regression red: DEF-007, DEF-006) | Fix pass F1–F7 (gate-log "Story gate … NUT-14"); D-022; C29–C34; #41 |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
@@ -111,9 +111,15 @@
 | C23 | Santhosh runs, qa-engineer records | NUT-12 hosted checks H-01..H-09 after merge + fork sync; `Generated Prisma Client` in Vercel log (QLT-10); system env exposure (SEC-12); with C19 | S1 review, Sat 12 Dec | Open |
 | C24 | scrum-master → developer | SEC-02 seed environment guard as an AC of STORY-02.02 | Before S2, Sun 13 Dec | Open |
 | C25 | scrum-master | PRF-04 batching rule in the Dev Context of the S5 reference-data story | That story's DoR | Open |
-| C26 | solution-architect | Architecture v1.0.5: STD-09, QLT-07, STD-18 (`pg-connection-string`), QLT-10 watch, SEC-12 wording | Thu 17 Dec | Open |
+| C26 | solution-architect | Architecture v1.0.5: STD-09, QLT-07, STD-18 (`pg-connection-string`), QLT-10 watch, SEC-12 wording | Thu 17 Dec | Closed 2026-12-11 — master verified all 5 parts in v1.0.5 (ec1d1ad; gate-log NUT-14 X-2) |
 | C27 | developer | #30 developer rows (QLT-09, STD-19, STD-20, PRF-08, opt. SEC-11) and #29 (SEC-09) | Next story touching those files, at the latest Thu 17 Dec | Open |
 | C28 | qa-engineer | #30 QA rows (STD-21, STD-26, stale DEF-003 line in `test-plan.md` §9) | Thu 17 Dec | Open |
+| C29 | scrum-master → developer | DEF-005 (NUT-77/#37) fix as an AC of the first story that raises a toast in a product screen; blocks that story's gate and G8 | That story's DoR (LOG Undo at the latest) | Open (on NUT-14 conversion) |
+| C30 | scrum-master → developer | SEC-02 in NUT-15 (ADR-007 `style-src-attr`) and NUT-17 (server `z.literal(true)` consent) Dev Context; Checkbox in a production form blocked until both; SEC-07 in first overlay story | NUT-15 / NUT-17 Ready | Open (on NUT-14 conversion) |
+| C31 | product-owner → developer; scrum-master | #35 JS budget CI check by the first S2 story gate (reviewer-performance reports §7 figure until then); PRF-02 `<Toaster>` placement in NUT-15 | First S2 story gate; NUT-15 gate | Open (on NUT-14 conversion) |
+| C32 | qa-engineer | PRF-03: CLS ≤ 0.1 and LCP render-delay assertions in `nfr.yml` for `/` and the Diary route | First Diary-route story gate | Open (on NUT-14 conversion) |
+| C33 | ux-expert | QLT-13 / deviation (b) close-button position and ring; QLT-15 toaster region ring or hotkey off | Before any story turns `closeButton` on; at the latest LOG Undo story Ready | Open (on NUT-14 conversion) |
+| C34 | qa-engineer | STD-16 QA part: NUT-14 QA e2e files ≤ 400 lines or justified; one lint-rule suite; stale `tokens.test.ts` reference | Thu 17 Dec | Open (on NUT-14 conversion) |
 
 ## Blockers
 
@@ -127,6 +133,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-11 | master | NUT-14 story gate: NO-GO for merge at b8a7bde (push-matrix red: DEF-007, DEF-006); fix pass F1–F7, CONDITIONAL GO on E1–E6 without a new master call; D-022; C26 closed; C29–C34; RISK-018; #41 | gate-log, NUT-14, PR #32 |
 | 2026-12-10 | master | D-021: Santhosh's answer to 14660 recorded: no cuts ((a)–(c) rejected), all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted; 19 Jan open until C8 (Thu 17 Dec); RISK-001 20 🔴, RISK-015 12 🟡 notes | NUT-1 14662, `docs/00-governance/` |
 | 2026-12-10 | master | C14 closed; D-020 (S1 ends 16–21 Dec; S2 after S1 close + H3; C8 on S1 actuals); RISK-015 → 12 🟡, RISK-001 → 20 🔴, RISK-008 note (H2 Done per D-016); escalation to Santhosh | NUT-1 14660, `docs/00-governance/` |
 | 2026-12-06 | orchestrator | NUT-14 G5 PASS at c50c7ec (lint, tsc, unit 600; CI 47661511761); round-2 reviewers (quality, standards, security delta) + QA phase 2 launched | NUT-14 14137 |

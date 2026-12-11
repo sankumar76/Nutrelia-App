@@ -412,3 +412,97 @@ None of these puts users, data, security or correctness at risk. Holding the mer
 | C8 (re-forecast) | Open, basis changed | Thu 17 Dec on S1 actuals, repeated at the S2 midpoint (D-020) |
 
 Recorded by master: D-020; RISK-015 → 12 🟡; RISK-001 → 20 🔴 (escalated); RISK-008 note (H2 Done per D-016; C23 still open).
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.04 · NUT-14 — 2026-12-11
+
+- **Decision:** NO-GO for merge (attempt 1), with a short fix list and a recorded conversion rule. When exit criteria E1–E6 below are all met, the gate becomes **CONDITIONAL GO** with conditions C29–C34, and the orchestrator records that without calling master again (see "Conversion").
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** four Sev-3/4 defects are open, standards Minors need a fix-or-defer decision, and QA's cross-browser run is red on the matrix that runs on push to `master`.
+- **Artefacts evaluated:**
+  - [PR #32](https://github.com/sankumar76/Nutrelia-App/pull/32) at head `b8a7bde`: open, ready, `MERGEABLE`. Code head is `c50c7ec`, the reviewed head. `git diff --stat c50c7ec b8a7bde` over `src scripts prisma .github package*.json eslint.config.mjs next.config.ts playwright.config.ts vitest.config.ts` is empty, so everything after review is tests and docs only.
+  - `docs/06-reviews/NUT-14/{standards,quality,security}.md` (round 2 on `c50c7ec`), `performance.md` (round 1 on `2d8960d`, not re-run per lean §3.5) and `consolidated.md`.
+  - `docs/07-qa/NUT-14-test-report.md` (ACCEPT, 2026-12-10) and `docs/07-qa/defects/DEF-004..DEF-007`.
+  - CI run 48717347070 on `b8a7bde` (pull_request, Chromium only): security, quality and e2e all success. The last two `master` push runs (a0e600f, 45bc8c8) were green on all three browsers. `playwright.config.ts:16` sets `retries: 1` in CI. `.github/workflows/ci.yml:101` sets `E2E_ALL_BROWSERS` only on push.
+  - Jira NUT-14 (In Review), NUT-77..NUT-80 (To Do). GitHub #35 and #37–#40. Architecture v1.0.5 (`ec1d1ad`, ledger branch) for C26.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Standards, quality and security give APPROVE WITH COMMENTS in round 2 (`c50c7ec`). Performance gave APPROVE WITH COMMENTS in round 1 and requested no changes, so lean §3.5 does not re-run it |
+| G6-2 | Zero open Blocker/Critical findings | ✱ | ✅ | Every round-2 table shows 0 Blocker and 0 Critical. Round-1 QLT-01 (Critical) is fixed and proven by the e2e ring assertions in both themes (`quality.md` previous-findings table) |
+| G6-3 | Major findings fixed or explicitly accepted | | ✅ | No Major is open. STD-01 is resolved by the architect's ruling (§11 v1.0.5). QLT-02 and QLT-03 are fixed (`quality.md`, `standards.md`). None was accepted unfixed |
+| G6-4 | Findings cite file:line | | ✅ | For example STD-14 `e2e/nut-14-design-tokens.spec.ts` (564 lines), STD-15 `gallery-text-field.tsx:9`, QLT-13 `globals.css:417-421,438-443`, QLT-14 `globals.css:383…439`, SEC-02 `checkbox.tsx:7-27`, PRF-01 `ci.yml`, PRF-03 `layout.tsx:12-20` |
+| G6-5 | No code change after the reviewed head | | ✅ | The diff above is empty for code. `e5aaa00`, `b87eaa6`, `daa2548`, `2ac7130`, `3755df4` and `b8a7bde` are QA tests and docs |
+| G7-1 | Every AC has a verification result with evidence | ✱ | ⚠️ | AC-1..AC-9 pass in Chromium in both themes, against QA's own oracle and mutation proofs (test report AC matrix). **AC-4 ("no flash") does not hold reliably.** DEF-006: in dark mode the early frame is light in 3 of 4 Firefox runs, and it was also seen once on CI Chromium (run 48715651074). Firefox is a supported browser (NFR-07). The AC has evidence, but the evidence shows an intermittent failure |
+| G7-2 | No open Sev-1/Sev-2 defects | ✱ | ✅ | Open: DEF-005, DEF-006 and DEF-007 (Sev-3) and DEF-004 (Sev-4). Sev-1 and Sev-2: 0 |
+| G7-3 | Regression result recorded and green | ✱ | ❌ | The PR regression is green: lint, tsc, unit 753 + 1 expected fail, build, e2e Chromium 244 pass / 1 skip, CI 48717347070. **The regression that runs when this merges is not green.** QA's Firefox + WebKit run had 4 failures in 386 tests. DEF-007 is 3 of them and fails every time (developer spec, lines 215, 219 and 553). DEF-006 is the fourth and fails intermittently, about 0.75 per attempt in Firefox, so it would fail about 0.56 of pushes even with 1 retry. `ci.yml:101` runs all three browsers on every push to `master`, so a merge now would almost certainly turn `master` red. `master` has been green on all browsers until now |
+| G7-4 | Exploratory testing notes present | | ✅ | EXP-1 and EXP-2 were covered by automation and found DEF-004, DEF-005 and DEF-006. What was not done is listed. Santhosh owns H-01..H-05 and AC8-07 at the sprint review (D-019 pattern) |
+| G7-5 | Accessibility checks for UI stories | | ⚠️ | axe found 0 serious or critical issues and 0 `color-contrast` issues. Keyboard, reduced motion, forced colours, reflow and 1.4.12 were checked. Two gaps remain. DEF-005 is WCAG 2.2.1 (Level A): a toast closes while it has keyboard focus. It is gallery-only today, and no product screen raises a toast. DEF-004 is a latent second ring |
+| G7-6 | Non-functional checks | | ✅ | NFR-04: no third-party requests. CSP: exactly the 3 ADR-007 `style-src-attr` events. NFR-06: no horizontal scroll from 320 to 1440 px in all three engines. `npm audit`: 0 high. Bundle: `/` is 150.3 KB gzip by the performance review (PRF-01) |
+| X-1 | Previous decisions applied consistently | | ✅ | D-012a: the gradient appears only on the logo (AC-8 scan). D-019 pattern: hosted checks H-01..H-05 do not block. D-017 scope rule: the PR carries no `docs/project-state.md` and no out-of-scope docs (`git diff --name-only origin/master...b8a7bde`). The C28 precedent applies to the QA-owned file-length items (C34) |
+| X-2 | C26 (NUT-12 gate) verified | | ✅ | All five parts are in architecture v1.0.5 (`ec1d1ad`, ledger branch, PR #31). (1) STD-09: the §10 tree lists `tests/config`, `tests/scripts`, `tests/support`, `server/health.ts` and `api/…live`. (2) QLT-07: the §5.3 migration wording, "Each object that needs raw SQL arrives with the migration that creates its table". (3) STD-18: `pg-connection-string` 2.14.1 is approved in the §11 test dev dependencies. (4) QLT-10: the §9.2 rule 3 watch item covers npm 11 `allow-scripts`. (5) SEC-12: §9.2 rule 1 says "Message names the variable that triggered it". **C26 closed.** The code half of SEC-12 is the developer's, under #30 / C27 |
+
+**Fix before merge: one developer pass (about half a day), then delta re-verification**
+| # | Item | Owner | Required change | Re-verified by |
+|---|------|-------|-----------------|----------------|
+| F1 | DEF-006 (NUT-79/#39) | developer | Make the first frame match the system theme before any app script runs. Options include a nonce'd theme script in `<head>` or a CSS default from `prefers-color-scheme` that the class overrides. The choice is the developer's, within these limits: no `unsafe-inline`, no CSP relaxation, the nonce stays out of response headers (NUT-11 AC8-11), and AC-1 "each token declared once" still holds. If no option meets all of these, **stop and escalate** to solution-architect through the orchestrator. **Do not mark the test `fixme` or `fail`.** QA's AC4-03 case stays as it is | quality; **security as well if** the fix adds or moves any script, nonce or CSP code; QA |
+| F2 | DEF-007 (NUT-80/#40) + STD-14 | developer | In `e2e/nut-14-design-tokens.spec.ts`: accept the three engine wordings of the Radix `style-src-attr` violation; assert on `securitypolicyviolation` events, as QA's spec does; count Radix violations per engine with every other violation still fatal (SEC-03 must not weaken); normalise `""`/`"none"` for WebKit `box-shadow`. Move the toast tests (about lines 395–564) to `e2e/nut-14-toast.spec.ts` with shared helpers, so both files are ≤ 400 lines. No assertion may be removed: the test count before and after goes in the PR | standards (split, count), security (SEC-03 strictness), QA |
+| F3 | DEF-004 (NUT-78/#38) | developer | `src/components/ui/field.tsx:99`: delete the three `has-[>[data-slot=field]]:has-[:focus-visible]:…` ring/border classes. Change `it.fails` "AC7-02 DEF-004…" to `it` and remove the `field.tsx` allowance. Record the local edit in the PR (ADR-005) | quality, QA |
+| F4 | QLT-14 | developer | Change `[data-styled]` to `[data-styled="true"]` in every toast-look selector in `globals.css`. Add a test that `toast.custom(...)` renders with Sonner's unstyled padding | quality, QA |
+| F5 | STD-09, STD-15 | developer | Re-wrap at 100 characters: `tests/design/contrast-ac5.test.ts:86`, `src/components/ui/tooltip.tsx:52`, `src/components/dev/gallery-feedback.tsx:33`. Rename `TextFieldProps` to `GalleryTextFieldProps` | standards |
+| F6 | STD-16 (developer part), QLT-13 interim | developer | Edit the PR body: deviation 2 becomes "Approved, architecture v1.0.5 §11". Note that `closeButton` is for the gallery only until the C33 ruling. Give the §7 (v1.0.5) first-load JS figure for `/` and `/dev/components` at the new head | standards |
+| F7 | Regression | qa-engineer | Verify DEF-004, DEF-006 and DEF-007 fixed and fill in their Fix & Verification rows. Then run: AC4-03 dark `--repeat-each=10 --workers=1` on Firefox **and** Chromium with 0 failures; the **full** e2e suite with `E2E_ALL_BROWSERS=true` on chromium, firefox and webkit with 0 unexpected failures (DEF-005's `test.fail` stays); full unit regression; AC-1..AC-9 re-confirmed. Then add a round-3 addendum to the test report | — |
+
+DEF-005 is **not** in the pass: it is deferred (C29). Performance is not re-run, because nothing in F1–F6 adds client JS beyond an inline script of a few hundred bytes, and F6 reports the figure.
+
+**Exit criteria (all required for the conversion)**
+- E1: the orchestrator runs G5 on the new head: lint, tsc, unit and build green.
+- E2: reviewer-quality and reviewer-standards each give APPROVE or APPROVE WITH COMMENTS on the delta. reviewer-security does too, if F1 touches script, nonce or CSP code, and always on F2's SEC-03 strictness.
+- E3: QA has done everything in F7 and recommends ACCEPT.
+- E4: PR CI is green on the final head.
+- E5: no new finding of Minor or higher, no new defect, and no test removed or weakened (the test count does not go down).
+- E6: the round count stays within the lean loop limit (3).
+
+**Conversion:** if E1–E6 all hold, the orchestrator appends "NUT-14 story gate converted to CONDITIONAL GO per master's 2026-12-11 record" with the evidence links. It then follows M1–M4 below. If anything differs (a fix not achievable, a new Minor, DEF-006 still intermittent, a new defect), master is called.
+
+**Accepted and deferred (reasons in D-022)**
+| ID | Sev | Decision | Tracking |
+|----|-----|----------|----------|
+| DEF-005 (NUT-77/#37) | Sev-3 | Deferred. No product screen raises a toast yet (the gallery is not served in production, AC-9 env gate), and a fix through Sonner internals is uncertain in size | C29 |
+| SEC-02 | Minor | Deferred by ruling: ADR-007 `style-src-attr` in NUT-15, server `z.literal(true)` consent in NUT-17 | C30, #41 |
+| SEC-07 | Info | First story with Dialog, Sheet, Popover or Select | C30 |
+| PRF-01 | Minor | CI budget check | #35, C31 |
+| PRF-02 | Minor | Mount or lazy-load `<Toaster>` only where toasts are raised | C31, #41 |
+| PRF-03 | Minor | CLS / LCP render-delay assertions when the Diary route exists | C32, #41 |
+| QLT-13, QLT-15, deviation (b) | Minor / Info | Needs a ux-expert ruling; `closeButton` is gallery-only until then (F6) | C33, #41 |
+| STD-16 (QA part) | Info | QA e2e files over 400 lines (`nut-14-qa-tokens-theme` 676, `nut-14-qa-focus-motion` 421); two lint-rule suites overlap; test-cases file names the removed `tokens.test.ts` | C34 |
+| SEC-09, SEC-10 | Info | Optional hardening (dynamic `import()` lint selector; `watchPage` around toast tests). SEC-10 may ride along with F2 | #41 |
+| QLT-05 (zod half), STD-12, PRF-04..06, SEC-05, SEC-08, QLT-16, STD-13 | Info | As in consolidated §C; no action here | report files |
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C29 | scrum-master (AC) → developer | Dev Context and AC of the **first story that raises a toast in a user-facing screen** (the LOG Undo story at the latest); NUT-77 / #37 stay open | Add the DEF-005 fix as an AC. A toast must not close while it or a control in it has keyboard focus, and it gets the rest of its 5 s after focus leaves (UX A-07, WCAG 2.2.1). QA switches `test.fail` "AC3-14 DEF-005" to `test`. **That story's gate is blocked without it**, and G8 is blocked if any product toast ships without it | Ready (DoR) of that story; check at its story gate |
+| C30 | scrum-master (Dev Context) → developer | NUT-15 and NUT-17 (Jira) Dev Context | Quote SEC-02 in both: NUT-15 relaxes `style-src-attr` per ADR-007; NUT-17 checks consent on the server with `z.literal(true)` and does not trust the hidden Radix input. **Any story gate that puts a Checkbox inside a production `<form>` before both are in place is blocked.** Quote SEC-07 (`get-nonce` `setNonce`) in the first story that uses Dialog, Sheet, Popover or Select | NUT-15 / NUT-17 Ready; checked at their story gates |
+| C31 | product-owner (place #35) → developer; scrum-master (PRF-02 in NUT-15) | #35; NUT-15 Dev Context | #35, the CI check for the 200 KB per-route JS budget (method in architecture §7 v1.0.5), lands no later than the first S2 story gate. Until then, reviewer-performance reports the §7 figure for each changed route at every story gate. NUT-15 mounts or lazy-loads `<Toaster>` only where toasts are raised and measures again | #35: first S2 story gate. PRF-02: NUT-15 story gate |
+| C32 | qa-engineer | `nfr.yml` Lighthouse run; test plan | Add CLS ≤ 0.1 and an LCP render-delay assertion for `/` and the Diary route (PRF-03, Inter `preload: false`) | Story gate of the first story that renders the Diary route |
+| C33 | ux-expert | UX spec §7 | Decide where the toast close button sits and the colour of its ring (QLT-13 and developer deviation (b)), and whether the toaster region gets a ring or the Alt+T hotkey is turned off (QLT-15) | Before any story turns `closeButton` on, and at the latest before the LOG Undo story is Ready |
+| C34 | qa-engineer | `e2e/nut-14-qa-tokens-theme.spec.ts`, `e2e/nut-14-qa-focus-motion.spec.ts`, `tests/acceptance/nut-14/lint-guards.test.ts` vs `tests/lint/vendor-imports.test.ts`, `NUT-14-test-cases.md` | Bring the files to ≤ 400 lines (coding-standards §1) or justify them inline. Decide which lint-rule suite stays, with no assertion lost. Correct the stale `tokens.test.ts` reference | QA's next edit of the NUT-14 files, at the latest Thu 17 Dec 2026; not merge-blocking |
+
+**Merge steps (after the conversion; MERGE_POLICY all-auto)**
+- **M1 (orchestrator):** all required checks are green on the final head, and the PR still carries no `docs/project-state.md` (D-017 scope rule).
+- **M2 (orchestrator):** labels: `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`. Remove `review:standards-changes-requested`, `review:quality-changes-requested` and `gate:g6-changes`.
+- **M3 (orchestrator):** squash title `feat(design): design tokens and base components (DS-01) [NUT-14]`. The body summarises fix rounds 1 and 2. Exclude local user files (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`).
+- **M4 (orchestrator):** watch the first `master` push run, which covers all browsers. If it is red, raise a Sev-2 defect against NUT-14 at once and fix forward before any other story merges, then inform master (RISK-018). QA sets NUT-14 to Done after the merge; NUT-79, NUT-80 and NUT-78 close with QA's verification.
+
+**Schedule note:** the pass and its re-verification cost about 1 day of the D-021 window (S1 ends 16–21 Dec). The rest of Sprint 1 may continue in parallel. The developer can branch NUT-15 from the NUT-14 head after F1–F6 and rebase once NUT-14 merges. This changes no quality step.
+
+**Risks registered:** RISK-018 is new: PR CI runs Chromium only, so cross-browser failures surface only after the merge (9 🟡). RISK-015 gets a note about this pass's cost. Nothing changes for RISK-016.
+**Decisions recorded:** D-022 (NUT-14 story-gate rulings and the no-known-red-merge rule).
+
+**Rationale:**
+- The story's design system is sound. All four reviewers approve, every AC passes in Chromium against an independent oracle, and no Blocker, Critical or Major is open.
+- A merge now would put a known red, and partly random, cross-browser run on `master`. Every later story would branch from that state, and their CI would hide new regressions.
+- DEF-006 also shows that the AC-4 "no flash" promise is not reliable in a supported browser.
+- Both problems are small and local (one spec file, one first-frame fix). Fixing them now costs about a day. A red trunk would cost every later story.
+- The trivial Minors (DEF-004, QLT-14, STD-09/14/15) ride along at almost no extra review cost.
+- Everything with no user exposure today is deferred with an owner and a gate that blocks: the toast focus pause, the Checkbox-in-form gap, the budget check and the close-button ruling.
