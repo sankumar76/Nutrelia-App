@@ -46,7 +46,7 @@ Preview needs Santhosh's H1 (fork, Vercel, Neon; asked for Fri 4 Dec because the
 ## Stretch Stories
 None. If everything is done early, the next story is STORY-01.07 `toTitleCase()` (S2 candidate 1, small, no dependency on S1 outputs beyond 01.01).
 
-## Cut order if capacity runs short (decided now, checked Thu 10 Dec)
+## Cut order if capacity runs short (decided now, checked Thu 10 Dec) - **NO LONGER APPLICABLE: no cuts, D-021 (2026-12-10)**
 1. STORY-01.03 email transport moves to S2 (nothing in S1 needs it; S2 AUTH-03 needs it first thing, so it becomes S2's first story and S2 loses one slot).
 2. STORY-01.06 keeps AC-1, AC-2, AC-7 (matrix + axe in CI); AC-4, AC-5 (keyboard, reduced motion) move to S2.
 3. STORY-02.01 common-password list (AC-3) and meter polish (AC-4) move to a follow-up at the head of S2 (stated in the story).
@@ -80,7 +80,7 @@ Status (Thu 10 Dec): **Done** NUT-11 (8), NUT-12 (3) = 11 pts. **In QA** NUT-14 
 
 **Impact on G8-ready (Tue 19 Jan 2027):** shifting S2 to S9 by 4 to 9 days alone gives about **23 to 28 Jan** if sprints of 10 stories in 5 days still held. They have not: the plan needs about 72 more stories in the 31 days from 19 Dec (about 2.3 stories per day), against 0.5 to 1 story per day measured. On current evidence **19 Jan is not reachable at full scope and quality**. This meets the RISK-001 / C8 blocker-level escalation trigger early; final figures wait for the 17 Dec re-forecast.
 
-**Cut-order options from this plan (PROPOSALS only; product-owner and Santhosh decide, each logged; I have changed no scope):**
+**Cut-order options from this plan: REJECTED by Santhosh, D-021 (no cuts; all 9 stories stay in S1 at full ACs; S1 accepted to end Wed 16 to Mon 21 Dec; 19 Jan stays open until the C8 re-forecast on Thu 17 Dec). Kept for the record only:**
 | Option | Effect | Saves (est.) | Sprint goal |
 |--------|--------|--------------|-------------|
 | 1. NUT-13 (3) to S2 | S1 = 8 stories / 40 pts, S2 loses a slot (NUT-13 becomes its first story, needs H3) | 1 to 2 days: S1 end **Tue 15 to Sat 19 Dec** | Holds |
