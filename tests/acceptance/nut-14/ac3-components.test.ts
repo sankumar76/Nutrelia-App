@@ -223,36 +223,19 @@ describe("AC-3: Button rules", () => {
 
 describe("AC-3 / AC-7: no per-component focus styling or extra shadows in the CLI output", () => {
   it("AC7-02 no ring utilities or outline-none: the one global outline is the only focus indicator", () => {
-    // DEF-004 (Sev-4, open): FieldLabel carries a second, 50 % alpha focus ring (`ring-3
-    // ring-ring/50` plus `border-ring`) that shows only when the label wraps a whole field (the
-    // selectable-card pattern). It is not reachable on the gallery. The three exact classes are the
-    // only allowance, in this one file; any other ring utility, or any other file, still fails.
-    const DEF_004 = [
-      "has-[>[data-slot=field]]:has-[:focus-visible]:border-ring",
-      "has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50",
-      "has-[>[data-slot=field]]:has-[:focus-visible]:ring-3",
-    ];
-    const withoutAllowance = (path: string): string =>
-      path === `${UI}/field.tsx`
-        ? DEF_004.reduce((text, classes) => text.replaceAll(classes, ""), readText(path))
-        : readText(path);
-    const offenders = uiSources.filter((path) =>
-      /focus-visible:ring|focus:ring|\bring-\[|ring-ring|focus-visible:outline|outline-none|focus:outline|focus-visible:border-ring/.test(
-        withoutAllowance(path),
-      ),
-    );
-    expect(offenders).toEqual([]);
-  });
-
-  // Green while DEF-004 exists, red the day it is fixed: then make this a plain `it`, delete the
-  // allowance above and the DEF_004 list.
-  it.fails("AC7-02 DEF-004 no ring utility anywhere in the CLI output, field.tsx included", () => {
     const offenders = uiSources.filter((path) =>
       /focus-visible:ring|focus:ring|\bring-\[|ring-ring|focus-visible:outline|outline-none|focus:outline|focus-visible:border-ring/.test(
         readText(path),
       ),
     );
     expect(offenders).toEqual([]);
+  });
+
+  // DEF-004 regression: FieldLabel's second focus ring is gone, whatever the utility's spelling.
+  it("AC7-02 DEF-004 FieldLabel adds no ring, ring colour or border colour on focus", () => {
+    const field = readText(`${UI}/field.tsx`);
+    expect(field).not.toMatch(/focus-visible\]?:(?:[\w/-]*:)?(?:ring|border)/);
+    expect(field).not.toMatch(/\bring-(?:3|ring)/);
   });
 
   it("AC1-09 no shadcn shadow steps (one shadow, from the token) in components", () => {
