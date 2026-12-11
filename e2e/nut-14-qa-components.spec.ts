@@ -148,6 +148,9 @@ test.describe("AC-3: Label, Input and Checkbox behaviour", () => {
     page,
   }) => {
     await page.goto(GALLERY);
+    // Measure the hydrated page: before hydration the server-rendered hidden checkbox inputs have
+    // no size yet (13 px native boxes under their inline style, which the CSP now allows).
+    await waitForHydration(page);
     const problems = await page.evaluate(() => {
       interface Target {
         name: string;

@@ -286,16 +286,8 @@ test.describe("toast behaviour", () => {
         .locator("[data-sonner-toaster]")
         .evaluate((element) => getComputedStyle(element).position),
     ).toBe("fixed");
-    // Only the known Radix hidden-input style attributes may be reported (ADR-007 lands in NUT-15).
-    // (Chromium words it "inline style", Firefox "style-src-attr", WebKit "Refused to apply a stylesheet".)
-    expect(
-      watch.logged.filter(
-        (entry) =>
-          !/inline style|style-src-attr|Refused to apply a stylesheet because its hash, its nonce/i.test(
-            entry,
-          ),
-      ),
-    ).toEqual([]);
+    // ADR-007 (NUT-15) allows style attributes: the toast page logs nothing at all.
+    expect(watch.logged).toEqual([]);
   });
 
   test("AC3-14 the toast dismisses itself after 5 s (not 4 s, UX global rule)", async ({

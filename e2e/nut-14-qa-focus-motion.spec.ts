@@ -149,7 +149,12 @@ for (const scheme of THEMES) {
         await page.keyboard.press("Shift");
         await link.focus();
       } else {
-        await page.keyboard.press("Tab");
+        // The skip link and the page's own links (NUT-15) come first in the Tab order; the probe is
+        // appended last. Tab until it has focus.
+        for (let press = 0; press < 8; press += 1) {
+          await page.keyboard.press("Tab");
+          if (await link.evaluate((element) => element === document.activeElement)) break;
+        }
       }
       await expect(link).toBeFocused();
       await expect
