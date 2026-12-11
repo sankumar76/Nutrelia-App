@@ -12,6 +12,7 @@ import { FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Toaster } from "@/components/ui/sonner";
 import { getEnv, type APP_ENVS } from "@/server/config/env";
 
 /**
@@ -192,6 +193,9 @@ export default async function ComponentGalleryPage() {
           </GallerySection>
         </div>
       </section>
+      {/* The one Toaster, here and not in the root layout (PRF-02, C31); outside the cards so no
+          ancestor with overflow can clip a toast ring. */}
+      <Toaster />
     </main>
   );
 }

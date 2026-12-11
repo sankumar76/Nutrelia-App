@@ -15,6 +15,26 @@
 /* `.dark` on <html> (next-themes, class strategy) switches every `dark:` utility. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * `nav-rail:` applies while the side menu is the 64 px icon rail (NUT-15, UX section 4.3). The
+ * menu wrapper carries two states and CSS picks the one for the width, so the server HTML is right
+ * on the first paint without knowing the width: from 1024 px the remembered choice
+ * (`data-nav-desktop`, from the cookie), from 768 to 1023 px the in-memory one
+ * (`data-nav-tablet`, always the rail on load). Below 768 px the menu is not shown at all.
+ */
+@custom-variant nav-rail {
+  @media (width >= 1024px) {
+    &:where([data-nav-desktop="collapsed"] *) {
+      @slot;
+    }
+  }
+  @media (768px <= width < 1024px) {
+    &:where([data-nav-tablet="collapsed"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   color-scheme: light;
 
@@ -318,6 +338,13 @@
   html {
     font-family: var(--font);
     scroll-padding-top: var(--s8);
+  }
+
+  /* A focused control must not end up under the fixed bottom bar (NUT-15, 64 px plus the notch). */
+  @media (width < 768px) {
+    html:has([data-bottom-bar]) {
+      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
   }
 
   body {
