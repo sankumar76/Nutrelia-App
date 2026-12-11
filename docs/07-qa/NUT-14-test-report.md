@@ -145,3 +145,60 @@ Not measured: Linux Firefox/WebKit timing, ubuntu e2e duration, a screenshot of 
 
 ### Open defects after round 3
 Sev-1: 0, Sev-2: 0, Sev-3: 1 (DEF-005, open, decision to record), Sev-4: 0 open (DEF-008 fixed). Follow-up issues: #35, #42.
+
+## C35 addendum (PR #44, GitHub #42), 2026-12-11
+
+Build under test: `ee13f16` on `fix/NUT-14-c35-e2e-networkidle` (base master `731cac8`), fresh `npm run build`, `APP_ENV=ci`, local docker Postgres, Windows 11, Node 24. Test-only change: `src/` is identical to master. I ran the suites one after another, `--retries=0` throughout.
+
+### Measurement (same group, workers and repeats as the round-3 measurement of the networkidle specs)
+| Run | Command (summary) | Result |
+|-----|-------------------|--------|
+| Firefox | `security-headers`, `nut-11-ac8-headers-extended`, `nut-11-a11y-basics`; `--project=firefox --repeat-each=5 --workers=2` | **165 of 165 passed, 0 failed, 0 flaky** (2.2 min). Before the fix on the NUT-14 head: 5 of 165 and 2 of 165 failed |
+| WebKit | same files, `--project=webkit` | **165 of 165 passed** (1.4 min) |
+| Full e2e | `E2E_ALL_BROWSERS=true --workers=3` | **697 passed, 41 skipped, 0 failed, 0 flaky** (14.2 min). Chromium 245 + 1 skipped, Firefox 226 + 20 skipped, WebKit 226 + 20 skipped. The 41 skips are the designed ones (NUT-12 AC-6 outage describe and the other Chromium-only cases on Firefox/WebKit, one theme case) |
+
+The three `AC3-14 DEF-005` cases show as expected failures (`test.fail`, one per browser) and count as passed; DEF-005 is unchanged. NUT-12 AC6-05 no longer produces a first-attempt failure on Firefox or WebKit (it was "flaky" in master's NUT-12 run 47537212231 and in my round-3 retry run).
+
+### No assertion weakened (`git diff master -- e2e`, read line by line)
+| File | Change | Verdict |
+|------|--------|---------|
+| `e2e/support/app-ready.ts` (new) | `waitForAppReady`: `load`, then `window.next.version` defined and a React fiber on a DOM node (hydrated). Strictly a positive readiness check | Added wait only |
+| `security-headers.spec.ts` | one `waitForLoadState("networkidle")` replaced by `waitForAppReady`; the `problems` toEqual([]) assertion is untouched | Not weakened |
+| `nut-11-ac8-headers-extended.spec.ts` | three `networkidle` waits replaced; `consoleViolations`, `violationsOf`, `__qaParserRan`, `foreign` assertions untouched | Not weakened |
+| `nut-12-ac6-health.spec.ts` | `database`/`app` typed `| undefined`; `afterAll` uses `app?.stop()` in `try`, `database?.drop()` in `finally`; each test gets its handles from `running()` which throws if `beforeAll` did not finish. No `expect` changed, none removed; no test skipped or removed | Not weakened. A failed `beforeAll` still fails the tests; teardown still drops the database |
+
+Test count: 738 listed, same as before the change.
+
+### Verdict for C35
+Verified: networkidle is gone from the three specs, the AC6-05 teardown is guarded, no assertion changed, and the Firefox measurement is 0 of 165 (WebKit 0 of 165, full suite 0 failed). Residual: this machine's earlier 2 to 4 % Firefox rate is now zero in 330 runs, which is strong but not proof of zero on CI Linux; CI retries 1 as a backstop. Recommendation: **ACCEPT** (close #42 on PR #44 merge).
+
+DEF-005 (Sev-3) remains open and is recorded as deferred by master: D-022 / C29.
+
+## C35 round-2 QA (PR #44, GitHub #42), 2026-12-11
+
+Build under test: code `9aedc13` (helper) plus the uncommitted AC8-13b control (committed with this note), on `fix/NUT-14-c35-e2e-networkidle`; the existing `.next` build (07:59) is newer than every `src/` change; `APP_ENV=ci`, local docker Postgres, Windows 11. All runs `--retries=0`, one command at a time.
+
+Security's approval of PR #44 rests on AC8-13b (SEC-01). The test is added as a negative control: trusted page code adds a third-party `<script>` (reserved `.invalid` host, every foreign request aborted, nothing leaves the machine) 300 ms after `window.next` appears; AC8-13's observation window must see that request. The spec first failed lint (`no-unsafe-return` on `Reflect.get`); I replaced it with the typed `window as unknown as { __qaLate?: string }` read used elsewhere in the file. No assertion was changed.
+
+| Step | Command (summary) | Result |
+|------|-------------------|--------|
+| Lint, format, types | `eslint` + `prettier --check` on the spec, `npx tsc --noEmit` | 0 errors |
+| AC8-13 and AC8-13b, all browsers | `E2E_ALL_BROWSERS=true ... -g AC8-13 --workers=3` | 6 of 6 passed |
+| NEW helper, 10 repeats per browser | `-g AC8-13 --project=<b> --repeat-each=10` (AC8-13 + AC8-13b) | chromium 20/20, firefox 20/20, webkit 20/20: **0 misses** |
+| Firefox and WebKit, helper-using specs, 5 repeats | `nut-11-ac8-headers-extended` + `security-headers`, `--repeat-each=5` | firefox 150/150, webkit 150/150 |
+| Full e2e | `E2E_ALL_BROWSERS=true --workers=3` | **700 passed, 41 skipped, 0 failed, 0 flaky** (13.7 min). 697 before plus the 3 new AC8-13b cases; the 41 skips are the designed ones |
+
+### Does AC8-13b discriminate? (OLD helper control)
+Scratch copy under `.claude/tmp/c35-old/` (not committed): the same spec, with `settleAfterLoad` replaced by the helper from `9aedc13^` (load plus `window.next` plus first React fiber, no quiet window).
+
+| Browser | OLD helper: AC8-13b missed the late request | NEW helper |
+|---------|----------------------------------------------|------------|
+| Chromium | **10 of 10 missed** | 0 of 10 |
+| Firefox | 0 of 10 (0 of 40 with 30 more repeats) | 0 of 10 |
+| WebKit | 1 of 10 (1 of 40 with 30 more repeats) | 0 of 10 |
+
+Honest reading: the control proves the failure mode on Chromium (the old wait returns before the late script is requested, every time), and the new window closes it. On Firefox and WebKit the old helper rarely misses this particular 300 ms case, because those browsers hydrate more slowly and the old wait happens to outlast it. So AC8-13b is a strong discriminator on Chromium and a weak one on Firefox/WebKit. It still passes 0 misses on all three with the new helper, which is what SEC-01 asked for, but on Firefox/WebKit that result is not independent proof that the old helper was broken there. A longer delay (for example 1 s) would likely discriminate on all three; I did not change the test because a larger delay would fall outside the stated 500 ms quiet window.
+
+Residual risks (not blocking, from review): QLT-08 (a same-origin response slower than 500 ms followed by a third-party load is outside the window), SEC-06. Open defects: Sev-1 0, Sev-2 0, Sev-3 1 (DEF-005, deferred per D-022), Sev-4 0.
+
+**Recommendation: ACCEPT** for C35 / PR #44. All of C35-a to C35-d are met: networkidle is gone, no assertion is weakened, the AC6-05 teardown is guarded, and Firefox shows 0 failures across 330 repeated runs earlier plus 150 + 150 + 20 here.

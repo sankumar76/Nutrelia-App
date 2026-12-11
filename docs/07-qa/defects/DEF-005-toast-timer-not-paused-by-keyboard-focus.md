@@ -7,7 +7,7 @@
 | Priority | P2 |
 | Type | Product |
 | Jira / GitHub | [NUT-77](https://sankumar76.atlassian.net/browse/NUT-77) (Bug, relates to NUT-14) / [#37](https://github.com/sankumar76/Nutrelia-App/issues/37) |
-| Status | Open (logged 2026-12-06) |
+| Status | Open, deferred by master: D-022 / C29 (logged 2026-12-06) |
 | Found by / date | qa-engineer, 2026-12-06 |
 | Build / commit | `c50c7ec` on `feat/NUT-14-design-tokens-components` (production build, `APP_ENV=ci`) |
 | Environment | Chromium (Playwright), Windows 11, Node 24.19.0, Sonner 2.0.8, Radix tooltip as shipped |

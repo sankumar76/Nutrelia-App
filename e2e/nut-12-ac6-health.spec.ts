@@ -214,25 +214,39 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.skip(({ browserName }) => browserName !== "chromium");
 
-  let database: TestDatabase;
-  let app: App;
+  // Undefined outside Chromium (the describe skips, so beforeAll never ran) or when beforeAll failed
+  // half way: afterAll must still tear down whatever exists without a TypeError (GitHub issue #42).
+  let startedDatabase: TestDatabase | undefined;
+  let startedApp: App | undefined;
   let password: string;
 
+  /** The started database and app; a test only runs after beforeAll succeeded. */
+  function requireRunningInstance(): { database: TestDatabase; app: App } {
+    if (startedDatabase === undefined || startedApp === undefined)
+      throw new Error("beforeAll did not complete");
+    return { database: startedDatabase, app: startedApp };
+  }
+
   test.beforeAll(async () => {
-    database = await createMigratedDatabase();
+    startedDatabase = await createMigratedDatabase();
     password = new URL(adminUrl()).password;
-    app = await startApp(database.url);
+    startedApp = await startApp(startedDatabase.url);
   });
   test.afterAll(async () => {
-    await app.stop();
-    await database.drop();
+    try {
+      await startedApp?.stop();
+    } finally {
+      await startedDatabase?.drop();
+    }
   });
 
   test("AC6-01 starts healthy: 200 { status: ok, db: ok }", async () => {
+    const { app } = requireRunningInstance();
     expect(await health(app)).toMatchObject({ status: 200, body: { status: "ok", db: "ok" } });
   });
 
   test("AC6-09 idle sessions closed by the server (Neon-style) are survived: 200, or one 503 then 200, process alive", async () => {
+    const { app, database } = requireRunningInstance();
     const admin = connect(adminUrl());
     try {
       await admin.$executeRaw(
@@ -248,6 +262,7 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
   });
 
   test("AC6-02 / AC6-08 a database that disappears gives 503 with the fixed body; once back, 200 within two calls; process never dies", async () => {
+    const { app, database } = requireRunningInstance();
     const admin = connect(adminUrl());
     try {
       await admin.$executeRaw(
@@ -274,6 +289,7 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
   });
 
   test("AC6-05 the server log holds only the fixed line, never a URL, password or error detail", () => {
+    const { app } = requireRunningInstance();
     const log = app.log();
     expect(log).toContain("health: database check failed");
     for (const leak of [
