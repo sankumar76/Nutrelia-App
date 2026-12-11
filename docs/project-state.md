@@ -22,12 +22,13 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-11 by master (NUT-14 story gate attempt 2: CONDITIONAL GO; P1 STD-17 pre-merge; D-023; C29–C35 in force; RISK-018 note) |
 
-## ▶ Resume point (updated 2026-12-11, RESUMED; step 1 QA on PR #44 in flight)
+## ▶ Resume point (updated 2026-12-11, RUNNING; NUT-15 developer in flight)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** d6727c9 (PR #44, C35 test-only, squash). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8). C35 closed (gate-log edf1d66); QLT-07/08 → #41.
-- **Next step (resume here):** confirm master push run 48814102429 green → close #42 → housekeeper → NUT-15 full cycle (developer from master, merge `qa/NUT-15-test-design`; QA test-design update in parallel).
-- **NUT-15:** Ready, fully clarified, **not started**. QA test design + UX v0.8 (268cfb4) + architecture v1.0.6 (580ca35) on branch `qa/NUT-15-test-design` (worktree `wt-nut15-qa`), Jira 14692–14697. PO decisions 14694 (AC-5/7/8/9 clarified). QA to update AC2-04, AC5-07, AC7-08, AC9-10. Developer starts from master after #44 builds are done (serial), merges `qa/NUT-15-test-design` into its feature branch; carries C30/C31/C32 Dev Context.
+- **Next step (resume here):** master push run 48814102429 green (700/0 flaky); #42 closed; housekeeper done (8e268d7). **NUT-15 developer in progress** on `feat/NUT-15-app-shell-diary` (brief NUT-15 14708). When it returns: G5 (orchestrator lint/tsc/unit/build) → 4 reviewers + QA automation wave → story gate → merge → housekeeper → NUT-17.
+- **NUT-15:** In Progress. QA test design 0.2 at 250c73b on `qa/NUT-15-test-design` (OQ-1..13 closed; OQ-14 non-blocking: H1/title for years < 1000, default 4-digit padding). Developer merges that branch into the feature branch; carries C30/C31/C32.
+- **For Santhosh:** delete squash-merged `fix/NUT-14-c35-e2e-networkidle` (local + origin), stale `docs/NUT-1-sprint-01-start` and `tmp/NUT-11-ac4-violations` locally (agents may not delete branches).
 - **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
 - **Open conditions:** C29 (DEF-005 → STORY-03.08 S3), C30 (SEC-02 → first Checkbox in a production form, S2; SEC-07 → first overlay, likely STORY-03.05), C31 (PRF-01 #35 by first S2 gate; PRF-02 Toaster in NUT-15), C32 (CLS/LCP at NUT-15), C33 (UX close-button ruling), C34 (QA spec sizes, 17 Dec), C35 (#44), C8 (re-forecast Thu 17 Dec), C23. #45 (/dev/fail, global-error → STORY-01.08 S2; H6b depends on it). #41 tech debt. #20 housekeeping script (follow-up).
 - **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
@@ -132,6 +133,7 @@
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
 | 2026-12-11 | housekeeper | Post-C35 (PR #44, d6727c9): housekeeper · deleted 25 · pushed 0 · issues 2; main checkout on master d6727c9; `fix/NUT-14-c35-e2e-networkidle` kept (squash-merged, needs `-D`) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-11 | orchestrator | Master run 48814102429 green; #42 closed; QA NUT-15 test design 0.2 (250c73b); developer briefed for NUT-15 | NUT-15 14707, 14708 |
 | 2026-12-11 | orchestrator | C35 / PR #44 story gate auto-pass (4 × AWC, QA ACCEPT, 700/0/0); squash-merged d6727c9; QLT-07/08 → #41 | gate-log, PR #44, NUT-14 |
 | 2026-12-11 | qa-engineer | PR #44 round 2: AC8-13b proven (old helper misses Chromium 10/10), new helper 0 misses all browsers; full run 700 passed; ACCEPT — 8e6696f, CI 48812865428 | NUT-14 14704 |
 | 2026-12-11 | orchestrator | Resumed from pause; qa-engineer briefed to finish PR #44 AC8-13b proof, repeats, full run, verdict | NUT-14 14703, PR #44 |
