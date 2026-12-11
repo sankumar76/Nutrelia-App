@@ -125,3 +125,60 @@ listener and the console listener time to record events that post-hydration code
 - **solution-architect (no action required by this PR):** `'strict-dynamic'` makes the network check, not the
   CSP, the guard against third-party scripts (NFR-04). Consider recording this in the threat model, so AC8-13 is
   treated as a security control and not as a smoke test.
+
+---
+
+## Round 2
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 (delta only) |
+| Delta reviewed | `9f1a870..9aedc13` (4 files under `e2e/`, no `src/`, no dependency change) |
+| Commit reviewed | 9aedc13 |
+| Date | 2026-12-11 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+| Severity (open) | Count |
+|-----------------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 0 |
+| Info | 4 (SEC-06 to SEC-09) |
+
+### Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Secret scan (delta) | `git diff 9f1a870..9aedc13` added lines grepped for secret/token/api key/password/private key/connection string/`ghp_`/`AKIA` | Clean, no match. gitleaks and trufflehog are not installed locally |
+| CI | `gh run view 48790532142` | `quality`, `security` (Gitleaks, `npm audit`, Semgrep), `e2e`: all success |
+| Dependency audit | `git diff --name-only 9f1a870..9aedc13 -- package.json package-lock.json src` | 0 files, so no new audit surface |
+| Remaining narrow waits | `git grep -n "waitForAppReady\|settleAfterLoad\|networkidle" 9aedc13 -- e2e tests` | All 4 absence checks call `settleAfterLoad`. `waitForAppReady` is no longer called directly by any spec. No `networkidle` left |
+| Listener order | Read the 4 call sites | Each collector (`request`, `console`, `pageerror`, `addInitScript` violation store) is attached **before** `page.goto` |
+| React readiness signal | `node_modules/react-dom/cjs/react-dom-client.development.js` (React 19.3.1) | `document[__reactContainer$…]` holds the HostRoot fiber. `stateNode.current` is the committed root. `memoizedState.isDehydrated: false` is written on the work-in-progress root and only becomes `current` at commit. The signal really is "hydration committed" |
+| `next/script` timing | `node_modules/next/dist/client/script.js` (Next 16.5.0) | `afterInteractive` calls `loadScript` from a `useEffect`, and `lazyOnload` uses `requestIdleCallback` from one. Both run after the commit, so both fall inside the quiet window |
+| Negative control | not run by me (read-only; QA runs AC8-13b in parallel) | See "Status of prior findings" |
+| Build / suites | not run (instruction: QA is running them) | Developer reports G5 green, and CI confirms it |
+
+### Status of prior findings
+| ID | Round 1 | Status | Evidence |
+|----|---------|--------|----------|
+| SEC-01 | Major | **Closed (by construction)** | `e2e/support/app-ready.ts:32-50` now waits for the hydration **commit**. `:57-71` then requires 500 ms with no request **start**, capped at 5 s, and does not fail at the cap. `settleAfterLoad` (`:79-86`) is used by AC8-13 (`nut-11-ac8-headers-extended.spec.ts:254`). The window now runs from `goto` to at least 500 ms after the commit, and `afterInteractive`/`lazyOnload` script injection, the `strict-dynamic` path, falls inside it. The quiet timer starts when the listener is attached (`lastStart = Date.now()`, `:58`), so a request that starts between "ready" and the attach can only make the window longer. The `foreign` collector has been attached since before `goto` and sees every request. The assertion `expect(foreign).toEqual([])` is unchanged. Empirical proof is QA's AC8-13b (B8), and the story gate should see it pass on all three browsers |
+| SEC-02 | Minor | **Closed** | AC8-09 (`:166`) and `security-headers.spec.ts:45` use the same `settleAfterLoad`. The `securitypolicyviolation` store and the console/pageerror listeners now record events that post-hydration code raises before the lists are read. Assertions unchanged |
+| SEC-05 | Info | **Closed** | Doc comment `app-ready.ts:22-31` now says what the wait does and that it does not mean "settled" |
+| SEC-03, SEC-04 | Info | Still valid | AC6 rename (`requireRunningInstance`, `startedApp`/`startedDatabase`) keeps `drop()` in `finally` (`nut-12-ac6-health.spec.ts:235-240`). The AC6-05 leak list is unchanged. The AC8-10 parser-inserted control keeps both assertions (`:217-218`) |
+
+**Assertions:** none weakened. Every original `expect` is identical. Each absence check adds `expect(ready, …).toBe(true)` (`nut-11…:170, 219, 256`; `security-headers.spec.ts:47`), so a readiness failure caught inside `settleAfterLoad` still fails the test. It fails after the violation lists are reported (QLT-02 / B2), never silently.
+
+### New findings (round 2)
+| ID | Severity | File:line | OWASP / CWE | Note | Action |
+|----|----------|-----------|-------------|------|--------|
+| SEC-06 | Info | `e2e/support/app-ready.ts:58-66` | A04 | This is a design trade-off I proposed in round 1, now written down. Counting request **starts** rather than open connections avoids the Firefox flake. It means a page that injects a script only after a same-origin request that takes longer than 500 ms has *finished* is not covered, while `networkidle` would have waited for it. Locally, responses are well under 500 ms and the app has no such loader today | None for this PR. If a remote-config or consent loader is ever added, put a dedicated absence test on it |
+| SEC-07 | Info | `e2e/support/app-ready.ts:41-45` | — | The signal reads React-internal fields (`__reactContainer$`, `isDehydrated`). If a React upgrade renames them, the check **fails closed**: `dehydrated` stays `undefined`, the wait times out, `ready` is false and the test is red. It can never pass falsely | None. Expect a red e2e, not a silent gap, on React upgrades |
+| SEC-08 | Info | `e2e/support/app-ready.ts:45` | — | "Root committed" comes before the hydration of any inner dehydrated `<Suspense>` boundary (selective hydration). `src/` has no `Suspense`, `loading.tsx` or `next/script` today, so the root commit is the whole page, and the 500 ms quiet period follows it anyway | None now. Re-check if a Suspense-wrapped layout part ever loads scripts |
+| SEC-09 | Info | `e2e/support/app-ready.ts:79-86` | A09 | Good: `settleAfterLoad` still observes the quiet window when readiness fails, so a CSP block on the Next.js bundle is reported with its directive before the `ready` assertion fails | — |
+
+### Issues for other roles (round 2)
+- **qa-engineer:** AC8-13b (B8) is the empirical proof for SEC-01. It should catch the `.invalid` script request on
+  Chromium, Firefox and WebKit with retries 0. If it misses even once at 9aedc13, reopen SEC-01.
+- **solution-architect:** the round 1 note stands. AC8-13 is the NFR-04 control for the `strict-dynamic` path, and
+  SEC-06 records its window boundary for the threat model.
