@@ -27,7 +27,9 @@
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** f0f33c5. NUT-11, NUT-12 Done (45bc8c8, a0e600f). C22 closed (PR #36).
 - **NUT-14, PR #32:** QA ACCEPT 9/9 at b8a7bde (CI 48717347070 green, Chromium). Story gate attempt 1 (master, NUT-14 14666, D-022): **NO-GO for merge**, because Firefox/WebKit failures (DEF-006 NUT-79/#39, DEF-007 NUT-80/#40) would turn master CI red. Round 3 fix list F1–F6 in `docs/06-reviews/NUT-14/consolidated.md` (c337f1e). Jira In Progress, PR label gate:g6-changes.
-  - **Running now:** developer fix pass F1–F6 (brief NUT-14 14668).
+  - **Fix pass done:** developer F1–F6 → **c65aa58** (NUT-14 14671; follow-up #42 Firefox networkidle flake in older specs). **G5 PASS** at c65aa58 (orchestrator: lint 0, tsc 0, unit 764/764; CI 48738075469 green).
+  - **Running now:** round 3 delta wave (brief NUT-14 14672): reviewer-quality, reviewer-standards, reviewer-security (reports uncommitted in main worktree; orchestrator commits) + qa-engineer F7 (three browsers; commits and pushes its own files).
+  - **Open assumption:** NUT-17 has no Checkbox, so the SEC-02 consent rule (z.literal(true)) is a forward rule only (scrum-master, NUT-1 14670); master to confirm at the NUT-14 gate conversion.
   - **Then:** G5 (orchestrator) → in parallel the delta reviewers named per F item (quality, standards, security if F1 touches script/nonce/CSP) + QA F7 (three browsers, AC4-03 ×10) → if E1–E6 hold, orchestrator records CONDITIONAL GO (C29–C34 apply) → merge (M1–M4: watch first master run) → Jira Done → housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
   - **If paused here:** check developer commits on the branch and the PR body; re-brief the unfinished F items.
   - DEF-005 (NUT-77/#37) deferred as C29; tech debt #41.
