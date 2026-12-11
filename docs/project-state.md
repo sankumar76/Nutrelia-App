@@ -26,10 +26,11 @@
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** f0f33c5. NUT-11, NUT-12 Done (45bc8c8, a0e600f). C22 closed (PR #36).
-- **NUT-14, PR #32:** round-2 reviews committed **daa2548** (quality, standards, security APPROVE WITH COMMENTS, 0 B/C/M; standards Minors STD-09/14/15; security SEC-02 must close before a Checkbox is used in a production form, NUT-15/NUT-17). Performance AWC in round 1, not re-run (lean §3.5, did not request changes).
-  - **Running now (re-briefed 2026-12-11 after session end):** fresh qa-engineer finishing QA phase 2 from the uncommitted work: serial suites, test report, push (local e5aaa00, b87eaa6, daa2548 not yet pushed), CI green. Defects already logged 6 Dec: DEF-005 Sev-3 = NUT-77 / #37, DEF-004 Sev-4 = NUT-78 / #38.
-  - **If paused here:** check `git status` in the main worktree and whether QA pushed; re-brief what is unfinished.
-  - **Then:** story gate via master (Sev-3/4 defects and Minors: fix now or defer with dated condition), merge PR #32, Jira Done, housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
+- **NUT-14, PR #32:** QA ACCEPT 9/9 at b8a7bde (CI 48717347070 green, Chromium). Story gate attempt 1 (master, NUT-14 14666, D-022): **NO-GO for merge**, because Firefox/WebKit failures (DEF-006 NUT-79/#39, DEF-007 NUT-80/#40) would turn master CI red. Round 3 fix list F1–F6 in `docs/06-reviews/NUT-14/consolidated.md` (c337f1e). Jira In Progress, PR label gate:g6-changes.
+  - **Running now:** developer fix pass F1–F6 (brief NUT-14 14668).
+  - **Then:** G5 (orchestrator) → in parallel the delta reviewers named per F item (quality, standards, security if F1 touches script/nonce/CSP) + QA F7 (three browsers, AC4-03 ×10) → if E1–E6 hold, orchestrator records CONDITIONAL GO (C29–C34 apply) → merge (M1–M4: watch first master run) → Jira Done → housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
+  - **If paused here:** check developer commits on the branch and the PR body; re-brief the unfinished F items.
+  - DEF-005 (NUT-77/#37) deferred as C29; tech debt #41.
 - **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
 - **Housekeeping script fix (#20):** not done; stays a tracked follow-up (risk latent: worktrees live outside `.claude/tmp`). Do not run `housekeeping.sh --apply` with worktrees under `.claude/tmp`.
 - **C26:** master to verify with the NUT-14 story gate. **C23:** keep open.
