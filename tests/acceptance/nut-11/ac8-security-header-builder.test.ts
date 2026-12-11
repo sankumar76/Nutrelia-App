@@ -37,7 +37,13 @@ describe("AC-8: the Content-Security-Policy builder", () => {
   });
 
   it("AC8-03 no directive lists a network origin or wildcard (NFR-04)", () => {
+    // `style-src-attr` is the one directive with 'unsafe-inline' (ADR-007, NUT-15); it is pinned
+    // exactly in the nut-14 CSP tests and still lists no origin.
     for (const [name, sources] of Object.entries(production)) {
+      if (name === "style-src-attr") {
+        expect(sources, name).toEqual(["'unsafe-inline'"]);
+        continue;
+      }
       for (const source of sources) {
         expect(source, `${name} source`).not.toMatch(/^(https?:|wss?:|\*)/);
         expect(source, `${name} source`).not.toContain("*");

@@ -21,6 +21,10 @@ export function buildContentSecurityPolicy({
     "default-src": ["'self'"],
     "script-src": scriptSrc,
     "style-src": styleSrc,
+    // Attributes only (ADR-007): Radix and shadcn render `style` attributes on the server, and a
+    // nonce cannot go on an attribute. `<style>` elements stay nonce-only. Never add a nonce or a
+    // hash here: the browser would then ignore 'unsafe-inline' and block the attributes again.
+    "style-src-attr": ["'unsafe-inline'"],
     "img-src": ["'self'", "blob:", "data:"],
     "font-src": ["'self'"],
     "connect-src": ["'self'"],
