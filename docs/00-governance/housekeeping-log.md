@@ -38,3 +38,13 @@ Notes 2026-12-11 (after NUT-14 merge, PR #32 squash 731cac8):
 - `--apply` run: deleted 144 (scratch in `.claude/tmp/`, `coverage/`, `playwright-report/`, `test-results/`). `wt-status` was untouched (worktrees live outside `.claude/tmp/`; `git worktree list` checked before apply).
 - Issues (2): uncommitted user changes in the main checkout (not ours to commit); remote `docs/NUT-1-sprint-01-start` is gone but not merged by ancestry, kept.
 - The script again appended its own row to the master checkout's log; that stray line was restored away (`git restore` on that one file) and this entry replaces it.
+| 2026-12-11 | 25 | 0 | 0 | 0 | 2 (see below) |
+
+Notes 2026-12-11 (after C35 merge, PR #44 squash d6727c9):
+
+- Main checkout switched from `fix/NUT-14-c35-e2e-networkidle` to `master` and fast-forwarded to d6727c9. Neither branch touched the user's files, so the switch was clean; `Setup-Update.txt`, `.claude/settings.json` and untracked `.claude/agent-memory/` are untouched and uncommitted.
+- `--apply` run: deleted 25 (scratch in `.claude/tmp/` incl. `c35-old/`, `c35*` logs and PR bodies, `qa-nut12-*`; plus `coverage/`, `test-results/`), pushed 0, branches removed 0. Worktrees `wt-nut15-qa` and `wt-status` untouched.
+- Needs a person: `fix/NUT-14-c35-e2e-networkidle` (8e6696f) is squash-merged (PR #44) so the script cannot prove it merged and kept it; it still exists locally and on origin. Removal needs `git branch -D` plus `git push origin --delete`, outside this role.
+- Also kept: `docs/NUT-1-sprint-01-start` (remote gone, not merged by ancestry), `tmp/NUT-11-ac4-violations` (remote gone), older `docs/NUT-1-status-sprint-01`, `-b`, `docs/NUT-1-inception`.
+- Issues (2): uncommitted user changes in the main checkout (not ours to commit); `docs/NUT-1-sprint-01-start` gone on GitHub but not merged.
+- The script again appended a row to the master checkout's log; that stray line was restored away and this entry replaces it.

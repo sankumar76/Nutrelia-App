@@ -131,6 +131,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-11 | housekeeper | Post-C35 (PR #44, d6727c9): housekeeper · deleted 25 · pushed 0 · issues 2; main checkout on master d6727c9; `fix/NUT-14-c35-e2e-networkidle` kept (squash-merged, needs `-D`) | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-11 | orchestrator | C35 / PR #44 story gate auto-pass (4 × AWC, QA ACCEPT, 700/0/0); squash-merged d6727c9; QLT-07/08 → #41 | gate-log, PR #44, NUT-14 |
 | 2026-12-11 | qa-engineer | PR #44 round 2: AC8-13b proven (old helper misses Chromium 10/10), new helper 0 misses all browsers; full run 700 passed; ACCEPT — 8e6696f, CI 48812865428 | NUT-14 14704 |
 | 2026-12-11 | orchestrator | Resumed from pause; qa-engineer briefed to finish PR #44 AC8-13b proof, repeats, full run, verdict | NUT-14 14703, PR #44 |
