@@ -210,10 +210,11 @@ test.describe("gallery (AC-9)", () => {
     await expect(name).toBeFocused();
 
     // Radix renders a hidden form input per checkbox with an inline style, which the nonce-only CSP
-    // blocks (style-src-attr, ADR-007 relaxes it in NUT-15). The only allowed violation is that one,
-    // reported on an INPUT; every other violation and console line is fatal (SEC-03). Chromium and
-    // WebKit raise one event per checkbox. Firefox folds repeats of the same violation into fewer
-    // events (two for three inputs), so it must report at least one and at most three.
+    // blocks (style-src-attr, ADR-007 relaxes it in NUT-15). The only allowed violation is that
+    // one, reported on an INPUT; every other violation and console line is fatal (SEC-03).
+    // Chromium and WebKit raise one event per checkbox. Firefox folds repeats of the same
+    // violation into fewer events (two for three inputs), so it must report at least one and at
+    // most three.
     const issues = await watch.issues();
     const violations = issues.filter((issue) => issue.startsWith("[csp] "));
     expect(violations.filter((issue) => issue !== RADIX_CHECKBOX_VIOLATION)).toEqual([]);
