@@ -235,3 +235,28 @@ export async function appendProbe(page: Page, probe: Probe): Promise<void> {
   }
   throw new Error(`probe #${probe.id} did not stay in the page`);
 }
+
+/**
+ * Opens the tooltip by keyboard focus and waits until its `role=tooltip` node exists. Radix closes a
+ * tooltip when the page scrolls, and on slow Linux runners a scroll caused by the first `focus()`
+ * arrived after the tooltip had opened, so a single `focus()` left it closed. Blur, scroll into view
+ * and focus again, up to `attempts` times; a tooltip that never opens still fails the test.
+ */
+export async function openTooltipByFocus(
+  trigger: Locator,
+  tooltip: Locator,
+  attempts = 8,
+): Promise<void> {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    await trigger.blur();
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.focus();
+    const opened = await tooltip
+      .first()
+      .waitFor({ state: "attached", timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+    if (opened) return;
+  }
+  throw new Error(`the tooltip did not open after ${String(attempts)} focus attempts`);
+}

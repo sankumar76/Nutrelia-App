@@ -383,3 +383,4 @@ Each is a flaw in a QA test that the first execution exposed, not a product chan
 | AC4-03 sensitivity | DOMContentLoaded came before the stylesheet | delay only scripts and read the first painted body colour |
 | AC2-02 | counted `Inter Fallback` (no weight) | the size-adjusted fallback face is excluded |
 | 1.4.12 spacing | flagged checkboxes (no text) | only elements that hold text |
+| AC3-15, AC5-04, AC7-05, X-05 tooltip on CI (Linux) | one `focus()` left the tooltip closed or closed it again after a late scroll (first CI runs, 2026-12-10) | `openTooltipByFocus` retries blur/scroll/focus until the tooltip exists; contrast case measures only opaque samples |

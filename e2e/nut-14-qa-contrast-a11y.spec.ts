@@ -3,7 +3,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { contrast, over, parseColour, WHITE, type Rgba } from "../tests/acceptance/nut-14/colour";
 import {
   colourDiff,
-  focusWithoutScroll,
+  openTooltipByFocus,
   appendProbe,
   waitForHydration,
   computed,
@@ -157,9 +157,8 @@ for (const scheme of THEMES) {
       await expect
         .poll(
           async () => {
-            await trigger.blur();
-            await focusWithoutScroll(trigger);
-            await content.waitFor({ state: "visible" }).catch(() => undefined);
+            await openTooltipByFocus(trigger, page.getByRole("tooltip"));
+            await content.waitFor({ state: "visible" });
             await page.waitForTimeout(350);
             samples = (await collect(content)).filter((sample) => !sample.faded);
             return samples.length;
@@ -235,7 +234,10 @@ for (const scheme of THEMES) {
       await page.setViewportSize(DESKTOP);
       await page.getByRole("button", { name: "Show a toast" }).click();
       await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
-      await page.getByRole("button", { name: "What is a tooltip?" }).focus();
+      await openTooltipByFocus(
+        page.getByRole("button", { name: "What is a tooltip?" }),
+        page.getByRole("tooltip"),
+      );
       await expect(page.getByRole("tooltip")).toBeVisible();
       await page.waitForTimeout(600);
       await scan(`gallery with toast and tooltip open, ${scheme}`);

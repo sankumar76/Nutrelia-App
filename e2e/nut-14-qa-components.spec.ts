@@ -3,6 +3,7 @@ import {
   computed,
   DESKTOP,
   GALLERY,
+  openTooltipByFocus,
   PHONE,
   waitForHydration,
   watchPage,
@@ -287,12 +288,12 @@ test.describe("AC-3: Tooltip", () => {
     await page.mouse.move(2, 2, { steps: 12 });
     await expect(tip).toHaveCount(0);
 
-    await trigger.focus();
+    await openTooltipByFocus(trigger, tip);
     await expect(tip).toHaveText("A short hint on hover or keyboard focus.");
     await page.keyboard.press("Escape");
     await expect(tip).toHaveCount(0);
 
-    await trigger.focus();
+    await openTooltipByFocus(trigger, tip);
     await page.keyboard.press("Tab");
     await expect(tip).toHaveCount(0);
   });

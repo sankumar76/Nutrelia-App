@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { contrast, parseColour } from "../tests/acceptance/nut-14/colour";
 import {
   activeDescription,
-  focusWithoutScroll,
   appendProbe,
   waitForHydration,
   computed,
@@ -12,6 +11,7 @@ import {
   PHONE,
   ringDiff,
   ringIsClipped,
+  openTooltipByFocus,
   ringOf,
   THEMES,
   token,
@@ -286,8 +286,8 @@ test.describe("reduced motion", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(GALLERY);
     await waitForHydration(page);
-    await focusWithoutScroll(page.getByRole("button", { name: "What is a tooltip?" }));
     const tip = page.getByRole("tooltip");
+    await openTooltipByFocus(page.getByRole("button", { name: "What is a tooltip?" }), tip);
     await expect(tip).toHaveText("A short hint on hover or keyboard focus.");
     const css = await computed(page.locator("[data-slot=tooltip-content]").first(), [
       "animation-name",
