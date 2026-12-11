@@ -42,7 +42,8 @@ Test IDs refer to the test cases file; "unit" = Vitest in `tests/acceptance/nut-
 | of which NUT-14 | same run | 193 (QA 164, developer 29) | 193 minus the skip | 0 | | |
 | Cross-browser, Firefox + WebKit | `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-14 --project=firefox --project=webkit` (run without other load) | 386 | 378 (includes 2 expected failures, DEF-005) | **4** (see below) | 4 (by design) | 9.8 min |
 | Dependencies | `npm audit --audit-level=high` | | 0 vulnerabilities | | | |
-| CI | GitHub Actions on the pushed head | see PR comment | | | | |
+| CI, first push (`2ac7130`, run 48715651074) | GitHub Actions, Chromium | 245 | 241 + 1 flaky | 2 | | security and quality jobs green; **e2e red**: the QA Tooltip contrast case (both themes) measured 0 text samples on Linux because Radix had closed the tooltip after a late scroll (test defect, QA-owned, not a product defect); AC4-03 dark failed once and passed on retry (DEF-006) |
+| CI, after the QA fix | see the PR comment | | | | | the Tooltip case now reopens the tooltip until an opaque sample is measured (stricter: it no longer passes on faded samples); 10 of 10 local repeats pass |
 
 Cross-browser failures: Firefox AC4-03 dark (QA, intermittent, DEF-006); Firefox and WebKit AC-9 form CSP case and WebKit dark toast ring case, all in the developer's `e2e/nut-14-design-tokens.spec.ts` (DEF-007). A first attempt of this run at the same time as a disk scan produced Firefox timeouts; it was discarded and repeated alone, so the numbers above are from the clean run.
 
@@ -74,7 +75,7 @@ No separate manual session was run in this phase. The charters were covered by a
 |----|-------|----------|--------|-----------|---------------|
 | DEF-005 | Toast dismissed after 5 s while it or Undo has keyboard focus (UX A-07, WCAG 2.2.1) | Sev-3 | Open | AC-3, AC-7 | NUT-77 / #37 |
 | DEF-004 | `FieldLabel` carries a second 50 % alpha focus ring (latent, not used by any story yet) | Sev-4 | Open | AC-7 | NUT-78 / #38 |
-| DEF-006 | Firefox, dark system theme: an early frame can show the light theme (intermittent, 3 of 4 runs) | Sev-3 | Open | AC-4 | NUT-79 / #39 |
+| DEF-006 | Firefox and CI Chromium, dark system theme: an early frame can show the light theme (intermittent: 3 of 4 Firefox runs, 1 CI Chromium run, P2) | Sev-3 | Open | AC-4 | NUT-79 / #39 |
 | DEF-007 | Developer e2e spec fails on Firefox and WebKit (CSP wording and count, WebKit `box-shadow`); test defect, product unaffected | Sev-3 | Open | AC-9, AC-7 | NUT-80 / #40 |
 
 All four are linked to NUT-14 in Jira ("relates to") and cross-linked to their GitHub issues. Sev-1: 0, Sev-2: 0, Sev-3: 3, Sev-4: 1. The two known-defect tests stay strict (`test.fail`, `it.fails`) and turn red the day the defect is fixed, which tells the developer to remove the marker.

@@ -1,10 +1,10 @@
-# DEF-006: Firefox, dark system theme: an early animation frame can show the light theme before the theme script runs (intermittent)
+# DEF-006: Firefox and CI Chromium, dark system theme: an early animation frame can show the light theme before the theme script runs (intermittent)
 
 | Field | Value |
 |-------|-------|
 | Story / AC | NUT-14 (STORY-01.04) / AC-4 (theme follows the system, no flash), UX 0.7.2 section 6 "no flash of the wrong theme", NFR-07 (Firefox) |
-| Severity | Sev-3 Moderate (Firefox only, intermittent, one frame; whether the frame is visible to the eye is not proven) |
-| Priority | P3 |
+| Severity | Sev-3 Moderate (intermittent, one frame; reproduced on Firefox locally and once on Chromium in CI on Linux; whether the frame is visible to the eye is not proven) |
+| Priority | P2 |
 | Type | Product (suspected; the check is a race measurement, see Notes) |
 | Jira / GitHub | NUT-79 / #39 |
 | Status | Open (logged 2026-12-10) |
@@ -36,3 +36,6 @@ The first-frame hook runs in `requestAnimationFrame`, i.e. just before a paint, 
 |------|----|------|---------------------|
 | Fixed | developer | | |
 | Verified | qa-engineer | | 3 clean Firefox repeats |
+
+## Update 2026-12-10: also seen on Chromium in CI
+CI run 48715651074 (head `2ac7130`, `ubuntu-latest`, Chromium): "AC4-03 ... (dark)" failed on the first attempt (`rgb(246, 248, 251)` at the first frame) and passed on the retry, so the job reported it as flaky. The race is therefore not Firefox-only; it shows when the runner is slower. Priority raised to P2 because it decides whether the AC-4 "no flash" promise holds on a loaded phone.

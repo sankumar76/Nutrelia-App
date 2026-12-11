@@ -148,12 +148,25 @@ for (const scheme of THEMES) {
     test(`AC5-04 the Tooltip content meets 4.5:1 (${scheme})`, async ({ page }) => {
       await page.goto(GALLERY);
       await waitForHydration(page);
-      await focusWithoutScroll(page.getByRole("button", { name: "What is a tooltip?" }));
+      const trigger = page.getByRole("button", { name: "What is a tooltip?" });
       const content = page.locator("[data-slot=tooltip-content]");
-      await expect(content).toBeVisible();
-      await page.waitForTimeout(350);
-      const samples = await collect(content);
-      expect(samples.length).toBeGreaterThan(0);
+      // Radix closes the tooltip on any scroll, and a late scroll after `focus()` was seen on CI
+      // (Linux): the content was gone when the samples were taken. Reopen until a fully opaque
+      // (fade-in finished) copy of the content is measured, so the check is never vacuous.
+      let samples: Sample[] = [];
+      await expect
+        .poll(
+          async () => {
+            await trigger.blur();
+            await focusWithoutScroll(trigger);
+            await content.waitFor({ state: "visible" }).catch(() => undefined);
+            await page.waitForTimeout(350);
+            samples = (await collect(content)).filter((sample) => !sample.faded);
+            return samples.length;
+          },
+          { message: "an opaque tooltip text sample", timeout: 20_000 },
+        )
+        .toBeGreaterThan(0);
       expect(failing(samples)).toEqual([]);
     });
 
