@@ -1,4 +1,5 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
+import { waitForAppReady } from "./support/app-ready";
 
 /**
  * QA acceptance checks for AC-8 beyond the developer's `security-headers.spec.ts` (never edited by QA):
@@ -162,7 +163,7 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await waitForAppReady(page);
 
     expect(consoleViolations).toEqual([]);
     expect(await violationsOf(page)).toEqual([]);
@@ -207,7 +208,7 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     });
     await recordViolations(page);
     await page.goto("/qa-injected");
-    await page.waitForLoadState("networkidle");
+    await waitForAppReady(page);
 
     const ran = await page.evaluate(
       () => (window as unknown as { __qaParserRan?: boolean }).__qaParserRan === true,
@@ -248,7 +249,7 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
       }
     });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await waitForAppReady(page);
     expect(foreign).toEqual([]);
   });
 });

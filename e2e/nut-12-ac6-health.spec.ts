@@ -214,9 +214,17 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.skip(({ browserName }) => browserName !== "chromium");
 
-  let database: TestDatabase;
-  let app: App;
+  // Undefined outside Chromium (the describe skips, so beforeAll never ran) or when beforeAll failed
+  // half way: afterAll must still tear down whatever exists without a TypeError (GitHub issue #42).
+  let database: TestDatabase | undefined;
+  let app: App | undefined;
   let password: string;
+
+  /** The started instance; a test only runs after beforeAll succeeded. */
+  function running(): { database: TestDatabase; app: App } {
+    if (database === undefined || app === undefined) throw new Error("beforeAll did not complete");
+    return { database, app };
+  }
 
   test.beforeAll(async () => {
     database = await createMigratedDatabase();
@@ -224,15 +232,20 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
     app = await startApp(database.url);
   });
   test.afterAll(async () => {
-    await app.stop();
-    await database.drop();
+    try {
+      await app?.stop();
+    } finally {
+      await database?.drop();
+    }
   });
 
   test("AC6-01 starts healthy: 200 { status: ok, db: ok }", async () => {
+    const { app } = running();
     expect(await health(app)).toMatchObject({ status: 200, body: { status: "ok", db: "ok" } });
   });
 
   test("AC6-09 idle sessions closed by the server (Neon-style) are survived: 200, or one 503 then 200, process alive", async () => {
+    const { app, database } = running();
     const admin = connect(adminUrl());
     try {
       await admin.$executeRaw(
@@ -248,6 +261,7 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
   });
 
   test("AC6-02 / AC6-08 a database that disappears gives 503 with the fixed body; once back, 200 within two calls; process never dies", async () => {
+    const { app, database } = running();
     const admin = connect(adminUrl());
     try {
       await admin.$executeRaw(
@@ -274,6 +288,7 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
   });
 
   test("AC6-05 the server log holds only the fixed line, never a URL, password or error detail", () => {
+    const { app } = running();
     const log = app.log();
     expect(log).toContain("health: database check failed");
     for (const leak of [
