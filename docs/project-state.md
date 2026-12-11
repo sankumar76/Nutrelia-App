@@ -29,9 +29,9 @@
 - **NUT-14, PR #32:** QA ACCEPT 9/9 at b8a7bde (CI 48717347070 green, Chromium). Story gate attempt 1 (master, NUT-14 14666, D-022): **NO-GO for merge**, because Firefox/WebKit failures (DEF-006 NUT-79/#39, DEF-007 NUT-80/#40) would turn master CI red. Round 3 fix list F1–F6 in `docs/06-reviews/NUT-14/consolidated.md` (c337f1e). Jira In Progress, PR label gate:g6-changes.
   - **Fix pass done:** developer F1–F6 → **c65aa58** (NUT-14 14671; follow-up #42 Firefox networkidle flake in older specs). **G5 PASS** at c65aa58 (orchestrator: lint 0, tsc 0, unit 764/764; CI 48738075469 green).
   - **Round 3 done:** reviews AWC committed 4039487; QA ACCEPT 49a758e (CI 48757900264; DEF-004/006/007 verified, DEF-008 fixed). **Story gate attempt 2: CONDITIONAL GO** (master, gate-log 46781c6, D-023, NUT-14 14682). C29–C34 in force; **C35** (#42 networkidle flake, test-only PR) must merge before the next story PR merges.
-  - **Running now:** developer P1 (STD-17 comment re-wrap + PR body wording; NUT-14 14683).
-  - **Then:** confirm `git diff 4039487..HEAD` is the comment only → M1 checks green → M2 labels review:*-approved, gate:g6-pass, gate:g7-pass → M3 squash-merge → M4 watch first master push (flaky notes for #42/AC6-05 OK; red after retry = Sev-2 fix-forward) → QA moves NUT-14 Done → housekeeper → C35 PR (qa + developer) in parallel with NUT-15 dev.
-  - **Then:** G5 (orchestrator) → in parallel the delta reviewers named per F item (quality, standards, security if F1 touches script/nonce/CSP) + QA F7 (three browsers, AC4-03 ×10) → if E1–E6 hold, orchestrator records CONDITIONAL GO (C29–C34 apply) → merge (M1–M4: watch first master run) → Jira Done → housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
+  - **P1 done** f49c6b1 (comment-only, verified; CI 48759770426 green). Labels gate:g6-pass, gate:g7-pass. **PR #32 squash-merged → master 731cac8** (2026-12-11).
+  - **Running now:** M4, watching master push run 48760655660 (all browsers). Red after retry = Sev-2 vs NUT-14, fix forward.
+  - **Then:** QA moves NUT-14 Done → housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`, merged NUT-14 branch) → C35 test-only PR (#42) and NUT-15 developer from updated master; C35 must merge before NUT-15 merges.
   - **If paused here:** check developer commits on the branch and the PR body; re-brief the unfinished F items.
   - DEF-005 (NUT-77/#37) deferred as C29; tech debt #41.
 - **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
@@ -148,6 +148,7 @@
 | 2026-12-06 | orchestrator | NUT-14 consolidated fix list (A1–A5, B1–B14) — 3a0ccc9; Jira In Progress; developer fix pass + QA phase 1 (own worktree) launched | NUT-14 14121, PR #32 |
 | 2026-12-06 | master | C22 closed: §10 matches D-018 byte-for-byte — 01c87df | NUT-1 14120, gate-log |
 | 2026-12-06 | orchestrator | Resumed. PR #36 squash-merged → master f0f33c5 (docs-only, no CI by path filter). Recorded main-session cleanup: NUT-12 branch deleted, wt-c13 + `feat/NUT-11-project-setup-ci-wt` removed | PR #36 |
+| 2026-12-11 | orchestrator | NUT-14 story gate CONDITIONAL GO attempt 2; PR #32 squash-merged → master 731cac8 | PR #32, NUT-14 |
 | 2026-12-11 | orchestrator | Resumed after session end; QA re-briefed (defects NUT-77/#37, NUT-78/#38 already logged); S1 slip D-020 escalated (NUT-1 14660) | NUT-14, PR #32 |
 | 2026-12-10 | orchestrator | Resumed after machine shutdown; NUT-14 round-2 reviews committed daa2548; QA phase 2 re-briefed; #20 still open | NUT-14 14656, PR #32 |
 | 2026-12-06 | orchestrator | PAUSED on user request; NUT-14 reviews committed 5e354bb; QA paused before starting; Resume point updated | PR #32, PR #31 |
