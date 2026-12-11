@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { contrast, parseColour } from "../tests/acceptance/nut-14/colour";
 import {
   activeDescription,
+  focusWithoutScroll,
+  appendProbe,
+  waitForHydration,
   computed,
   DESKTOP,
   GALLERY,
@@ -74,6 +77,8 @@ for (const scheme of THEMES) {
     test(`AC7-01 every stop of the Tab order shows the 3 px solid --brand-ink ring, offset 2 px, no box-shadow (${scheme})`, async ({
       page,
     }) => {
+      // Walks every Tab stop of the gallery and reads the ring at each: about 30 s on a quiet machine.
+      test.slow();
       await page.goto(GALLERY);
       const wrong: string[] = [];
       const clipped: string[] = [];
@@ -118,6 +123,7 @@ for (const scheme of THEMES) {
     test(`AC7-07 Tab order has no trap: it leaves the page or returns to the first stop (${scheme})`, async ({
       page,
     }) => {
+      test.slow();
       await page.goto(GALLERY);
       const stops = await tabThrough(page, async () => {});
       expect(stops.length).toBeGreaterThan(10);
@@ -127,16 +133,24 @@ for (const scheme of THEMES) {
 
     test(`AC7-01 a link gets the same ring (no link exists in the gallery, so one is added to the DOM) (${scheme})`, async ({
       page,
+      browserName,
     }) => {
       await page.goto(NOT_FOUND);
-      await page.evaluate(() => {
-        const link = document.createElement("a");
-        link.href = "/";
-        link.textContent = "QA link";
-        document.querySelector("main")?.append(link);
+      await appendProbe(page, {
+        tag: "a",
+        id: "qa-link",
+        text: "QA link",
+        attributes: { href: "/" },
       });
-      await page.keyboard.press("Tab");
       const link = page.getByRole("link", { name: "QA link" });
+      if (browserName === "webkit") {
+        // Safari and WebKit do not put links in the Tab order unless a system setting is on; after a
+        // key press, programmatic focus matches :focus-visible there, which is what the ring needs.
+        await page.keyboard.press("Shift");
+        await link.focus();
+      } else {
+        await page.keyboard.press("Tab");
+      }
       await expect(link).toBeFocused();
       await expect
         .poll(async () => ringDiff(await ringOf(link), token(scheme, "--brand-ink")))
@@ -170,11 +184,13 @@ test.describe("keyboard versus mouse and disabled controls", () => {
 
   test("AC7-03 a mouse click on a Button leaves no ring; a click in an Input shows it", async ({
     page,
+    browserName,
   }) => {
     await page.goto(GALLERY);
     const button = page.getByRole("button", { name: "Primary", exact: true });
     await button.click();
-    await expect(button).toBeFocused();
+    // Safari and WebKit do not focus a button on a mouse click; the rest of the check holds anyway.
+    if (browserName !== "webkit") await expect(button).toBeFocused();
     expect(await button.evaluate((element) => element.matches(":focus-visible"))).toBe(false);
     expect((await ringOf(button)).style).toBe("none");
 
@@ -269,7 +285,8 @@ test.describe("reduced motion", () => {
   test("AC7-05 under reduce the tooltip opens without an animation", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(GALLERY);
-    await page.getByRole("button", { name: "What is a tooltip?" }).focus();
+    await waitForHydration(page);
+    await focusWithoutScroll(page.getByRole("button", { name: "What is a tooltip?" }));
     const tip = page.getByRole("tooltip");
     await expect(tip).toHaveText("A short hint on hover or keyboard focus.");
     const css = await computed(page.locator("[data-slot=tooltip-content]").first(), [
@@ -351,6 +368,12 @@ test.describe("reflow and zoom", () => {
     });
     const clipped = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("main button, main input, main [role=alert]")]
+        // Only elements that hold text can clip text (a checkbox button has none).
+        .filter(
+          (element) =>
+            element.textContent.trim() !== "" ||
+            (element instanceof HTMLInputElement && element.value !== ""),
+        )
         .filter(
           (element) =>
             element.scrollHeight > element.clientHeight + 1 ||

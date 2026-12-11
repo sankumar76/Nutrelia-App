@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { filesUnder, readText } from "../../support/files";
 import { parseColour, sameColour } from "./colour";
-import { parseRules, readGlobals, readTokens, resolve, stripComments, GLOBALS } from "./css";
+import {
+  declarationsOf,
+  parseRules,
+  readGlobals,
+  readTokens,
+  resolve,
+  stripComments,
+  GLOBALS,
+} from "./css";
 import {
   ALIASES,
   DARK,
@@ -16,6 +24,12 @@ import {
 
 const css = readGlobals();
 const tokens = readTokens(css);
+
+// UX 0.7.2 (Toast look, implementation note): the toast variables of the Sonner library are set at a
+// specificity above Sonner's own. These four are the library's variables, not design tokens, so
+// they may be declared once in this one selector, and only as a reference to a token.
+const SONNER_PATH = ":root [data-sonner-toaster][data-sonner-theme]";
+const SONNER_VARS = new Set(["--normal-bg", "--normal-text", "--normal-border", "--border-radius"]);
 
 function sameValue(actual: string, expected: string): boolean {
   const normal = (value: string): string => value.toLowerCase().replaceAll(/\s+/g, "");
@@ -87,13 +101,30 @@ describe("AC-1: defined once", () => {
       const real = paths.filter(
         (path) => !path.startsWith("@theme") && !path.startsWith("@utility"),
       );
-      for (const path of real) if (!allowedPaths.has(path)) offenders.push(`${name} in "${path}"`);
+      for (const path of real) {
+        const sanctioned = path === SONNER_PATH && SONNER_VARS.has(name);
+        if (!allowedPaths.has(path) && !sanctioned) offenders.push(`${name} in "${path}"`);
+      }
       for (const allowed of [":root", ".dark"]) {
         const count = real.filter((path) => path === allowed).length;
         if (count > 1) offenders.push(`${name} declared ${String(count)} times in ${allowed}`);
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("AC1-03 the Sonner variables are set once, in the one sanctioned selector, as token references", () => {
+    const rules = parseRules(css).filter((rule) => rule.selector === SONNER_PATH);
+    expect(rules).toHaveLength(1);
+    const declared = declarationsOf(rules[0]?.own ?? "").filter(({ name }) =>
+      name.startsWith("--"),
+    );
+    expect(declared.map(({ name }) => name).sort()).toEqual([...SONNER_VARS].sort());
+    for (const { name, value } of declared) {
+      const match = /^var\((--[\w-]+)\)$/.exec(value);
+      expect(match, `${name}: ${value}`).not.toBeNull();
+      expect(tokens.light.has(match?.[1] ?? ""), `${name} refers to a token`).toBe(true);
+    }
   });
 
   it("AC1-03 the only :root override in a media query is --tap at 768 px", () => {

@@ -114,16 +114,23 @@ export function ringOf(locator: Locator): Promise<Ring> {
 
 /**
  * Describes how `ring` differs from the UX ring (3 px solid, 2 px offset, `colour`, no box-shadow
- * standing in for it). "" means it matches.
+ * standing in for it). "" means it matches. `restingShadow` is for an element that keeps its own
+ * elevation while focused (the toast, UX 0.7.2: only Sonner's focus shadow is removed): the box-shadow
+ * must then be that one shadow and nothing else (no extra ring layer), not "none".
  */
-export function ringDiff(ring: Ring, colour: Rgba): string {
+export function ringDiff(ring: Ring, colour: Rgba, restingShadow?: string): string {
   const problems: string[] = [];
   if (ring.style !== "solid") problems.push(`style ${ring.style}`);
   if (ring.width !== "3px") problems.push(`width ${ring.width}`);
   if (ring.offset !== "2px") problems.push(`offset ${ring.offset}`);
   const colourProblem = colourDiff(ring.color, colour);
   if (colourProblem !== "") problems.push(`colour ${colourProblem}`);
-  if (ring.boxShadow !== "none") problems.push(`box-shadow ${ring.boxShadow}`);
+  if (restingShadow === undefined) {
+    if (ring.boxShadow !== "none") problems.push(`box-shadow ${ring.boxShadow}`);
+  } else if (!ring.boxShadow.includes(restingShadow) || ring.boxShadow.split("rgb").length !== 2) {
+    // The resting shadow only: one colour term, so no ring layer is added next to it.
+    problems.push(`box-shadow ${ring.boxShadow}`);
+  }
   return problems.join("; ");
 }
 
@@ -172,4 +179,59 @@ export function activeDescription(page: Page): Promise<string> {
     const label = element.getAttribute("aria-label") ?? element.textContent.trim();
     return `${element.tagName.toLowerCase()}[${label.slice(0, 30)}]`;
   });
+}
+
+/**
+ * Waits until React has attached to the page (it puts `__reactProps$...` on the DOM nodes it
+ * hydrated). Events fired before that are lost and DOM added by a test may be replaced.
+ */
+export async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("button")].some((button) =>
+      Object.keys(button).some((key) => key.startsWith("__reactProps$")),
+    ),
+  );
+}
+
+/**
+ * Brings `trigger` into view, then focuses it. Radix closes a tooltip when the page scrolls, and
+ * `focus()` on an element out of view would scroll.
+ */
+export async function focusWithoutScroll(trigger: Locator): Promise<void> {
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.focus();
+}
+
+export interface Probe {
+  readonly tag: string;
+  readonly id: string;
+  readonly text: string;
+  readonly attributes?: Readonly<Record<string, string>>;
+  /** Set through the CSSOM (the nonce-only CSP blocks a style attribute or element). */
+  readonly styles?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Appends a probe element to `<main>` and makes sure it stays. Next.js streams and React hydrates
+ * after the load event, and either can replace the nodes of `<main>`, which would drop an element a
+ * test added by hand (seen as a rare vanishing probe). The probe is added again until it has stayed
+ * for 700 ms.
+ */
+export async function appendProbe(page: Page, probe: Probe): Promise<void> {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await page.evaluate((spec) => {
+      if (document.getElementById(spec.id) !== null) return;
+      const element = document.createElement(spec.tag);
+      element.id = spec.id;
+      element.textContent = spec.text;
+      for (const [name, value] of Object.entries(spec.attributes ?? {}))
+        element.setAttribute(name, value);
+      for (const [name, value] of Object.entries(spec.styles ?? {}))
+        element.style.setProperty(name, value);
+      document.querySelector("main")?.append(element);
+    }, probe);
+    await page.waitForTimeout(700);
+    if ((await page.locator(`#${probe.id}`).count()) === 1) return;
+  }
+  throw new Error(`probe #${probe.id} did not stay in the page`);
 }

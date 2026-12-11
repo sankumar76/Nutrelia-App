@@ -264,14 +264,35 @@ test.describe("theme switch at runtime", () => {
       document.documentElement.classList.add("dark");
     });
     await expect.poll(() => bodyBackground(page)).toBe(DARK_BG);
-    expect(
-      await page.locator("html").evaluate((element) => getComputedStyle(element).colorScheme),
-    ).toBe("dark");
     expect(colourDiff((await stopsOf())[0] ?? "", token("dark", "--logo-a"))).toBe("");
     await page.evaluate(() => {
       document.documentElement.classList.remove("dark");
     });
     await expect.poll(() => bodyBackground(page)).toBe(LIGHT_BG);
+    expect(colourDiff((await stopsOf())[0] ?? "", token("light", "--logo-a"))).toBe("");
+  });
+
+  test("AC1-08 / AC8-03 a change of the system setting switches class, colour-scheme, tokens and Logo without reload", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(GALLERY);
+    const scheme = (): Promise<string> =>
+      page.locator("html").evaluate((element) => getComputedStyle(element).colorScheme);
+    const stop = (): Promise<string> =>
+      page
+        .locator("main header svg stop")
+        .first()
+        .evaluate((element) => getComputedStyle(element).stopColor);
+    expect(await scheme()).toBe("light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect.poll(() => bodyBackground(page)).toBe(DARK_BG);
+    await expect.poll(scheme).toBe("dark");
+    expect(colourDiff(await stop(), token("dark", "--logo-a"))).toBe("");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect.poll(() => bodyBackground(page)).toBe(LIGHT_BG);
+    await expect.poll(scheme).toBe("light");
+    expect(colourDiff(await stop(), token("light", "--logo-a"))).toBe("");
   });
 
   test("AC4-09 twenty rapid system changes end in a consistent state (class, colour scheme, background)", async ({
@@ -321,6 +342,10 @@ test.describe("theme switch at runtime", () => {
   });
 });
 
+/** Console lines the three engines print for the known Radix hidden-input style attribute (ADR-007). */
+const KNOWN_STYLE_ATTR_LINE =
+  /inline style|style-src-attr|Refused to apply a stylesheet because its hash, its nonce/i;
+
 for (const scheme of THEMES) {
   test.describe(`no flash and a clean console, ${scheme}`, () => {
     test.use({ colorScheme: scheme, viewport: DESKTOP });
@@ -356,8 +381,10 @@ for (const scheme of THEMES) {
     }) => {
       test.skip(scheme !== "dark", "the stripped page is wrong only when the system is dark");
       await watchPage(page);
-      await page.route("**/_next/static/chunks/**", async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+      // Only the scripts are late; the stylesheet is on time, so the page paints in whatever theme
+      // the HTML itself selected (without the inline script: the light default).
+      await page.route(/\/_next\/static\/chunks\/[^?]*\.js(\?.*)?$/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
         await route.continue();
       });
       await page.route("**/", async (route) => {
@@ -375,9 +402,13 @@ for (const scheme of THEMES) {
         );
         return route.fulfill({ status: response.status(), headers, body: html });
       });
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-      const ready = await page.evaluate(() => window.__qaThemeAtDomReady ?? null);
-      expect(ready?.background).toBe(LIGHT_BG);
+      await page.goto("/", { waitUntil: "commit" });
+      await page.waitForFunction(() => {
+        const body = document.querySelector("body");
+        return body !== null && getComputedStyle(body).backgroundColor !== "rgba(0, 0, 0, 0)";
+      });
+      const painted = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      expect(painted).toBe(LIGHT_BG);
     });
 
     for (const path of ["/", NOT_FOUND, GALLERY]) {
@@ -403,13 +434,19 @@ for (const scheme of THEMES) {
         // inputs are the ONLY allowed violations; everything else is fatal.
         const checkboxes = await page.getByRole("checkbox").count();
         expect(checkboxes).toBe(3);
-        expect(violations).toHaveLength(checkboxes);
+        // Chromium and WebKit raise one event per hidden input; Firefox folds repeats of the same
+        // violation into fewer events (two for three inputs, seen on 150.x), so allow 1..3 events.
+        expect(violations.length).toBeGreaterThanOrEqual(1);
+        expect(violations.length).toBeLessThanOrEqual(checkboxes);
         for (const violation of violations) {
           expect(violation.tag).toBe("INPUT");
           expect(violation.directive).toMatch(/^style-src(?:-attr)?$/);
           expect(violation.blocked).toBe("inline");
         }
-        expect(logged.filter((entry) => !/inline style|style-src-attr/i.test(entry))).toEqual([]);
+        // The console wording differs by engine: Chromium "Applying inline style violates ...",
+        // Firefox "... blocked an inline style (style-src-attr) ...", WebKit "Refused to apply a
+        // stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear ...".
+        expect(logged.filter((entry) => !KNOWN_STYLE_ATTR_LINE.test(entry))).toEqual([]);
         expect(logged.length).toBeLessThanOrEqual(checkboxes);
       });
     }
@@ -518,9 +555,11 @@ test.describe("Inter, no third party, scales", () => {
     const faces = await page.evaluate(() =>
       [...document.fonts].map((face) => `${face.family}|${face.weight}`),
     );
-    const inter = faces.filter((face) => /Inter/.test(face));
+    // next/font also registers a size-adjusted local fallback ("... Fallback"); it has no weight.
+    const inter = faces.filter((face) => /Inter/.test(face) && !/Fallback/i.test(face));
     expect(inter.length).toBeGreaterThan(0);
     for (const face of inter) expect(["400", "600", "700"]).toContain(face.split("|")[1]);
+    expect(new Set(inter.map((face) => face.split("|")[1])).size).toBeGreaterThan(0);
     expect(
       (await watch.violations()).filter((violation) => violation.directive.startsWith("font-src")),
     ).toEqual([]);

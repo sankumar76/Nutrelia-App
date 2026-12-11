@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildContentSecurityPolicy } from "@/lib/security-headers";
 import { filesUnder, readText } from "../../support/files";
 import { parseRules, readGlobals, readTokens, stripComments } from "./css";
+import { stripCodeComments } from "./source";
 
 // NUT-14 AC-2 (Inter self-hosted, type scale, tabular numbers, spacing) and AC-4 (theme, CSP) at
 // source and builder level. The browser halves are in e2e/nut-14-qa-*.spec.ts.
@@ -148,10 +149,11 @@ describe("AC-4: theme provider, root layout and the CSP builder", () => {
   });
 
   it("AC4-10 PRF-07 the root layout has no NextIntlClientProvider and no message bundle", () => {
-    expect(layout).not.toMatch(/NextIntlClientProvider/);
+    // Comments may name the provider to explain why it is absent; only code counts.
+    expect(stripCodeComments(layout)).not.toMatch(/NextIntlClientProvider/);
     const offenders = filesUnder("src")
       .filter((path) => /\.tsx$/.test(path) && !/\.test\.tsx$/.test(path))
-      .filter((path) => /NextIntlClientProvider/.test(readText(path)));
+      .filter((path) => /NextIntlClientProvider/.test(stripCodeComments(readText(path))));
     expect(offenders).toEqual([]);
   });
 

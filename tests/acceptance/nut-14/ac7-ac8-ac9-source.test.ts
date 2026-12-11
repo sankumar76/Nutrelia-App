@@ -98,7 +98,9 @@ describe("UX 0.7.2 'Toast focus ring' (QLT-01, QLT-11): source rules", () => {
         style: "solid",
         color: "var(--brand-ink)",
         offset: "2px",
-        boxShadow: "none",
+        // UX 0.7.2 removes Sonner's focus shadow (a 2 px grey ring); the toast keeps its resting
+        // elevation, so the focused toast has the one shadow token and no other layer.
+        boxShadow: "var(--shadow)",
       });
   });
 
@@ -247,12 +249,17 @@ describe("AC-9: the gallery page", () => {
     expect(page).toMatch(/\bAPP_ENVS\b/);
   });
 
-  it("AC-9 B5 the gallery parts import only ui, common, lib and packages", () => {
+  it("AC-9 B5 the gallery parts import only ui, common, lib, packages and their own siblings", () => {
     expect(gallery.length).toBeGreaterThanOrEqual(2);
+    const siblings = new Set(
+      gallery.map((part) => `./${(part.split("/").pop() ?? "").replace(/\.tsx?$/, "")}`),
+    );
     const bad = gallery.flatMap((path) =>
       importsOf(readText(path))
         .filter((specifier) => specifier.startsWith("@/") || specifier.startsWith("."))
         .filter((specifier) => !/^@\/(?:components\/(?:ui|common)|lib)(?:\/|$)/.test(specifier))
+        // A sibling is `./name` and must be a file of the gallery itself (src/components/dev).
+        .filter((specifier) => !siblings.has(specifier))
         .map((specifier) => `${path} imports ${specifier}`),
     );
     expect(bad).toEqual([]);

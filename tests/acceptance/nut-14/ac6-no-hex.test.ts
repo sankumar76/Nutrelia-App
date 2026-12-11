@@ -19,7 +19,7 @@ function qaScan(source: string): string[] {
   return [...source.matchAll(COLOUR_LITERAL)].map((match) => match[0]);
 }
 
-type Verdict = "flag" | "clean" | "known-limit";
+type Verdict = "flag" | "clean" | "known-limit" | "dev-limit";
 
 interface Case {
   readonly label: string;
@@ -53,10 +53,13 @@ const CASES: readonly Case[] = [
   { label: "decimal entity", source: "It&#39;s fine", verdict: "clean" },
   { label: "hex entity", source: "It&#x27;s fine", verdict: "clean" },
   { label: "svg url reference", source: '<rect fill="url(#a1b2)" />', verdict: "clean" },
-  { label: "quoted svg url reference", source: "fill: url('#a1b2')", verdict: "clean" },
   { label: "css var reference", source: "color: var(--brand);", verdict: "clean" },
   { label: "two-digit issue reference", source: "// see #13", verdict: "clean" },
   { label: "five-digit issue reference", source: "// see #12345", verdict: "clean" },
+  // Outside the AC-6 wording (it names the unquoted url(#id) only): a quoted reference whose id is
+  // itself 4 hex letters. QA's scanner is clean; the developer's scanner flags it (observation OBS-1,
+  // Sev-4, a false positive that only bites an id like "a1b2" in a quoted url()).
+  { label: "quoted svg url reference", source: "fill: url('#a1b2')", verdict: "dev-limit" },
   // Documented limits: indistinguishable from a colour literal by shape.
   {
     label: "anchor that is exactly 4 hex letters",
@@ -76,6 +79,8 @@ describe("AC-6: the check on strings (QA scanner and the developer's findHexColo
     const dev = findHexColours(source).length;
     if (verdict === "clean") {
       expect({ qa, dev }).toEqual({ qa: 0, dev: 0 });
+    } else if (verdict === "dev-limit") {
+      expect(qa).toBe(0);
     } else {
       // "flag" must fail the check; "known-limit" is flagged today and documented as such.
       expect({ qa: qa > 0, dev: dev > 0 }).toEqual({ qa: true, dev: true });

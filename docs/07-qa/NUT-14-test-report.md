@@ -1,0 +1,95 @@
+# Test Report: NUT-14 (STORY-01.04) Design tokens and base components (DS-01 part 1)
+
+| Field | Value |
+|-------|-------|
+| Tester | qa-engineer |
+| Build / commit | code of `c50c7ec` (developer head, round-1 fixes) plus QA tests, report head named in the PR comment; PR [#32](https://github.com/sankumar76/Nutrelia-App/pull/32) on `feat/NUT-14-design-tokens-components`; the commits after `c50c7ec` (`e5aaa00`, `b87eaa6`, `daa2548`) change tests and docs only, no `src/` |
+| Environment | Windows 11, Git Bash, Node 24.19.0, production build (`npm run build`, then `next start` with `APP_ENV=ci`), Playwright Chromium, Firefox 1572 and WebKit 2388 for the cross-browser run; CI on `ubuntu-latest` |
+| Date | 2026-12-10 |
+| Design | [NUT-14-test-cases.md](NUT-14-test-cases.md) v0.2 (every designed case automated or run as designed; corrections in its section 17) |
+| **Recommendation** | **ACCEPT** for the story gate: AC-1 to AC-9 pass in Chromium, the CI browser for pull requests; no open Sev-1 or Sev-2 defect. Four open Sev-3/Sev-4 defects (DEF-004 to DEF-007) are listed below; none blocks G7 by rule. DEF-006 and DEF-007 turn the next push to `master` (all three browsers) red or flaky, so the developer should fix them before or right after the merge. |
+
+## Summary
+All nine acceptance criteria are verified by automated tests against the production build, in both themes, with QA's own oracle (`tests/acceptance/nut-14/ux-tokens.ts`) rather than the developer's expectations. Full regression is green: lint, `tsc`, 753 unit tests (+1 expected failure) with the coverage gate, build, and 244 Chromium e2e tests. A one-off Firefox and WebKit run found the product correct in all three engines except an intermittent Firefox first-frame case (DEF-006) and three cross-browser failures in the developer's own e2e spec (DEF-007). Mutation checks prove the developer's contrast and no-hex tests are not vacuous.
+
+## AC Verification Matrix
+Test IDs refer to the test cases file; "unit" = Vitest in `tests/acceptance/nut-14/` and `tests/design/`, "e2e" = Playwright in `e2e/nut-14-*.spec.ts` (Chromium).
+
+| AC | Test ID(s) | Technique | Result | Evidence |
+|----|-----------|-----------|--------|----------|
+| AC-1 tokens once, light and dark, mapped to shadcn (`--primary`, `--ring`, `--destructive`, `--destructive-foreground`, `--radius`, `--sidebar-*` aliases) | AC1-01 to AC1-11 | Oracle comparison, boundary, negative (removed tokens), alias check; browser-resolved aliases | Pass | unit `ac1-tokens` 20 tests, `tokens-ac1` 7; e2e AC1-07, AC1-08, AC1-09 (computed values, both themes); every token of QA's fixture found, light and dark values equal, none declared twice, 9 removed tokens absent |
+| AC-2 Inter self-hosted, type scale, tabular numbers, spacing | AC2-01 to AC2-06, AC2-07 (lint) | Network recording, computed styles, sensitivity check | Pass | e2e AC2-01 on `/`, 404 and `/dev/components`, both themes: every request same-origin, font is a woff2 under `/_next/static/media`; AC2-03 only 12/14/18/24 px and 400/600/700; AC2-05 tabular digits equal width, proportional digits not (sensitivity holds); `npm run lint` clean |
+| AC-3 base components, one Button size, four variants, heights, Field form, toast, tooltip | AC3-01, 02, 04 to 17, TO-01 to TO-14, A3, A4 | Source parse, class and markup, computed styles, interaction, lint probes | Pass (DEF-005 Sev-3 and DEF-004 Sev-4 open, not AC failures: see below) | unit `ac3-components` 38, `lint-guards` 8; e2e `nut-14-qa-components` 15, `nut-14-qa-toast` 23; Button `secondary`/`link`/sizes absent, `tsc` fixture rejects them; 44 px below 768 and 40 px from 768 as `min-height`; toast look, 5 s timeout, hover pause, Undo by keyboard measured; AC3-03 provenance: see "Deviations" |
+| AC-4 theme follows the system, no flash, no console or CSP errors | AC4-01 to AC4-10 (AC4-11 cross-browser run) | Computed styles, first-frame hook with sensitivity case, CSP violation event log, nonce comparison | Pass in Chromium; Firefox intermittent (DEF-006) | e2e `nut-14-qa-tokens-theme` 47: dark and light on `/`, 404 and `/dev/components`, zero console errors or warnings, exact CSP violation set (3 x `style-src-attr` on `INPUT`, ADR-007), fresh nonce per request, theme script carries it, delayed-scripts first frame right, live switch and 20 rapid toggles consistent, blocked `localStorage` safe |
+| AC-5 token contrast test (UX section 8 pairs, destructive pair included) | AC5-01, 03, 04, 02 (mutation), TO-02, TO-11 | Own WCAG calculator over 40 pairs; rendered contrast; axe; mutation | Pass | unit `ac5-contrast` 12, `contrast-ac5` 6; e2e `nut-14-qa-contrast-a11y` 20 (every text element and hover state, destructive Button in dark, axe: 0 serious or critical, 0 `color-contrast`); mutation proofs below |
+| AC-6 no hex outside `globals.css`, negative fixture | AC6-01 to AC6-06, AC6-03 (mutation) | Negative strings (3, 4, 6, 8 digits, both cases), false-positive table, scope not vacuous, mutation | Pass | unit `ac6-no-hex` 33, `no-hex-ac6` 18; zero hex in the real tree; probes `#0f766e` in `style`, `dark:bg-[#0b1220]`, `fill="#0d9488"` each turn the developer's scan red with `file:line`; green again after removal |
+| AC-7 focus ring (3 px `--brand-ink`, 2 px offset) and reduced motion | AC7-01 to AC7-09, TO-07 to TO-10, TO-12 | Tab sequence on every stop, both themes; computed outline, ring contrast, geometry clip, forced colours, reflow | Pass | e2e `nut-14-qa-focus-motion` 59: every Tab stop solid 3 px / 2 px, correct colour, no ring `box-shadow`; mouse click leaves no ring; reduced motion stops the shimmer and 0 s transitions (with sensitivity case, live change); 200 % zoom and widths 320 to 1440 with no horizontal scroll; forced colours keep borders. DEF-004 (latent second ring in `FieldLabel`) and DEF-005 (toast timer and keyboard focus) are the only gaps |
+| AC-8 Logo component | AC8-01 to AC8-06, AC8-08 | Source assertions, computed `stop-color`, two instances, grep | Pass | unit `ac7-ac8-ac9-source` 22; e2e AC8-03 (gradient and glyph from `--logo-a/-b/-ink`, switch at runtime, light and dark), unique gradient ids per instance (source), no gradient outside `logo.tsx`/`globals.css`. AC8-07 visual match with the wireframe is left to Santhosh (H-05) |
+| AC-9 `/dev/components` gallery | AC9-01 to AC9-04, B5 | Structure, counts, import allow-list; nothing links to it | Pass | e2e `nut-14-qa-components` 15 (8 Buttons = 4 variants x 2 states, 3 Inputs, 3 Checkboxes, all states, form with one invalid field linked and announced, focus moves to the first invalid field); `scans-ac8-ac9` 4 and `ac7-ac8-ac9-source` |
+
+**AC pass count: 9 of 9** (Chromium). Round-1 fixes A1 to A5, B1 to B5, B10 verified (table in the test cases file, section 11.2).
+
+## Automated Test Results
+| Suite | Command | Total | Passed | Failed | Skipped | Duration |
+|-------|---------|-------|--------|--------|---------|----------|
+| Lint | `npm run lint` (ESLint + Prettier) | n/a | clean | 0 | n/a | n/a |
+| Type check | `npx tsc --noEmit` | n/a | clean | 0 | n/a | n/a |
+| Full unit regression | `npm test` (Vitest with the per-file coverage gate) | 754 in 50 files | 753 + 1 expected failure (`it.fails`, DEF-004) | 0 | 0 | 107 s |
+| of which NUT-14 acceptance (QA) | same run, `tests/acceptance/nut-14/` | 154 | 154 | 0 | 0 | |
+| of which NUT-14 developer | same run, `tests/design/` | 35 | 35 | 0 | 0 | |
+| Build | `npm run build` | n/a | succeeds; routes `/`, `/_not-found`, `/api/health`, `/api/live`, `/dev/components`; one pre-existing warning (`process.exit` in `src/instrumentation.ts` under the Edge analyser, from NUT-11, not this story) | 0 | n/a | |
+| Full e2e, Chromium | `npm run test:e2e` | 245 | 244 (includes 1 expected failure: DEF-005 `test.fail`) | 0 | 1 (AC4-03 sensitivity, light: by design, the stripped page is wrong only in dark) | 1.7 min |
+| of which NUT-14 | same run | 193 (QA 164, developer 29) | 193 minus the skip | 0 | | |
+| Cross-browser, Firefox + WebKit | `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-14 --project=firefox --project=webkit` (run without other load) | 386 | 378 (includes 2 expected failures, DEF-005) | **4** (see below) | 4 (by design) | 9.8 min |
+| Dependencies | `npm audit --audit-level=high` | | 0 vulnerabilities | | | |
+| CI | GitHub Actions on the pushed head | see PR comment | | | | |
+
+Cross-browser failures: Firefox AC4-03 dark (QA, intermittent, DEF-006); Firefox and WebKit AC-9 form CSP case and WebKit dark toast ring case, all in the developer's `e2e/nut-14-design-tokens.spec.ts` (DEF-007). A first attempt of this run at the same time as a disk scan produced Firefox timeouts; it was discarded and repeated alone, so the numbers above are from the clean run.
+
+### Mutation proofs (scratch worktree of `daa2548`, never on the branch)
+| Case | Mutation | Developer's test result |
+|------|----------|-------------------------|
+| AC5-02 (a) | dark `--text-2` `#b6c2d4` to `#5b6b80` | `contrast-ac5` and `tokens-ac1` red; green restored |
+| AC5-02 (b) | light `--field-border` `#64748b` to `#cbd5e1` (about 1.4:1) | `contrast-ac5` (2 cases) and `tokens-ac1` red |
+| AC5-02 (c) | dark-only `--field-border` to `#3b4a63`, light untouched | `contrast-ac5` and `tokens-ac1` red |
+| AC6-03 | `qa-probe.tsx` with hex in `style`, in a `dark:bg-[...]` class, in an SVG `fill` | `no-hex-ac6` red each time, names `src/components/ui/qa-probe.tsx:1 #...`; green without the file |
+
+## Non-Functional Checks
+| Check | NFR | Method | Result |
+|-------|-----|--------|--------|
+| Third-party requests | NFR-04 | Request recording on `/`, 404, `/dev/components`, both themes (AC2-01) | Pass: all same-origin, no Google host |
+| CSP | ADR-007, NUT-11 AC-8 | Header and violation log (AC4-05, AC4-06), NUT-11 specs unchanged | Pass: no `unsafe-inline` in `script-src` or `style-src`; only the three documented `style-src-attr` events |
+| Accessibility | NFR-05 | axe (no serious or critical, no `color-contrast`) on `/`, 404, gallery with toast and tooltip open, 360 and 1440 px, both themes; keyboard sequence; reduced motion; forced colours; WCAG 1.4.12 spacing | Pass. DEF-005 (WCAG 2.2.1 toast timing, keyboard) and DEF-004 (latent) are the exceptions |
+| Responsive | NFR-06 | No page-level horizontal scroll at 320, 360, 767, 768, 1023, 1024, 1440 px | Pass in all three engines in the clean cross-browser run |
+| Browser support | NFR-07 | Chromium CI; Firefox and WebKit once | Pass with DEF-006 and DEF-007 |
+| Bundle | NFR-01 | Not re-measured by QA; the performance review measured 150.3 KB gzip for `/` and 236.6 KB for `/dev/components` (dev-only route), see `docs/06-reviews/NUT-14/performance.md` (PRF-01, GitHub #35) | Reviewer evidence, no QA number |
+| Supply chain | | `npm audit --audit-level=high`; LF endings of 13 tracked files under `src/components/ui` and `globals.css`; no build output or screenshot committed | Pass |
+| Security smoke | | No input, auth or data in this story. Error leakage: 404 page and gallery show no stack or path | Pass |
+
+## Exploratory Testing
+No separate manual session was run in this phase. The charters were covered by automation: EXP-1 (rapid system-theme toggling x20, corrupt and blocked `localStorage`, delayed scripts, live theme change, zoom 200 %, text-spacing 1.4.12, forced colours) and EXP-2 (every component state, disabled plus focus, tooltip with keyboard and mouse, toast timing, hover versus focus). That is where DEF-004, DEF-005 and DEF-006 came from. Not done: print preview, 500 % zoom, mobile Safari input zoom, RTL text, 50 simultaneous toasts. EXP-3 and the five preview checks H-01 to H-05 (look against the approved wireframe, no flash on a real phone, Firefox dark reload) are **not run** and belong to Santhosh at sprint review.
+
+## Defects
+| ID | Title | Severity | Status | Linked AC | Jira / GitHub |
+|----|-------|----------|--------|-----------|---------------|
+| DEF-005 | Toast dismissed after 5 s while it or Undo has keyboard focus (UX A-07, WCAG 2.2.1) | Sev-3 | Open | AC-3, AC-7 | NUT-77 / #37 |
+| DEF-004 | `FieldLabel` carries a second 50 % alpha focus ring (latent, not used by any story yet) | Sev-4 | Open | AC-7 | NUT-78 / #38 |
+| DEF-006 | Firefox, dark system theme: an early frame can show the light theme (intermittent, 3 of 4 runs) | Sev-3 | Open | AC-4 | NUT-79 / #39 |
+| DEF-007 | Developer e2e spec fails on Firefox and WebKit (CSP wording and count, WebKit `box-shadow`); test defect, product unaffected | Sev-3 | Open | AC-9, AC-7 | NUT-80 / #40 |
+
+All four are linked to NUT-14 in Jira ("relates to") and cross-linked to their GitHub issues. Sev-1: 0, Sev-2: 0, Sev-3: 3, Sev-4: 1. The two known-defect tests stay strict (`test.fail`, `it.fails`) and turn red the day the defect is fixed, which tells the developer to remove the marker.
+
+## Deviations and Residual Risks
+- **AC3-03 shadcn provenance not proven.** `npx shadcn@latest diff <component>` (CLI 4.24.1) answers "No updates found" for every component, including the Button the story edited on purpose, so it cannot show local differences. The edits are judged from the PR and the standards review (ADR-005). Residual risk: low.
+- **DEF-007 gates the merge to `master`**, not the story: CI runs Chromium, Firefox and WebKit on `push` (`E2E_ALL_BROWSERS`). Unless the developer fixes DEF-007 and DEF-006 first, the first post-merge run is expected to fail or flake.
+- DEF-005 matters for the diary Undo toast of the LOG stories: they inherit it unless it is fixed first.
+- Bundle size is checked by the performance reviewer only; no CI budget check exists yet (#35).
+- Santhosh's checks H-01 to H-05 and the AC8-07 visual match are pending; the Logo glow (OQ-11) remains a question for ux-expert.
+- The "Test corrections made in phase 2" (test cases section 17) changed 17 QA expectations to match the written spec or an engine fact; none loosened a check without a replacement.
+
+## Issues for other roles
+| To | Item |
+|----|------|
+| developer | Fix DEF-007 (spec) and decide DEF-005, DEF-006, DEF-004; then switch the two known-defect tests to plain `it`/`test`. |
+| ux-expert | OQ-11 (Logo glow). |
+| solution-architect | #35 (CI check for the 200 KB budget). |

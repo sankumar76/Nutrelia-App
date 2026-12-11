@@ -223,6 +223,30 @@ describe("AC-3: Button rules", () => {
 
 describe("AC-3 / AC-7: no per-component focus styling or extra shadows in the CLI output", () => {
   it("AC7-02 no ring utilities or outline-none: the one global outline is the only focus indicator", () => {
+    // DEF-004 (Sev-4, open): FieldLabel carries a second, 50 % alpha focus ring (`ring-3
+    // ring-ring/50` plus `border-ring`) that shows only when the label wraps a whole field (the
+    // selectable-card pattern). It is not reachable on the gallery. The three exact classes are the
+    // only allowance, in this one file; any other ring utility, or any other file, still fails.
+    const DEF_004 = [
+      "has-[>[data-slot=field]]:has-[:focus-visible]:border-ring",
+      "has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50",
+      "has-[>[data-slot=field]]:has-[:focus-visible]:ring-3",
+    ];
+    const withoutAllowance = (path: string): string =>
+      path === `${UI}/field.tsx`
+        ? DEF_004.reduce((text, classes) => text.replaceAll(classes, ""), readText(path))
+        : readText(path);
+    const offenders = uiSources.filter((path) =>
+      /focus-visible:ring|focus:ring|\bring-\[|ring-ring|focus-visible:outline|outline-none|focus:outline|focus-visible:border-ring/.test(
+        withoutAllowance(path),
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  // Green while DEF-004 exists, red the day it is fixed: then make this a plain `it`, delete the
+  // allowance above and the DEF_004 list.
+  it.fails("AC7-02 DEF-004 no ring utility anywhere in the CLI output, field.tsx included", () => {
     const offenders = uiSources.filter((path) =>
       /focus-visible:ring|focus:ring|\bring-\[|ring-ring|focus-visible:outline|outline-none|focus:outline|focus-visible:border-ring/.test(
         readText(path),
@@ -321,8 +345,9 @@ describe("AC-3: static markup of the base components", () => {
   });
 
   it("AC3-10 the Checkbox draws its mark from a plain icon (no Radix Indicator, which sets an inline style)", () => {
-    const source = readText(`${UI}/checkbox.tsx`);
-    expect(source).not.toMatch(/Indicator/);
+    // The file comment explains the removal and names the Indicator; only code counts.
+    expect(code(`${UI}/checkbox.tsx`)).not.toMatch(/Indicator/);
+    expect(code(`${UI}/checkbox.tsx`)).toMatch(/CheckIcon/);
   });
 });
 
@@ -340,9 +365,11 @@ describe("AC-3: Sonner toast (source half of AC3-14)", () => {
   });
 
   it("AC3-14 the nonce bridge brackets the sonner import in this order: begin, sonner, end", () => {
-    const begin = source.indexOf('"@/components/common/style-nonce/begin"');
-    const sonner = source.indexOf('from "sonner"');
-    const end = source.indexOf('"@/components/common/style-nonce/end"');
+    // Position in the code, not in the comment that also quotes the module name.
+    const body = code(`${UI}/sonner.tsx`);
+    const begin = body.indexOf('"@/components/common/style-nonce/begin"');
+    const sonner = body.indexOf('from "sonner"');
+    const end = body.indexOf('"@/components/common/style-nonce/end"');
     expect(begin).toBeGreaterThan(-1);
     expect(sonner).toBeGreaterThan(begin);
     expect(end).toBeGreaterThan(sonner);

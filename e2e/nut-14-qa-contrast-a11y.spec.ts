@@ -3,6 +3,9 @@ import { expect, test, type Locator } from "@playwright/test";
 import { contrast, over, parseColour, WHITE, type Rgba } from "../tests/acceptance/nut-14/colour";
 import {
   colourDiff,
+  focusWithoutScroll,
+  appendProbe,
+  waitForHydration,
   computed,
   DESKTOP,
   GALLERY,
@@ -94,12 +97,12 @@ for (const scheme of THEMES) {
       page,
     }) => {
       await page.goto(GALLERY);
-      await page.evaluate(() => {
-        const probe = document.createElement("p");
-        probe.textContent = "weak";
-        probe.style.setProperty("color", "rgb(200, 200, 200)");
-        probe.style.setProperty("background-color", "rgb(255, 255, 255)");
-        document.querySelector("main")?.append(probe);
+      await waitForHydration(page);
+      await appendProbe(page, {
+        tag: "p",
+        id: "qa-weak",
+        text: "weak",
+        styles: { color: "rgb(200, 200, 200)", "background-color": "rgb(255, 255, 255)" },
       });
       const flagged = failing(await collect(page.locator("main")));
       expect(flagged.some((entry) => entry.includes('"weak"'))).toBe(true);
@@ -144,7 +147,8 @@ for (const scheme of THEMES) {
 
     test(`AC5-04 the Tooltip content meets 4.5:1 (${scheme})`, async ({ page }) => {
       await page.goto(GALLERY);
-      await page.getByRole("button", { name: "What is a tooltip?" }).focus();
+      await waitForHydration(page);
+      await focusWithoutScroll(page.getByRole("button", { name: "What is a tooltip?" }));
       const content = page.locator("[data-slot=tooltip-content]");
       await expect(content).toBeVisible();
       await page.waitForTimeout(350);
@@ -180,6 +184,7 @@ for (const scheme of THEMES) {
     test(`AC5-04 axe: no serious or critical violation, and none at all for colour contrast, on every page and state (${scheme})`, async ({
       page,
     }, testInfo) => {
+      test.slow();
       const scan = async (label: string): Promise<void> => {
         const results = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

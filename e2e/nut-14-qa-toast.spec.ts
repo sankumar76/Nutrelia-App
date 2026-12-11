@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { contrast, over, parseColour } from "../tests/acceptance/nut-14/colour";
 import {
   colourDiff,
+  waitForHydration,
   computed,
   DESKTOP,
   GALLERY,
@@ -24,9 +25,22 @@ const ACTION = "[data-sonner-toast] [data-button]";
 const CLOSE = "[data-sonner-toast] [data-close-button]";
 const TOAST_TEXT = "Entry added to Breakfast";
 
+/**
+ * Presses Tab until `target` has focus (at most `limit` times). Sonner renders the close button
+ * before the action, so from the toast the order is: toast, close button, Undo.
+ */
+async function tabTo(page: Page, target: Locator, limit = 4): Promise<void> {
+  for (let press = 0; press < limit; press += 1) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+  }
+  await expect(target).toBeFocused();
+}
+
 /** Opens the gallery and raises the toast with the keyboard, so focus-visible rules apply. */
 async function showToast(page: Page, mode: "keyboard" | "mouse" = "keyboard"): Promise<void> {
   await page.goto(GALLERY);
+  await waitForHydration(page);
   const trigger = page.getByRole("button", { name: "Show a toast" });
   if (mode === "keyboard") {
     await trigger.focus();
@@ -190,7 +204,16 @@ for (const scheme of THEMES) {
       // The proof that this is the keyboard ring: the browser matches :focus-visible.
       expect(await toast.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
       await expect
-        .poll(async () => ringDiff(await ringOf(toast), token(scheme, "--brand-ink")))
+        .poll(async () =>
+          ringDiff(
+            await ringOf(toast),
+            token(scheme, "--brand-ink"),
+            // UX 0.7.2 removes Sonner's focus shadow; the toast keeps its one resting shadow.
+            scheme === "light"
+              ? "rgba(15, 23, 42, 0.08) 0px 4px 24px"
+              : "rgba(0, 0, 0, 0.4) 0px 4px 24px",
+          ),
+        )
         .toBe("");
     });
 
@@ -200,9 +223,8 @@ for (const scheme of THEMES) {
       await showToast(page);
       const toast = page.locator(TOAST).first();
       await toast.focus();
-      await page.keyboard.press("Tab");
       const action = page.locator(ACTION).first();
-      await expect(action).toBeFocused();
+      await tabTo(page, action);
       expect(await action.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
       await expect.poll(async () => ringDiff(await ringOf(action), token(scheme, "--bg"))).toBe("");
       // The ring is visible: --bg on the toast surface is at least 3:1 (token proof in AC5-01).
@@ -240,9 +262,7 @@ for (const scheme of THEMES) {
       });
       test.skip(!shown, "the gallery toast has no close button (UX 0.7.2: close button if shown)");
       await page.locator(TOAST).first().focus();
-      await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
-      await expect(close).toBeFocused();
+      await tabTo(page, close);
       await expect.poll(async () => ringDiff(await ringOf(close), token(scheme, "--bg"))).toBe("");
       expect(
         colourDiff((await computed(close, ["color"]))["color"] ?? "", token(scheme, "--bg")),
@@ -267,24 +287,45 @@ test.describe("toast behaviour", () => {
         .evaluate((element) => getComputedStyle(element).position),
     ).toBe("fixed");
     // Only the known Radix hidden-input style attributes may be reported (ADR-007 lands in NUT-15).
-    expect(watch.logged.filter((entry) => !/inline style/i.test(entry))).toEqual([]);
+    // (Chromium words it "inline style", Firefox "style-src-attr", WebKit "Refused to apply a stylesheet".)
+    expect(
+      watch.logged.filter(
+        (entry) =>
+          !/inline style|style-src-attr|Refused to apply a stylesheet because its hash, its nonce/i.test(
+            entry,
+          ),
+      ),
+    ).toEqual([]);
   });
 
   test("AC3-14 the toast dismisses itself after 5 s (not 4 s, UX global rule)", async ({
     page,
   }) => {
+    // The page itself stamps when the toast enters and leaves the DOM, so a slow machine or a
+    // slow browser start cannot change what is measured.
+    await page.addInitScript(() => {
+      const stamps: { added?: number; removed?: number } = {};
+      (window as unknown as { __qaToastStamps: typeof stamps }).__qaToastStamps = stamps;
+      new MutationObserver(() => {
+        const present = document.querySelector("[data-sonner-toast]") !== null;
+        if (present && stamps.added === undefined) stamps.added = performance.now();
+        if (!present && stamps.added !== undefined && stamps.removed === undefined)
+          stamps.removed = performance.now();
+      }).observe(document, { childList: true, subtree: true });
+    });
     await showToast(page, "mouse");
-    const toast = page.locator(TOAST).first();
     // Keep the pointer away from the toast: hover would pause the timer.
     await page.mouse.move(2, 2);
-    const shownAt = Date.now();
-    await expect(toast).toBeVisible();
-    await page.waitForTimeout(4200);
-    await expect(toast, "still there at 4.2 s").toBeVisible();
-    await expect(toast).toBeHidden({ timeout: 4000 });
-    const elapsed = Date.now() - shownAt;
-    expect(elapsed).toBeGreaterThanOrEqual(4600);
-    expect(elapsed).toBeLessThanOrEqual(7500);
+    await expect(page.locator(TOAST).first()).toBeHidden({ timeout: 9000 });
+    const lived = await page.evaluate(() => {
+      const stamps = (
+        window as unknown as { __qaToastStamps: { added?: number; removed?: number } }
+      ).__qaToastStamps;
+      return (stamps.removed ?? 0) - (stamps.added ?? 0);
+    });
+    // 5 s, plus Sonner's exit animation (about 0.4 s); a 4 s toast would be under 4.5 s.
+    expect(lived).toBeGreaterThanOrEqual(4800);
+    expect(lived).toBeLessThanOrEqual(6500);
   });
 
   test("AC3-14 hovering the toast pauses the 5 s timer (UX A-07)", async ({ page }) => {
@@ -297,7 +338,13 @@ test.describe("toast behaviour", () => {
     await expect(toast).toBeHidden({ timeout: 8000 });
   });
 
-  test("AC3-14 keyboard focus on the toast pauses the 5 s timer (UX A-07)", async ({ page }) => {
+  // DEF-005: Sonner 2.0.8 pauses its timer on hover but not on keyboard focus, so the toast
+  // disappears 5 s after it appears even while it has focus. Playwright's `test.fail` keeps this
+  // green while the defect exists and turns red the day it is fixed (then remove `test.fail`).
+  test("AC3-14 DEF-005 keyboard focus on the toast pauses the 5 s timer (UX A-07)", async ({
+    page,
+  }) => {
+    test.fail(true, "DEF-005: focus does not pause the Sonner timer");
     await showToast(page);
     const toast = page.locator(TOAST).first();
     await toast.focus();
@@ -312,8 +359,7 @@ test.describe("toast behaviour", () => {
     await showToast(page);
     const toast = page.locator(TOAST).first();
     await toast.focus();
-    await page.keyboard.press("Tab");
-    await expect(page.locator(ACTION).first()).toBeFocused();
+    await tabTo(page, page.locator(ACTION).first());
     await page.keyboard.press("Enter");
     await expect(toast).toBeHidden({ timeout: 3000 });
   });

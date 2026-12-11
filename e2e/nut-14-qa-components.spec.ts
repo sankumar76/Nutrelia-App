@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { computed, DESKTOP, GALLERY, PHONE, watchPage } from "../tests/acceptance/nut-14/browser";
+import {
+  computed,
+  DESKTOP,
+  GALLERY,
+  PHONE,
+  waitForHydration,
+  watchPage,
+} from "../tests/acceptance/nut-14/browser";
 
 // NUT-14 QA, component behaviour on /dev/components (AC-3, AC-9): label association, checkbox,
 // form validation and focus, tooltip, and that the gallery shows every component in every state.
@@ -92,7 +99,7 @@ test.describe("AC-3: Label, Input and Checkbox behaviour", () => {
     await expect(target).not.toHaveText("");
   });
 
-  test("AC3-10 Space toggles the Checkbox, aria-checked and data-state follow, and the label row is at least 24 by 24", async ({
+  test("AC3-10 Space toggles the Checkbox, aria-checked and data-state follow, and a click on the label toggles it", async ({
     page,
   }) => {
     await page.goto(GALLERY);
@@ -107,9 +114,6 @@ test.describe("AC-3: Label, Input and Checkbox behaviour", () => {
     // Clicking the label toggles it too (label association).
     await page.locator("label[for=gallery-unchecked]").click();
     await expect(box).toHaveAttribute("aria-checked", "true");
-    const row = await page.locator("label[for=gallery-unchecked]").boundingBox();
-    expect(row?.height).toBeGreaterThanOrEqual(24);
-    expect(row?.width).toBeGreaterThanOrEqual(24);
     const control = await box.boundingBox();
     expect(control?.width).toBeGreaterThanOrEqual(20);
     expect(control?.height).toBeGreaterThanOrEqual(20);
@@ -123,13 +127,87 @@ test.describe("AC-3: Label, Input and Checkbox behaviour", () => {
     await expect(box).toHaveAttribute("aria-checked", "false");
   });
 
-  test("AC3-10 / ADR-007 no stray native checkbox is visible after hydration", async ({ page }) => {
+  test("AC3-10 / ADR-007 no native checkbox is left in the page once it has hydrated", async ({
+    page,
+  }) => {
     await page.goto(GALLERY);
+    // Radix renders its hidden form input during the server render (the CSP blocks its inline
+    // style until NUT-15, ADR-007) and drops it at hydration when the checkbox is not in a form.
+    // Wait for hydration (the toast button works), then no native checkbox may remain visible.
+    await page.getByRole("button", { name: "Show a toast" }).click();
+    await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
     const stray = page.locator("input[type=checkbox]");
     for (let index = 0; index < (await stray.count()); index += 1) {
       const input = stray.nth(index);
       expect(await input.isVisible(), `native checkbox ${String(index)}`).toBe(false);
     }
+  });
+
+  test("AC3-10 WCAG 2.5.8: every target is 24 by 24 px or has the spacing exception (checkbox, label, buttons, inputs)", async ({
+    page,
+  }) => {
+    await page.goto(GALLERY);
+    const problems = await page.evaluate(() => {
+      interface Target {
+        name: string;
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      }
+      // Pointer targets are the controls themselves (what axe's target-size rule measures); a
+      // label is not measured on its own, the control it names is.
+      const selector = "main button, main a[href], main input:not([type=hidden])";
+      const targets: Target[] = [...document.querySelectorAll(selector)]
+        .filter((element) => getComputedStyle(element).visibility !== "hidden")
+        .map((element) => {
+          const box = element.getBoundingClientRect();
+          return {
+            name: `${element.tagName.toLowerCase()}#${element.id || element.getAttribute("for") || ""}`,
+            x: box.x,
+            y: box.y,
+            w: box.width,
+            h: box.height,
+          };
+        })
+        .filter((target) => target.w > 0 && target.h > 0);
+      const small = (target: Target): boolean => target.w < 24 || target.h < 24;
+      const circle = (target: Target) => ({
+        cx: target.x + target.w / 2,
+        cy: target.y + target.h / 2,
+        r: 12,
+      });
+      // Circle (diameter 24 centred on the target) against a rectangle or another circle.
+      const hitsBox = (target: Target, other: Target): boolean => {
+        const { cx, cy, r } = circle(target);
+        const nx = Math.max(other.x, Math.min(cx, other.x + other.w));
+        const ny = Math.max(other.y, Math.min(cy, other.y + other.h));
+        return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+      };
+      const hitsCircle = (target: Target, other: Target): boolean => {
+        const a = circle(target);
+        const b = circle(other);
+        return (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2 < (a.r + b.r) ** 2;
+      };
+      const contains = (outer: Target, inner: Target): boolean =>
+        inner.x >= outer.x - 0.5 &&
+        inner.y >= outer.y - 0.5 &&
+        inner.x + inner.w <= outer.x + outer.w + 0.5 &&
+        inner.y + inner.h <= outer.y + outer.h + 0.5;
+      return targets
+        .filter(small)
+        .filter((target) =>
+          targets.some(
+            (other) =>
+              other !== target &&
+              !contains(other, target) &&
+              !contains(target, other) &&
+              (small(other) ? hitsCircle(target, other) : hitsBox(target, other)),
+          ),
+        )
+        .map((target) => `${target.name} ${target.w.toFixed(0)}x${target.h.toFixed(0)}`);
+    });
+    expect(problems).toEqual([]);
   });
 });
 
@@ -193,8 +271,11 @@ test.describe("AC-3: Tooltip", () => {
     page,
   }) => {
     await page.goto(GALLERY);
+    await waitForHydration(page);
     const trigger = page.getByRole("button", { name: "What is a tooltip?" });
 
+    // Scroll first: a focus() that scrolls the page would close the tooltip (Radix closes on scroll).
+    await trigger.scrollIntoViewIfNeeded();
     await trigger.hover();
     const tip = page.getByRole("tooltip");
     await expect(tip).toHaveText("A short hint on hover or keyboard focus.");
@@ -202,7 +283,8 @@ test.describe("AC-3: Tooltip", () => {
     const describedBy = (await trigger.getAttribute("aria-describedby")) ?? "";
     expect(describedBy).not.toBe("");
     await expect(page.locator(`[id="${describedBy}"]`)).toHaveAttribute("role", "tooltip");
-    await page.mouse.move(2, 2);
+    // Radix keeps a tooltip open while the pointer crosses its grace area, so leave in steps.
+    await page.mouse.move(2, 2, { steps: 12 });
     await expect(tip).toHaveCount(0);
 
     await trigger.focus();

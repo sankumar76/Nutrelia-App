@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | Owner | qa-engineer |
-| Version | 0.2 (2026-12-06: refreshed against the PO refinement of 2026-12-04 (AC-9, `--on-error`, hex rule), UX 0.7.2 (toast look and toast focus ring) and architecture v1.0.5 (rulings #33); automation written, not yet run). 0.1 was design only |
+| Version | 0.2 (2026-12-06, phase 2 run: results in `docs/07-qa/NUT-14-test-report.md`; refreshed against the PO refinement of 2026-12-04 (AC-9, `--on-error`, hex rule), UX 0.7.2 (toast look and toast focus ring) and architecture v1.0.5 (rulings #33); automation run against `c50c7ec`; test corrections made in phase 2 are listed in section 17). 0.1 was design only |
 | Story | NUT-14, PR #32, branch `feat/NUT-14-design-tokens-components`, ACs AC-1..AC-9 (Jira is the source of the ACs; AC-9 and the AC-1/3/5/6 clarifications are PO 2026-12-04), blocked by NUT-11 (Done); blocks NUT-13, NUT-15, NUT-17 |
 | Based on | UX spec **0.7.2** (`origin/docs/NUT-1-status-sprint-01-c`) §7 incl. "Toast look" and "Toast focus ring", §8 Keyboard row, §4.1 (responsive), §6 global rules; architecture **v1.0.5** §8 (CSP style rule, Sonner bridge), §10 (UI conventions 1 to 5), §11, ADR-005 (amended), ADR-007; `docs/06-reviews/NUT-14/consolidated.md` (round-1 fix list); previously: `docs/03-ux/wireframes/nutrelia-screens.html` `:root` block (the exact token names, see 1); ADR-005; architecture §4 C01, §7 NFR-04/05/06/10, §8 (CSP style rule), §10 (strings on the client, PRF-07), §11, §13; PRD NFR-04, NFR-05, NFR-06, NFR-07, NFR-10 |
 | Builds on | `docs/07-qa/NUT-11-test-cases.md` (security headers and CSP specs, a11y basics, lint guards, coverage gate); `docs/07-qa/NUT-12-test-cases.md` (scratch-clone method, mutation checks) |
@@ -168,7 +168,7 @@ names, are tested (UX note QLT-02). Every case runs in light and in dark on the 
 | TO-04 | **Action hover:** background `--bg` at 16% over the surface (`color-mix(in srgb, var(--bg) 16%, transparent)`, read back as `color(srgb ... / 0.16)` or rgba), underline kept, text still at least 4.5:1 on the hovered surface | E | Computed values, ratio |
 | TO-05 | **Close button (if shown):** icon `--bg`, transparent, same ring as the action. The gallery toast does not enable a close button (Sonner `closeButton` off), so the case reports "not exercised" and the e2e test skips with an annotation; it runs unchanged the day a toast shows one | E | Annotation |
 | TO-06 | **Tokens only:** no hex, no new token, no new Button variant: the toast CSS in `globals.css` has no colour literal and the Button `cva` still has four variants | A | Source scan |
-| TO-07 | **Ring on the toast itself** (tabbable, A-07): `:focus-visible` matches after keyboard use; computed outline 3px solid, offset 2px, colour `--brand-ink` (rgb(15, 118, 110) light, rgb(45, 212, 191) dark), `box-shadow` none (Sonner's focus shadow removed) | E | Computed values |
+| TO-07 | **Ring on the toast itself** (tabbable, A-07): `:focus-visible` matches after keyboard use; computed outline 3px solid, offset 2px, colour `--brand-ink` (rgb(15, 118, 110) light, rgb(45, 212, 191) dark); `box-shadow` is the toast's one resting shadow and no second layer (UX 0.7.2 removes Sonner's own focus shadow, not the toast's `--shadow`; corrected in phase 2 from "none") | E | Computed values |
 | TO-08 | **Ring on the Undo action:** reached with Tab from the toast; outline 3px solid, offset 2px, colour `--bg` (not `--brand-ink`), `box-shadow` none; contrast of `--bg` on `--text` at least 3:1 | E | Computed values, ratio |
 | TO-09 | **Ring on the close button (if shown):** as TO-08 | E | Annotation if not shown |
 | TO-10 | **Ring visibility:** the toast's ring colour has at least 3:1 against the page behind it (`--bg` and `--surface-solid`, token pairs in AC5-01); neither ring is clipped by an `overflow` ancestor (5 px reach) | E + A | Geometry, ratios |
@@ -330,13 +330,13 @@ numbers; defect list (Jira Bug plus GitHub issue); section 12 table with "run by
 | OQ-13 | Resolved: AC-5 text states that a failing rendered state is a defect in this story |
 | OQ-14 | Tracked as GitHub #23 (extend the hex check); QA keeps the colour-function guard in `ac6-no-hex.test.ts` |
 
-## 16. Automation map (version 0.2; nothing has been run yet)
+## 16. Automation map (version 0.2; run on 2026-12-10, results in NUT-14-test-report.md)
 
 Vitest, `tests/acceptance/nut-14/` (picked up by `tests/**/*.test.ts`; helpers are not tests):
 
 | File | Cases |
 |------|-------|
-| `ac1-tokens.test.ts` | AC1-01 to AC1-06, AC1-10, AC1-11 |
+| `ac1-tokens.test.ts` | AC1-01 to AC1-06, AC1-10, AC1-11 (QA's own oracle: `ux-tokens.ts`, `css.ts`, `colour.ts`) |
 | `ac2-ac4-source.test.ts` | AC2-01 (source), AC2-02, AC2-03 (theme resets), AC2-04, AC2-05 (utility), AC2-06 (scale), AC4-02, AC4-06 (builder), AC4-10 (source), B3 |
 | `ac3-components.test.ts` | AC3-01, AC3-02, AC3-04 to AC3-11 (class and markup level), AC3-13, AC3-14 (source), AC3-16, AC3-17 (ignore list), A3, AC7-02 (source), AC1-09 (no shadow steps), AC2-03 (weights) |
 | `ac5-contrast.test.ts` | AC5-01, AC5-03, AC5-04 (derived hover states), TO-11, QA-side sensitivity checks (analogue of AC5-02) |
@@ -357,4 +357,29 @@ Playwright, `e2e/nut-14-qa-*.spec.ts` (Chromium in PRs; the same files run on Fi
 
 Phase 2 only, not automatable inside these files: AC3-03 (shadcn CLI provenance, scratch clone), AC5-02 and AC6-03 (mutation of the developer's tests, scratch clone), AC2-07 and AC3-17 (`npm run lint`), AC2-08 (offline build note), AC2-09, AC3-18 and X-07 (Lighthouse and bundle numbers; PRF-03 CLS/LCP waits for the Diary route), X-01 (full regression), X-06 (audit, lockfile), X-08 (line endings), EXP-1 to EXP-3 (exploratory sessions), H-01 to H-05 (Santhosh).
 
-Known gaps found while designing the automation (to report, not to hide): (1) the gallery toast has no close button, so TO-05 and TO-09 are not exercised; (2) a pixel sample of the ring needs an image library that is not installed, so ring visibility is proved by computed colour, contrast and a geometry clip check; (3) `AC4-07` with an unknown stored theme is an observation (next-themes applies it as a class, recorded by the developer in the PR), not a pass or fail; (4) the 404 branch of `/dev/components` is not reachable on a running server (architecture v1.0.5 §10 UI rule 5).
+Known gaps found while designing the automation (to report, not to hide): (1) [closed in phase 2: the gallery toast does have a close button, so TO-05 and TO-09 run]; (2) a pixel sample of the ring needs an image library that is not installed, so ring visibility is proved by computed colour, contrast and a geometry clip check; (3) `AC4-07` with an unknown stored theme is an observation (next-themes applies it as a class, recorded by the developer in the PR), not a pass or fail; (4) the 404 branch of `/dev/components` is not reachable on a running server (architecture v1.0.5 §10 UI rule 5).
+
+Developer-owned token tests that QA mutates in phase 2 (AC5-02, AC6-03): `tests/design/tokens-ac1.test.ts`, `tests/design/contrast-ac5.test.ts`, `tests/design/no-hex-ac6.test.ts`, `tests/design/scans-ac8-ac9.test.ts` with the helper `tests/design/token-oracle.ts` (split by AC in `c50c7ec`; QA's own files are under `tests/acceptance/nut-14/` and never import them except `hex-scan.ts`).
+
+## 17. Test corrections made in phase 2 (first run against `c50c7ec`)
+
+Each is a flaw in a QA test that the first execution exposed, not a product change. None weakens a check; the stricter form is kept where one exists.
+
+| Case | What was wrong | Correction |
+|------|----------------|------------|
+| AC1-03 | Sonner's four variables (`--normal-*`, `--border-radius`) are set in `:root [data-sonner-toaster][data-sonner-theme]` as UX 0.7.2 requires | exact allowance: that one selector, those four names, each must be `var(--token)` of an existing token |
+| AC4-10, AC3-10 (source), AC3-14 (order) | matched words in explanatory comments | scan code with comments removed (`source.ts`) |
+| B5 | forbade the gallery's own sibling files | siblings `./name` that exist in `src/components/dev` are allowed; anything else relative still fails |
+| TO-07, A1 | expected `box-shadow: none` on the focused toast | UX removes only Sonner's focus shadow; the toast keeps its one resting `--shadow`; the check now requires that shadow and no second colour layer |
+| B1 | `await import()` let the failsafe microtask run before the first assertion | microtasks held back with a stub, then drained; two new cases (stale failsafe, no nonce) |
+| AC6 quoted `url('#a1b2')` | outside the AC wording; the developer's scanner flags it (OBS-1) | QA scanner must be clean; the developer's result is recorded, not asserted |
+| AC7-02 | latent ring in `field.tsx` (DEF-004) | exact 3-class allowance plus a strict `it.fails` that turns red when fixed |
+| AC3-14 keyboard focus | focus does not pause the Sonner timer (DEF-005) | kept strict, marked `test.fail` |
+| Toast Tab order | assumed Undo directly after the toast; the close button comes first | `tabTo` presses Tab until the target has focus |
+| AC3-10 size | demanded a 24 px label row | WCAG 2.5.8 as written: each control 24 px or the spacing exception (24 px circle test) |
+| AC3-10 stray input | looked before hydration | wait for hydration (Radix drops the hidden input then) |
+| AC3-15, AC5-04, AC7-05 tooltip | pointer jump and `focus()` scroll closed the tooltip (Radix closes on scroll and keeps a grace area) | scroll first, leave in steps, wait for hydration |
+| AC1-08 / AC8-03 | toggled the class by hand, but next-themes sets an inline `color-scheme` | class toggle checks tokens and Logo; a second case changes the system setting and checks `color-scheme` too |
+| AC4-03 sensitivity | DOMContentLoaded came before the stylesheet | delay only scripts and read the first painted body colour |
+| AC2-02 | counted `Inter Fallback` (no weight) | the size-adjusted fallback face is excluded |
+| 1.4.12 spacing | flagged checkboxes (no text) | only elements that hold text |
