@@ -19,8 +19,8 @@
 | Next gate          | Story gates (G5–G7) for NUT-11..19; CR after Sprint 1 (non-blocking) |
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (from Thu 3 Dec, D-014; planned end Sat 12 Dec, now **Wed 16 – Mon 21 Dec**, D-020; S2 after S1 closes and H3; Jira "NUT Sprint 1" id 38) |
-| Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020); awaiting Santhosh (NUT-1 14660) |
-| Last updated       | 2026-12-10 by master (C14 closed; D-020; RISK-015/001/008) |
+| Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
+| Last updated       | 2026-12-10 by master (D-021: no S1 cuts; RISK-001/015 notes) |
 
 ## ⏸ Resume point (updated 2026-12-10, resumed after a 4-day machine shutdown)
 
@@ -96,7 +96,7 @@
 
 | # | Owner | Change | Due | Status |
 |---|-------|--------|-----|--------|
-| C8 | scrum-master | Re-forecast vs 19 Jan on S1 actuals, repeated at the S2 midpoint (D-020); confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
+| C8 | scrum-master | Re-forecast vs 19 Jan on S1 actuals, repeated at the S2 midpoint (D-020); settles the open 19 Jan question, no S1 cuts (D-021); confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
 | C9–C12 | architect / PM / BA / PO | Architecture coverage, PRD NFR text, brief dates, S5 data sequencing | G4 | Closed (verified at G4) |
 | C13 | orchestrator → **Santhosh** | Apply D-012a replacement text to `docs/standards/coding-standards.md` §10; reviewers now follow §10 directly (D-012a is the authority behind it); F-07 closed with it | before first S1 story gate | Closed 2026-12-03 — bed5eb1 / PR #6 (gate-log G4 condition update) |
 | C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Closed 2026-12-10 — sprint-01-plan C14 (8c62e0d, NUT-1 14658); trigger fired; cuts proposed, none applied (D-020, NUT-1 14660) |
@@ -127,6 +127,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-10 | master | D-021: Santhosh's answer to 14660 recorded: no cuts ((a)–(c) rejected), all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted; 19 Jan open until C8 (Thu 17 Dec); RISK-001 20 🔴, RISK-015 12 🟡 notes | NUT-1 14662, `docs/00-governance/` |
 | 2026-12-10 | master | C14 closed; D-020 (S1 ends 16–21 Dec; S2 after S1 close + H3; C8 on S1 actuals); RISK-015 → 12 🟡, RISK-001 → 20 🔴, RISK-008 note (H2 Done per D-016); escalation to Santhosh | NUT-1 14660, `docs/00-governance/` |
 | 2026-12-06 | orchestrator | NUT-14 G5 PASS at c50c7ec (lint, tsc, unit 600; CI 47661511761); round-2 reviewers (quality, standards, security delta) + QA phase 2 launched | NUT-14 14137 |
 | 2026-12-06 | developer | NUT-14 fix pass A1–A5, B1–B14 → c50c7ec; Jira In Review | NUT-14 14131, PR #32 |
