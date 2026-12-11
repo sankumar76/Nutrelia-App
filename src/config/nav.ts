@@ -1,0 +1,68 @@
+import { AppleIcon, BookOpenIcon, EllipsisIcon, type LucideIcon } from "lucide-react";
+
+/**
+ * Navigation items of the app shell (architecture section 12 rows 10 and 11, A-ARCH-04). Items
+ * appear as their features ship: set `enabled` when the route exists. At the end of NUT-15 only the
+ * Diary is enabled. `labelKey` is a key below `Nav` in `src/messages/en.json`.
+ * Nothing outside this file names a feature item.
+ */
+export interface NavItem {
+  readonly id: string;
+  readonly labelKey: string;
+  readonly href: string;
+  readonly icon: LucideIcon;
+  readonly enabled: boolean;
+}
+
+export interface NavGroup {
+  readonly id: string;
+  readonly labelKey: string;
+  readonly items: readonly NavItem[];
+}
+
+/** Side menu (768 px and wider). Foods arrives in Sprint 4. */
+export const SIDEBAR_GROUPS: readonly NavGroup[] = [
+  {
+    id: "track",
+    labelKey: "groups.track",
+    items: [
+      { id: "diary", labelKey: "items.diary", href: "/diary", icon: BookOpenIcon, enabled: true },
+    ],
+  },
+  {
+    id: "foods",
+    labelKey: "groups.foods",
+    items: [
+      {
+        id: "my-foods",
+        labelKey: "items.myFoods",
+        href: "/foods",
+        icon: AppleIcon,
+        enabled: false,
+      },
+    ],
+  },
+];
+
+/** Phone bottom bar (below 768 px). More arrives with STORY-02.02. */
+export const BOTTOM_BAR_ITEMS: readonly NavItem[] = [
+  { id: "diary", labelKey: "items.diary", href: "/diary", icon: BookOpenIcon, enabled: true },
+  { id: "foods", labelKey: "items.foods", href: "/foods", icon: AppleIcon, enabled: false },
+  { id: "more", labelKey: "items.more", href: "/more", icon: EllipsisIcon, enabled: false },
+];
+
+/** Groups that still have an enabled item, each reduced to those items (no orphan group label). */
+export function enabledSidebarGroups(groups: readonly NavGroup[] = SIDEBAR_GROUPS): NavGroup[] {
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.enabled) }))
+    .filter((group) => group.items.length > 0);
+}
+
+export function enabledBottomBarItems(items: readonly NavItem[] = BOTTOM_BAR_ITEMS): NavItem[] {
+  return items.filter((item) => item.enabled);
+}
+
+/** An item is current on its own path and below it: `/diary` is current on `/diary/2026-11-18`. */
+export function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
