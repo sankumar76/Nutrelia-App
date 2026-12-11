@@ -22,24 +22,22 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-11 by master (NUT-14 story gate attempt 2: CONDITIONAL GO; P1 STD-17 pre-merge; D-023; C29–C35 in force; RISK-018 note) |
 
-## ⏸ Resume point (updated 2026-12-10, resumed after a 4-day machine shutdown)
+## ⏸ Resume point (updated 2026-12-11, PAUSED on user request)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
-- **Master head:** f0f33c5. NUT-11, NUT-12 Done (45bc8c8, a0e600f). C22 closed (PR #36).
-- **NUT-14: Done** (2026-12-11). PR #32 squash-merged → master **731cac8**; first master push run 48760655660 green on all browsers (unit 764, e2e 697 passed, 2 flaky = known #42/AC6-05). Jira Done (QA, 14684). Housekeeper c26ab80: main worktree on master, wt-nut14-qa and NUT-14 branches removed. Conditions C29–C34 in force; DEF-005 deferred (C29).
-- **C35 (#42), PR #44** (branch `fix/NUT-14-c35-e2e-networkidle`, head ee13f16, test-only, 4 e2e files): developer done (NUT-14 14686). **G5 PASS** (CI 48775546465; orchestrator lint 0, tsc 0, unit 764/764).
-  - **Round 1:** security RC (Major SEC-01), quality RC (Major QLT-01, same root: ready wait ends at hydration start), standards AWC, performance AWC; QA ACCEPT on flake rate (50be222; FF/WK 165/165, all-browser 697/0). Reports + consolidated fix list committed **9f1a870**. #42 reopened until merge. PR labels set.
-  - **Round 2 fix done:** developer → **9aedc13** (A1, B2–B7). **G5 PASS** (orchestrator lint 0, tsc 0, unit 764/764; CI 48790532142).
-  - **Running now:** security + quality round 2 re-review (adding Round 2 sections, uncommitted; orchestrator commits) + QA round 2 (AC8-13b negative control old vs new, FF/WK repeat, full regression; commits its own files) — brief NUT-14 14700.
-  - **Then:** gate (auto-pass if both AWC/APPROVE + QA ACCEPT; else master) → merge → watch master run → housekeeper. **Must merge before NUT-15 merges.**
-  - **If paused here:** check PR #44 branch commits; re-brief unfinished items.
-- **NUT-15:** QA test design done (branch `qa/NUT-15-test-design` c4bc771, worktree `wt-nut15-qa`, 111 conditions; Jira 14692). PO decided OQs (NUT-15 14694; AC-5/7/8/9 clarified in Jira). UX rulings (UX spec v0.8, 268cfb4, NUT-15 14696: rail pushes content; no Ctrl/Cmd+B, no drag rail) and architect rulings (arch v1.0.6, 580ca35, NUT-15 14697: /dev/fail + global-error.tsx in STORY-01.08 S2 = #45; sidebar_state functional + Secure; nfr.yml LCP/CLS/TTFB only) on `qa/NUT-15-test-design`. **NUT-15 is fully ready.** QA to update AC2-04, AC5-07, AC7-08, AC9-10. Developer starts after #44 builds finish (serial). Scrum-master: put #45 into STORY-01.08 ACs at S2 wave.
-- **Next stories:** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16 (D-021: no cuts).
-- **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
-- **Housekeeping script fix (#20):** not done; stays a tracked follow-up (risk latent: worktrees live outside `.claude/tmp`). Do not run `housekeeping.sh --apply` with worktrees under `.claude/tmp`.
-- **C26:** master to verify with the NUT-14 story gate. **C23:** keep open.
+- **Master head:** 731cac8 (NUT-14, PR #32). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8; master push run 48760655660 green on all browsers).
+- **PR #44, C35 / #42 (test-only), branch `fix/NUT-14-c35-e2e-networkidle`, head 039721e (code 9aedc13):**
+  - Round 1: security and quality REQUEST CHANGES (SEC-01/QLT-01 Major); consolidated fix list 9f1a870. Round 2 fix by developer 9aedc13. **G5 PASS** at 9aedc13 (orchestrator lint 0, tsc 0, unit 764/764; CI 48790532142).
+  - Round 2 reviews committed **039721e**: security **AWC** (SEC-01/02 closed; SEC-06..09 Info), quality **AWC** (QLT-01..03 closed; new Minor QLT-07, QLT-08; Info QLT-09, QLT-10). Standards and performance AWC from round 1.
+  - **Security's verdict rests on QA's AC8-13b** catching the late request on all three browsers with retries 0; one miss reopens SEC-01.
+  - **QA paused before running anything (PARTIAL):** AC8-13b written in `e2e/nut-11-ac8-headers-extended.spec.ts` (shared `trackForeignRequests()`), **uncommitted and never run**, in the main worktree. No round-2 QA evidence yet. #42 is open (reopened by orchestrator; close at merge).
+  - **Next step (resume here):** re-brief qa-engineer with its own resume steps (NUT-14 comment trail; AC8-13b: eslint + tsc → run AC8-13 spec all browsers → old-helper scratch copy under .claude/tmp/c35-old, repeat-each=10 per browser, expect miss/flake → new helper repeat-each=10 per browser, 0 misses → FF/WK repeat-each=5 retries 0 → full all-browser --workers=3 → round-2 note in NUT-14-test-report.md → commit spec + report, push, CI green, evidence on #42). Then gate: auto-pass if QA ACCEPT (all reviewers AWC, 0 B/C/M; QLT-07/08 Minor deferred to #41) → labels → squash-merge #44 → watch master push run → close #42 → housekeeper. **#44 must merge before any next story PR merges.**
+- **NUT-15:** Ready, fully clarified, **not started**. QA test design + UX v0.8 (268cfb4) + architecture v1.0.6 (580ca35) on branch `qa/NUT-15-test-design` (worktree `wt-nut15-qa`), Jira 14692–14697. PO decisions 14694 (AC-5/7/8/9 clarified). QA to update AC2-04, AC5-07, AC7-08, AC9-10. Developer starts from master after #44 builds are done (serial), merges `qa/NUT-15-test-design` into its feature branch; carries C30/C31/C32 Dev Context.
+- **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
+- **Open conditions:** C29 (DEF-005 → STORY-03.08 S3), C30 (SEC-02 → first Checkbox in a production form, S2; SEC-07 → first overlay, likely STORY-03.05), C31 (PRF-01 #35 by first S2 gate; PRF-02 Toaster in NUT-15), C32 (CLS/LCP at NUT-15), C33 (UX close-button ruling), C34 (QA spec sizes, 17 Dec), C35 (#44), C8 (re-forecast Thu 17 Dec), C23. #45 (/dev/fail, global-error → STORY-01.08 S2; H6b depends on it). #41 tech debt. #20 housekeeping script (follow-up).
 - **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
 - **Do not touch:** `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` (user's own files).
+- **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
 
 ## Request (G0 Intake)
 
@@ -148,6 +146,7 @@
 | 2026-12-06 | orchestrator | NUT-14 consolidated fix list (A1–A5, B1–B14) — 3a0ccc9; Jira In Progress; developer fix pass + QA phase 1 (own worktree) launched | NUT-14 14121, PR #32 |
 | 2026-12-06 | master | C22 closed: §10 matches D-018 byte-for-byte — 01c87df | NUT-1 14120, gate-log |
 | 2026-12-06 | orchestrator | Resumed. PR #36 squash-merged → master f0f33c5 (docs-only, no CI by path filter). Recorded main-session cleanup: NUT-12 branch deleted, wt-c13 + `feat/NUT-11-project-setup-ci-wt` removed | PR #36 |
+| 2026-12-11 | orchestrator | PAUSED on user request: PR #44 round 2 reviews AWC (039721e), QA AC8-13b written not run; NUT-15 ready, not started | PR #44, NUT-14 |
 | 2026-12-11 | housekeeper | After NUT-14: deleted 144 scratch items, removed wt-nut14-qa + 3 branches, pushed 0 — c26ab80 | housekeeping-log |
 | 2026-12-11 | qa-engineer | NUT-14 → Done (master run 48760655660 green) | NUT-14 14684 |
 | 2026-12-11 | orchestrator | C35 (#42) test-only PR → developer | NUT-14 14685 |
