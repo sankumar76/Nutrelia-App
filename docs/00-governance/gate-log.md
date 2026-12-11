@@ -564,3 +564,20 @@ DEF-005 is **not** in the pass: it is deferred (C29). Performance is not re-run,
 - Every fix from attempt 1 is in and verified. Security signed off the new `<head>` script. All nine ACs hold in every supported browser.
 - What is left is small: a one-line comment fix, a QA test defect already fixed by making a test stricter, and a low-rate flake tracked to a deadline.
 - Holding the story back for the flake would protect `master` less than C35 and M4 do, and would cost the Sprint 1 critical path (NUT-15 depends on this story).
+
+## Story gate (lean: G6 + G7) — C35 / PR #44 (NUT-14 condition, #42, test-only) — 2026-12-11
+
+**Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 8e6696f (code 9aedc13 + QA AC8-13b).
+
+| Check | Result | Evidence |
+|---|---|---|
+| G5 build/lint/type/unit | Pass | orchestrator at 9aedc13 (lint 0, tsc 0, unit 764/764) |
+| 4 reviewer verdicts | standards AWC, quality AWC (round 2), performance AWC, security AWC (round 2) | `docs/06-reviews/NUT-14-C35/*.md` |
+| Open Blocker/Critical/Major | 0 (SEC-01, QLT-01 Major closed round 2) | same |
+| Security condition (AC8-13b catches late request, 3 browsers, retries 0) | Met: new helper 0/10 misses per browser; old helper misses Chromium 10/10, WebKit 1/40, Firefox 0/40 (control discriminates mainly on Chromium; noted, not blocking) | `docs/07-qa/NUT-14-test-report.md` §"C35 round-2 QA" |
+| QA recommendation | ACCEPT; full run 700 passed / 41 designed skips / 0 failed / 0 flaky, retries 0 | same; NUT-14 14704 |
+| CI | Green, run 48812865428 at 8e6696f | PR #44 |
+| Rebuttal pending | None | — |
+
+**Deferred Minors:** QLT-07, QLT-08 (and SEC-06 residual = QLT-08) → #41 tech debt. Optional: 1 s-delay AC8-13b variant to discriminate on Firefox/WebKit (QA offer) → #41.
+**C35:** closed on merge of PR #44.
