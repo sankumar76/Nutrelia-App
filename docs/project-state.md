@@ -22,11 +22,11 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-11 by master (NUT-14 story gate attempt 2: CONDITIONAL GO; P1 STD-17 pre-merge; D-023; C29–C35 in force; RISK-018 note) |
 
-## ▶ Resume point (updated 2026-12-11, RUNNING; NUT-15 developer in flight)
+## ▶ Resume point (updated 2026-12-11, RUNNING; pipelined: NUT-15 review + NUT-13 build)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** d6727c9 (PR #44, C35 test-only, squash). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8). C35 closed (gate-log edf1d66); QLT-07/08 → #41.
-- **Next step (resume here):** master push run 48814102429 green (700/0 flaky); #42 closed; housekeeper done (8e268d7). **NUT-15 developer in progress** on `feat/NUT-15-app-shell-diary` (brief NUT-15 14708). When it returns: G5 (orchestrator lint/tsc/unit/build) → 4 reviewers + QA automation wave → story gate → merge → housekeeper → NUT-17.
+- **Next step (resume here), PIPELINED since 2026-12-11 (coordinator):** NUT-15 PR #46 a6b14bf: orchestrator G5 lint 0, tsc 0, unit 918/918, build OK; full 3-browser e2e (retries 0) running under the shared lock `.claude/tmp/build.lock` (mkdir lock in main worktree; build/e2e one at a time). In flight: 4 NUT-15 reviewers (reports to docs/06-reviews/NUT-15/, uncommitted); developer NUT-13 in `wt-nut13-dev`; QA test design NUT-13, NUT-17+18, NUT-19+16 (own worktrees); scrum-master prep check of all five. After e2e: QA NUT-15 acceptance (owns C32 nfr.yml) → story gate → merge → NUT-17 dev. NUT-15 parent = NUT-2 (EPIC-01) confirmed.
 - **NUT-15:** In Progress. QA test design 0.2 at 250c73b on `qa/NUT-15-test-design` (OQ-1..13 closed; OQ-14 non-blocking: H1/title for years < 1000, default 4-digit padding). Developer merges that branch into the feature branch; carries C30/C31/C32.
 - **For Santhosh:** delete squash-merged `fix/NUT-14-c35-e2e-networkidle` (local + origin), stale `docs/NUT-1-sprint-01-start` and `tmp/NUT-11-ac4-violations` locally (agents may not delete branches).
 - **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
