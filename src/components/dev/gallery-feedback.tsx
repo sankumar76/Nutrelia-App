@@ -30,7 +30,7 @@ export function GalleryFeedback({ labels }: { readonly labels: GalleryFeedbackLa
       >
         {labels.toastButton}
       </Button>
-      {/* Scoped here, not in the root layout: Radix Tooltip adds about 30 KB gzipped to every route. */}
+      {/* Scoped here, not in the root layout: Radix Tooltip adds about 30 KB gzipped per route. */}
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>

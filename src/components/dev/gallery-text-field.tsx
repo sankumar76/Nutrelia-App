@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import type { GalleryFormValues } from "./gallery-form-schema";
 
-interface TextFieldProps {
+interface GalleryTextFieldProps {
   readonly control: Control<GalleryFormValues>;
   readonly name: keyof GalleryFormValues;
   readonly label: string;
@@ -23,7 +23,7 @@ export function GalleryTextField({
   hint,
   type = "text",
   autoComplete,
-}: TextFieldProps) {
+}: GalleryTextFieldProps) {
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();

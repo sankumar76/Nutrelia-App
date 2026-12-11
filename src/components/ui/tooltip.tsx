@@ -49,7 +49,7 @@ function TooltipContent({
         {...props}
       >
         {children}
-        {/* rounded-[2px]: accepted exception to the one 12 px radius (small arrow, NUT-14 STD-06). */}
+        {/* rounded-[2px]: accepted exception to the one 12 px radius (small arrow, STD-06). */}
         <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]" />
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>

@@ -83,9 +83,9 @@ const PAIRS: readonly Pair[] = [
   // toast's own ring (--brand-ink on --bg or --surface-solid) is the "focus ring" pair above.
   { name: "toast text", foreground: "--bg", background: "--text", minimum: TEXT },
   { name: "toast action and close ring", foreground: "--bg", background: "--text", minimum: UI },
-  // Status words on the page, on cards, on the Remaining row (--foot-bg) and, tightest, warning text
-  // on the tinted meal band. Error and success text on --band-bg is not a designed pair (the band
-  // carries meal names), so it is not asserted; in dark, --error on --band-bg is 4.49:1.
+  // Status words on the page, on cards, on the Remaining row (--foot-bg) and, tightest, warning
+  // text on the tinted meal band. Error and success text on --band-bg is not a designed pair (the
+  // band carries meal names), so it is not asserted; in dark, --error on --band-bg is 4.49:1.
   ...STATUS.flatMap((status) =>
     ["--bg", "--surface-2", "--foot-bg"].map((bg) => ({
       name: "status words",
