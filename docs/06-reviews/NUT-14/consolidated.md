@@ -66,3 +66,19 @@ amended; the PR body must list it, A5), STD-11 (architecture §10 tree updated).
 - reviewer-standards: STD-01 (now ruled), A3–A5, B6–B12.
 - reviewer-security: delta check of SEC-01 (A4, B1) and SEC-03 (B2), plus SEC-06 (B3).
 - QA: full AC verification and regression on the fixed head.
+
+## Round 3 fix list (story gate attempt 1 at b8a7bde: NO-GO for merge, D-022)
+
+Source: master's gate record (gate-log "Story gate … NUT-14", NUT-14 comment 14666, PR #32 comment 7610698598). One developer pass, then G5, delta re-review and QA F7 in parallel.
+
+| # | Item | Change | Re-checked by |
+|---|------|--------|---------------|
+| F1 | DEF-006 (NUT-79/#39) | The first frame matches the system theme. No `unsafe-inline`, no CSP relaxation, no nonce in response headers, tokens declared once (AC-1). If no option fits, escalate to solution-architect; never mark the test fixme/fail | quality, QA (+ security if script/nonce/CSP code changes) |
+| F2 | DEF-007 (NUT-80/#40) + STD-14 | Developer e2e spec passes on Chromium, Firefox and WebKit without weakening SEC-03; toast tests move to `e2e/nut-14-toast.spec.ts`; test count does not go down | standards, security (SEC-03), QA |
+| F3 | DEF-004 (NUT-78/#38) | Remove the three ring/border classes at `src/components/ui/field.tsx:99`; turn the `it.fails` marker into a plain `it` | quality, QA |
+| F4 | QLT-14 | Toast selectors use `[data-styled="true"]`, plus a test | quality, QA |
+| F5 | STD-09, STD-15 | Re-wrap the 3 long comments; rename to `GalleryTextFieldProps` | standards |
+| F6 | PR body | STD-16 wording; note that `closeButton` is gallery-only; the §7 JS figure | standards |
+| F7 | QA | AC4-03 dark × 10 on Firefox and Chromium; full e2e on all three browsers; full unit regression; round-3 report addendum | — |
+
+Exit (E1–E6): G5 on the new head; delta reviewers APPROVE/AWC; QA ACCEPT after F7; PR CI green; no new Minor+ finding or defect, test count not lower; within 3 rounds. Deferred items C29–C34 apply once the gate converts (gate-log).
