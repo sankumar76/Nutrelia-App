@@ -30,7 +30,7 @@
   - **Running now (re-briefed 2026-12-11 after session end):** fresh qa-engineer finishing QA phase 2 from the uncommitted work: serial suites, test report, push (local e5aaa00, b87eaa6, daa2548 not yet pushed), CI green. Defects already logged 6 Dec: DEF-005 Sev-3 = NUT-77 / #37, DEF-004 Sev-4 = NUT-78 / #38.
   - **If paused here:** check `git status` in the main worktree and whether QA pushed; re-brief what is unfinished.
   - **Then:** story gate via master (Sev-3/4 defects and Minors: fix now or defer with dated condition), merge PR #32, Jira Done, housekeeper (remove `wt-nut14-qa`, `qa/NUT-14-automation`).
-- **Schedule:** RISK-015 trigger hit (fewer than 3 stories through the story gate by Thu 10 Dec; 4 days lost to the shutdown 6-10 Dec). Sprint 1 will overrun past Sat 12 Dec. Scrum-master + master record the slip (C14 mid-sprint check, RISK-015, RISK-001, C8 input); no quality cut. **Recorded by master 2026-12-10:** D-020, RISK-015 12 🟡, RISK-001 20 🔴, escalation NUT-1 14660 (decision by the S1 review).
+- **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
 - **Housekeeping script fix (#20):** not done; stays a tracked follow-up (risk latent: worktrees live outside `.claude/tmp`). Do not run `housekeeping.sh --apply` with worktrees under `.claude/tmp`.
 - **C26:** master to verify with the NUT-14 story gate. **C23:** keep open.
 - **Next:** NUT-14 → NUT-15 → NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16. Per story: developer → G5 → 4 reviewers + QA → story gate → merge → housekeeper.
