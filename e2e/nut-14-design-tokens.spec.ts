@@ -1,18 +1,21 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { contrastRatio, parseColor } from "../tests/design/contrast";
+import { DARK_BG, GALLERY, LIGHT_BG } from "./support/gallery";
 
 // NUT-14 (DS-01): theme, font, tokens and base components in a real browser, on a production build.
 // /dev/components is served because the e2e server runs with APP_ENV=ci.
 
-const GALLERY = "/dev/components";
-const LIGHT_BG = "rgb(246, 248, 251)";
-const DARK_BG = "rgb(11, 18, 32)";
 const PHONE = { width: 360, height: 800 } as const;
 const DESKTOP = { width: 1280, height: 900 } as const;
 /** The gallery's three Radix checkboxes each render a hidden input with an inline style. */
 const RADIX_CHECKBOX_COUNT = 3;
 const RADIX_CHECKBOX_VIOLATION = "[csp] style-src-attr inline INPUT";
+/** How the engines word the console line for that violation: Chromium "Applying inline style
+ * violates ...", Firefox "... blocked an inline style (style-src-attr) ...", WebKit "Refused to
+ * apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear ...". */
+const RADIX_CHECKBOX_CONSOLE_LINE =
+  /inline style|style-src-attr|Refused to apply a stylesheet because its hash, its nonce/i;
 
 declare global {
   interface Window {
@@ -207,20 +210,21 @@ test.describe("gallery (AC-9)", () => {
     await expect(name).toBeFocused();
 
     // Radix renders a hidden form input per checkbox with an inline style, which the nonce-only CSP
-    // blocks (style-src-attr, ADR-007 relaxes it in NUT-15). Exactly one such violation per
-    // checkbox, reported on an INPUT, is allowed; every other violation and console line is fatal
-    // (SEC-03).
+    // blocks (style-src-attr, ADR-007 relaxes it in NUT-15). The only allowed violation is that one,
+    // reported on an INPUT; every other violation and console line is fatal (SEC-03). Chromium and
+    // WebKit raise one event per checkbox. Firefox folds repeats of the same violation into fewer
+    // events (two for three inputs), so it must report at least one and at most three.
     const issues = await watch.issues();
-    const allowedCsp = issues.filter((issue) => issue === RADIX_CHECKBOX_VIOLATION);
-    expect(allowedCsp).toHaveLength(RADIX_CHECKBOX_COUNT);
-    const unexpected = issues.filter(
-      (issue) => issue !== RADIX_CHECKBOX_VIOLATION && !/inline style violates/.test(issue),
-    );
-    expect(unexpected).toEqual([]);
-    // The browser's console line for each allowed violation: no more than one per checkbox.
-    expect(
-      issues.filter((issue) => /inline style violates/.test(issue)).length,
-    ).toBeLessThanOrEqual(RADIX_CHECKBOX_COUNT);
+    const violations = issues.filter((issue) => issue.startsWith("[csp] "));
+    expect(violations.filter((issue) => issue !== RADIX_CHECKBOX_VIOLATION)).toEqual([]);
+    expect(violations.length).toBeLessThanOrEqual(RADIX_CHECKBOX_COUNT);
+    if (test.info().project.name === "firefox") expect(violations.length).toBeGreaterThanOrEqual(1);
+    else expect(violations).toHaveLength(RADIX_CHECKBOX_COUNT);
+    // The console line the engine prints for each allowed violation (one per checkbox at most);
+    // any other console line, page error or warning is unexpected.
+    const consoleLines = issues.filter((issue) => !issue.startsWith("[csp] "));
+    expect(consoleLines.filter((issue) => !RADIX_CHECKBOX_CONSOLE_LINE.test(issue))).toEqual([]);
+    expect(consoleLines.length).toBeLessThanOrEqual(RADIX_CHECKBOX_COUNT);
   });
 
   test("AC-3: the toast is styled, has an action and shows the tooltip on keyboard focus", async ({
@@ -391,174 +395,3 @@ test.describe("gallery (AC-9)", () => {
     expect(stops).toEqual(["rgb(13, 148, 136)", "rgb(15, 118, 110)"]);
   });
 });
-
-// Inverted toast (UX section 7 "Toast look" and "Toast focus ring"; QLT-01, QLT-02, QLT-11).
-// Expected colours are the token values of UX section 7 in each theme.
-const TOAST_THEMES = {
-  light: {
-    surface: "rgb(15, 23, 42)", // --text
-    text: "rgb(246, 248, 251)", // --bg
-    ring: "rgb(15, 118, 110)", // --brand-ink, on the page behind the toast
-    pageBg: LIGHT_BG,
-  },
-  dark: {
-    surface: "rgb(241, 245, 249)",
-    text: "rgb(11, 18, 32)",
-    ring: "rgb(45, 212, 191)",
-    pageBg: DARK_BG,
-  },
-} as const;
-
-/** Opens the gallery toast with the keyboard, so later focus() calls count as keyboard focus. */
-async function showToastByKeyboard(page: Page) {
-  await page.goto(GALLERY);
-  await page.getByRole("button", { name: "Show a toast" }).focus();
-  await page.keyboard.press("Enter");
-  const toast = page.locator("[data-sonner-toast]").first();
-  await expect(toast).toContainText("Entry added to Breakfast");
-  await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
-  return toast;
-}
-
-function ringOf(element: ReturnType<Page["locator"]>) {
-  return element.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      style: style.outlineStyle,
-      width: style.outlineWidth,
-      offset: style.outlineOffset,
-      color: style.outlineColor,
-      boxShadow: style.boxShadow,
-    };
-  });
-}
-
-for (const scheme of ["light", "dark"] as const) {
-  test.describe(`toast: ${scheme}`, () => {
-    test.use({ colorScheme: scheme });
-    const expected = TOAST_THEMES[scheme];
-
-    test(`AC-3 QLT-02: the toast uses the inverted tokens, 12 px radius and Inter in ${scheme}`, async ({
-      page,
-    }) => {
-      const toast = await showToastByKeyboard(page);
-      await expect
-        .poll(() =>
-          toast.evaluate((node) => {
-            const style = getComputedStyle(node);
-            return {
-              background: style.backgroundColor,
-              color: style.color,
-              border: style.borderTopColor,
-              radius: style.borderRadius,
-              size: style.fontSize,
-              family: /Inter/.test(style.fontFamily),
-              shadow: style.boxShadow.includes("0px 4px 24px"),
-            };
-          }),
-        )
-        .toEqual({
-          background: expected.surface,
-          color: expected.text,
-          border: expected.surface,
-          radius: "12px",
-          size: "14px",
-          family: true,
-          shadow: true,
-        });
-      const ratio = contrastRatio(
-        parseColor(expected.text),
-        parseColor(expected.surface),
-        parseColor(expected.pageBg),
-      );
-      expect(ratio).toBeGreaterThanOrEqual(4.5);
-    });
-
-    test(`AC-3 QLT-02: Undo looks like a ghost button with --bg text, underlined, in ${scheme}`, async ({
-      page,
-    }) => {
-      const toast = await showToastByKeyboard(page);
-      const action = toast.getByRole("button", { name: "Undo" });
-      const look = () =>
-        action.evaluate((node) => {
-          const style = getComputedStyle(node);
-          return {
-            color: style.color,
-            background: style.backgroundColor,
-            radius: style.borderRadius,
-            weight: style.fontWeight,
-            size: style.fontSize,
-            underline: style.textDecorationLine,
-            height: style.height,
-            border: style.borderTopWidth,
-          };
-        });
-      await expect.poll(look).toEqual({
-        color: expected.text,
-        background: "rgba(0, 0, 0, 0)",
-        radius: "12px",
-        weight: "600",
-        size: "14px",
-        underline: "underline",
-        height: "40px",
-        border: "0px",
-      });
-      // Hover adds a 16 % tint of --bg, and keeps the underline.
-      await action.hover();
-      await expect
-        .poll(() => action.evaluate((node) => getComputedStyle(node).backgroundColor))
-        .not.toBe("rgba(0, 0, 0, 0)");
-      expect((await look()).underline).toBe("underline");
-    });
-
-    test(`AC-7 QLT-01: the toast, Undo and the close button show a 3 px ring with 2 px offset in ${scheme}`, async ({
-      page,
-    }) => {
-      const toast = await showToastByKeyboard(page);
-      const targets = [
-        { name: "the toast", element: toast, color: expected.ring },
-        {
-          name: "Undo",
-          element: toast.getByRole("button", { name: "Undo" }),
-          color: expected.text,
-        },
-        {
-          name: "the close button",
-          element: toast.locator("[data-close-button]"),
-          color: expected.text,
-        },
-      ];
-      for (const target of targets) {
-        await target.element.focus();
-        await expect(target.element, target.name).toBeFocused();
-        // Outline colours transition for 200 ms (UX motion): wait for the final value.
-        await expect
-          .poll(
-            async () => {
-              const ring = await ringOf(target.element);
-              return { ...ring, boxShadow: undefined };
-            },
-            { message: target.name },
-          )
-          .toEqual({
-            style: "solid",
-            width: "3px",
-            offset: "2px",
-            color: target.color,
-            boxShadow: undefined,
-          });
-        // Sonner's own focus ring (a 2 px black or grey box shadow) no longer renders.
-        const { boxShadow } = await ringOf(target.element);
-        expect(boxShadow, target.name).not.toMatch(/0px 0px 0px 2px/);
-        if (target.name !== "the toast") expect(boxShadow, target.name).toBe("none");
-        // Rendered ring against what lies behind it: the page for the toast, the toast surface for
-        // the buttons (UX section 7: 3:1 minimum, WCAG 1.4.11).
-        const behind = target.name === "the toast" ? expected.pageBg : expected.surface;
-        expect(
-          contrastRatio(parseColor(target.color), parseColor(behind), parseColor(expected.pageBg)),
-          target.name,
-        ).toBeGreaterThanOrEqual(3);
-      }
-    });
-  });
-}
