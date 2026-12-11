@@ -25,13 +25,8 @@
 ## ▶ Resume point (updated 2026-12-11, RESUMED; step 1 QA on PR #44 in flight)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
-- **Master head:** 731cac8 (NUT-14, PR #32). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8; master push run 48760655660 green on all browsers).
-- **PR #44, C35 / #42 (test-only), branch `fix/NUT-14-c35-e2e-networkidle`, head 039721e (code 9aedc13):**
-  - Round 1: security and quality REQUEST CHANGES (SEC-01/QLT-01 Major); consolidated fix list 9f1a870. Round 2 fix by developer 9aedc13. **G5 PASS** at 9aedc13 (orchestrator lint 0, tsc 0, unit 764/764; CI 48790532142).
-  - Round 2 reviews committed **039721e**: security **AWC** (SEC-01/02 closed; SEC-06..09 Info), quality **AWC** (QLT-01..03 closed; new Minor QLT-07, QLT-08; Info QLT-09, QLT-10). Standards and performance AWC from round 1.
-  - **Security's verdict rests on QA's AC8-13b** catching the late request on all three browsers with retries 0; one miss reopens SEC-01.
-  - **QA paused before running anything (PARTIAL):** AC8-13b written in `e2e/nut-11-ac8-headers-extended.spec.ts` (shared `trackForeignRequests()`), **uncommitted and never run**, in the main worktree. No round-2 QA evidence yet. #42 is open (reopened by orchestrator; close at merge).
-  - **Next step (resume here):** re-brief qa-engineer with its own resume steps (NUT-14 comment trail; AC8-13b: eslint + tsc → run AC8-13 spec all browsers → old-helper scratch copy under .claude/tmp/c35-old, repeat-each=10 per browser, expect miss/flake → new helper repeat-each=10 per browser, 0 misses → FF/WK repeat-each=5 retries 0 → full all-browser --workers=3 → round-2 note in NUT-14-test-report.md → commit spec + report, push, CI green, evidence on #42). Then gate: auto-pass if QA ACCEPT (all reviewers AWC, 0 B/C/M; QLT-07/08 Minor deferred to #41) → labels → squash-merge #44 → watch master push run → close #42 → housekeeper. **#44 must merge before any next story PR merges.**
+- **Master head:** d6727c9 (PR #44, C35 test-only, squash). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8). C35 closed (gate-log edf1d66); QLT-07/08 → #41.
+- **Next step (resume here):** confirm master push run 48814102429 green → close #42 → housekeeper → NUT-15 full cycle (developer from master, merge `qa/NUT-15-test-design`; QA test-design update in parallel).
 - **NUT-15:** Ready, fully clarified, **not started**. QA test design + UX v0.8 (268cfb4) + architecture v1.0.6 (580ca35) on branch `qa/NUT-15-test-design` (worktree `wt-nut15-qa`), Jira 14692–14697. PO decisions 14694 (AC-5/7/8/9 clarified). QA to update AC2-04, AC5-07, AC7-08, AC9-10. Developer starts from master after #44 builds are done (serial), merges `qa/NUT-15-test-design` into its feature branch; carries C30/C31/C32 Dev Context.
 - **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
 - **Open conditions:** C29 (DEF-005 → STORY-03.08 S3), C30 (SEC-02 → first Checkbox in a production form, S2; SEC-07 → first overlay, likely STORY-03.05), C31 (PRF-01 #35 by first S2 gate; PRF-02 Toaster in NUT-15), C32 (CLS/LCP at NUT-15), C33 (UX close-button ruling), C34 (QA spec sizes, 17 Dec), C35 (#44), C8 (re-forecast Thu 17 Dec), C23. #45 (/dev/fail, global-error → STORY-01.08 S2; H6b depends on it). #41 tech debt. #20 housekeeping script (follow-up).
@@ -122,7 +117,7 @@
 | C32 | qa-engineer | PRF-03: CLS ≤ 0.1 and LCP render-delay assertions in `nfr.yml` for `/` and the Diary route | First Diary-route story gate | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
 | C33 | ux-expert | QLT-13 / deviation (b) close-button position and ring; QLT-15 toaster region ring or hotkey off | Before any story turns `closeButton` on; at the latest LOG Undo story Ready | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
 | C34 | qa-engineer | STD-16 QA part: NUT-14 QA e2e files ≤ 400 lines or justified; one lint-rule suite; stale `tokens.test.ts` reference | Thu 17 Dec | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
-| C35 | qa-engineer with developer | #42: replace `networkidle` with `load` + app-ready signal in NUT-11 / security-headers specs, guard `app?.stop()` in the NUT-12 AC6-05 `afterAll`; no assertion weakened; Firefox re-measure 0 failures; separate test-only PR | Before the next story PR merges to `master` | Open |
+| C35 | qa-engineer with developer | #42: replace `networkidle` with `load` + app-ready signal in NUT-11 / security-headers specs, guard `app?.stop()` in the NUT-12 AC6-05 `afterAll`; no assertion weakened; Firefox re-measure 0 failures; separate test-only PR | Before the next story PR merges to `master` | Closed 2026-12-11 — PR #44 auto-pass, squash d6727c9 (gate-log edf1d66); QLT-07/08 → #41 |
 
 ## Blockers
 
@@ -136,6 +131,8 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-11 | orchestrator | C35 / PR #44 story gate auto-pass (4 × AWC, QA ACCEPT, 700/0/0); squash-merged d6727c9; QLT-07/08 → #41 | gate-log, PR #44, NUT-14 |
+| 2026-12-11 | qa-engineer | PR #44 round 2: AC8-13b proven (old helper misses Chromium 10/10), new helper 0 misses all browsers; full run 700 passed; ACCEPT — 8e6696f, CI 48812865428 | NUT-14 14704 |
 | 2026-12-11 | orchestrator | Resumed from pause; qa-engineer briefed to finish PR #44 AC8-13b proof, repeats, full run, verdict | NUT-14 14703, PR #44 |
 | 2026-12-11 | master | NUT-14 story gate attempt 2: CONDITIONAL GO at 4039487 (E1–E4, E6 met; E5 ruled: STD-17 fix pre-merge P1, DEF-008 accepted, #42 → C35); D-023 (known-failure definition); DEF-005 deferred (C29); C30 reading confirmed | gate-log, NUT-14, PR #32 |
 | 2026-12-11 | master | NUT-14 story gate: NO-GO for merge at b8a7bde (push-matrix red: DEF-007, DEF-006); fix pass F1–F7, CONDITIONAL GO on E1–E6 without a new master call; D-022; C26 closed; C29–C34; RISK-018; #41 | gate-log, NUT-14, PR #32 |
