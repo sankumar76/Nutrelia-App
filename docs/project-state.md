@@ -27,9 +27,12 @@
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** f0f33c5. NUT-11, NUT-12 Done (45bc8c8, a0e600f). C22 closed (PR #36).
 - **NUT-14: Done** (2026-12-11). PR #32 squash-merged → master **731cac8**; first master push run 48760655660 green on all browsers (unit 764, e2e 697 passed, 2 flaky = known #42/AC6-05). Jira Done (QA, 14684). Housekeeper c26ab80: main worktree on master, wt-nut14-qa and NUT-14 branches removed. Conditions C29–C34 in force; DEF-005 deferred (C29).
-- **C35 (#42), test-only PR — running now:** developer on `fix/NUT-14-c35-e2e-networkidle` (brief NUT-14 14685). Then 4 reviewers + QA (Firefox re-measure, 0 failures; also set DEF-005 status line to "Open, deferred by master: D-022 / C29"), merge, housekeeper. **Must merge before any next story PR merges.**
-- **If paused here:** check the C35 PR and branch state; re-brief what is unfinished.
-- **Next story:** NUT-15 developer from master after C35 is in review/QA (serial builds), then NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16 (D-021: no cuts).
+- **C35 (#42), PR #44** (branch `fix/NUT-14-c35-e2e-networkidle`, head ee13f16, test-only, 4 e2e files): developer done (NUT-14 14686). **G5 PASS** (CI 48775546465; orchestrator lint 0, tsc 0, unit 764/764).
+  - **Running now:** 4 reviewers (reports to `docs/06-reviews/NUT-14-C35/`, uncommitted; orchestrator commits) + QA verification (Firefox/WebKit re-measure, full regression, DEF-005 status line, close #42) — brief NUT-14 14687. Security judges the AC8-13 boot-window risk.
+  - **Then:** story-gate rule (auto-pass if all AWC/APPROVE + QA ACCEPT, else master) → merge #44 → watch master run → housekeeper. **Must merge before any next story PR merges.**
+  - **If paused here:** check PR #44 and uncommitted review reports; re-brief what is unfinished.
+- **NUT-15:** QA test design running in worktree `wt-nut15-qa` (branch `qa/NUT-15-test-design`, docs only). Developer starts after C35 QA finishes (serial builds).
+- **Next stories:** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16 (D-021: no cuts).
 - **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
 - **Housekeeping script fix (#20):** not done; stays a tracked follow-up (risk latent: worktrees live outside `.claude/tmp`). Do not run `housekeeping.sh --apply` with worktrees under `.claude/tmp`.
 - **C26:** master to verify with the NUT-14 story gate. **C23:** keep open.
