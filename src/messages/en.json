@@ -10,5 +10,81 @@
   "NotFound": {
     "title": "Page not found",
     "body": "We could not find the page you were looking for."
+  },
+  "Gallery": {
+    "title": "Component gallery",
+    "intro": "Every base component in all its states, in the active theme. Switch your device or browser between light and dark to compare. This page exists only in local, CI and preview builds.",
+    "disabledHint": "Disabled controls are shown at 50% opacity.",
+    "typography": {
+      "heading": "Type scale",
+      "h1": "Page title, 24 px bold",
+      "h2": "Card title, 18 px semibold",
+      "body": "Body text, 14 px regular, with semibold for emphasis",
+      "small": "Caption or hint, 12 px"
+    },
+    "numbers": {
+      "heading": "Tabular numbers",
+      "hint": "With the tabular utility the digits line up in a column; without it they take their natural width.",
+      "tabular": "With tabular figures",
+      "proportional": "Without tabular figures",
+      "wide": "1111111",
+      "narrow": "0000000"
+    },
+    "buttons": {
+      "heading": "Button",
+      "default": "Primary",
+      "outline": "Secondary",
+      "ghost": "Ghost",
+      "destructive": "Delete",
+      "disabledSuffix": "disabled"
+    },
+    "inputs": {
+      "heading": "Input and label",
+      "defaultLabel": "Food name",
+      "defaultHint": "Shown on your diary.",
+      "invalidLabel": "Servings",
+      "invalidValue": "abc",
+      "invalidMessage": "Enter a number, for example 1.5.",
+      "disabledLabel": "Source",
+      "disabledValue": "Nutrelia database"
+    },
+    "checkbox": {
+      "heading": "Checkbox",
+      "unchecked": "Remember my choice",
+      "checked": "Show calories first",
+      "disabled": "Share with friends"
+    },
+    "alerts": {
+      "heading": "Alert",
+      "defaultTitle": "Good to know",
+      "defaultBody": "Your changes are saved automatically.",
+      "destructiveTitle": "Could not save",
+      "destructiveBody": "Check your connection and try again."
+    },
+    "form": {
+      "heading": "Form",
+      "nameLabel": "Display name",
+      "nameHint": "At least 3 characters.",
+      "nameInitial": "Al",
+      "nameTooShort": "Use at least 3 characters.",
+      "emailLabel": "Email",
+      "emailHint": "We only use it to sign you in.",
+      "emailInitial": "tester@example.invalid",
+      "emailInvalid": "Enter a valid email address.",
+      "submit": "Save",
+      "saved": "Saved."
+    },
+    "skeleton": {
+      "heading": "Skeleton",
+      "label": "Loading the diary"
+    },
+    "feedback": {
+      "heading": "Toast and tooltip",
+      "toastButton": "Show a toast",
+      "toastMessage": "Entry added to Breakfast",
+      "toastAction": "Undo",
+      "tooltipButton": "What is a tooltip?",
+      "tooltipBody": "A short hint on hover or keyboard focus."
+    }
   }
 }

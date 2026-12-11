@@ -43,6 +43,22 @@ const layeringZones = [
   },
 ];
 
+// Vendor packages that may be imported from one file only. `sonner`: the style-nonce bridge
+// brackets its evaluation in `ui/sonner.tsx`, so a direct import elsewhere could load it outside
+// the bracket and bring back CSP violations. `cn`: configured once for the custom theme names.
+const SONNER_ONLY = {
+  name: "sonner",
+  message: 'Import `toast` and `Toaster` from "@/components/ui/sonner" (style-nonce bridge).',
+};
+const CN_ONLY = {
+  name: "cn",
+  message: 'Import `cn` from "@/lib/utils" (configured for the custom theme names).',
+};
+const CN_CONFIG_ONLY = {
+  name: "cn/config",
+  message: 'Only "src/lib/utils.ts" builds `cn`; everyone else imports it from "@/lib/utils".',
+};
+
 export default defineConfig([
   globalIgnores([
     "node_modules/**",
@@ -133,6 +149,24 @@ export default defineConfig([
     },
   },
 
+  // Single entry points for two vendor packages (architecture sections 8 and 10, UI rule 2). A
+  // flat-config rule replaces instead of merging, so each of the two files that may import one
+  // package gets its own override that still restricts the other.
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY] }],
+    },
+  },
+  {
+    files: ["src/components/ui/sonner.tsx"],
+    rules: { "no-restricted-imports": ["error", { paths: [CN_ONLY, CN_CONFIG_ONLY] }] },
+  },
+  {
+    files: ["src/lib/utils.ts"],
+    rules: { "no-restricted-imports": ["error", { paths: [SONNER_ONLY] }] },
+  },
+
   // Every user-visible string comes from src/messages/en.json (NFR-10).
   {
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
@@ -162,7 +196,13 @@ export default defineConfig([
               "href",
               "name",
               "role",
-              "data-testid",
+              // Technical, never shown to users: element id references, input autofill tokens
+              // and data-* markers (shadcn's data-slot).
+              "htmlFor",
+              "autoComplete",
+              "aria-describedby",
+              "aria-labelledby",
+              "data-.*",
             ],
           },
         },
