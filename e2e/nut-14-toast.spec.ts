@@ -182,3 +182,31 @@ for (const scheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test.describe("toast look applies to Sonner-styled toasts only", () => {
+  test('QLT-14: a toast Sonner marks data-styled="false" (custom or unstyled) gets none of the toast-look rules', async ({
+    page,
+  }) => {
+    const toast = await showToastByKeyboard(page);
+    const look = () =>
+      toast.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const action = node.querySelector("[data-button]");
+        return {
+          padding: style.paddingTop,
+          shadow: style.boxShadow === "" ? "none" : style.boxShadow,
+          actionUnderline: action === null ? null : getComputedStyle(action).textDecorationLine,
+        };
+      });
+    // Styled toast: padding of --s3 and the --shadow token, Undo underlined.
+    await expect.poll(look).toMatchObject({ padding: "12px", actionUnderline: "underline" });
+    expect((await look()).shadow).toContain("0px 4px 24px");
+
+    // Sonner writes data-styled="false" for toast.custom() and unstyled toasts. Flip the live
+    // attribute: a presence selector (the QLT-14 defect) would still match; "true" no longer does.
+    await toast.evaluate((node) => {
+      node.setAttribute("data-styled", "false");
+    });
+    await expect.poll(look).toEqual({ padding: "0px", shadow: "none", actionUnderline: "none" });
+  });
+});

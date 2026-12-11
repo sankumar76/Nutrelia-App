@@ -371,7 +371,9 @@
    `[data-sonner-toast][data-styled="true"] [data-button]`). Every rule below therefore starts with
    `:root [data-sonner-toaster]` so it wins on specificity, not on source order, and stays out of
    @layer (an unlayered rule beats a layered one whatever its specificity, so the global focus ring
-   in @layer base cannot reach Sonner's `outline: 0`). Tokens only: no hex, no new token. */
+   in @layer base cannot reach Sonner's `outline: 0`). The look rules match `data-styled="true"`,
+   never the bare attribute: Sonner writes `"false"` for `toast.custom()` and `unstyled` toasts,
+   which must keep none of them (QLT-14). Tokens only: no hex, no new token. */
 :root [data-sonner-toaster][data-sonner-theme] {
   --normal-bg: var(--text);
   --normal-text: var(--bg);
@@ -380,15 +382,15 @@
   font-family: var(--font);
 }
 
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] {
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
   padding: var(--s3) var(--s4);
   gap: var(--s3);
   font-size: var(--fs-body);
   box-shadow: var(--shadow);
 }
 
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-title],
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-description] {
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title],
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
   font-weight: var(--fw-regular);
   color: inherit;
 }
@@ -396,7 +398,7 @@
 /* Undo and any other toast action: the ghost look (transparent, radius, --tap high, 14 px
    semibold) with --bg text and an underline; ghost's own --brand-ink fails on this surface in dark
    (1.70:1). Never a filled button. */
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-button] {
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
   background: transparent;
   color: var(--bg);
   border-radius: var(--radius);
@@ -408,19 +410,22 @@
   text-decoration: underline;
 }
 
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-button]:hover {
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:hover {
   background: color-mix(in srgb, var(--bg) 16%, transparent);
 }
 
 /* Close button (when a toast shows one): --bg icon on the toast surface, so it stays visible where
    it overlaps the toast corner. */
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-close-button] {
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
   background: var(--text);
   border-color: var(--text);
   color: var(--bg);
 }
 
-:root [data-sonner-toaster] [data-sonner-toast][data-styled]:hover [data-close-button]:hover {
+:root
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]:hover
+  [data-close-button]:hover {
   background: color-mix(in srgb, var(--bg) 16%, var(--text));
   border-color: var(--text);
 }
@@ -435,8 +440,11 @@
   box-shadow: var(--shadow);
 }
 
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-button]:focus-visible,
-:root [data-sonner-toaster] [data-sonner-toast][data-styled] [data-close-button]:focus-visible {
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:focus-visible,
+:root
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]:focus-visible {
   outline: 3px solid var(--bg);
   outline-offset: 2px;
   box-shadow: none;
