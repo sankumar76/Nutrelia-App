@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
-import { waitForAppReady } from "./support/app-ready";
+import { settleAfterLoad } from "./support/app-ready";
 
 /**
  * QA acceptance checks for AC-8 beyond the developer's `security-headers.spec.ts` (never edited by QA):
@@ -163,10 +163,11 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     });
 
     await page.goto("/");
-    await waitForAppReady(page);
+    const ready = await settleAfterLoad(page);
 
     expect(consoleViolations).toEqual([]);
     expect(await violationsOf(page)).toEqual([]);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
     // `window.next` is set by Next.js client code: proof the nonce-protected scripts executed.
     const clientBooted = await page.evaluate(
       () => (window as unknown as { next?: { version?: string } }).next?.version !== undefined,
@@ -208,13 +209,14 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     });
     await recordViolations(page);
     await page.goto("/qa-injected");
-    await waitForAppReady(page);
+    const ready = await settleAfterLoad(page);
 
     const ran = await page.evaluate(
       () => (window as unknown as { __qaParserRan?: boolean }).__qaParserRan === true,
     );
     expect(ran).toBe(false);
     expect((await violationsOf(page)).some((entry) => entry.startsWith("script-src"))).toBe(true);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
   });
 
   test("AC8-10 observation: with strict-dynamic, a script created by trusted page code runs without a nonce", async ({
@@ -249,8 +251,9 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
       }
     });
     await page.goto("/");
-    await waitForAppReady(page);
+    const ready = await settleAfterLoad(page);
     expect(foreign).toEqual([]);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
   });
 });
 

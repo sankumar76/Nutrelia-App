@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse } from "@playwright/test";
-import { waitForAppReady } from "./support/app-ready";
+import { settleAfterLoad } from "./support/app-ready";
 
 const PAGES = [
   { name: "home page", path: "/", status: 200 },
@@ -42,8 +42,9 @@ test.describe("security headers (AC-8)", () => {
       page.on("pageerror", (error) => problems.push(error.message));
 
       await page.goto(path);
-      await waitForAppReady(page);
+      const ready = await settleAfterLoad(page);
       expect(problems).toEqual([]);
+      expect(ready, "the Next.js client booted and hydrated").toBe(true);
     });
   }
 
