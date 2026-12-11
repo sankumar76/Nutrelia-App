@@ -3,84 +3,72 @@
 | Field | Value |
 |-------|-------|
 | Reviewer | reviewer-standards |
-| Review round | 2 (delta re-review of `3a0ccc9..c50c7ec`; round 1 reviewed `2d8960d`) |
+| Review round | 3 (delta re-review of `c337f1e..c65aa58`; round 2 reviewed `3a0ccc9..c50c7ec`, round 1 `2d8960d`) |
 | Base…branch | `master...feat/NUT-14-design-tokens-components` (PR #32, STORY-01.04 DS-01) |
-| Commit reviewed | c50c7ec |
-| Date | 2026-12-06 |
-| **Verdict** | **APPROVE WITH COMMENTS** (no Blocker/Critical/Major open; 3 Minor, 3 Info) |
+| Commit reviewed | c65aa58 |
+| Date | 2026-12-11 |
+| **Verdict** | **APPROVE WITH COMMENTS** (no Blocker/Critical/Major open; 1 Minor, 4 Info) |
 
 ## Summary
-The one Major of round 1 (STD-01, the `cn` package) is closed by the architect's ruling (architecture §11 v1.0.5), and the code now matches that ruling: `cn` is built once in `src/lib/utils.ts` with the `createCn` extension the ruling names, every `ui/*` file imports `@/lib/utils`, and a lint rule plus a probe test keep `sonner`, `cn` and `cn/config` to their single entry points. Eight of the nine round-1 Minors are fixed. One is only partly fixed (comment width, STD-09). The fix pass adds two small items: an e2e spec that is now 564 lines (STD-14) and a misnamed props interface (STD-15). All are cheap and none blocks the story gate.
+The round-3 fix items in my scope are closed. STD-14 is fixed: the toast tests moved to `e2e/nut-14-toast.spec.ts` (212 lines), the shared constants to `e2e/support/gallery.ts` (7 lines), and the developer spec is now 397 lines, under the 400 limit. STD-15 is fixed (`GalleryTextFieldProps`). STD-09 is fixed for the three comments I named, but the rewritten SEC-03 comment in the developer spec is itself 101 characters (STD-17, Minor). STD-16 is mostly fixed: deviation 2 now says "Approved", the `closeButton` gallery-only note is present, and the `/` first-load JS figure of 146.9 KB reproduces from `.next/diagnostics/route-bundle-stats.json`. What remains are PR wording slips (Info). The new files (`theme-init-script.tsx`, `theme-constants.ts`, `theme-init-script.test.tsx`, `toast-selectors-qlt14.test.ts`) meet the standards.
 
-| Severity (open after round 2) | Count |
+| Severity (open after round 3) | Count |
 |-------------------------------|-------|
 | Blocker | 0 |
 | Critical | 0 |
 | Major | 0 |
-| Minor | 3 (STD-09 still open, STD-14 new, STD-15 new) |
-| Info | 3 (STD-12 accepted, STD-13 praise, STD-16 new) |
+| Minor | 1 (STD-17 new) |
+| Info | 4 (STD-12 accepted, STD-16 residual, STD-18 new, STD-19 new) |
 
 ## Checks Run
 | Check | Command | Result |
 |-------|---------|--------|
-| Lint + format | `npm run lint` (ESLint, then `prettier --check .`) | exit 0; "All matched files use Prettier code style!" |
-| Type check | `npx tsc --noEmit` | exit 0, no output |
-| Prettier on the 36 changed files | `npx prettier --check <changed files>` | all formatted |
-| Line width of the changed files | `awk 'length>100'` over the delta | only generated `ui/*` class strings (CLI output, not wrapped by Prettier) and the lines named in STD-09 / STD-14 |
-| Debug / TODO / `any` / `@ts-ignore` / `eslint-disable` scan of the delta | `grep` | none |
-| Commit messages `3a0ccc9..c50c7ec` (7 commits) | `git log` | all Conventional Commits with `[NUT-14]` |
-| Not run (per brief) | build, `npm test`, `npm run test:e2e` | QA is running them; the PR's claim "18 tests before and after the split" is not verified here |
+| Format on the 16 changed files | `npx prettier --check $(git diff --name-only c337f1e..c65aa58)` | all formatted |
+| Lint, type-check, build, tests | not run by me (per brief: QA is running builds and tests in this worktree) | G5 passed at c65aa58 (orchestrator); PR body reports lint exit 0, tsc exit 0 |
+| Line width, added lines of the delta | `git diff -U0 \| awk` over 100 columns | only the generated `field.tsx` class string, the one-line script constant (STD-18 note), four Prettier-unwrappable `test(` title strings, and `e2e/nut-14-design-tokens.spec.ts:213` (STD-17) |
+| Line width, comments in all developer-authored files | `awk` on comment lines over 100 | none left except STD-17; the others listed are QA's e2e specs and older NUT-11/12 files, outside the delta |
+| Debug / TODO / `any` / `@ts-ignore` / `eslint-disable` / `dangerouslySetInnerHTML` scan of the delta | `grep` | none |
+| File sizes | `wc -l` | `nut-14-design-tokens.spec.ts` 397, `nut-14-toast.spec.ts` 212, `support/gallery.ts` 7 |
+| Test-case count of the split | `grep -c "test("` on `c337f1e` vs now | 20 case definitions before; 17 now in the developer spec plus 3 in the toast spec, plus the new QLT-14 case. Matches the PR |
+| `/` first-load JS | gzip level 6 of the `.js` files in the `/` first-load list of the current `.next/diagnostics/route-bundle-stats.json` | 146.9 KB (6 chunks); matches the PR |
+| Commit messages `c337f1e..c65aa58` (5 commits) | `git log` | all Conventional Commits with `[NUT-14]` |
 
 ## Findings (new, delta only)
 | ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
 |----|----------|-----------|------|-------|--------|---------------|
-| STD-14 | Minor | `e2e/nut-14-design-tokens.spec.ts` (564 lines; was 385 at `3a0ccc9`) | §1 (files ≤ 400 lines, justify exceptions inline) | The fix pass added about 180 lines of toast tests (lines 430-564: look, Undo, ring in both themes) and took the spec 164 lines over the limit with no justification. The same finding was raised for `tokens.test.ts` in round 1 (STD-03) and fixed by splitting. | The file keeps growing with each AC; hard to review. | Move the toast tests (QLT-01/QLT-02, the `for (const scheme …)` block from about line 430) to `e2e/nut-14-toast.spec.ts`, sharing the helpers. No assertion changes. |
-| STD-15 | Minor | `src/components/dev/gallery-text-field.tsx:9` | §2 (names reveal intent, match the thing they describe) | The component was renamed `GalleryTextField` when moved out (fix for STD-04), but its props interface is still `TextFieldProps`. | Two names for one component; `TextFieldProps` reads like a shared type. | Rename to `GalleryTextFieldProps` (file-local, no other users). |
-| STD-16 | Info | PR #32 description, Dev Record deviation 2 and the "Gates" list | §8 (documentation consistent with decisions) | Deviation 2 still says "Needs architect sign-off (#33)", but architecture v1.0.5 §11 approved `cn`, `shadcn` and `radix-ui` and the fix-pass table says so. Also: QA's `tests/acceptance/nut-14/lint-guards.test.ts` and the developer's `tests/lint/vendor-imports.test.ts` probe the same two lint rules (two overlapping suites), and four QA e2e files are over 400 lines (`e2e/nut-14-qa-tokens-theme.spec.ts` 637, `nut-14-qa-focus-motion.spec.ts` 398, `nut-14-qa-toast.spec.ts` 351). | Stale wording may confuse the next reader; overlapping tests double the lint-probe run time. | Developer: change "Needs architect sign-off" to "Approved, architecture v1.0.5 §11". For QA and the orchestrator (not my lane): decide which of the two lint-rule suites stays, and split `nut-14-qa-tokens-theme.spec.ts`. |
+| STD-17 | Minor | `e2e/nut-14-design-tokens.spec.ts:213` | §8 (comments), the 100-column convention applied in STD-09 | The SEC-03 comment rewritten in `1b1cfc7` has a 101-character line: `// blocks (style-src-attr, ADR-007 relaxes it in NUT-15). The only allowed violation is that one,`. Prettier does not wrap comments, so lint stays green. This is the same class of slip as STD-09, in a comment this pass wrote. | Style only; the rule was applied to every other comment in the pass. | Re-wrap the paragraph at 100, for example break after "NUT-15)." and let "The only allowed violation ..." start the next line. |
+| STD-18 | Info | `tests/design/toast-selectors-qlt14.test.ts`; `e2e/support/gallery.ts` vs `e2e/nut-14-qa-tokens-theme.spec.ts:25-26` | §2 (consistent naming), §1 (DRY, rule of three not reached) | (a) The sibling design tests are named by AC (`tokens-ac1`, `contrast-ac5`, `no-hex-ac6`, `scans-ac8-ac9`); this one is named by a review finding (`qlt14`). (b) `LIGHT_BG` and `DARK_BG` now live in `e2e/support/gallery.ts`, and QA's `nut-14-qa-tokens-theme.spec.ts` still declares its own copies. (c) `theme-init-script.tsx:14` keeps the whole script as one 353-character template string; it is Prettier-clean and the JSDoc explains it, so no change is required. | (a) The AC the test protects (AC-3 toast look) is not visible from the file list. (b) Two copies of two colour strings. | (a) Optional: rename to `toast-look-ac3.test.ts` (the finding ID stays in the `describe` title). (b) QA may import from `./support/gallery` on its next touch of that file; not in my lane to require. (c) None. |
+| STD-19 | Info | commit `1b1cfc7` | §9 (one logical change per commit) | The commit combines the Firefox/WebKit fix of the AC-9 form case (DEF-007) and the toast-spec split (STD-14). | Harder to bisect; no effect after the squash merge of PR #32. | None needed. For future stories, split "make it pass" and "move it" into two commits. |
 
 ## Previous Findings (re-review only)
-| ID | Round 1 sev | Status | Evidence (c50c7ec) |
-|----|-------------|--------|--------------------|
-| STD-01 | Major | **Fixed (ruled)** | Architecture §11 v1.0.5 approves `cn` 0.5.2 (MIT, no dependencies) and §10 UI rule 2 fixes how it is used; `package.json:36` unchanged (exact pin). `createCn` call matches the ruling (`src/lib/utils.ts:11-16`). Consolidated A3 and the PR (deviation 2) agree; PR wording is stale (STD-16, Info). |
-| STD-02 | Minor | **Fixed** | `GallerySection` extracted (`src/components/dev/gallery-section.tsx`, 27 lines); `GalleryForm` is 32 lines (`useGalleryForm` hook plus render); `page.tsx` is 197 lines with a one-line JSDoc reason (static JSX tree, no logic), which is the "justify inline" option of B7. |
-| STD-03 | Minor | **Fixed** (new related finding STD-14) | `tests/design/tokens.test.ts` removed; replaced by `tokens-ac1.test.ts` (70), `contrast-ac5.test.ts` (194), `no-hex-ac6.test.ts` (71) and the shared `token-oracle.ts` (116). All under 400 lines. Assertion counts unverified (QA runs the suite). |
-| STD-04 | Minor | **Fixed** | `src/components/dev/gallery-text-field.tsx`: one component per file; schema and label type moved to `gallery-form-schema.ts`. Props interface name: STD-15. |
-| STD-05 | Minor | **Fixed** | `src/components/ui/sonner.tsx:19` `export const TOAST_DURATION_MS = 5000;` with JSDoc (UX §7, A-07); used at line 40. |
-| STD-06 | Minor | **Fixed** | Inline comments on `checkbox.tsx` (rounded-[4px], 20 px control) and `tooltip.tsx:52` (rounded-[2px], arrow); PR decision 15. The tooltip comment itself is 103 characters (see STD-09). |
-| STD-07 | Minor | **Fixed (ruled)** | `components.json` `baseColor: "neutral"` accepted: ADR-005 amended, architecture v1.0.5; PR Dev Record decision 13 lists it (A5). |
-| STD-08 | Minor | **Fixed** | `src/lib/utils.ts` has the "why this file exists" comment (`components.json` `utils` alias) and is the only importer of `cn`; all 11 `ui/*` files import `@/lib/utils` (diff of the 9 changed files; `grep` finds `"cn"` / `"cn/config"` only in `utils.ts`). `utils.test.ts` now tests the custom theme names (colour kept next to `text-h2`, size and shadow replacement), not only the vendor library. |
-| STD-09 | Minor | **Not fixed (partly)** | Fixed: `layout.tsx:14-16`, `checkbox.tsx`, `contrast.ts`, `css-tokens.ts`. Still open: the 101-character comment moved with its block from `tokens.test.ts:262` to `tests/design/contrast-ac5.test.ts:86`. New in the fix pass: `src/components/ui/tooltip.tsx:52` (103). Also `src/components/dev/gallery-feedback.tsx:33` (105; JSX comment present since round 1, missed then). Prettier does not wrap comments, so lint stays green. Fix: re-wrap these three comments at 100. |
-| STD-10 | Info | **Fixed** | `page.tsx:20`: `ReadonlySet<(typeof APP_ENVS)[number]>`; a typo now fails `tsc`. |
-| STD-11 | Info | **Fixed (ruled)** | Architecture §10 tree and §11 updated in v1.0.5 (`components/dev`, `style-nonce`, `utils.ts` described). The Checkbox `style-src-attr` and Sonner bridge decisions are covered by ADR-007 and §8; consolidated section C keeps them with NUT-15 / NUT-17. |
-| STD-12 | Info | **Accepted-deferred** | Consolidated §C: `data-.*` exemption kept as intended. No change in the diff. |
-| STD-13 | Info (praise) | n/a | Still true in the delta: Conventional Commits with `[NUT-14]` on all 7 fix commits, exact pins, JSDoc on new functions (`GallerySection`, `Tooltip`, `GalleryTextField`), local edits to generated files marked in comments and in the PR. |
-
-## Consolidated items in my scope
-| Item | Result |
-|------|--------|
-| A3 (`cn` configured, `@/lib/utils`) | **Done.** `createCn({ extend: { classGroups: { "font-size": [{ text: ["h1","h2","body","small"] }], shadow: [{ shadow: ["elevated"] }] } } })` with the required comment; 4 new unit cases. |
-| A4 (`no-restricted-imports`, probe) | **Done.** `eslint.config.mjs:46-60` (named constants with messages) and `:152-168`: one general override plus one per allowed file. The comment explains why (flat config replaces rather than merges, so each allowed file still restricts the other package). No other `no-restricted-imports` rule exists in the config, so nothing is overridden. `tests/lint/vendor-imports.test.ts` proves 5 sonner locations rejected, `ui/sonner.tsx` allowed, `utils.ts` and `ui/sonner.tsx` still restricted for the other package, and the alias import allowed. `npm run lint` passes with the rule live, so no stray direct import remains. The `zod` half stays with NUT-17 as ruled. |
-| A5 (PR lists `baseColor`) | **Done** (deviation 13). |
-| B6 (spacing decision) | **Done**: PR decision 14 and the comment above `--s1…--s8` in `globals.css`. |
-| B7, B8, B9, B10, B11 | **Done** (see STD-02, STD-03, STD-04, STD-05, STD-06). |
-| B12 (re-wrap at 100) | **Partly done** (STD-09). |
+| ID | Prior sev | Status | Evidence (c65aa58) |
+|----|-----------|--------|--------------------|
+| STD-09 | Minor | **Fixed** (new related finding STD-17) | The three named comments are now at most 100 characters: `contrast-ac5.test.ts:86-88` re-wrapped, `tooltip.tsx:52` shortened ("small arrow, STD-06"), `gallery-feedback.tsx:33` shortened ("per route"). A full scan of developer-authored files finds no other comment over 100. |
+| STD-14 | Minor | **Fixed** | `nut-14-design-tokens.spec.ts` 564 to 397 lines (under 400, with only 3 lines of headroom); `nut-14-toast.spec.ts` 212; shared constants in `support/gallery.ts` (no duplicate left in the developer specs). No assertion removed: 20 definitions before, 17 + 3 after, plus QLT-14. The split file carries a header comment saying why it exists. The Firefox/WebKit adjustments are explained in comments (engine wording of the console line, Firefox folding repeated violations, WebKit `""` shadow) and SEC-03 stays strict: every non-Radix violation and console line is still fatal. `test.info().project.name === "firefox"` matches the project name in `playwright.config.ts:23`. |
+| STD-15 | Minor | **Fixed** | `gallery-text-field.tsx:9,26`: `GalleryTextFieldProps`; no other user. |
+| STD-16 | Info | **Mostly fixed** (residual below) | Fixed: deviation 2 reads "Approved by solution-architect (architecture v1.0.5 section 11, ADR-005 amended)"; `closeButton` gallery-only is stated after fix-pass deviation (c) in bold; the JS figure is 146.9 KB with the earlier 185.5, 185.1 and 270 KB figures withdrawn, and I reproduced 146.9. Residual (Info, developer, PR body only): (1) decision 7 says "measured as in architecture section 7", but §7 does not define the method (performance PRF-01 proposed it; it is deferred to #35). Say "measured as proposed in PRF-01 (not yet in architecture section 7)". (2) The PR says the developer spec is 391 lines; it is 397. (3) The "Local edits to the CLI output" list does not name the `field` FieldLabel ring removal (it is only in the round-3 table row F3). (4) The "Quality loop evidence" table keeps the round-1 test counts (600 tests, 80 e2e) above the round-3 evidence; fine as history, but label it "round 1 head". The two overlapping lint-probe suites and the long QA e2e files from round 2 are still QA's and the orchestrator's call. |
+| STD-12 | Info | **Accepted-deferred** | Unchanged (consolidated section C). |
+| STD-13 | Info (praise) | n/a | Still true: Conventional Commits with `[NUT-14]` on all 5 commits, exact pins, no new dependency, local edit to generated `field.tsx` marked in a comment (`field.tsx:94-96`) and in the PR. |
+| STD-01 to STD-08, STD-10, STD-11 | — | Unchanged, closed in round 2 | Not re-opened by the delta; the `cn` and `sonner` lint rules are untouched. |
 
 ## Other standards checks on the delta (no finding)
-- Security hygiene: no secrets, no new dependency, no string-built queries. `queueMicrotask` failsafe in `style-nonce/bridge.ts` is explained by a why-comment; detailed review is reviewer-security's (SEC-01 b).
-- Error handling and logging: nothing swallowed; the bridge restore is guarded (`restoreCreateElement === restore`) and commented.
-- Naming and layering: `components/dev` imports only `ui`, `common` and `lib` (also enforced by `scans-ac8-ac9.test.ts`); no business logic in UI.
-- Comments in `globals.css` toast block explain why (Sonner's specificity, unlayered rules), tokens only, no hex.
-- Dead code: none; the unused `onValid` helper was inlined; no commented-out code.
-- Tests (conventions): files named by AC, shared oracle in a helper, negative fixtures as strings, "not vacuous" guards. Test names are descriptive; no real data.
+- **`theme-init-script.tsx`**: JSDoc says what and why (DEF-006, frame before the body script); named exports; `readonly` props; `nonce?: string | undefined` fits `exactOptionalPropertyTypes`; the nonce is spread only when defined; no raw HTML sink (`dangerouslySetInnerHTML`), the why-comment explains `suppressHydrationWarning`. The script reads the storage key from `theme-constants.ts` and the provider imports the same constant, so there is one source for the key (§1 no magic strings). In-depth CSP and nonce review is reviewer-security's.
+- **`theme-constants.ts`**: one constant, JSDoc names both users. Placement beside the two consumers in `components/common` is consistent with the source tree (architecture §10 does not list individual files there).
+- **`theme-init-script.test.tsx`**: co-located, named by behaviour ("falls back to the system setting when localStorage is blocked"), arrange/act/assert in a small helper (`runScript`, 25 lines), no network, no real data; the script runs in `node:vm` with stand-ins, so it needs no browser.
+- **`toast-selectors-qlt14.test.ts`**: a non-vacuous guard (at least 5 matching rules) plus the presence-selector scan; header comment explains why and points to the e2e case.
+- **`globals.css`**: new comment explains why (`data-styled="true"`, QLT-14), tokens only, no hex. Prettier's multi-line selectors are formatter output.
+- **`ac3-components.test.ts`**: the `it.fails` marker and the three-class allowance were removed as the old comment instructed; no dead code left. The DEF-004 regression case checks both the `focus-visible` variants and the ring classes.
+- **Layering**: `layout.tsx` imports `components/common`; no business logic in UI; no new dependency.
+- **Error handling and logging**: the script's `try/catch` around `localStorage` is intentional, explained in the test name and covered by a test; no logging added.
 
 ## Issues for other roles
-- developer: STD-09 (3 comments), STD-14, STD-15, STD-16 first line; all Minor/Info, can ride along with the next push or be accepted by master.
-- qa-engineer / orchestrator: duplicate lint-rule suites and over-long QA e2e files (STD-16); the QA test-case file still names the removed `tests/design/tokens.test.ts` (PR note already flags it).
+- developer: STD-17 (one comment), STD-16 residual (4 PR wording points). Cheap; can ride with the next push or be accepted at the gate.
+- qa-engineer: STD-18 (b), duplicate colour constants in `nut-14-qa-tokens-theme.spec.ts`; round-2 items on QA file size and the overlapping lint suites still stand.
 
 ## Hand-off
 - Status: COMPLETE
 - Artefacts written/updated: `docs/06-reviews/NUT-14/standards.md`
-- Jira / GitHub updates: Jira comment on NUT-14 (round 2 standards verdict); nothing posted to GitHub (PR_REVIEW_STYLE = summary)
+- Jira / GitHub updates: Jira comment on NUT-14 (round 3 standards verdict); nothing posted to GitHub (PR_REVIEW_STYLE = summary)
 - Open questions: none
 - Risks raised: none
-- Recommended next agent: orchestrator — verdict APPROVE WITH COMMENTS (0 Blocker, 0 Critical, 0 Major, 3 Minor, 3 Info open); developer may fix STD-09, STD-14, STD-15 cheaply, otherwise master can accept them at the story gate
+- Recommended next agent: orchestrator — verdict APPROVE WITH COMMENTS (0 Blocker, 0 Critical, 0 Major, 1 Minor, 4 Info open); STD-09, STD-14, STD-15 are closed and STD-16 is down to PR wording; the developer may fix STD-17 and the PR wording in one small push, otherwise master can accept them at the story gate

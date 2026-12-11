@@ -3,11 +3,71 @@
 | Field | Value |
 |-------|-------|
 | Reviewer | reviewer-quality |
-| Review round | 2 (delta re-review) |
-| Base…branch | `3a0ccc9..c50c7ec` on `feat/NUT-14-design-tokens-components` (PR #32) |
-| Commit reviewed | `c50c7ec25225398ae7d267b8072ae418801d64d0` |
-| Date | 2026-12-06 |
+| Review round | 3 (delta re-review, story gate attempt 1 fix list F1, F3, F4) |
+| Base…branch | `c337f1e..c65aa58` on `feat/NUT-14-design-tokens-components` (PR #32) |
+| Commit reviewed | `c65aa584546cc1465d07796ed8d7ce7475d1bcfb` |
+| Date | 2026-12-11 |
 | **Verdict** | **APPROVE WITH COMMENTS** |
+
+# Round 3 (delta `c337f1e..c65aa58`)
+
+## Summary
+F1, F3 and F4 are fixed, and each fix has a test that fails on the old code. I found **no new Minor or higher finding** (exit criterion E5). There are three new Info notes. Two are optional hardening of the new `<head>` script, and one records good practice.
+
+| Severity | New in round 3 | Open after round 3 (all rounds) |
+|----------|----------------|---------------------------------|
+| Blocker | 0 | 0 |
+| Critical | 0 | 0 |
+| Major | 0 | 0 |
+| Minor | 0 | 1 (QLT-13, carried over; waits for a ux-expert ruling; `closeButton` is marked gallery-only in the PR body) |
+| Info | 3 (QLT-17, QLT-18, QLT-19) | 4 (QLT-15, QLT-17, QLT-18; QLT-19 is praise) |
+
+## Checks Run
+This review was read-only, per the brief. I ran no build, unit, e2e or coverage suite, because QA is running them on this head in parallel. The test results below come from **G5, the PR body and CI. I report them but did not reproduce them.**
+
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| Delta diff | `git diff c337f1e..c65aa58` (16 files). I read in full: `theme-init-script.tsx` and its test, `theme-constants.ts`, `theme-provider.tsx`, `layout.tsx`, the `globals.css` toast block (:367-451), `field.tsx`, `ac3-components.test.ts` (AC7-02), `toast-selectors-qlt14.test.ts`, the e2e QLT-14 case (`e2e/nut-14-toast.spec.ts:185-211`) | — |
+| Parity with next-themes 0.4.6 | `node_modules/next-themes/dist/index.mjs`, the inline `M(...)` script | Same result for this app's settings (`attribute: "class"`, `defaultTheme: "system"`, `enableSystem`, `enableColorScheme` default true, `themes` default `["light","dark"]`, no `value` map, no `forcedTheme`). Both remove `light`/`dark` and add the resolved name, and both set `color-scheme` only for `light`/`dark`. One difference, which is an improvement: if `localStorage` throws, next-themes leaves the class unset, while the head script falls back to the system theme (QA AC4-07 expects `DARK_BG` on a dark system with blocked storage). The two scripts are idempotent, so running both is harmless |
+| Toast focus rule scope | Sonner `index.mjs`: `[data-sonner-toast]:focus-visible{box-shadow:…}` has no `data-styled` | `globals.css:437` stays unscoped on purpose. It replaces Sonner's own unscoped toast focus ring, so custom and unstyled toasts keep the AC-7 outline. This is correct and is not a QLT-14 residual |
+| Remaining presence selectors | `grep -n data-styled src/app/globals.css` | All 7 toast-look selectors use `[data-styled="true"]`. None matches by presence |
+| Scan robustness | `tests/design/css-tokens.ts` `parseBlocks` | Collapses whitespace, so the selectors that Prettier wraps (:425-428, :444-447) are still seen. The non-vacuity floor of ≥ 5 is met by 7 blocks |
+| DEF-004 regression strength | Regexes in `ac3-components.test.ts:225-239` vs. old `field.tsx:99` | The general AC7-02 regex (`ring-ring`) now runs on `field.tsx` with no allowance, and the new case's `focus-visible\]?:(?:[\w/-]*:)?(?:ring\|border)` matches `has-[:focus-visible]:border-ring` and `:ring-3`. **Both fail on the old code.** The test count is the same (`it.fails` replaced by an `it`, plus 0) |
+| G5 / CI (reported) | Orchestrator G5; PR #32 checks | lint 0, tsc 0, unit 764/764, coverage 100 % (23/23 lines); CI run 48738075469: `e2e`, `quality` and `security` pass |
+
+## Fix-list verdicts
+
+| # | Item | Verdict | Evidence |
+|---|------|---------|----------|
+| F1 | DEF-006: first frame matches the system theme | **Fixed (code review); QA owns the race measurement (F7)** | `layout.tsx:43-45` renders `ThemeInitScript` in `<head>`, so `.dark`/`.light` and `color-scheme` are set before the parser creates `<body>`. That closes the window DEF-006 describes (next-themes' script is the first child *inside* `<body>`). The constraints hold: nonce from `x-nonce` (`theme-init-script.tsx:23`), no `unsafe-inline`, no CSP or header change, no second token declaration (`globals.css` change is QLT-14 only). The storage key is shared through `theme-constants.ts` and set explicitly on the provider (`theme-provider.tsx:18`), so the two scripts cannot read different keys. React writes script children unescaped apart from `</script`; the unit test at `:80-85` asserts the whole text is present verbatim. `suppressHydrationWarning` on the `<script>` covers the browser's nonce hiding. Tests: 8 unit cases in `theme-init-script.test.tsx` (system dark/light, stored `system`/`light`/`dark`, blocked storage, unknown name, nonce on/off) run the real script text in a `vm` context. QA's AC4-03 and its sensitivity case are unchanged and strict. The PR body reports 6/6 on Firefox and 6/6 on Chromium |
+| F3 | DEF-004: FieldLabel second focus ring | **Fixed** | `field.tsx:94-103`: the three `has-[:focus-visible]` border and ring classes are gone. The ADR-005 local-edit comment is present. The remaining `has-data-checked:*` classes style the checked state, not focus. The resting `border` takes `--border` from the base layer (`globals.css:315`). The allowance and `it.fails` are removed, and a plain `it` (`ac3-components.test.ts:235`) guards the regression |
+| F4 | QLT-14: `[data-styled="true"]` | **Fixed** | `globals.css:385-451`: every look rule matches by value, and specificity is unchanged, so the round-2 cascade analysis still holds. The header comment (:374-376) records why. Tests: a stylesheet scan (`tests/design/toast-selectors-qlt14.test.ts`, non-vacuous, rejects `[data-styled]` by presence) and a behavioural e2e (`e2e/nut-14-toast.spec.ts:186-210`) that flips the live toast to `"false"` and expects padding `0px`, no shadow and no underline. The PR body says it failed before the change. Flipping the attribute is a fair stand-in for `toast.custom`, because the CSS sees only the attribute |
+
+## Findings (new in round 3)
+
+| ID | Severity | File:line | Issue | Impact | Suggested fix / test |
+|----|----------|-----------|-------|--------|----------------|
+| QLT-17 | Info | `src/components/common/theme-init-script.tsx:11`; `src/components/common/theme-provider.tsx:14-19` | Only the storage key is shared. The head script hard-codes the other settings it mirrors (`"system"` default, class strategy, the `light`/`dark` pair). If someone later changes `THEME_SETTINGS` (for example `defaultTheme`, `themes`, a `value` map or a `forcedTheme`), the two scripts disagree silently, and the first frame is wrong again in the opposite direction. Separately, `reads.every(...)` in the test (`theme-init-script.test.tsx:40`) passes even when nothing is read. | Nothing breaks today; the settings are fixed and match. This is a maintenance trap of the same kind as DEF-006. | Optional. Move `defaultTheme` (and the theme pair) into `theme-constants.ts` and interpolate them into the script the same way as the key. Or export `THEME_SETTINGS` and add a unit case asserting `{attribute:"class", defaultTheme:"system", enableSystem:true}` with a comment "change the head script too". In the test, assert `reads` equals `[THEME_STORAGE_KEY]` |
+| QLT-18 | Info | `src/components/common/theme-init-script.tsx:11` | Only `localStorage.getItem` is inside `try`. A stored value with whitespace (for example `"a b"`) makes `classList.add` throw an uncaught `InvalidCharacterError`, which is a console error, and the page renders light. next-themes wraps its whole script in `try`, but its provider effect later calls `classList.add` with the same value unguarded. The app therefore already threw on such a value, so this is **not a regression**. QA's AC4-07 (`"purple"`) is unaffected. | Reachable only by hand-editing storage in devtools, since `setTheme` is not exposed yet. | Optional. Wrap the body in one `try{…}catch(e){}`, or ignore any stored value that is not `light`, `dark` or `system`. Do the latter when the theme switcher story (with `setTheme`) lands. Test: a unit case with `stored: "a b"` that expects no throw |
+| QLT-19 | Info (praise) | `theme-init-script.test.tsx`, `toast-selectors-qlt14.test.ts`, `e2e/nut-14-toast.spec.ts:186-210` | The unit test runs the shipped script string itself in a `vm` sandbox, not a re-implementation. The QLT-14 fix has both a fast stylesheet guard and a behavioural check. The DEF-004 fix keeps the strict general assertion and adds a spelling-tolerant one. | — | None |
+
+## Previous findings (round 3 status)
+
+| ID | Round-2 severity | Status | Evidence |
+|----|------------------|--------|----------|
+| QLT-13 | Minor | **Open, tracked** (needs ux-expert ruling) | The PR body note after deviation (c) says "`closeButton` is gallery-only" (F6). There is no code change, as intended. It must be ruled on before any story enables `closeButton` |
+| QLT-14 | Minor | **Fixed** | See F4 |
+| QLT-15 | Info | **Open, deferred** to the Undo story (LOG-UI-04) | No change in scope |
+| QLT-16 | Info (praise) | Closed | — |
+
+## Issues for other roles
+- **qa-engineer (F7):** AC4-03 dark × 10 on Firefox and Chromium is the evidence that confirms F1. This review confirms only the mechanism.
+- **reviewer-security:** F1 adds a nonce'd inline `<script>` and changes the `<head>` (brief: "+ security if script/nonce/CSP code changes"). I found no CSP or header change, but the nonce handling is yours to sign off.
+- **developer (optional, any later story):** QLT-17 and QLT-18. Do QLT-18 together with the theme-switcher story.
+
+---
+
+# Round 2 report (`3a0ccc9..c50c7ec`, kept for the record)
 
 ## Summary
 All three blocking findings from round 1 are fixed, and each fix has a test that would have caught the original defect.
