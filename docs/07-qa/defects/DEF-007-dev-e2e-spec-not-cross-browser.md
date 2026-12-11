@@ -7,7 +7,7 @@
 | Priority | P2 |
 | Type | Test (developer-owned spec) |
 | Jira / GitHub | NUT-80 / #40 |
-| Status | Open (logged 2026-12-10) |
+| Status | Fixed and verified (QA round 3, 2026-12-11, head `c65aa58`) |
 | Found by / date | qa-engineer, 2026-12-10 |
 | Build / commit | `daa2548` on `feat/NUT-14-design-tokens-components` |
 | Environment | Playwright Firefox 1572 and WebKit 2388, Windows 11, `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-14 --project=firefox --project=webkit` (no concurrent load) |
@@ -30,5 +30,5 @@ Three red cases on Firefox/WebKit. The same product behaviour passes QA's cross-
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Verified | qa-engineer | | `E2E_ALL_BROWSERS=true` run, Firefox and WebKit |
+| Fixed | developer | 2026-12-11 | `1b1cfc7`: the spec passes on Firefox and WebKit (CSP wording and count, `box-shadow` normalised), toast tests moved to `e2e/nut-14-toast.spec.ts`; `c65aa58` adds the `data-styled="true"` selector test |
+| Verified | qa-engineer | 2026-12-11 | `E2E_ALL_BROWSERS=true npx playwright test --workers=3`: `nut-14-design-tokens.spec.ts` and `nut-14-toast.spec.ts` have 0 failures in Chromium, Firefox and WebKit (90 passed lines in the three projects together) |

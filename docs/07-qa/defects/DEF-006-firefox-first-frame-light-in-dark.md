@@ -7,7 +7,7 @@
 | Priority | P2 |
 | Type | Product (suspected; the check is a race measurement, see Notes) |
 | Jira / GitHub | NUT-79 / #39 |
-| Status | Open (logged 2026-12-10) |
+| Status | Fixed and verified (QA round 3, 2026-12-11, head `c65aa58`) |
 | Found by / date | qa-engineer, 2026-12-10 |
 | Build / commit | `daa2548` (code of `c50c7ec`) on `feat/NUT-14-design-tokens-components`, production build, `APP_ENV=ci` |
 | Environment | Playwright Firefox (1572), Windows 11, Node 24.19.0, `E2E_ALL_BROWSERS=true` |
@@ -34,8 +34,8 @@ The first-frame hook runs in `requestAnimationFrame`, i.e. just before a paint, 
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Verified | qa-engineer | | 3 clean Firefox repeats |
+| Fixed | developer | 2026-12-11 | `c023f80`: `ThemeInitScript` (nonce'd inline script) is the first child of `<head>` in `src/app/layout.tsx`; storage key shared through `theme-constants.ts`; no CSP relaxation |
+| Verified | qa-engineer | 2026-12-11 | AC4-03 dark, `--repeat-each=10 --workers=1`: Firefox 10 of 10, Chromium 10 of 10. Full run, all three browsers: AC4-03 dark and light pass in Chromium, Firefox and WebKit, and the sensitivity case (the stripped page is wrong in dark) still passes, so the test can see the defect. Before the fix: 3 of 4 Firefox runs red |
 
 ## Update 2026-12-10: also seen on Chromium in CI
 CI run 48715651074 (head `2ac7130`, `ubuntu-latest`, Chromium): "AC4-03 ... (dark)" failed on the first attempt (`rgb(246, 248, 251)` at the first frame) and passed on the retry, so the job reported it as flaky. The race is therefore not Firefox-only; it shows when the runner is slower. Priority raised to P2 because it decides whether the AC-4 "no flash" promise holds on a loaded phone.

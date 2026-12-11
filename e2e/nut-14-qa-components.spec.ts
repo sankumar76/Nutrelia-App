@@ -256,6 +256,9 @@ test.describe("AC-3: Form with react-hook-form and Zod (the `field` components)"
     page,
   }) => {
     await page.goto(GALLERY);
+    // The server HTML holds three aria-hidden Radix checkbox "bubble" inputs without an id that
+    // React removes at hydration; counting inputs before that is a race (seen under load).
+    await waitForHydration(page);
     await expect(page.getByLabel("Display name")).toHaveAttribute("autocomplete", "nickname");
     await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "email");
     const unlabelled = await page.evaluate(() =>

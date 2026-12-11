@@ -94,3 +94,54 @@ All four are linked to NUT-14 in Jira ("relates to") and cross-linked to their G
 | developer | Fix DEF-007 (spec) and decide DEF-005, DEF-006, DEF-004; then switch the two known-defect tests to plain `it`/`test`. |
 | ux-expert | OQ-11 (Logo glow). |
 | solution-architect | #35 (CI check for the 200 KB budget). |
+
+---
+
+## Round 3 addendum (F7, 2026-12-11, head `c65aa58`)
+
+**Recommendation: ACCEPT** (G7 for merge to `master`). All nine ACs still pass; DEF-004, DEF-006 and DEF-007 are fixed and verified; no open Sev-1 or Sev-2 defect; no new product defect. One QA test defect found and fixed (DEF-008, Sev-4). Residual risk for the first post-merge `master` run is stated in "Merge risk" below; it is a judgement, not a guarantee.
+
+Environment: Windows 11, Node 24.19.0, production build of `c65aa58` (`npm run build`, same one warning), Playwright Chromium, Firefox, WebKit, PostgreSQL 17 container, `E2E_ALL_BROWSERS=true`. Suites were run one after another, nothing else running.
+
+### F7 results
+| Check | Command | Result |
+|-------|---------|--------|
+| AC4-03 dark x10, Firefox | `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-14-qa-tokens-theme.spec.ts -g "AC4-03 the theme is right.*\(dark\)" --project=firefox --workers=1 --repeat-each=10` | **10 of 10 pass** (before the fix: 3 of 4 runs red) |
+| AC4-03 dark x10, Chromium | same, `--project=chromium` | **10 of 10 pass** |
+| Full e2e, three browsers | `E2E_ALL_BROWSERS=true npx playwright test --workers=3` (3 workers: the developer's choice; the machine handles it, the default of 7 overloads it; `retries` is 0 locally, CI uses 1) | 738 tests: **695 passed, 4 failed, 39 skipped** (12.2 min). Per browser, chromium 246: 244 passed, 1 failed, 1 skipped; firefox 246: 225 passed, 2 failed, 19 skipped; webkit 246: 226 passed, 1 failed, 19 skipped. "Passed" includes one expected failure per browser (DEF-005 `test.fail`, AC3-14, still red as designed). Skips are the by-design ones (AC4-03 sensitivity in light; NUT-12 outage cases and `env-fail-fast` outside Chromium) |
+| Unit regression | `npm test` | **764 of 764 pass**, 52 files, coverage gate green (1 m 59 s). `npx tsc --noEmit` 0 errors; Prettier and ESLint clean on the file I edited |
+| Re-check after my test fix | `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-14-qa-components.spec.ts --workers=3` | 45 of 45 pass |
+
+The 4 failures of the full run, none a NUT-14 product failure:
+| # | Case | Cause | Disposition |
+|---|------|-------|-------------|
+| 1 | Chromium AC3-12 (labels and autocomplete) | QA test race: counted `aria-hidden` Radix checkbox inputs that exist only in the server HTML, before hydration | **DEF-008**, fixed (`waitForHydration`), 40 of 40 repeats, 45 of 45 file run |
+| 2, 3 | Firefox and WebKit NUT-12 AC6-05 | `afterAll` calls `app.stop()` although `beforeAll` never ran (the describe skips outside Chromium); fails on the first attempt, passes on the retry | Pre-existing: the same two cases were "flaky" (green) in master's push run for NUT-12 (47537212231). Re-run with `--retries=1`: 2 flaky, then green. Part of #42 |
+| 4 | Firefox `security-headers` "404 page renders without CSP violations" | `waitForLoadState("networkidle")` timed out at 30 s | #42, see below |
+
+### Defect verification
+| ID | Result | Evidence | Status now |
+|----|--------|----------|------------|
+| DEF-006 (NUT-79 / #39) | Verified | `ThemeInitScript` is in `<head>` (`layout.tsx`, `theme-init-script.tsx`); AC4-03 dark 10/10 Firefox and 10/10 Chromium; full run: AC4-03 dark and light pass in all three browsers, sensitivity case (stripped page wrong in dark) still passes in all three, so the test still detects the defect | Fixed and verified |
+| DEF-007 (NUT-80 / #40) | Verified | `nut-14-design-tokens.spec.ts` and `nut-14-toast.spec.ts` have no failure in Chromium, Firefox or WebKit | Fixed and verified |
+| DEF-004 (NUT-78 / #38) | Verified | Three classes gone from `field.tsx`; strict test is a plain `it` and passes in the 764; no `it.fails` left in `tests/acceptance/nut-14/` | Fixed and verified |
+| DEF-005 (NUT-77 / #37) | Not in the F-list; still open, unchanged | `test.fail` (AC3-14) still red as designed in all three browsers | Open, Sev-3; no Sev-1/2, so not a G7 blocker by rule, but I found no recorded decision to fix or defer it: master or product-owner should record one (the LOG Undo toast inherits it) |
+| DEF-008 (NUT-81 / #43) | New, test defect | see above | Fixed and verified |
+
+Test count did not go down: Chromium 246 now against 245 at `b8a7bde`; nothing skipped or weakened (the only edit to a test is the added wait in AC3-12).
+
+### #42 and the merge risk (Recommendation, not a decision)
+Facts I measured:
+1. Master history: only two pushes to `master` reached the e2e job so far, both all-browser and green: NUT-11 (47355637952, 103 passed) and NUT-12 (47537212231, 120 passed, **2 flaky** = the AC6-05 first-attempt failure on Firefox and WebKit above, green on the retry). The NUT-11 Firefox networkidle specs passed first time in both runs (ubuntu, 2 workers, 156 tests in 32 s).
+2. Same Firefox networkidle group (`security-headers`, `nut-11-ac8-headers-extended`, `nut-11-a11y-basics`; 33 tests x5 repeats, `--workers=2 --retries=0`, this Windows machine): **master `a0e600f` (built in a scratch worktree, removed afterwards) 0 of 165 and 0 of 165; NUT-14 head 5 of 165 and 2 of 165** (7 of 330, 2.1 %; Fisher exact p about 0.01). Failures come in pairs on one worker (home and 404 back to back), and a retry in a fresh worker passed. A serial probe of 60 Firefox page loads, alone and 3 processes at once, never failed to reach network idle, so I could not isolate the cause.
+3. So #42 is **not demonstrably only pre-existing**: the `networkidle` pattern is fragile on master's code too (the developer saw it with the head script removed), but on this machine it appears only on the NUT-14 build. NUT-14 adds fonts, the Toaster and more JS to every page; I have no mechanism, only the rate difference.
+4. CI behaviour: `retries: 1` on CI. A master run goes red only if the same case fails twice. If the 2 % per attempt held on Linux and attempts were independent, that is about 0.04 % per case, below 0.5 % for the 6 or so affected cases; the pair clustering and the machine difference make this uncertain. AC6-05 Firefox and WebKit will almost certainly show as "flaky" (green) again, as in the NUT-12 run.
+5. Duration: the `e2e` job has `timeout-minutes: 20`. NUT-12's all-browser run took 2 min for 156 tests; this suite is 738 tests. Chromium alone is 1.6 min in CI, so I expect about 6 to 10 min for three browsers on 2 workers. Not measured on ubuntu: that needs a push to `master` (the workflow has no manual trigger).
+
+Assessment: **likelihood that the first post-merge `master` run turns red: low (my estimate under 5 %, mostly from unmeasured Linux behaviour and runtime)**, expected visible effect is 2 to 3 "flaky" notes. I recommend merging, and fixing #42 right after as a QA/developer follow-up before the next story pushes to `master`: (a) replace `networkidle` by `load` plus the existing `window.next` check, (b) guard `app?.stop()` in the NUT-12 `afterAll` (or move the browser skip to a file-level guard) so Firefox and WebKit stop producing a flaky first attempt, (c) if (a) does not remove it, find what keeps Firefox's network busy on the NUT-14 build. None of these assertions needs weakening. I did not edit the NUT-11 or NUT-12 specs: they belong to #42 and changing them was outside F7.
+
+### Merge-risk note on unproven items
+Not measured: Linux Firefox/WebKit timing, ubuntu e2e duration, a screenshot of a first frame (H-02 on a real device remains Santhosh's check). Everything else in this addendum was run on `c65aa58`.
+
+### Open defects after round 3
+Sev-1: 0, Sev-2: 0, Sev-3: 1 (DEF-005, open, decision to record), Sev-4: 0 open (DEF-008 fixed). Follow-up issues: #35, #42.

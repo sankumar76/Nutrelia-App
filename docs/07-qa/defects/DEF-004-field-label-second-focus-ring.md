@@ -7,7 +7,7 @@
 | Priority | P3 |
 | Type | Product |
 | Jira / GitHub | [NUT-78](https://sankumar76.atlassian.net/browse/NUT-78) (Bug, relates to NUT-14) / [#38](https://github.com/sankumar76/Nutrelia-App/issues/38) |
-| Status | Open (logged 2026-12-06) |
+| Status | Fixed and verified (QA round 3, 2026-12-11, head `c65aa58`) |
 | Found by / date | qa-engineer, 2026-12-06 |
 | Build / commit | `c50c7ec` on `feat/NUT-14-design-tokens-components` (with QA tests merged) |
 | Environment | Node 24.19.0, shadcn CLI 4.24.1 output (`radix-nova`), Windows 11 |
@@ -32,6 +32,6 @@ The wrapping label also draws a `ring-3` box shadow at 50 % of `--ring` and swit
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | switch the `it.fails` to `it`, drop the allowance |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-11 | `e27804d`: the three ring/border classes removed from `FieldLabel` (`src/components/ui/field.tsx`), local edit noted in the file |
+| Regression test added | developer | 2026-12-11 | `tests/acceptance/nut-14/ac3-components.test.ts` "AC7-02 DEF-004 FieldLabel adds no ring, ring colour or border colour on focus" is a plain `it`; the `it.fails` marker and the three-class allowance are gone |
+| Verified | qa-engineer | 2026-12-11 | `npm test` 764 of 764 pass (52 files, coverage gate green); no `it.fails` left in `tests/acceptance/nut-14/`; `field.tsx` read at `c65aa58` |
