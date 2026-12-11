@@ -22,7 +22,7 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-11 by master (NUT-14 story gate attempt 2: CONDITIONAL GO; P1 STD-17 pre-merge; D-023; C29–C35 in force; RISK-018 note) |
 
-## ⏸ Resume point (updated 2026-12-11, PAUSED on user request)
+## ▶ Resume point (updated 2026-12-11, RESUMED; step 1 QA on PR #44 in flight)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** 731cac8 (NUT-14, PR #32). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8; master push run 48760655660 green on all browsers).
@@ -136,6 +136,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-11 | orchestrator | Resumed from pause; qa-engineer briefed to finish PR #44 AC8-13b proof, repeats, full run, verdict | NUT-14 14703, PR #44 |
 | 2026-12-11 | master | NUT-14 story gate attempt 2: CONDITIONAL GO at 4039487 (E1–E4, E6 met; E5 ruled: STD-17 fix pre-merge P1, DEF-008 accepted, #42 → C35); D-023 (known-failure definition); DEF-005 deferred (C29); C30 reading confirmed | gate-log, NUT-14, PR #32 |
 | 2026-12-11 | master | NUT-14 story gate: NO-GO for merge at b8a7bde (push-matrix red: DEF-007, DEF-006); fix pass F1–F7, CONDITIONAL GO on E1–E6 without a new master call; D-022; C26 closed; C29–C34; RISK-018; #41 | gate-log, NUT-14, PR #32 |
 | 2026-12-10 | master | D-021: Santhosh's answer to 14660 recorded: no cuts ((a)–(c) rejected), all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted; 19 Jan open until C8 (Thu 17 Dec); RISK-001 20 🔴, RISK-015 12 🟡 notes | NUT-1 14662, `docs/00-governance/` |
