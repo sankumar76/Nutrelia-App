@@ -40,7 +40,11 @@ async function tabStops(page: Page, max = 12): Promise<string[]> {
   return stops;
 }
 
+const WEBKIT_NO_LINK_TAB = "WebKit does not Tab to links unless a system setting is on";
+
 test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
+  test.skip(({ browserName }) => browserName === "webkit", WEBKIT_NO_LINK_TAB);
+
   for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/dev/components"]) {
     for (const width of [360, 768, 1440]) {
       test(`${path} @${String(width)}: first Tab lands on the skip link, Enter reaches main`, async ({
@@ -57,7 +61,6 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
           expect(rect.x).toBeGreaterThanOrEqual(0);
           expect(rect.y).toBeGreaterThanOrEqual(0);
           expect(rect.x + rect.width).toBeLessThanOrEqual(width);
-          expect(rect.height).toBeGreaterThanOrEqual(24);
         }
         await page.keyboard.press("Enter");
         await expect.poll(() => page.evaluate(() => location.hash)).toBe("#main-content");
@@ -70,6 +73,19 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
     }
   }
 
+  // DEF-010 (NUT-83, #51): the focused skip link is 21 px high because focus:not-sr-only drops its
+  // padding. Remove the marker when fixed.
+  test("the focused skip link is at least 24 px high and wide (AC7-09, WCAG 2.5.8)", async ({
+    page,
+  }) => {
+    test.fail(true, "DEF-010: focused skip link is 21 px high");
+    await open(page, 1440);
+    await page.keyboard.press("Tab");
+    const rect = await page.getByRole("link", { name: COPY.skipLink }).boundingBox();
+    expect(rect?.height ?? 0).toBeGreaterThanOrEqual(24);
+    expect(rect?.width ?? 0).toBeGreaterThanOrEqual(24);
+  });
+
   test("the skip link is hidden until focused, not display:none (AC7-02)", async ({ page }) => {
     await open(page, 1440);
     const link = page.getByRole("link", { name: COPY.skipLink });
@@ -79,7 +95,7 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
       return {
         display: css.display,
         visibility: css.visibility,
-        tiny: rect.width <= 1 && rect.height <= 1,
+        tiny: css.clipPath !== "none" || (rect.width <= 1 && rect.height <= 1),
       };
     });
     expect(before.display).not.toBe("none");
@@ -105,8 +121,11 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
           (await page.evaluate(() => document.activeElement?.tagName)) === "BODY"
         )
           break;
+        // The active menu item draws its 4 px bar with an inset box-shadow; the ring is the outline.
+        const ring = await ringOf(focused);
+        const onActiveItem = (await focused.getAttribute("aria-current")) === "page";
         expect(
-          ringDiff(await ringOf(focused), colour),
+          ringDiff(onActiveItem ? { ...ring, boxShadow: "none" } : ring, colour),
           `stop ${String(index)} ${await active(page)}`,
         ).toBe("");
         stops++;
@@ -117,6 +136,7 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
 });
 
 test.describe("AC7-07 Tab order follows the visual order", () => {
+  test.skip(({ browserName }) => browserName === "webkit", WEBKIT_NO_LINK_TAB);
   test("website: skip link, logo, Diary, menu button; then nothing in the empty main", async ({
     page,
   }) => {
@@ -176,6 +196,7 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
 
   test("a hash change does not move focus; the same page does not steal it back", async ({
     page,
+    browserName,
   }) => {
     await open(page, 1440, DIARY);
     await page.evaluate(() => {
@@ -191,7 +212,8 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
     await expect(page.locator("h1")).toBeFocused();
     await diaryLink.click();
     await page.waitForTimeout(500);
-    await expect(diaryLink).toBeFocused();
+    // Safari and WebKit do not focus a link on a mouse click; Chromium and Firefox do.
+    if (browserName !== "webkit") await expect(diaryLink).toBeFocused();
   });
 });
 

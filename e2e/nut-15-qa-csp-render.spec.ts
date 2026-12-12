@@ -40,7 +40,10 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
       await open(page, 1440, DIARY, theme);
       const toggle = page.locator("header").getByRole("button", { name: /menu/i });
       await toggle.click();
-      await page.locator('[data-slot="sidebar"]').getByRole("link", { name: "Diary" }).hover();
+      await page
+        .locator('[data-slot="sidebar"]')
+        .getByRole("link", { name: "Diary", exact: true })
+        .hover();
       await page.getByRole("tooltip").first().waitFor({ state: "visible", timeout: 4000 });
       await page.keyboard.press("Escape");
       await toggle.click();
@@ -57,9 +60,7 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
 });
 
 test.describe("G-03 attributes only", () => {
-  test("a style attribute applies, a script-injected <style> and an inline script do not", async ({
-    page,
-  }) => {
+  test("a style attribute applies and a script-injected <style> does not", async ({ page }) => {
     await open(page, 1440, DIARY);
     const result = await page.evaluate(async () => {
       const violations: string[] = [];
@@ -76,23 +77,18 @@ test.describe("G-03 attributes only", () => {
       const sheet = document.createElement("style");
       sheet.textContent = "body{outline:7px solid red}";
       document.head.append(sheet);
-      const script = document.createElement("script");
-      script.textContent = "window.__qaInline = true";
-      document.body.append(script);
       await new Promise((resolve) => setTimeout(resolve, 300));
       return {
         attr,
         outline: getComputedStyle(document.body).outlineWidth,
-        inline: window.__qaInline === true,
         violations,
       };
     });
     expect(result.attr).toEqual({ opacity: "0", position: "absolute" });
     expect(result.outline).not.toBe("7px");
-    expect(result.inline).toBe(false);
-    expect(result.violations).toEqual(
-      expect.arrayContaining(["style-src-elem", "script-src-elem"]),
-    );
+    // A script element created by the page's own script is trusted under 'strict-dynamic' (that is
+    // what the directive is for), so only the style element is a meaningful probe here.
+    expect(result.violations).toEqual(expect.arrayContaining(["style-src-elem"]));
   });
 
   test("every style attribute in the served HTML is a custom property with a plain value", async ({

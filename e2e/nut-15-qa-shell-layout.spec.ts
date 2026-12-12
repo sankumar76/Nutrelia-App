@@ -41,8 +41,8 @@ test.describe("AC1 the full menu at 1024 and wider", () => {
       await page.waitForFunction(() => window.scrollY > 100);
       const after = await box(sideMenu(page).locator('[data-slot="sidebar-container"]'));
       expect(Math.round(after.y)).toBe(0);
-      const main = await box(page.locator("main"));
-      expect(main.x).toBeGreaterThanOrEqual(menu.x + menu.width + 24 - 1);
+      const content = await box(page.locator("main h1"));
+      expect(content.x).toBeGreaterThanOrEqual(menu.x + menu.width + 24 - 1);
     });
   }
 
@@ -86,7 +86,12 @@ test.describe("AC1 the full menu at 1024 and wider", () => {
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
-    expect(text.slice(0, 3)).toEqual(["Nutrelia", "Track", "Diary"]);
+    // innerText applies the group label's uppercase style, so compare without case.
+    expect(text.slice(0, 3).map((line) => line.toLowerCase())).toEqual([
+      "nutrelia",
+      "track",
+      "diary",
+    ]);
     for (const forbidden of ["Foods", "My Foods", "Settings", "Log out", "Add food"]) {
       expect(text, forbidden).not.toContain(forbidden);
     }
@@ -100,7 +105,7 @@ test.describe("AC1 the full menu at 1024 and wider", () => {
     page,
   }) => {
     await open(page, 1440);
-    const item = sideMenu(page).getByRole("link", { name: "Diary" });
+    const item = sideMenu(page).getByRole("link", { name: "Diary", exact: true });
     const metrics = await item.evaluate((element) => {
       const css = getComputedStyle(element);
       const icon = element.querySelector("svg");
@@ -125,13 +130,14 @@ test.describe("AC1 the full menu at 1024 and wider", () => {
 
   test("the current item is marked, and only that one (AC1-06)", async ({ page }) => {
     await open(page, 1440);
-    await expect(page.locator('a[aria-current="page"]')).toHaveCount(1);
-    await expect(sideMenu(page).getByRole("link", { name: "Diary" })).toHaveAttribute(
+    // The hidden bottom bar is in the page too; only the visible navigation counts.
+    await expect(page.locator('a[aria-current="page"]:visible')).toHaveCount(1);
+    await expect(sideMenu(page).getByRole("link", { name: "Diary", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
     );
     const bg = await sideMenu(page)
-      .getByRole("link", { name: "Diary" })
+      .getByRole("link", { name: "Diary", exact: true })
       .evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(colourDiff(bg, token("light", "--nav-active-bg"))).toBe("");
   });
@@ -175,14 +181,14 @@ test.describe("AC2 the rail at 768 to 1023", () => {
       await open(page, width, 800);
       expect((await box(sideMenu(page))).width).toBe(MENU_RAIL_PX);
       await expect(sideMenu(page).getByText("Track", { exact: true })).toBeHidden();
-      await expect(sideMenu(page).getByRole("link", { name: "Diary" })).toBeVisible();
+      await expect(sideMenu(page).getByRole("link", { name: "Diary", exact: true })).toBeVisible();
       await expect(sideMenu(page).getByRole("group", { name: "Track" })).toHaveCount(1);
       await expect(toggle(page)).toHaveCount(1);
       await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
       await expect(toggle(page)).toHaveAccessibleName("Expand menu");
       expect(await noSidewaysScroll(page)).toBe("");
-      const main = await box(page.locator("main"));
-      expect(main.x).toBe(MENU_RAIL_PX + 24);
+      const heading = await box(page.locator("main h1"));
+      expect(heading.x).toBe(MENU_RAIL_PX + 24);
     });
   }
 
@@ -194,10 +200,10 @@ test.describe("AC2 the rail at 768 to 1023", () => {
     await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
     await expect(toggle(page)).toHaveAccessibleName("Collapse menu");
     await expect.poll(async () => (await box(sideMenu(page))).width).toBe(MENU_EXPANDED_PX);
-    const main = await box(page.locator("main"));
-    expect(main.x).toBe(MENU_EXPANDED_PX + 24);
+    const heading = await box(page.locator("main h1"));
+    expect(heading.x).toBe(MENU_EXPANDED_PX + 24);
     const menu = await box(sideMenu(page));
-    expect(main.x).toBeGreaterThanOrEqual(menu.x + menu.width);
+    expect(heading.x).toBeGreaterThanOrEqual(menu.x + menu.width);
     await expect(
       page.locator('[role="dialog"], [data-radix-portal]:not([data-radix-popper-content-wrapper])'),
     ).toHaveCount(0);
@@ -239,7 +245,7 @@ test.describe("AC3 the phone bottom bar below 768", () => {
       expect(bar.height).toBeGreaterThanOrEqual(BOTTOM_BAR_PX);
       expect(Math.round(bar.y + bar.height)).toBe(740);
       expect(bar.width).toBe(width);
-      const tab = await box(bottomBar(page).getByRole("link", { name: "Diary" }));
+      const tab = await box(bottomBar(page).getByRole("link", { name: "Diary", exact: true }));
       expect(tab.width).toBeLessThanOrEqual(120);
       expect(tab.height).toBeGreaterThanOrEqual(44);
       expect(Math.abs(tab.x + tab.width / 2 - width / 2)).toBeLessThanOrEqual(1);
