@@ -6,20 +6,35 @@ export type BodySegment =
 // Starts at `http://` or `https://` and stops at whitespace, angle brackets and quotes, so a URL
 // cannot swallow the markup or attribute value around it.
 const URL_CANDIDATE = /https?:\/\/[^\s<>"'`]+/gi;
-const TRAILING_PUNCTUATION = /[.,;:!?]$/;
+const TRAILING_PUNCTUATION = ".,;:!?";
+/**
+ * Longest text treated as a URL; a longer run stays plain text. 2,048 characters is the practical
+ * limit browsers and servers accept, and the cap keeps one huge body from costing more than a
+ * linear pass.
+ */
+const MAX_URL_LENGTH = 2_048;
 
-function count(text: string, character: string): number {
-  return text.split(character).length - 1;
-}
-
-/** Drops sentence punctuation and an unmatched `)` from the end, as in "(see https://a.test/x)." */
+/**
+ * Drops sentence punctuation and an unmatched `)` from the end, as in "(see https://a.test/x).".
+ * One pass: the parentheses are counted once and adjusted as characters are dropped.
+ */
 function trimTrailing(candidate: string): string {
-  let url = candidate;
-  for (;;) {
-    if (TRAILING_PUNCTUATION.test(url)) url = url.slice(0, -1);
-    else if (url.endsWith(")") && count(url, ")") > count(url, "(")) url = url.slice(0, -1);
-    else return url;
+  let open = 0;
+  let close = 0;
+  for (const character of candidate) {
+    if (character === "(") open += 1;
+    else if (character === ")") close += 1;
   }
+  let end = candidate.length;
+  while (end > 0) {
+    const last = candidate.charAt(end - 1);
+    if (TRAILING_PUNCTUATION.includes(last)) end -= 1;
+    else if (last === ")" && close > open) {
+      close -= 1;
+      end -= 1;
+    } else break;
+  }
+  return candidate.slice(0, end);
 }
 
 function isWebUrl(candidate: string): boolean {
@@ -37,6 +52,7 @@ export function splitLinks(text: string): BodySegment[] {
   const segments: BodySegment[] = [];
   let cursor = 0;
   for (const match of text.matchAll(URL_CANDIDATE)) {
+    if (match[0].length > MAX_URL_LENGTH) continue;
     const url = trimTrailing(match[0]);
     if (!isWebUrl(url)) continue;
     if (match.index > cursor)

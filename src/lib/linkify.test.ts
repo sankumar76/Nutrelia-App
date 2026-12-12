@@ -81,10 +81,36 @@ describe("splitLinks (NUT-13 AC-4)", () => {
     expect(splitLinks(html)).toEqual([{ kind: "text", value: html }]);
   });
 
-  it("AC-4 handles a very long URL and a very long word", () => {
-    const url = `https://example.test/${"a".repeat(5_000)}`;
-    expect(links(url)).toEqual([url]);
+  it("AC-4 links a URL of up to 2,048 characters and leaves a longer one as text", () => {
+    const prefix = "https://example.test/";
+    const longest = `${prefix}${"a".repeat(2_048 - prefix.length)}`;
+    expect(links(longest)).toEqual([longest]);
+    const tooLong = `${longest}a`;
+    expect(links(tooLong)).toEqual([]);
+    expect(splitLinks(tooLong)).toEqual([{ kind: "text", value: tooLong }]);
+  });
+
+  it("AC-4 handles a very long word", () => {
     expect(links("x".repeat(100_000))).toEqual([]);
+  });
+
+  // PRF-01: trimming used to re-count the parentheses after every dropped character (quadratic).
+  it.each([
+    ["closing parentheses", ")"],
+    ["punctuation", "."],
+    ["balanced pairs", "()"],
+  ])("AC-4 finishes quickly on 50,000 trailing %s", (_name, run) => {
+    const text = `see https://example.test/x${run.repeat(50_000)} end`;
+    const started = performance.now();
+    const segments = splitLinks(text);
+    expect(performance.now() - started).toBeLessThan(250);
+    expect(segments.map((segment) => segment.value).join("")).toBe(text);
+  });
+
+  it("AC-4 trims a run of unmatched closing parentheses down to the balanced part", () => {
+    expect(links(`(https://example.test/a(b)${")".repeat(40)}`)).toEqual([
+      "https://example.test/a(b)",
+    ]);
   });
 
   it("AC-4 keeps line breaks inside the text segments", () => {
