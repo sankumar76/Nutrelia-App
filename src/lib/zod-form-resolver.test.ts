@@ -46,6 +46,16 @@ describe("zodFormResolver", () => {
     expect(Object.keys(result.errors)).toEqual(["age"]);
   });
 
+  it("shows the text `translate` gives for a message key", async () => {
+    const texts: Record<string, string> = { tooShort: "Too short.", notANumber: "Digits only." };
+    const resolver = zodFormResolver<Values>(schema, (key) => texts[key] ?? key);
+    const result = await resolver({ name: "S", age: "x" }, undefined, options);
+    expect(result.errors).toEqual({
+      name: { type: "validation", message: "Too short." },
+      age: { type: "validation", message: "Digits only." },
+    });
+  });
+
   it("keeps the first of several messages for one field", async () => {
     const both = z.object({
       n: z.string().min(3, { error: "first" }).regex(/^\d+$/, { error: "second" }),

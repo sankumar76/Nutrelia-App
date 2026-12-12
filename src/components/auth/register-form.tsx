@@ -1,12 +1,13 @@
 "use client";
 
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { registerAction } from "@/actions/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
+  isRegisterErrorKey,
   registerSchema,
   REGISTER_FIELDS,
   type RegisterField,
@@ -44,8 +45,16 @@ function listMessages(errors: FieldErrors<RegisterInput>, labels: RegisterFormLa
  * on submit. The action redirects to the Diary on success, so this component only handles refusals.
  */
 export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
+  // The contract's messages are keys; the page hands the browser their texts (`labels.errors`).
+  const resolver = useMemo(
+    () =>
+      zodFormResolver(registerSchema, (key) =>
+        isRegisterErrorKey(key) ? labels.errors[key] : key,
+      ),
+    [labels.errors],
+  );
   const form = useForm<RegisterInput>({
-    resolver: zodFormResolver(registerSchema),
+    resolver,
     defaultValues: { username: "", email: "", password: "" },
     mode: "onBlur",
   });
