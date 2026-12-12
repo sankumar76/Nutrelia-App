@@ -1,0 +1,90 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { PageHeading } from "@/components/app-shell/page-heading";
+import type { RegisterFormLabels } from "@/components/auth/register-labels";
+import { RegisterForm } from "@/components/auth/register-form";
+import { safeNextPath } from "@/lib/safe-next";
+import { getSessionUser } from "@/server/auth/guards";
+
+interface RegisterPageProps {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/** "Create account | Nutrelia": the template adds the app name (UX section 4.4). */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Auth.register");
+  return { title: t("documentTitle") };
+}
+
+/** Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07). */
+async function loadLabels(): Promise<RegisterFormLabels> {
+  const t = await getTranslations("Auth.register");
+  // Written out key by key, so a key added to the contract without a text fails to compile.
+  const errors: RegisterFormLabels["errors"] = {
+    usernameInvalid: t("errors.usernameInvalid"),
+    usernameTaken: t("errors.usernameTaken"),
+    emailInvalid: t("errors.emailInvalid"),
+    passwordRules: t("errors.passwordRules"),
+    passwordTooLong: t("errors.passwordTooLong"),
+    passwordCommon: t("errors.passwordCommon"),
+  };
+  const strengthText = (level: string) => t("strength.prefix", { level });
+  const text: RegisterFormLabels["strength"]["text"] = {
+    empty: strengthText(t("strength.empty")),
+    weak: strengthText(t("strength.weak")),
+    fair: strengthText(t("strength.fair")),
+    good: strengthText(t("strength.good")),
+    strong: strengthText(t("strength.strong")),
+  };
+
+  return {
+    username: { label: t("fields.username.label"), hint: t("fields.username.hint") },
+    email: { label: t("fields.email.label") },
+    password: {
+      label: t("fields.password.label"),
+      hint: t("fields.password.hint"),
+      show: t("fields.password.show"),
+    },
+    strength: { label: t("strength.label"), text },
+    submit: t("submit"),
+    submitting: t("submitting"),
+    summaryTitle: t("summaryTitle"),
+    errors,
+    validation: t("errors.validation"),
+    conflict: t("errors.conflict"),
+    internal: t("errors.internal"),
+  };
+}
+
+/**
+ * SCR-02 Register (AUTH-01, AUTH-02). A signed-in visitor is sent on before any form renders: to the
+ * safe `next` if there is one, else to the Diary (UX section 4.4). A cookie whose session no longer
+ * exists counts as signed out and sees the form.
+ */
+export default async function RegisterPage({ searchParams }: RegisterPageProps) {
+  if ((await getSessionUser()) !== null) {
+    const { next } = await searchParams;
+    redirect(safeNextPath(Array.isArray(next) ? next[0] : next) ?? "/diary");
+  }
+
+  const t = await getTranslations("Auth.register");
+  const labels = await loadLabels();
+
+  return (
+    <>
+      <PageHeading>{t("title")}</PageHeading>
+      <RegisterForm labels={labels} />
+      <p className="text-center text-sm">
+        {t("login.prompt")}{" "}
+        <Link
+          href="/login"
+          className="text-brand-ink inline-flex min-h-(--tap) items-center font-semibold underline underline-offset-4"
+        >
+          {t("login.link")}
+        </Link>
+      </p>
+    </>
+  );
+}

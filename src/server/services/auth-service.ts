@@ -1,0 +1,114 @@
+import "server-only";
+import { isAPIError } from "better-auth/api";
+import type { RegisterInput } from "@/lib/contracts/auth";
+import { getAuth } from "@/server/auth/auth";
+import { isCommonPassword } from "@/server/auth/common-passwords";
+import { logError } from "@/server/log/log-event";
+import { emailExists, usernameExists } from "@/server/repositories/user-repository";
+
+/**
+ * Why a sign-up was refused, as far as the person may be told (architecture section 8, AC-5, AC-6):
+ * - `password_common`: the password is on the list (a field error);
+ * - `username_taken`: the User ID is in use (a field error, by design);
+ * - `account_conflict`: the email already has an account, or the library refused for a reason that
+ *   belongs to no field. One answer for all of them, so the response never says that an email exists;
+ * - `internal`: a real failure (database down, the list file missing, a bug). Reveals nothing.
+ */
+export type RegisterFailure =
+  "password_common" | "username_taken" | "account_conflict" | "internal";
+
+export type RegisterOutcome =
+  { readonly ok: true } | { readonly ok: false; readonly failure: RegisterFailure };
+
+const REFUSED: Readonly<Record<RegisterFailure, RegisterOutcome>> = {
+  password_common: { ok: false, failure: "password_common" },
+  username_taken: { ok: false, failure: "username_taken" },
+  account_conflict: { ok: false, failure: "account_conflict" },
+  internal: { ok: false, failure: "internal" },
+};
+
+/** Better Auth error codes that mean "this email already has an account". */
+const EMAIL_EXISTS_CODES = new Set([
+  "USER_ALREADY_EXISTS",
+  "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+]);
+const USERNAME_TAKEN_CODE = "USERNAME_IS_ALREADY_TAKEN";
+/** Codes for a failure inside the library's own writes: a race or a real fault, told apart below. */
+const WRITE_FAILED_CODES = new Set(["FAILED_TO_CREATE_USER", "FAILED_TO_CREATE_SESSION"]);
+
+function errorCode(error: unknown): string | undefined {
+  if (!isAPIError(error)) return undefined;
+  const code: unknown = Reflect.get(Object(error.body), "code");
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
+ * Decides what a failed `signUpEmail` call means. A write failure is ambiguous: a concurrent sign-up
+ * that took the User ID or the email a moment earlier violates a unique index, which Better Auth
+ * reports the same way as a database fault. The tables are asked what happened.
+ */
+async function classifyFailure(error: unknown, input: RegisterInput): Promise<RegisterFailure> {
+  const code = errorCode(error);
+  if (code === USERNAME_TAKEN_CODE) return "username_taken";
+  if (code !== undefined && EMAIL_EXISTS_CODES.has(code)) return "account_conflict";
+
+  if (code !== undefined && WRITE_FAILED_CODES.has(code)) {
+    try {
+      if (await usernameExists(input.username)) return "username_taken";
+      if (await emailExists(input.email)) return "account_conflict";
+    } catch {
+      return "internal";
+    }
+    return "internal";
+  }
+  // A rejection with an HTTP status below 500 that belongs to no field (INVALID_EMAIL after our own
+  // check passed, an unknown code): the generic conflict answer. Anything else is a real failure.
+  if (isAPIError(error) && error.statusCode < 500) return "account_conflict";
+  return "internal";
+}
+
+/**
+ * Creates an account and signs the person in (AC-1). Better Auth sets the session cookie through
+ * `nextCookies()`, so this must run inside a Server Action. The input already passed
+ * `registerSchema`; this adds the checks that need the server: the common-password list and the
+ * User ID lookup. The body is built field by field, so no privileged field can ride along (AC-7).
+ */
+export async function registerUser(input: RegisterInput): Promise<RegisterOutcome> {
+  try {
+    // Fails closed: when the list cannot be read, nobody registers (architecture section 8, rule 5).
+    if (await isCommonPassword(input.password)) return REFUSED.password_common;
+  } catch {
+    logError("register.failed", { reason: "common_password_list_unavailable" });
+    return REFUSED.internal;
+  }
+
+  try {
+    // Asked before Better Auth looks at the email, so a taken User ID is always answered as taken and
+    // cannot be used to learn whether an email has an account.
+    if (await usernameExists(input.username)) return REFUSED.username_taken;
+  } catch {
+    logError("register.failed", { reason: "username_lookup_failed" });
+    return REFUSED.internal;
+  }
+
+  try {
+    await getAuth().api.signUpEmail({
+      body: {
+        // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
+        name: input.username,
+        username: input.username,
+        email: input.email,
+        password: input.password,
+      },
+    });
+    return { ok: true };
+  } catch (error) {
+    // Redirects thrown by `nextCookies()` internals are not errors here: signUpEmail returns normally.
+    const failure = await classifyFailure(error, input);
+    if (failure === "internal") {
+      const code = errorCode(error);
+      logError("register.failed", code === undefined ? { reason: "unexpected" } : { code });
+    }
+    return REFUSED[failure];
+  }
+}

@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { TEST_AUTH_SECRET } from "../../../tests/support/auth-secret";
 import { EnvValidationError, parseEnv } from "./env";
 
 const databaseUrls = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@localhost:5432/app",
 } as const;
-const valid = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox", ...databaseUrls } as const;
+const valid = {
+  APP_ENV: "local",
+  EMAIL_TRANSPORT: "outbox",
+  ...databaseUrls,
+  BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+} as const;
 
 function failureOf(source: Record<string, string | undefined>): EnvValidationError {
   try {
@@ -19,7 +25,9 @@ function failureOf(source: Record<string, string | undefined>): EnvValidationErr
 
 describe("env (AC-6)", () => {
   it("accepts the required variables and ignores later-story variables", () => {
-    expect(parseEnv({ ...valid, BETTER_AUTH_SECRET: "x" })).toEqual(valid);
+    expect(parseEnv({ ...valid, RESEND_API_KEY: "x", EMAIL_FROM: "not-an-address" })).toEqual(
+      valid,
+    );
   });
 
   it("accepts postgres and postgresql database URLs, including Neon-style parameters", () => {
@@ -40,11 +48,31 @@ describe("env (AC-6)", () => {
       "EMAIL_TRANSPORT",
       "DATABASE_URL",
       "DATABASE_URL_UNPOOLED",
+      "BETTER_AUTH_SECRET",
     ]);
     expect(error.message).toContain("APP_ENV (missing)");
     expect(error.message).toContain("EMAIL_TRANSPORT (missing)");
     expect(error.message).toContain("DATABASE_URL (missing)");
     expect(error.message).toContain("DATABASE_URL_UNPOOLED (missing)");
+    expect(error.message).toContain("BETTER_AUTH_SECRET (missing)");
+  });
+
+  it("requires BETTER_AUTH_SECRET to be at least 32 characters, without echoing it (NUT-17 AC-9)", () => {
+    const short = "short-secret-VALUE-123";
+    const error = failureOf({ ...valid, BETTER_AUTH_SECRET: short });
+    expect(error.variables).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(error.message).toContain("BETTER_AUTH_SECRET (invalid)");
+    expect(error.message).not.toContain(short);
+    expect(
+      parseEnv({ ...valid, BETTER_AUTH_SECRET: "a".repeat(32) }).BETTER_AUTH_SECRET,
+    ).toHaveLength(32);
+  });
+
+  it("keeps the Vercel URL variables optional and passes them on when present", () => {
+    expect(parseEnv(valid)).not.toHaveProperty("VERCEL_URL");
+    expect(parseEnv({ ...valid, VERCEL_URL: "app-git-x.vercel.app" }).VERCEL_URL).toBe(
+      "app-git-x.vercel.app",
+    );
   });
 
   it.each(["DATABASE_URL", "DATABASE_URL_UNPOOLED"] as const)(

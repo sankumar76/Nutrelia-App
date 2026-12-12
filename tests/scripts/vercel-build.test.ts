@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import {
   BUILD_STEPS,
   decideBuild,
@@ -22,6 +23,7 @@ const validEnv = {
   EMAIL_TRANSPORT: "outbox",
   DATABASE_URL: "postgresql://user:password@host-pooler.example.test/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@host.example.test/app",
+  BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
 } as const;
 
 function recorder(results: readonly (number | null)[] = []) {

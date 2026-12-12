@@ -6,7 +6,7 @@ import {
   type LintProbe,
 } from "./eslint-probe";
 
-// Guard for the two single-entry-point imports (architecture sections 8 and 10, NUT-14 QLT-05 and
+// Guard for the single-entry-point imports (also zod, below) (architecture sections 8 and 10, NUT-14 QLT-05 and
 // SEC-01): `sonner` only through `ui/sonner.tsx`, `cn` and `cn/config` only through `lib/utils.ts`.
 
 const RESTRICTED = "no-restricted-imports";
@@ -67,5 +67,40 @@ describe("cn single entry point (QLT-03, architecture section 10)", () => {
   it("allows the configured helper through the alias", async () => {
     const code = 'import { cn } from "@/lib/utils";\nexport const join = cn;\n';
     expect(await rulesReported("src/components/ui/probe.tsx", code)).not.toContain(RESTRICTED);
+  });
+});
+
+describe("zod single entry point (architecture section 8, from NUT-17)", () => {
+  const ZOD_IMPORT = 'import { z } from "zod";\nexport const schema = z.string();\n';
+  const ZOD_SUBPATH_IMPORT =
+    'import { toJSONSchema } from "zod/v4";\nexport const convert = toJSONSchema;\n';
+
+  it.each([
+    ["a component", "src/components/probe.tsx"],
+    ["a server module", "src/server/probe.ts"],
+    ["a contract", "src/lib/contracts/probe.ts"],
+    ["the env schema", "src/server/config/env-schema.ts"],
+    ["a script", "scripts/probe.ts"],
+    ["a seed file", "prisma/seed/probe.ts"],
+    ["a test", "tests/probe.test.ts"],
+  ])("rejects a direct import of zod and zod/* in %s", async (_name, path) => {
+    expect(await rulesReported(path, ZOD_IMPORT)).toContain(RESTRICTED);
+    expect(await rulesReported(path, ZOD_SUBPATH_IMPORT)).toContain(RESTRICTED);
+  });
+
+  it("allows the package in src/lib/zod-config.ts only", async () => {
+    expect(await rulesReported("src/lib/zod-config.ts", ZOD_IMPORT)).not.toContain(RESTRICTED);
+  });
+
+  it("allows the re-export through the alias and through the relative .ts path", async () => {
+    const alias = 'import { z } from "@/lib/zod-config";\nexport const schema = z.string();\n';
+    const relative =
+      'import { z } from "../../lib/zod-config.ts";\nexport const schema = z.string();\n';
+    expect(await rulesReported("src/components/probe.tsx", alias)).not.toContain(RESTRICTED);
+    expect(await rulesReported("src/server/config/probe.ts", relative)).not.toContain(RESTRICTED);
+  });
+
+  it("keeps the other single entry points in force inside zod-config.ts", async () => {
+    expect(await rulesReported("src/lib/zod-config.ts", SONNER_IMPORT)).toContain(RESTRICTED);
   });
 });

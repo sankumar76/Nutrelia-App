@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { shouldRunBuild } from "../../../scripts/vercel-build";
+import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import {
   ROOT,
   SENTINEL,
@@ -40,6 +41,7 @@ function validEnv(database: TestDatabase, extra: Environment = {}): Environment 
     EMAIL_TRANSPORT: "outbox",
     DATABASE_URL: database.url,
     DATABASE_URL_UNPOOLED: database.url,
+    BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     ...extra,
   };
 }
@@ -244,6 +246,7 @@ describe("AC-3: input handling of the real script (stops at the first step, neve
       EMAIL_TRANSPORT: "outbox",
       DATABASE_URL: url,
       DATABASE_URL_UNPOOLED: url,
+      BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     });
     expect(result.status).toBe(1);
     const log = result.stdout + result.stderr;
@@ -273,6 +276,7 @@ describe("AC-3: command injection through the database URL", () => {
         EMAIL_TRANSPORT: "outbox",
         DATABASE_URL: payload,
         DATABASE_URL_UNPOOLED: payload,
+        BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
       });
       expect(result.status).toBe(1);
       for (const directory of [ROOT, process.cwd(), tmpdir()]) {

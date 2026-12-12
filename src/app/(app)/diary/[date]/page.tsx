@@ -6,6 +6,7 @@ import { getNotFoundMetadata } from "@/components/app-shell/not-found-content";
 import { PageContainer } from "@/components/app-shell/page-container";
 import { PageHeading } from "@/components/app-shell/page-heading";
 import { formatDiaryDate, isValidDateParam } from "@/lib/dates";
+import { requireUser } from "@/server/auth/guards";
 
 interface DiaryPageProps {
   readonly params: Promise<{ date: string }>;
@@ -26,9 +27,12 @@ export async function generateMetadata({ params }: DiaryPageProps): Promise<Meta
 /**
  * The empty Diary for one day (NUT-15 AC-4, AC-5). The meal cards arrive with LOG-01 (Sprint 2), so
  * the page has a heading, one sentence and no controls. A date that is not a real calendar date
- * is a not-found page, never an error.
+ * is a not-found page, never an error. The page guards itself because the layout does not run again
+ * on a client-side navigation.
  */
 export default async function DiaryDayPage({ params }: DiaryPageProps) {
+  // First, so a guest gets the login redirect for any date, valid or not (NUT-17 AC-8).
+  await requireUser();
   const { date } = await params;
   if (!isValidDateParam(date)) notFound();
 

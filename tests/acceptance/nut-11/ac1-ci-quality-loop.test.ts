@@ -49,6 +49,8 @@ describe("AC-1: quality loop and security scans are wired into CI", () => {
       "npm run db:drift",
       "npm test",
       "npm run build",
+      // Added by STORY-02.01 (NUT-17): the register route must ship the common-password list.
+      "node scripts/check-build-trace.ts",
     ];
     expect(commands).toEqual(order);
   });

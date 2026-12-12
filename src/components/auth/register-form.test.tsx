@@ -1,0 +1,118 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import messages from "@/messages/en.json";
+import type { RegisterFormLabels } from "./register-labels";
+
+// AC-1, AC-10 (UX section 4.4): the form as first rendered, before any interaction. Behaviour after
+// input (validation on blur, server errors, focus, the busy state) is covered end to end.
+
+vi.mock("@/actions/auth", () => ({ registerAction: vi.fn() }));
+
+const { RegisterForm } = await import("./register-form");
+
+const t = messages.Auth.register;
+const labels: RegisterFormLabels = {
+  username: { label: t.fields.username.label, hint: t.fields.username.hint },
+  email: { label: t.fields.email.label },
+  password: {
+    label: t.fields.password.label,
+    hint: t.fields.password.hint,
+    show: t.fields.password.show,
+  },
+  strength: {
+    label: t.strength.label,
+    text: {
+      empty: "Strength: Not entered yet",
+      weak: "Strength: Weak",
+      fair: "Strength: Fair",
+      good: "Strength: Good",
+      strong: "Strength: Strong",
+    },
+  },
+  submit: t.submit,
+  submitting: t.submitting,
+  summaryTitle: t.summaryTitle,
+  errors: {
+    usernameInvalid: t.errors.usernameInvalid,
+    usernameTaken: t.errors.usernameTaken,
+    emailInvalid: t.errors.emailInvalid,
+    passwordRules: t.errors.passwordRules,
+    passwordTooLong: t.errors.passwordTooLong,
+    passwordCommon: t.errors.passwordCommon,
+  },
+  validation: t.errors.validation,
+  conflict: t.errors.conflict,
+  internal: t.errors.internal,
+};
+
+const html = renderToStaticMarkup(<RegisterForm labels={labels} />);
+
+describe("RegisterForm, first render", () => {
+  it("does not post credentials in the address if submitted before the page is interactive", () => {
+    expect(html).toMatch(/<form[^>]*method="post"/);
+    expect(html).toMatch(/<form[^>]*noValidate/);
+  });
+
+  it("has exactly three inputs, in tab order: User ID, Email, Password", () => {
+    const inputs = [...html.matchAll(/<input[^>]*>/g)].map((match) => match[0]);
+    expect(inputs).toHaveLength(3);
+    expect(inputs[0]).toContain('name="username"');
+    expect(inputs[1]).toContain('name="email"');
+    expect(inputs[2]).toContain('name="password"');
+  });
+
+  it("gives each input a label, the right type and an autocomplete token", () => {
+    expect(html).toMatch(/<label[^>]*>User ID<\/label>/);
+    expect(html).toMatch(/<label[^>]*>Email<\/label>/);
+    expect(html).toMatch(/<label[^>]*>Password<\/label>/);
+    expect(html).toContain('type="email"');
+    expect(html).toContain('type="password"');
+    expect(html).toContain('autoComplete="username"');
+    expect(html).toContain('autoComplete="email"');
+    expect(html).toContain('autoComplete="new-password"');
+  });
+
+  it("links the label of every input to it", () => {
+    for (const match of html.matchAll(/<label[^>]*for="([^"]+)"/g)) {
+      expect(html).toContain(`id="${match[1] ?? ""}"`);
+    }
+  });
+
+  it("shows the User ID and password hints and no error before any input", () => {
+    expect(html).toContain(t.fields.username.hint);
+    expect(html).toContain(t.fields.password.hint);
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('aria-invalid="true"');
+  });
+
+  it("has a show-password button that is a real button with a constant name and aria-pressed", () => {
+    const button = html.match(/<button[^>]*aria-pressed[^>]*>/)?.[0] ?? "";
+    expect(button).toContain('type="button"');
+    expect(button).toContain('aria-pressed="false"');
+    expect(button).toContain(`aria-label="${t.fields.password.show}"`);
+  });
+
+  it("has one submit button, not busy, named Create account", () => {
+    const submit = html.match(/<button[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(submit).toContain("Create account");
+    expect(submit).not.toMatch(/\sdisabled(=|\s|>)/);
+    expect(submit).toContain('aria-busy="false"');
+    expect(html.match(/type="submit"/g)).toHaveLength(1);
+  });
+
+  it("renders the strength meter, empty", () => {
+    expect(html).toContain('role="meter"');
+    expect(html).toContain('aria-valuenow="0"');
+  });
+
+  it("has no checkbox, no confirm-password field and no toast", () => {
+    expect(html).not.toMatch(/type="checkbox"|role="checkbox"/);
+    expect(html.match(/name="password"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/sonner|role="status"/i);
+  });
+
+  it("keeps the browser from capitalising or correcting the User ID and the email", () => {
+    expect(html.match(/autoCapitalize="none"/g)).toHaveLength(2);
+    expect(html.match(/spellCheck="false"/g)).toHaveLength(2);
+  });
+});

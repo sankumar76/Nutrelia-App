@@ -46,6 +46,8 @@ const layeringZones = [
 // Vendor packages that may be imported from one file only. `sonner`: the style-nonce bridge
 // brackets its evaluation in `ui/sonner.tsx`, so a direct import elsewhere could load it outside
 // the bracket and bring back CSP violations. `cn`: configured once for the custom theme names.
+// `zod`: `src/lib/zod-config.ts` switches on jitless mode (no `new Function` probe under the CSP)
+// and re-exports `z`, so no schema can be built before that runs (architecture section 8).
 const SONNER_ONLY = {
   name: "sonner",
   message: 'Import `toast` and `Toaster` from "@/components/ui/sonner" (style-nonce bridge).',
@@ -58,6 +60,26 @@ const CN_CONFIG_ONLY = {
   name: "cn/config",
   message: 'Only "src/lib/utils.ts" builds `cn`; everyone else imports it from "@/lib/utils".',
 };
+const ZOD_ONLY = {
+  name: "zod",
+  message:
+    'Import `z` from "@/lib/zod-config" (Next.js code) or "../../lib/zod-config.ts" (files that plain Node runs).',
+};
+const ZOD_SUBPATHS_ONLY = {
+  group: ["zod/*"],
+  message: 'Import `z` from "@/lib/zod-config"; only that file imports the zod package.',
+};
+
+/** The restriction set for a file: everything except the package that file is the one entry point for. */
+function restrictedImports(allowed) {
+  const paths = [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY, ZOD_ONLY].filter(
+    (entry) => !allowed.includes(entry),
+  );
+  return [
+    "error",
+    { paths, ...(allowed.includes(ZOD_ONLY) ? {} : { patterns: [ZOD_SUBPATHS_ONLY] }) },
+  ];
+}
 
 export default defineConfig([
   globalIgnores([
@@ -149,22 +171,24 @@ export default defineConfig([
     },
   },
 
-  // Single entry points for two vendor packages (architecture sections 8 and 10, UI rule 2). A
-  // flat-config rule replaces instead of merging, so each of the two files that may import one
-  // package gets its own override that still restricts the other.
+  // Single entry points for three vendor packages (architecture sections 8 and 10, UI rule 2). A
+  // flat-config rule replaces instead of merging, so each file that may import one package gets
+  // its own override that still restricts the others.
   {
     files: ["**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-imports": ["error", { paths: [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY] }],
-    },
+    rules: { "no-restricted-imports": restrictedImports([]) },
   },
   {
     files: ["src/components/ui/sonner.tsx"],
-    rules: { "no-restricted-imports": ["error", { paths: [CN_ONLY, CN_CONFIG_ONLY] }] },
+    rules: { "no-restricted-imports": restrictedImports([SONNER_ONLY]) },
   },
   {
     files: ["src/lib/utils.ts"],
-    rules: { "no-restricted-imports": ["error", { paths: [SONNER_ONLY] }] },
+    rules: { "no-restricted-imports": restrictedImports([CN_ONLY, CN_CONFIG_ONLY]) },
+  },
+  {
+    files: ["src/lib/zod-config.ts"],
+    rules: { "no-restricted-imports": restrictedImports([ZOD_ONLY]) },
   },
 
   // Every user-visible string comes from src/messages/en.json (NFR-10).

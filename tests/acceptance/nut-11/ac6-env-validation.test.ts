@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvValidationError, parseEnv, type EnvSource } from "../../../src/server/config/env";
+import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import { git, readText } from "./helpers";
 
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
@@ -8,7 +9,9 @@ const DATABASE_URLS = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@localhost:5432/app",
 } as const;
-const valid: EnvSource = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox", ...DATABASE_URLS };
+// BETTER_AUTH_SECRET became required in STORY-02.01 (NUT-17).
+const AUTH = { BETTER_AUTH_SECRET: TEST_AUTH_SECRET } as const;
+const valid: EnvSource = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox", ...DATABASE_URLS, ...AUTH };
 
 function failureOf(source: EnvSource): EnvValidationError {
   try {
@@ -46,6 +49,7 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
       APP_ENV: "preview",
       EMAIL_TRANSPORT: "resend",
       ...DATABASE_URLS,
+      ...AUTH,
     });
   });
 
@@ -61,6 +65,7 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
       APP_ENV: "prod",
       DATABASE_URL: "http://example.invalid/db",
       DATABASE_URL_UNPOOLED: DATABASE_URLS.DATABASE_URL_UNPOOLED,
+      ...AUTH,
     });
     expect(error.variables).toEqual(["APP_ENV", "EMAIL_TRANSPORT", "DATABASE_URL"]);
     expect(error.message).toContain("APP_ENV (invalid)");
@@ -128,7 +133,6 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
 
   it("AC6-07 variables owned by later stories are ignored when absent, present or malformed", () => {
     const later = {
-      BETTER_AUTH_SECRET: "x",
       RATE_LIMIT_HMAC_SECRET: "",
       PREVIEW_DEMO_PASSWORD: "x",
       RESEND_API_KEY: "x",
@@ -138,6 +142,7 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
       APP_ENV: "local",
       EMAIL_TRANSPORT: "outbox",
       ...DATABASE_URLS,
+      ...AUTH,
     });
   });
 
@@ -146,6 +151,7 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
     expect(JSON.stringify(parsed)).not.toContain(SENTINEL);
     expect(Object.keys(parsed).sort()).toEqual([
       "APP_ENV",
+      "BETTER_AUTH_SECRET",
       "DATABASE_URL",
       "DATABASE_URL_UNPOOLED",
       "EMAIL_TRANSPORT",
@@ -229,6 +235,7 @@ describe("AC-6: validation runs at boot through src/instrumentation.ts (QLT-02 g
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
     vi.stubEnv("DATABASE_URL", DATABASE_URLS.DATABASE_URL);
     vi.stubEnv("DATABASE_URL_UNPOOLED", DATABASE_URLS.DATABASE_URL_UNPOOLED);
+    vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     vi.resetModules();
     const { register } = await import("../../../src/instrumentation");
     await expect(register()).resolves.toBeUndefined();

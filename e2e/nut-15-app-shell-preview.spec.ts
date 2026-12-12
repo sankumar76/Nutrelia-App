@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { LOCAL_DATABASE_URL } from "../playwright.config";
+import { E2E_AUTH_SECRET, LOCAL_DATABASE_URL } from "../playwright.config";
 import { settleAfterLoad } from "./support/app-ready";
 import { DIARY, WIDTHS, openDiary } from "./support/shell";
 
@@ -38,6 +38,7 @@ test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
         EMAIL_TRANSPORT: "outbox",
         DATABASE_URL,
         DATABASE_URL_UNPOOLED: process.env["DATABASE_URL_UNPOOLED"] ?? DATABASE_URL,
+        BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
       },
       stdio: "ignore",
     });

@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { E2E_AUTH_SECRET } from "../playwright.config";
 
 // AC-6 (QLT-01, QLT-02): a real `next start` with an invalid environment must exit with code 1 and
 // name the variable on stderr, never its value. Needs `npm run build` first, like the other specs.
@@ -53,6 +54,7 @@ test.describe("AC-6 fail fast on an invalid environment", () => {
       ...process.env,
       APP_ENV: `prod-${SENTINEL}`,
       EMAIL_TRANSPORT: "outbox",
+      BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
     });
 
     expect(result.code).toBe(1);

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { Prisma } from "../../../src/generated/prisma/client";
+import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import { ROOT, SENTINEL, createDatabase, readRepoFile, type TestDatabase } from "./helpers";
 
 // Test conditions for the rulings of architecture v1.0.4 on the NUT-12 reviews (PRF-01, PRF-02,
@@ -73,6 +74,7 @@ if (hasGuardRows)
         EMAIL_TRANSPORT: "outbox",
         DATABASE_URL: database.url,
         DATABASE_URL_UNPOOLED: database.url,
+        BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
       };
       for (const [key, value] of Object.entries(extra)) if (value !== undefined) env[key] = value;
       const result = spawnSync(process.execPath, ["scripts/vercel-build.ts"], {

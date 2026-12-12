@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { TEST_AUTH_SECRET } from "../tests/support/auth-secret";
 
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
 
@@ -22,6 +23,7 @@ describe("register() boot validation (AC-6, QLT-01, QLT-02)", () => {
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
     vi.stubEnv("DATABASE_URL", "postgresql://user:password@localhost:5432/app");
     vi.stubEnv("DATABASE_URL_UNPOOLED", "postgresql://user:password@localhost:5432/app");
+    vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new ExitCalled();
     });

@@ -26,3 +26,6 @@ src/generated
 
 # Licence-restricted reference data never committed (D-005, architecture B5)
 data/reference/incoming/
+
+# Playwright signed-in session of the e2e setup user (a login cookie, never commit)
+playwright/.auth/

@@ -2,6 +2,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as DbModule from "../../../src/server/db";
 import { Prisma } from "../../../src/generated/prisma/client";
+import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import {
   SENTINEL,
   adminUrl,
@@ -29,6 +30,7 @@ async function loadRoute(databaseUrl: string): Promise<HealthRoute> {
   vi.stubEnv("EMAIL_TRANSPORT", "outbox");
   vi.stubEnv("DATABASE_URL", databaseUrl);
   vi.stubEnv("DATABASE_URL_UNPOOLED", databaseUrl);
+  vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
   return import("../../../src/app/api/health/route");
 }
 
@@ -224,6 +226,7 @@ describe("AC-8: the runtime client (src/server/db.ts)", () => {
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
     vi.stubEnv("DATABASE_URL", url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", url);
+    vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     return import("../../../src/server/db");
   }
 
@@ -280,7 +283,11 @@ describe("AC-8: the runtime client (src/server/db.ts)", () => {
 
 describe("AC-6: boot-time environment contract now includes both database URLs (AC6-15)", () => {
   type EnvSource = Record<string, string | undefined>;
-  const base: EnvSource = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox" };
+  const base: EnvSource = {
+    APP_ENV: "local",
+    EMAIL_TRANSPORT: "outbox",
+    BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  };
   const good = "postgresql://user:password@localhost:5432/app";
 
   async function failure(source: EnvSource): Promise<Error> {

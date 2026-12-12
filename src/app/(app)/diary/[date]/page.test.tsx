@@ -11,6 +11,8 @@ const { notFound } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ notFound }));
+const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn(() => Promise.resolve({})) }));
+vi.mock("@/server/auth/guards", () => ({ requireUser }));
 vi.mock("next-intl/server", async () =>
   (await import("../../../../../tests/support/intl")).intlServerMock(),
 );
@@ -21,6 +23,18 @@ const params = (date: string) => ({ params: Promise.resolve({ date }) });
 
 beforeEach(() => {
   notFound.mockClear();
+  requireUser.mockClear();
+  requireUser.mockResolvedValue({});
+});
+
+describe("/diary/[date] guard (NUT-17 AC-8, NUT-15 review SEC-04)", () => {
+  it("asks for a session first, so a guest is redirected before any content or not-found", async () => {
+    requireUser.mockRejectedValue(new Error("NEXT_REDIRECT_LOGIN"));
+    await expect(DiaryDayPage(params("2026-11-18"))).rejects.toThrow("NEXT_REDIRECT_LOGIN");
+    await expect(DiaryDayPage(params("not-a-date"))).rejects.toThrow("NEXT_REDIRECT_LOGIN");
+    expect(requireUser).toHaveBeenCalledTimes(2);
+    expect(notFound).not.toHaveBeenCalled();
+  });
 });
 
 describe("/diary/[date] (AC-4)", () => {
