@@ -148,6 +148,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | housekeeper | deleted 0 · pushed 0 · issues 3 (worktree wt-perf-nut13 removed; main on master c979b6c; scratch kept, script cannot exclude protected files) | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-12 | orchestrator | STOPPED (hard blocker): build-lock-3 held by a dead owner (qa-NUT-13); removal was denied to the QA agent by the permission system, so it is escalated to Santhosh. NUT-13 P2 CI red (2 merge-induced e2e failures) and a developer is fixing them. NUT-15 Done (QA: C38 passed, DEF-018 NUT-91). Housekeeper run after NUT-15 | NUT-13, NUT-15 14849 |
 | 2026-12-12 | orchestrator | NUT-15 gate converted to CONDITIONAL GO (E1–E6; 4cdcbdb); PR #46 squash-merged c979b6c; master run 48999081055 red on attempt 1 (Firefox G-02 chunk-load warning), green on retry (M4). Architect ruling v1.0.8 (5d404a7, docs/NUT-17-js-budget-ruling) forwarded to NUT-17/18 devs. Integration by merge only (no rebase/force push). NUT-13 P1+P2 → qa-engineer | NUT-15, NUT-13 14844, NUT-17 14835 |
 | 2026-12-12 | master | NUT-13 story gate: CONDITIONAL GO at 78f4a03 (4 × AWC, QA ACCEPT 9/9, CI 48997138937); P1 DEF-016 marker reason, P2 merge master c979b6c (3 conflicts, union) + standards check + CI + 3-browser e2e, P3 NUT-15 master run + C38 runner first; DEF-016 + #49 → C40 (STORY-01.08, hard stop before production); raw DELETE exception D-025; DEF-017 accepted in PR; PRF-09 closed; C40–C44; RISK-020; #61 | gate-log, NUT-13, PR #48, #61 |
