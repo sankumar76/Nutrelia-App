@@ -1,5 +1,6 @@
 import { expect, test, type APIResponse } from "@playwright/test";
 import { COOKIE_NAME, COPY, HOSTILE_PATHS } from "../tests/acceptance/nut-15/ux-shell";
+import { cookieWithSession } from "./support/auth";
 
 // NUT-15 QA: routes, redirects, not-found and hostile input (AC4-10..19, AC5-01..07, AC9-05, X-08),
 // answered by the production build over HTTP. Request-level checks: one engine is enough, so they
@@ -314,7 +315,7 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
       request,
     }) => {
       const response = await request.get("/diary/2026-11-18", {
-        headers: { Cookie: `${COOKIE_NAME}=${value}` },
+        headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=${value}`) },
         failOnStatusCode: false,
       });
       // An 8 KB header may be refused by Node before the app sees it; never a 5xx.
@@ -330,7 +331,9 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
 
   test("only the exact string 'false' collapses the menu", async ({ request }) => {
     const html = await (
-      await request.get("/diary/2026-11-18", { headers: { Cookie: `${COOKIE_NAME}=false` } })
+      await request.get("/diary/2026-11-18", {
+        headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=false`) },
+      })
     ).text();
     expect(html).toContain('data-nav-desktop="collapsed"');
     const noCookie = await (await request.get("/diary/2026-11-18")).text();

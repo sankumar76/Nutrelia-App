@@ -38,6 +38,11 @@ export function cookieWithSession(extra: string): string {
   return `${session.name}=${session.value}; ${extra}`;
 }
 
+/** Cookies other than the shared session (specs that count or inspect the app's own cookies). */
+export function withoutSession<T extends { readonly name: string }>(cookies: readonly T[]): T[] {
+  return cookies.filter((cookie) => cookie.name !== SESSION_COOKIE);
+}
+
 /** The register form's own alert; Next's route announcer is also `role="alert"`. */
 export function formAlert(page: Page): Locator {
   return page.locator('[data-slot="alert"][role="alert"]');
