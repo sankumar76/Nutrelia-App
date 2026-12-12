@@ -9,6 +9,7 @@ const { redirect } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
 
 const { default: DiaryIndexPage } = await import("./page");
 
@@ -22,15 +23,15 @@ afterEach(() => {
 });
 
 describe("/diary (AC-4)", () => {
-  it("redirects to today's Diary in Asia/Kolkata", () => {
+  it("redirects to today's Diary in Asia/Kolkata", async () => {
     vi.setSystemTime(new Date("2026-11-17T18:30:00Z"));
-    expect(() => DiaryIndexPage()).toThrow("NEXT_REDIRECT");
+    await expect(DiaryIndexPage()).rejects.toThrow("NEXT_REDIRECT");
     expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
   });
 
-  it("still names the previous day one second before 18:30 UTC (a UTC slice would be wrong)", () => {
+  it("still names the previous day one second before 18:30 UTC (a UTC slice would be wrong)", async () => {
     vi.setSystemTime(new Date("2026-11-17T18:29:59Z"));
-    expect(() => DiaryIndexPage()).toThrow("NEXT_REDIRECT");
+    await expect(DiaryIndexPage()).rejects.toThrow("NEXT_REDIRECT");
     expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-17");
   });
 });

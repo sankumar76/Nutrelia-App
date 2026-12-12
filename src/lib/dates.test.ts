@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDiaryDate, isValidDateParam, todayInZone } from "./dates";
+import {
+  DIARY_ROOT,
+  diaryDayPath,
+  formatDiaryDate,
+  isValidDateParam,
+  todayDiaryPath,
+  todayInZone,
+} from "./dates";
 
 describe("todayInZone (NUT-15 AC-4)", () => {
   it("reads the day in Asia/Kolkata around the UTC 18:30 boundary", () => {
@@ -173,5 +180,21 @@ describe("formatDiaryDate (NUT-15 AC-4)", () => {
 
   it("refuses a value that is not a real date", () => {
     expect(() => formatDiaryDate("2026-02-30")).toThrow(/date/i);
+  });
+});
+
+describe("Diary paths (NUT-15 PRF-04, QLT-07)", () => {
+  it("writes a day below the Diary root", () => {
+    expect(DIARY_ROOT).toBe("/diary");
+    expect(diaryDayPath("2026-11-18")).toBe("/diary/2026-11-18");
+  });
+
+  it("names today's Diary in the given zone, on both sides of the UTC 18:30 boundary in Kolkata", () => {
+    expect(todayDiaryPath("Asia/Kolkata", new Date("2026-11-17T18:29:00Z"))).toBe(
+      "/diary/2026-11-17",
+    );
+    expect(todayDiaryPath("Asia/Kolkata", new Date("2026-11-17T18:31:00Z"))).toBe(
+      "/diary/2026-11-18",
+    );
   });
 });

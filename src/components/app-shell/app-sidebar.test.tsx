@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { BOTTOM_BAR_ITEMS, SIDEBAR_GROUPS } from "@/config/nav";
 import { renderServerToHtml } from "../../../tests/support/render";
 
@@ -18,17 +17,17 @@ const { AppSidebar } = await import("./app-sidebar");
 const { BottomBar } = await import("./bottom-bar");
 const { AppHeader } = await import("./app-header");
 
+const TODAY = "2026-11-18";
+
 beforeEach(() => {
   usePathname.mockReturnValue("/diary/2026-11-18");
 });
 
 async function sidebarHtml(defaultOpen: boolean): Promise<string> {
   return renderServerToHtml(
-    <TooltipProvider>
-      <SidebarProvider defaultOpen={defaultOpen}>
-        <AppSidebar userName="priya_s" />
-      </SidebarProvider>
-    </TooltipProvider>,
+    <SidebarProvider defaultOpen={defaultOpen}>
+      <AppSidebar userName="priya_s" today={TODAY} />
+    </SidebarProvider>,
   );
 }
 
@@ -50,8 +49,9 @@ describe("AppSidebar (AC-1, AC-7)", () => {
   it("marks only the current item with aria-current=page, in the server HTML", async () => {
     const html = await sidebarHtml(true);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    // The link goes to today's day (no redirect); the item is current on any day below /diary.
     expect(html).toMatch(
-      /<a [^>]*aria-current="page"[^>]*href="\/diary"|<a [^>]*href="\/diary"[^>]*aria-current="page"/,
+      /<a [^>]*aria-current="page"[^>]*href="\/diary\/2026-11-18"|<a [^>]*href="\/diary\/2026-11-18"[^>]*aria-current="page"/,
     );
     usePathname.mockReturnValue("/foods");
     expect(await sidebarHtml(true)).not.toContain("aria-current");
@@ -99,7 +99,7 @@ describe("remembered state in the server HTML (AC-9)", () => {
 
 describe("BottomBar (AC-3)", () => {
   it("is a nav named Main with one tab, Diary, current, shown only below 768 px", async () => {
-    const html = renderToStaticMarkup(await BottomBar());
+    const html = renderToStaticMarkup(await BottomBar({ today: TODAY }));
     expect(html).toContain('<nav aria-label="Main"');
     expect(html).toContain("md:hidden");
     expect(html.match(/<a /g)).toHaveLength(1);
@@ -109,14 +109,14 @@ describe("BottomBar (AC-3)", () => {
   });
 
   it("keeps the label visible under the icon and hides the icon from readers", async () => {
-    const html = renderToStaticMarkup(await BottomBar());
+    const html = renderToStaticMarkup(await BottomBar({ today: TODAY }));
     expect(html).toMatch(/aria-hidden="true"[^>]*><svg/);
     expect(html).toContain("h-8 w-14");
   });
 
   it("has no current tab on another page", async () => {
     usePathname.mockReturnValue("/elsewhere");
-    expect(renderToStaticMarkup(await BottomBar())).not.toContain("aria-current");
+    expect(renderToStaticMarkup(await BottomBar({ today: TODAY }))).not.toContain("aria-current");
   });
 
   it("lists the same enabled item the side menu does", () => {
@@ -131,28 +131,37 @@ describe("BottomBar (AC-3)", () => {
 describe("AppHeader (UX section 4.3)", () => {
   it("is one header with the logo link below 768 px and the menu button from 768 px", async () => {
     const html = renderToStaticMarkup(
-      <TooltipProvider>
-        <SidebarProvider>{await AppHeader()}</SidebarProvider>
-      </TooltipProvider>,
+      <SidebarProvider>{await AppHeader({ today: TODAY })}</SidebarProvider>,
     );
     expect(html.match(/<header/g)).toHaveLength(1);
     expect(html).toMatch(
       /<a [^>]*aria-label="Nutrelia, go to Diary"[^>]*md:hidden|<a [^>]*md:hidden[^>]*aria-label="Nutrelia, go to Diary"/,
     );
-    expect(html).toContain('aria-label="Collapse menu"');
-    expect(html).toContain('aria-expanded="true"');
+    expect(html).toMatch(/<a [^>]*href="\/diary\/2026-11-18"/);
     expect(html).toContain("aria-controls=");
     expect(html).toContain("hidden");
     expect(html).toContain("md:inline-flex");
   });
 
-  it("tells the truth about the state: collapsed says Expand menu and aria-expanded false", async () => {
+  it("says nothing about the state before hydration: named Menu, no aria-expanded (QLT-04)", async () => {
+    // The server cannot know the width, so "Collapse menu" would be wrong at 768 to 1023 px, where
+    // the rail shows. The real name and state arrive with hydration (e2e tests cover them).
+    for (const defaultOpen of [true, false]) {
+      const html = renderToStaticMarkup(
+        <SidebarProvider defaultOpen={defaultOpen}>
+          {await AppHeader({ today: TODAY })}
+        </SidebarProvider>,
+      );
+      expect(html).toContain('aria-label="Menu"');
+      expect(html).not.toContain("aria-expanded");
+      expect(html).not.toMatch(/Collapse menu|Expand menu/);
+    }
+  });
+
+  it("renders no tooltip markup in the server HTML: the tooltip module loads after hydration (PRF-02)", async () => {
     const html = renderToStaticMarkup(
-      <TooltipProvider>
-        <SidebarProvider defaultOpen={false}>{await AppHeader()}</SidebarProvider>
-      </TooltipProvider>,
+      <SidebarProvider>{await AppHeader({ today: TODAY })}</SidebarProvider>,
     );
-    expect(html).toContain('aria-label="Expand menu"');
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toMatch(/data-slot="tooltip|aria-describedby|data-state=/);
   });
 });

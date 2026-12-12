@@ -13,15 +13,19 @@ import { isActivePath } from "@/config/nav";
  */
 export function SideNavLink({
   href,
+  activePath,
   label,
   icon,
 }: {
+  /** Where the link goes. */
   readonly href: string;
+  /** The section the item stands for: the item is current on this path and below it. */
+  readonly activePath: string;
   readonly label: string;
   /** Rendered by the server (a component cannot be passed to a Client Component). */
   readonly icon: ReactNode;
 }) {
-  const active = isActivePath(usePathname(), href);
+  const active = isActivePath(usePathname(), activePath);
 
   return (
     <SidebarMenuButton asChild isActive={active} tooltip={label}>

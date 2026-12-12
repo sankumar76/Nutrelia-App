@@ -14,22 +14,26 @@ import { cn } from "@/lib/utils";
  */
 export function BottomBarTab({
   href,
+  activePath,
   label,
   icon,
 }: {
+  /** Where the tab goes. */
   readonly href: string;
+  /** The section the tab stands for: the tab is current on this path and below it. */
+  readonly activePath: string;
   readonly label: string;
   /** Rendered by the server (a component cannot be passed to a Client Component). */
   readonly icon: ReactNode;
 }) {
-  const active = isActivePath(usePathname(), href);
+  const active = isActivePath(usePathname(), activePath);
 
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "text-small text-muted-foreground flex h-16 w-full flex-col items-center justify-center gap-1 rounded-lg font-semibold no-underline",
+        "text-small text-muted-foreground flex h-(--s8) w-full flex-col items-center justify-center gap-1 rounded-lg font-semibold no-underline",
         active && "text-brand-ink",
       )}
     >

@@ -151,67 +151,70 @@ test.describe("AC-3: Label, Input and Checkbox behaviour", () => {
     // Measure the hydrated page: before hydration the server-rendered hidden checkbox inputs have
     // no size yet (13 px native boxes under their inline style, which the CSP now allows).
     await waitForHydration(page);
-    const problems = await page.evaluate(() => {
-      interface Target {
-        name: string;
-        x: number;
-        y: number;
-        w: number;
-        h: number;
-      }
-      // Pointer targets are the controls themselves (what axe's target-size rule measures); a
-      // label is not measured on its own, the control it names is.
-      const selector = "main button, main a[href], main input:not([type=hidden])";
-      const targets: Target[] = [...document.querySelectorAll(selector)]
-        .filter((element) => getComputedStyle(element).visibility !== "hidden")
-        .map((element) => {
-          const box = element.getBoundingClientRect();
-          return {
-            name: `${element.tagName.toLowerCase()}#${element.id || element.getAttribute("for") || ""}`,
-            x: box.x,
-            y: box.y,
-            w: box.width,
-            h: box.height,
-          };
-        })
-        .filter((target) => target.w > 0 && target.h > 0);
-      const small = (target: Target): boolean => target.w < 24 || target.h < 24;
-      const circle = (target: Target) => ({
-        cx: target.x + target.w / 2,
-        cy: target.y + target.h / 2,
-        r: 12,
+    // Polled: Radix sizes its hidden checkbox input from a ResizeObserver after hydration, so for a
+    // moment (seen in WebKit, about 1 run in 8) that input still has its default size.
+    const measure = (): Promise<string[]> =>
+      page.evaluate(() => {
+        interface Target {
+          name: string;
+          x: number;
+          y: number;
+          w: number;
+          h: number;
+        }
+        // Pointer targets are the controls themselves (what axe's target-size rule measures); a
+        // label is not measured on its own, the control it names is.
+        const selector = "main button, main a[href], main input:not([type=hidden])";
+        const targets: Target[] = [...document.querySelectorAll(selector)]
+          .filter((element) => getComputedStyle(element).visibility !== "hidden")
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return {
+              name: `${element.tagName.toLowerCase()}#${element.id || element.getAttribute("for") || ""}`,
+              x: box.x,
+              y: box.y,
+              w: box.width,
+              h: box.height,
+            };
+          })
+          .filter((target) => target.w > 0 && target.h > 0);
+        const small = (target: Target): boolean => target.w < 24 || target.h < 24;
+        const circle = (target: Target) => ({
+          cx: target.x + target.w / 2,
+          cy: target.y + target.h / 2,
+          r: 12,
+        });
+        // Circle (diameter 24 centred on the target) against a rectangle or another circle.
+        const hitsBox = (target: Target, other: Target): boolean => {
+          const { cx, cy, r } = circle(target);
+          const nx = Math.max(other.x, Math.min(cx, other.x + other.w));
+          const ny = Math.max(other.y, Math.min(cy, other.y + other.h));
+          return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+        };
+        const hitsCircle = (target: Target, other: Target): boolean => {
+          const a = circle(target);
+          const b = circle(other);
+          return (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2 < (a.r + b.r) ** 2;
+        };
+        const contains = (outer: Target, inner: Target): boolean =>
+          inner.x >= outer.x - 0.5 &&
+          inner.y >= outer.y - 0.5 &&
+          inner.x + inner.w <= outer.x + outer.w + 0.5 &&
+          inner.y + inner.h <= outer.y + outer.h + 0.5;
+        return targets
+          .filter(small)
+          .filter((target) =>
+            targets.some(
+              (other) =>
+                other !== target &&
+                !contains(other, target) &&
+                !contains(target, other) &&
+                (small(other) ? hitsCircle(target, other) : hitsBox(target, other)),
+            ),
+          )
+          .map((target) => `${target.name} ${target.w.toFixed(0)}x${target.h.toFixed(0)}`);
       });
-      // Circle (diameter 24 centred on the target) against a rectangle or another circle.
-      const hitsBox = (target: Target, other: Target): boolean => {
-        const { cx, cy, r } = circle(target);
-        const nx = Math.max(other.x, Math.min(cx, other.x + other.w));
-        const ny = Math.max(other.y, Math.min(cy, other.y + other.h));
-        return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
-      };
-      const hitsCircle = (target: Target, other: Target): boolean => {
-        const a = circle(target);
-        const b = circle(other);
-        return (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2 < (a.r + b.r) ** 2;
-      };
-      const contains = (outer: Target, inner: Target): boolean =>
-        inner.x >= outer.x - 0.5 &&
-        inner.y >= outer.y - 0.5 &&
-        inner.x + inner.w <= outer.x + outer.w + 0.5 &&
-        inner.y + inner.h <= outer.y + outer.h + 0.5;
-      return targets
-        .filter(small)
-        .filter((target) =>
-          targets.some(
-            (other) =>
-              other !== target &&
-              !contains(other, target) &&
-              !contains(target, other) &&
-              (small(other) ? hitsCircle(target, other) : hitsBox(target, other)),
-          ),
-        )
-        .map((target) => `${target.name} ${target.w.toFixed(0)}x${target.h.toFixed(0)}`);
-    });
-    expect(problems).toEqual([]);
+    await expect.poll(measure).toEqual([]);
   });
 });
 
