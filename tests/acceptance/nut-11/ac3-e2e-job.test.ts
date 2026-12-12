@@ -81,7 +81,7 @@ describe("AC-3: the e2e job runs Playwright against the built app", () => {
   it("AC3-02 the smoke spec reads the app name from en.json instead of duplicating it", () => {
     const spec = readText("e2e/smoke.spec.ts");
     expect(spec).toContain("../src/messages/en.json");
-    expect(spec).toContain("messages.Home.title");
+    expect(spec).toContain("messages.App.name");
     expect(spec).toContain("toBe(200)");
   });
 

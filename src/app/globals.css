@@ -15,6 +15,26 @@
 /* `.dark` on <html> (next-themes, class strategy) switches every `dark:` utility. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * `nav-rail:` applies while the side menu is the 64 px icon rail (NUT-15, UX section 4.3). The
+ * menu wrapper carries two states and CSS picks the one for the width, so the server HTML is right
+ * on the first paint without knowing the width: from 1024 px the remembered choice
+ * (`data-nav-desktop`, from the cookie), from 768 to 1023 px the in-memory one
+ * (`data-nav-tablet`, always the rail on load). Below 768 px the menu is not shown at all.
+ */
+@custom-variant nav-rail {
+  @media (width >= 1024px) {
+    &:where([data-nav-desktop="collapsed"] *) {
+      @slot;
+    }
+  }
+  @media (768px <= width < 1024px) {
+    &:where([data-nav-tablet="collapsed"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   color-scheme: light;
 
@@ -39,6 +59,9 @@
   --s6: 32px;
   --s7: 48px;
   --s8: 64px;
+  /* The phone bottom bar: 64 px plus the device's bottom inset (NUT-15, UX section 4.3). The bar,
+     its tabs, the shell's bottom padding and the scroll padding below all read this one value. */
+  --bottom-bar-size: calc(var(--s8) + env(safe-area-inset-bottom));
 
   /* Shape and depth: one radius, one shadow, one glass blur. */
   --radius: 12px;
@@ -318,6 +341,13 @@
   html {
     font-family: var(--font);
     scroll-padding-top: var(--s8);
+  }
+
+  /* A focused control must not end up under the fixed bottom bar (NUT-15, 64 px plus the notch). */
+  @media (width < 768px) {
+    html:has([data-bottom-bar]) {
+      scroll-padding-bottom: var(--bottom-bar-size);
+    }
   }
 
   body {

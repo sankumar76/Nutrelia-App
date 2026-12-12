@@ -1,13 +1,11 @@
-import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { NotFoundContent, getNotFoundMetadata } from "@/components/app-shell/not-found-content";
 
-/** Minimal 404 page; the designed error and not-found pages come with the app shell story. */
-export default async function NotFound() {
-  const t = await getTranslations("NotFound");
+/** An unknown URL: the page without the shell (PO decision OQ-1). */
+export function generateMetadata(): Promise<Metadata> {
+  return getNotFoundMetadata();
+}
 
-  return (
-    <main>
-      <h1>{t("title")}</h1>
-      <p>{t("body")}</p>
-    </main>
-  );
+export default function RootNotFound() {
+  return <NotFoundContent />;
 }

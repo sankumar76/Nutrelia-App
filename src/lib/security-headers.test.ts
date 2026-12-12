@@ -36,6 +36,21 @@ describe("security headers (AC-8)", () => {
     expect(style).toBe("style-src 'self' 'nonce-abc123'");
   });
 
+  it("allows inline style attributes and nothing else inline (ADR-007, NUT-15)", () => {
+    for (const isDevelopment of [false, true]) {
+      const policy = buildContentSecurityPolicy({ nonce: "abc123", isDevelopment });
+      // Exactly one directive, with no nonce or hash (either would switch 'unsafe-inline' off).
+      expect(policy.match(/style-src-attr/g)).toHaveLength(1);
+      expect(directive(policy, "style-src-attr")).toBe("style-src-attr 'unsafe-inline'");
+      expect(policy).not.toContain("style-src-elem");
+      expect(directive(policy, "script-src")).not.toContain("unsafe-inline");
+    }
+    // Production `<style>` elements stay nonce-only.
+    expect(directive(buildContentSecurityPolicy(production), "style-src")).not.toContain(
+      "unsafe-inline",
+    );
+  });
+
   it("relaxes only styles and eval in development", () => {
     const policy = buildContentSecurityPolicy({ nonce: "abc123", isDevelopment: true });
     expect(directive(policy, "script-src")).toContain("'unsafe-eval'");
