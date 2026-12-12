@@ -179,8 +179,14 @@ test.describe("AC5-02 the not-found content is in the server HTML", () => {
   }
 });
 
-// Paths whose percent-encoding cannot be decoded; the proxy rewrites them to the normal 404.
-const MALFORMED_ENCODING: ReadonlySet<string> = new Set(["lone percent", "bad utf-8"]);
+// Paths whose percent-encoding cannot be decoded, on /diary and on other routes; the route-agnostic
+// proxy guard rewrites them to the normal 404.
+const MALFORMED_ENCODING: ReadonlySet<string> = new Set([
+  "lone percent",
+  "bad utf-8",
+  "root lone percent",
+  "other route bad utf-8",
+]);
 
 test.describe("AC5-06 hostile paths (SEC-05)", () => {
   for (const { label, path } of HOSTILE_PATHS) {
@@ -230,11 +236,7 @@ test.describe("AC5-06 malformed percent-encoding: prefetch headers, any route (S
     { label: "Next-Router-Prefetch: 1", headers: { "Next-Router-Prefetch": "1" } },
     { label: "Purpose: prefetch", headers: { Purpose: "prefetch" } },
   ];
-  const MALFORMED_PATHS = [
-    ...HOSTILE_PATHS.filter(({ label }) => MALFORMED_ENCODING.has(label)),
-    { label: "root lone percent", path: "/%" },
-    { label: "other route bad escape", path: "/qa-missing-nut15/%zz" },
-  ];
+  const MALFORMED_PATHS = HOSTILE_PATHS.filter(({ label }) => MALFORMED_ENCODING.has(label));
   for (const { label: pathLabel, path } of MALFORMED_PATHS) {
     for (const { label, headers } of REQUEST_HEADERS) {
       test(`${pathLabel} with ${label}: exactly 404, headers intact, nothing echoed`, async ({
