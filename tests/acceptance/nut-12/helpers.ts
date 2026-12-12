@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { ROOT, adminUrl, connect } from "../../integration/setup";
 
@@ -69,6 +69,15 @@ export interface ScratchProject {
   dispose(): void;
 }
 
+/** Files outside `prisma/seed` that the seed imports, so a scratch copy can run it. */
+const SEED_DEPENDENCIES = [
+  "scripts/vercel-build.ts",
+  "src/server/config/env-schema.ts",
+  "src/server/auth/argon2-core.ts",
+  "src/lib/zod-config.ts",
+  "src/lib/zod-surface.ts",
+];
+
 export function createScratchProject(): ScratchProject {
   const base = resolve(ROOT, ".claude", "tmp");
   mkdirSync(base, { recursive: true });
@@ -92,6 +101,11 @@ export function createScratchProject(): ScratchProject {
     prepareSeed(previewSource) {
       cpSync(resolve(ROOT, "prisma", "seed"), join(dir, "prisma", "seed"), { recursive: true });
       cpSync(resolve(ROOT, "src", "generated"), join(dir, "src", "generated"), { recursive: true });
+      // What the seed's guard and hasher import (NUT-18): the same files, at the same relative paths.
+      for (const file of SEED_DEPENDENCIES) {
+        mkdirSync(dirname(join(dir, file)), { recursive: true });
+        cpSync(resolve(ROOT, file), join(dir, file));
+      }
       writeFileSync(join(dir, "prisma", "seed", "preview.ts"), previewSource);
     },
     prisma(args, env) {
@@ -105,7 +119,7 @@ export function createScratchProject(): ScratchProject {
       return spawnSync(process.execPath, ["prisma/seed/index.ts"], {
         cwd: dir,
         encoding: "utf8",
-        env: { ...process.env, ...env },
+        env: { APP_ENV: "ci", ...process.env, ...env },
       });
     },
     dispose() {

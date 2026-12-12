@@ -38,7 +38,7 @@ SHADOW_DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nu
 | `npm run db:down`    | Stops it; the data stays. `docker compose down -v` also deletes the data                      |
 | `npm run db:migrate` | `prisma migrate dev`: create and apply a migration after a schema change                      |
 | `npm run db:deploy`  | `prisma migrate deploy`: apply the committed migrations (what the preview build does)         |
-| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent                                  |
+| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent. Needs `APP_ENV` (see below)     |
 | `npm run db:drift`   | Fails when `schema.prisma` and the migrations disagree (exit 2). Needs `SHADOW_DATABASE_URL`  |
 
 Rules (architecture section 5.3): schema changes go through Prisma Migrate only, never by hand. Migrations follow
@@ -55,6 +55,18 @@ Two probe routes (architecture section 6), both public and uncached:
   `503 { "status": "error", "db": "down" }`, with no other data. It is for people, QA, CI and incident checks, and
   must **never be monitored, polled or scheduled**: Neon suspends compute after 5 minutes idle, so a poll every few
   minutes keeps the database awake around the clock and uses up the free compute allowance.
+
+### Seed and the demo accounts
+
+The seed refuses to start unless `APP_ENV` is exactly `local`, `ci` or `preview` and the `vercel-build` guard
+(`VERCEL_ENV`, `VERCEL_TARGET_ENV`) allows the run; otherwise it exits 1 before it opens any database connection and
+writes nothing. It then creates two demo accounts, `demo_one` and `demo_two` (emails `demo1@example.test` and
+`demo2@example.test`, email marked verified), both with the password in `PREVIEW_DEMO_PASSWORD`. Set that variable in
+the Vercel **Preview** environment, never in a committed file. If it is missing: on `local` and `ci` the demo accounts are
+skipped with one notice (so CI needs no secret); on `preview` the seed fails and names the variable. A second run changes
+nothing; if the password changed, only the demo accounts' password hash is replaced. A real user who already holds one of
+the two User IDs or emails is never touched (the seed prints `demo account skipped` and carries on). The password is never
+printed.
 
 ### Preview build (`vercel-build`)
 
