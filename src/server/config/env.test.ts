@@ -74,3 +74,116 @@ describe("env (AC-6)", () => {
     expect(error.message).not.toContain("hunter2");
   });
 });
+
+const resendSettings = {
+  RESEND_API_KEY: "FAKE_KEY_NOT_REAL_0000",
+  EMAIL_FROM: "Nutrelia <noreply@example.test>",
+} as const;
+const resend = { ...valid, EMAIL_TRANSPORT: "resend", ...resendSettings } as const;
+
+describe("email transport settings (NUT-13 AC-7)", () => {
+  it("AC-7 returns the Resend key and sender when the transport is resend", () => {
+    expect(parseEnv(resend)).toEqual(resend);
+  });
+
+  it.each(Object.keys(resendSettings))("AC-7 names %s when it is missing for resend", (name) => {
+    const error = failureOf({ ...resend, [name]: undefined });
+    expect(error.variables).toEqual([name]);
+    expect(error.message).toContain(`${name} (missing)`);
+  });
+
+  it("AC-7 names both when both are missing, in a fixed order", () => {
+    const error = failureOf({ ...valid, EMAIL_TRANSPORT: "resend" });
+    expect(error.variables).toEqual(["RESEND_API_KEY", "EMAIL_FROM"]);
+  });
+
+  it.each(["", " ", "   ", "\t\n"])("AC-7 counts %j as missing, never as a value", (blank) => {
+    for (const name of Object.keys(resendSettings)) {
+      const error = failureOf({ ...resend, [name]: blank });
+      expect(error.variables).toEqual([name]);
+      expect(error.message).toContain(`${name} (missing)`);
+    }
+  });
+
+  it("AC-7 does not require the key or sender for the outbox transport", () => {
+    expect(parseEnv(valid)).toEqual(valid);
+  });
+
+  it("AC-7 ignores malformed or blank sender settings when the transport is outbox", () => {
+    expect(parseEnv({ ...valid, RESEND_API_KEY: " ", EMAIL_FROM: "not an address" })).toEqual(
+      valid,
+    );
+  });
+
+  it("AC-7 checks no provider prefix on the key", () => {
+    expect(parseEnv({ ...resend, RESEND_API_KEY: "x" }).EMAIL_TRANSPORT).toBe("resend");
+  });
+
+  it.each([
+    "noreply@example.test",
+    "Nutrelia <noreply@example.test>",
+    "Nutrelia <onboarding@resend.dev>",
+  ])("accepts the sender %j", (from) => {
+    expect(parseEnv({ ...resend, EMAIL_FROM: from }).EMAIL_TRANSPORT).toBe("resend");
+  });
+
+  it.each([
+    "Nutrelia",
+    "<>",
+    "Nutrelia <noreply>",
+    "noreply@example.test\r\nBcc: x@example.test",
+    "Nutrelia\n<noreply@example.test>",
+    `${"a".repeat(320)}@example.test`,
+  ])("rejects the sender %j without echoing it", (from) => {
+    const error = failureOf({ ...resend, EMAIL_FROM: from });
+    expect(error.message).toContain("EMAIL_FROM (invalid)");
+    expect(error.message).not.toContain("Bcc");
+  });
+
+  it("never prints a secret value in the error", () => {
+    const error = failureOf({ ...resend, RESEND_API_KEY: "", EMAIL_FROM: "SENTINEL_FROM_91c2" });
+    expect(error.message).not.toContain("SENTINEL_FROM_91c2");
+    expect(JSON.stringify(error.variables)).not.toContain("SENTINEL");
+  });
+});
+
+describe("APP_ENV is required whatever the transport (NUT-13 AC-9)", () => {
+  const withoutAppEnv = (source: Record<string, string>): Record<string, string | undefined> => ({
+    ...source,
+    APP_ENV: undefined,
+  });
+
+  it.each([
+    ["outbox", valid],
+    ["resend", resend],
+  ])("AC-9 refuses to boot without APP_ENV (%s)", (_transport, source) => {
+    const error = failureOf(withoutAppEnv(source));
+    expect(error.variables).toEqual(["APP_ENV"]);
+    expect(error.message).toContain("APP_ENV (missing)");
+  });
+
+  it.each(["", "   ", "production", "prod", "staging", "Preview", " preview", "preview ", "ci2"])(
+    "AC-9 refuses APP_ENV %j for both transports and names APP_ENV only",
+    (value) => {
+      for (const source of [valid, resend]) {
+        const error = failureOf({ ...source, APP_ENV: value });
+        expect(error.variables).toEqual(["APP_ENV"]);
+        expect(error.message).not.toContain(`"${value}"`);
+      }
+    },
+  );
+
+  it.each(["local", "ci", "preview"])("AC-9 accepts APP_ENV %s", (value) => {
+    expect(parseEnv({ ...resend, APP_ENV: value }).APP_ENV).toBe(value);
+  });
+
+  it("AC-9 reports every fault at once, APP_ENV first, with no values", () => {
+    const error = failureOf({
+      APP_ENV: "SENTINEL_APP_ENV_6e1d",
+      EMAIL_TRANSPORT: "resend",
+      ...databaseUrls,
+    });
+    expect(error.variables).toEqual(["APP_ENV", "RESEND_API_KEY", "EMAIL_FROM"]);
+    expect(error.message).not.toContain("SENTINEL");
+  });
+});

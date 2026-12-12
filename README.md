@@ -47,6 +47,20 @@ expand then contract, and a merged migration is never edited. The runtime uses t
 use `example.test` addresses; a test fails on any other email domain. If the shadow database is missing (an older volume),
 create it once with `docker exec nutrelia-db createdb -U nutrelia nutrelia_shadow`.
 
+## Email
+
+`EMAIL_TRANSPORT` picks how the app sends email (`src/server/email`, architecture section 4 C14):
+
+- `outbox` (the default for local, CI and the preview until Resend is set up): each message is stored in the
+  `email_outbox` table and nothing leaves the app. Open `http://localhost:3000/dev/outbox` to read the messages and
+  click their links. The page lists the newest 100.
+- `resend`: sends through Resend and needs `RESEND_API_KEY` and `EMAIL_FROM` (`Nutrelia <onboarding@resend.dev>` until a
+  domain is verified). The app refuses to start without them. `/dev/outbox` is closed (404) unless `APP_ENV=preview`,
+  where every message is also copied to the outbox so testers can open links sent to made-up addresses.
+
+`deleteOutboxOlderThan(days)` in `src/server/repositories/email-outbox.ts` purges old rows (7-day retention); the daily
+job that calls it arrives with EPIC-02/13.
+
 Two probe routes (architecture section 6), both public and uncached:
 
 - `GET /api/live` answers `200 { "status": "ok" }` and never touches the database. Point uptime monitors and any
