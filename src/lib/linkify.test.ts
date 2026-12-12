@@ -107,6 +107,21 @@ describe("splitLinks (NUT-13 AC-4)", () => {
     expect(segments.map((segment) => segment.value).join("")).toBe(text);
   });
 
+  // PRF-06: the 50,000-character cases above end at the URL cap before the trim runs. This one stays
+  // under the URL cap and the body cap, so only a linear trim passes (the quadratic one took
+  // about 120 ms here).
+  it("AC-4 trims 2,000 trailing parentheses from a URL within the length cap in linear time", () => {
+    const text = `see https://example.test/x${")".repeat(2_000)} end`;
+    const started = performance.now();
+    const segments = splitLinks(text);
+    expect(performance.now() - started).toBeLessThan(50);
+    expect(segments).toEqual([
+      { kind: "text", value: "see " },
+      { kind: "link", value: "https://example.test/x" },
+      { kind: "text", value: `${")".repeat(2_000)} end` },
+    ]);
+  });
+
   it("AC-4 trims a run of unmatched closing parentheses down to the balanced part", () => {
     expect(links(`(https://example.test/a(b)${")".repeat(40)}`)).toEqual([
       "https://example.test/a(b)",

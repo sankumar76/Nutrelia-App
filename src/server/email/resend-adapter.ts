@@ -113,8 +113,10 @@ function createClientLoader(options: ResendAdapterOptions): () => Promise<Resend
 }
 
 /**
- * One provider call with a deadline. At the deadline the request is aborted, so a message the
- * caller was told failed is not delivered later, and the timer is always cleared.
+ * One provider call with a deadline. At the deadline the request is aborted, which frees the
+ * connection and stops a request that has not left yet. It cannot recall one the provider has
+ * already received, so a retry may still send twice unless the caller gave an `idempotencyKey`.
+ * The timer is always cleared.
  */
 async function callProvider(
   load: () => Promise<ResendClient>,

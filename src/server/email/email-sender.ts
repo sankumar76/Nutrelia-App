@@ -9,9 +9,12 @@ export interface EmailMessage {
   readonly subject: string;
   readonly text: string;
   /**
-   * One value per logical message (for example the id of the token in the link). The provider
-   * delivers messages that share a key once, so a retry after a timeout cannot send twice. Only
-   * the Resend transport uses it.
+   * One value per logical message. The provider delivers messages that share a key once, so a
+   * retry after a timeout cannot send twice; that key is the only protection against a duplicate,
+   * because aborting the request at the deadline cannot recall one the provider already received.
+   * It must be an opaque, non-secret id, for example `verify/<token row id>`: never the token
+   * value, an email address or other personal data, because the provider stores it. Only the
+   * Resend transport uses it.
    */
   readonly idempotencyKey?: string | undefined;
 }

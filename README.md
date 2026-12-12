@@ -59,8 +59,9 @@ create it once with `docker exec nutrelia-db createdb -U nutrelia nutrelia_shado
   where every message is also copied to the outbox so testers can open links sent to made-up addresses.
 
 Messages are checked before any transport sees them: one plain recipient address, a one-line subject, and a body of
-at most 20,000 characters. A caller may add an `idempotencyKey` (one value per logical message, for example the token
-id) so that Resend delivers a message it receives twice only once.
+at most 20,000 characters. A caller may add an `idempotencyKey` (one value per logical message) so that Resend delivers a message it receives
+twice only once. It must be an opaque, non-secret id such as `verify/<token row id>`, never the token value, an email
+address or other personal data.
 
 `deleteOutboxOlderThan(days)` in `src/server/repositories/email-outbox.ts` purges old rows (7-day retention); the daily
 job that calls it arrives with EPIC-02/13.
