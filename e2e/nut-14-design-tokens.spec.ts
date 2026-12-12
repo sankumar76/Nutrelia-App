@@ -8,15 +8,6 @@ import { DARK_BG, GALLERY, LIGHT_BG } from "./support/gallery";
 
 const PHONE = { width: 360, height: 800 } as const;
 const DESKTOP = { width: 1280, height: 900 } as const;
-/** The gallery's three Radix checkboxes each render a hidden input with an inline style. */
-const RADIX_CHECKBOX_COUNT = 3;
-const RADIX_CHECKBOX_VIOLATION = "[csp] style-src-attr inline INPUT";
-/** How the engines word the console line for that violation: Chromium "Applying inline style
- * violates ...", Firefox "... blocked an inline style (style-src-attr) ...", WebKit "Refused to
- * apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear ...". */
-const RADIX_CHECKBOX_CONSOLE_LINE =
-  /inline style|style-src-attr|Refused to apply a stylesheet because its hash, its nonce/i;
-
 declare global {
   interface Window {
     __cspViolations?: string[];
@@ -144,8 +135,10 @@ test.describe("theme at runtime", () => {
     request,
   }) => {
     const csp = (await request.get("/")).headers()["content-security-policy"] ?? "";
-    expect(csp).not.toMatch(/(?:script-src|style-src)[^;]*unsafe-inline/);
-    expect(csp).not.toContain("style-src-attr");
+    // The space after the name keeps `style-src-attr` out of this check; it has its own below.
+    expect(csp).not.toMatch(/(?:script-src|style-src)\s[^;]*unsafe-inline/);
+    // ADR-007 (NUT-15): inline style attributes only, exactly once, with no nonce or hash.
+    expect(csp.match(/style-src-attr[^;]*/g)).toEqual(["style-src-attr 'unsafe-inline'"]);
   });
 });
 
@@ -209,23 +202,10 @@ test.describe("gallery (AC-9)", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(name).toBeFocused();
 
-    // Radix renders a hidden form input per checkbox with an inline style, which the nonce-only CSP
-    // blocks (style-src-attr, ADR-007 relaxes it in NUT-15). The only allowed violation is that
-    // one, reported on an INPUT; every other violation and console line is fatal (SEC-03).
-    // Chromium and WebKit raise one event per checkbox. Firefox folds repeats of the same
-    // violation into fewer events (two for three inputs), so it must report at least one and at
-    // most three.
-    const issues = await watch.issues();
-    const violations = issues.filter((issue) => issue.startsWith("[csp] "));
-    expect(violations.filter((issue) => issue !== RADIX_CHECKBOX_VIOLATION)).toEqual([]);
-    expect(violations.length).toBeLessThanOrEqual(RADIX_CHECKBOX_COUNT);
-    if (test.info().project.name === "firefox") expect(violations.length).toBeGreaterThanOrEqual(1);
-    else expect(violations).toHaveLength(RADIX_CHECKBOX_COUNT);
-    // The console line the engine prints for each allowed violation (one per checkbox at most);
-    // any other console line, page error or warning is unexpected.
-    const consoleLines = issues.filter((issue) => !issue.startsWith("[csp] "));
-    expect(consoleLines.filter((issue) => !RADIX_CHECKBOX_CONSOLE_LINE.test(issue))).toEqual([]);
-    expect(consoleLines.length).toBeLessThanOrEqual(RADIX_CHECKBOX_COUNT);
+    // Radix renders a hidden form input per checkbox with an inline style. ADR-007 (NUT-15) allows
+    // style attributes, so the three SEC-03 violations of NUT-14 are gone: no CSP violation, console
+    // line, warning or page error at all.
+    expect(await watch.issues()).toEqual([]);
   });
 
   test("AC-3: the toast is styled, has an action and shows the tooltip on keyboard focus", async ({

@@ -17,3 +17,5 @@ CLAUDE.md
 .github/pull_request_template.md
 .mcp.json
 .gitattributes
+.lighthouseci
+lhci-reports

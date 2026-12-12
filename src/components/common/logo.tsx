@@ -1,9 +1,12 @@
 import { Leaf } from "lucide-react";
 import { useId } from "react";
+import { cn } from "@/lib/utils";
 
 interface LogoProps {
   /** Brand name, passed by the server parent from `en.json` (App.name). */
   readonly name: string;
+  /** Extra classes for the whole logo, for example another text colour on the side menu. */
+  readonly className?: string;
 }
 
 /**
@@ -11,11 +14,13 @@ interface LogoProps {
  * (AC-8). The gradient is decorative and is used nowhere else except progress rings (UX section 7).
  * The gradient id is unique per instance so two logos on one page never share a definition.
  */
-export function Logo({ name }: LogoProps) {
+export function Logo({ name, className }: LogoProps) {
   const gradientId = useId();
 
   return (
-    <span className="text-h2 text-foreground inline-flex items-center gap-2 font-bold">
+    <span
+      className={cn("text-h2 text-foreground inline-flex items-center gap-2 font-bold", className)}
+    >
       <span className="relative grid size-8 place-items-center">
         <svg
           aria-hidden="true"
@@ -33,7 +38,7 @@ export function Logo({ name }: LogoProps) {
         </svg>
         <Leaf aria-hidden="true" className="text-logo-ink relative size-5" />
       </span>
-      {name}
+      <span data-slot="logo-name">{name}</span>
     </span>
   );
 }

@@ -1,15 +1,43 @@
 {
   "App": {
     "name": "Nutrelia",
-    "tagline": "Your nutrition diary, set up and ready."
+    "tagline": "Your nutrition diary, set up and ready.",
+    "titleTemplate": "%s | Nutrelia"
   },
-  "Home": {
-    "title": "Nutrelia",
-    "intro": "The app is being built. This placeholder page is replaced by the first screens in an upcoming sprint."
+  "Shell": {
+    "skipLink": "Skip to main content",
+    "logoLabel": "Nutrelia, go to Diary",
+    "navLabel": "Main",
+    "menuLabel": "Menu",
+    "menuCollapse": "Collapse menu",
+    "menuExpand": "Expand menu",
+    "signedIn": "Signed in",
+    "testVersion": {
+      "title": "Test version",
+      "body": "Use made-up names only. Please do not enter real health details."
+    }
+  },
+  "Nav": {
+    "groups": {
+      "track": "Track",
+      "foods": "Foods"
+    },
+    "items": {
+      "diary": "Diary",
+      "myFoods": "My Foods",
+      "foods": "Foods",
+      "more": "More"
+    }
+  },
+  "Diary": {
+    "title": "Diary: {date}",
+    "empty": "Nothing is logged for this day yet."
   },
   "NotFound": {
-    "title": "Page not found",
-    "body": "We could not find the page you were looking for."
+    "documentTitle": "Page not found",
+    "title": "We could not find that page",
+    "body": "The address may be mistyped, or the page may have moved.",
+    "action": "Back to Diary"
   },
   "Gallery": {
     "title": "Component gallery",

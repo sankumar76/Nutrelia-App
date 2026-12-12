@@ -1,13 +1,6 @@
-import { getTranslations } from "next-intl/server";
+import { redirectToTodayDiary } from "@/server/redirect-to-today";
 
-/** Placeholder home page; STORY-01.05 replaces it. */
-export default async function HomePage() {
-  const t = await getTranslations("Home");
-
-  return (
-    <main>
-      <h1>{t("title")}</h1>
-      <p>{t("intro")}</p>
-    </main>
-  );
+/** The signed-in landing is today's Diary (architecture section 12 row 10). */
+export default async function HomePage(): Promise<never> {
+  return redirectToTodayDiary();
 }

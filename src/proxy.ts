@@ -1,10 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { hasMalformedDiaryDate } from "@/lib/dates";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
+
+/** A path no route matches: a rewrite to it answers the same 404 page as any unknown URL. */
+export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";
 
 /**
  * Sets a per-request CSP nonce and the Content-Security-Policy on every page response, including
  * 404s (architecture C15, section 8). The fixed security headers come from `next.config.ts`.
  * Request ID and logging are added by a later story.
+ *
+ * A malformed percent-encoding in the Diary date segment would make Next.js answer 500 while it
+ * matches the route (DEF-009); the request is rewritten to an unknown path and gets the normal 404.
  */
 export function proxy(request: NextRequest): NextResponse {
   const nonce = createNonce();
@@ -18,7 +25,16 @@ export function proxy(request: NextRequest): NextResponse {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const init = { request: { headers: requestHeaders } };
+  let response: NextResponse;
+  if (hasMalformedDiaryDate(request.nextUrl.pathname)) {
+    const target = request.nextUrl.clone();
+    target.pathname = NOT_FOUND_REWRITE_PATH;
+    target.search = "";
+    response = NextResponse.rewrite(target, init);
+  } else {
+    response = NextResponse.next(init);
+  }
   response.headers.set("Content-Security-Policy", csp);
   return response;
 }

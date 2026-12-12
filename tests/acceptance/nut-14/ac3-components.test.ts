@@ -75,7 +75,7 @@ describe("AC-3: components.json and file set", () => {
     });
   });
 
-  it("AC3-02 the ten components exist as files with named exports only", () => {
+  it("AC3-02 the base components and the shell components exist as files with named exports only", () => {
     // `form` is replaced by `field` (+ `separator`, its dependency): architecture v1.0.5 section 10 rule 1.
     const expected = [
       "button",
@@ -89,6 +89,8 @@ describe("AC-3: components.json and file set", () => {
       "skeleton",
       "sonner",
       "tooltip",
+      // Added by NUT-15 (app shell): the shadcn sidebar block.
+      "sidebar",
     ];
     const present = new Set(
       uiSources.map((path) => path.replace(`${UI}/`, "").replace(".tsx", "")),
@@ -365,11 +367,14 @@ describe("AC-3: Sonner toast (source half of AC3-14)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("AC3-14 one Toaster, mounted in the root layout and nowhere else", () => {
+  it("AC3-14 C31 the Toaster is mounted only where toasts are raised, never in the root layout", () => {
+    // NUT-15 (PRF-02, C31): it adds 16.5 KB of JavaScript to every route if it sits in the root
+    // layout. The component gallery page raises toasts, so it mounts the one Toaster.
     const mounts = filesUnder("src")
       .filter((path) => /\.tsx$/.test(path) && !/\.test\.tsx$/.test(path))
       .filter((path) => /<Toaster\b/.test(readText(path)));
-    expect(mounts).toEqual(["src/app/layout.tsx"]);
+    expect(mounts).toEqual(["src/app/dev/components/page.tsx"]);
+    expect(readText("src/app/layout.tsx")).not.toMatch(/Toaster|ui\/sonner/);
   });
 
   it("AC3-14 the toast does not set an inline style attribute (nonce-only CSP)", () => {

@@ -1,0 +1,55 @@
+name: NFR
+
+# Architecture section 7 ("nfr.yml Lighthouse assertions", NUT-15 C32, OQ-11). Run by hand (QA
+# dispatches it once per sprint): Lighthouse timing is noisy on shared runners, so it must never
+# turn `master` red. Lighthouse mobile defaults (simulated 4G, 4x CPU), 3 runs per URL, judged on the
+# median. Error-level assertions are in .github/lighthouserc.json: LCP <= 2000 ms (NFR-01), CLS <= 0.1
+# (C32), server response <= 600 ms (PRF-04). LCP render delay is NOT asserted (Lighthouse does not
+# compute it under simulated throttling); the H1-in-server-HTML guard is an e2e check.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+  # Placeholders only, like ci.yml: the Diary touches no database and CI holds no secret.
+  APP_ENV: ci
+  EMAIL_TRANSPORT: outbox
+  DATABASE_URL: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
+  DATABASE_URL_UNPOOLED: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
+
+jobs:
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start the production build
+        run: |
+          nohup npm run start -- --port 3100 > server.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:3100/api/live > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      # Pinned exactly and run through npx: not a project dependency (supply chain, SEC-09).
+      - name: Lighthouse (mobile, 3 runs per URL, median)
+        run: npx --yes @lhci/cli@0.17.0 autorun --config=.github/lighthouserc.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: lhci-reports
+          retention-days: 7

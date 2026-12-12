@@ -12,6 +12,7 @@ import { FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Toaster } from "@/components/ui/sonner";
 import { getEnv, type APP_ENVS } from "@/server/config/env";
 
 /**
@@ -32,11 +33,17 @@ export default async function ComponentGalleryPage() {
   const t = await getTranslations("Gallery");
   const app = await getTranslations("App");
 
+  // The skip link in the root layout jumps to `#main-content`; the gallery is outside the app
+  // shell, so it carries that target and the focusable H1 itself (NUT-15 QLT-06).
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 p-4 md:p-6">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-7xl flex-col gap-8 p-4 focus:outline-none md:p-6"
+    >
       <header className="flex flex-col gap-3">
         <Logo name={app("name")} />
-        <h1>{t("title")}</h1>
+        <h1 tabIndex={-1}>{t("title")}</h1>
         <p className="text-muted-foreground">{t("intro")}</p>
         <p className="text-muted-foreground text-xs">{t("disabledHint")}</p>
       </header>
@@ -192,6 +199,9 @@ export default async function ComponentGalleryPage() {
           </GallerySection>
         </div>
       </section>
+      {/* The one Toaster, here and not in the root layout (PRF-02, C31); outside the cards so no
+          ancestor with overflow can clip a toast ring. */}
+      <Toaster />
     </main>
   );
 }
