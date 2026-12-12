@@ -7,7 +7,7 @@
 | Priority | P3 |
 | Type | Product |
 | Jira / GitHub | [NUT-86](https://sankumar76.atlassian.net/browse/NUT-86) / [#55](https://github.com/sankumar76/Nutrelia-App/issues/55) |
-| Status | Open |
+| Status | **Closed** (verified 2026-12-12, round 2) |
 | Found by / date | qa-engineer, 2026-12-12 |
 | Build / commit | PR #48 at `a1ae841` |
 | Environment | Windows 11, Node 24, local Docker Postgres 17 (UTC by default), scratch database per test |
@@ -29,6 +29,8 @@ Expected 2 deleted, the rows at and after the cutoff stay. Actual: Los Angeles 4
 ## Fix & Verification
 | Step | By | Date | Ref |
 |------|----|------|-----|
-| Fixed | developer | | |
-| Regression test added | developer | | remove `it.fails` on the two non-UTC cases |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-12 | `4acb885`: the cutoff is bound as an ISO instant and cast `::timestamptz` in a parameterised `Prisma.sql` DELETE (`src/server/repositories/email-outbox.ts`); strict `<` and millisecond precision kept |
+| Regression test added | developer, qa-engineer | 2026-12-12 | Developer: integration cases for UTC, Asia/Kolkata and America/Los_Angeles with `SHOW TIME ZONE` asserted. QA `64f6d96`: both `it.fails` markers removed; AC8-08 passes for UTC, Asia/Kolkata, America/Los_Angeles and Pacific/Kiritimati (UTC+14) |
+| Verified | qa-engineer | 2026-12-12 | Head `f082aef`: `tests/acceptance/nut-13/db-outbox.test.ts` AC8-08 (4 zones) and `tests/integration/email-outbox.test.ts` (41 tests) pass on real Postgres 17; the exact set is deleted in every zone. See the round-2 addendum in `docs/07-qa/NUT-13-test-report.md` |
+
+Residual note (not part of this defect): the cause lives in `@prisma/adapter-pg` (a `Date` parameter is sent without an offset), so a future Prisma write or filter of a `Date` on a `timestamptz` column still depends on the session zone. Raised by reviewer-quality as QLT-R2-03 for the solution-architect (database sessions are UTC as a stated invariant, before STORY-02.03 adds `expires_at`).

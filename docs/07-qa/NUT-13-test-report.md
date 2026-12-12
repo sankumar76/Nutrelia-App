@@ -7,7 +7,7 @@
 | Environment | Local: Windows 11, Node 24, Postgres 17 container `nutrelia-db` (UTC), `next build` + `next start`, Playwright Chromium, Firefox, WebKit. Resend SDK stubbed; the live provider was never called |
 | Date | 2026-12-12 |
 | Test design | `docs/07-qa/NUT-13-test-cases.md` v0.2 (128 conditions) |
-| **Recommendation** | **ACCEPT** (no open Sev-1 or Sev-2; two Sev-3 defects, DEF-015 and DEF-016, are latent or status-only and are on the developer's fix list) |
+| **Recommendation** | **ACCEPT** (round 1; superseded by the round 2 addendum at the end: DEF-015 closed; no open Sev-1 or Sev-2; two Sev-3 defects, DEF-015 and DEF-016, are latent or status-only and are on the developer's fix list) |
 
 ## Summary
 
@@ -139,7 +139,7 @@ the two `test.fail()` markers with it.
 
 | ID | Title | Severity | Status | Linked AC | Jira / GitHub |
 |----|-------|----------|--------|-----------|---------------|
-| DEF-015 | `deleteOutboxOlderThan` follows the database session time zone (wrong rows deleted when the zone is not UTC); latent, all supported databases run in UTC | Sev-3, P3 | Open (developer list item B11) | AC-8 | NUT-86, #55 |
+| DEF-015 | `deleteOutboxOlderThan` follows the database session time zone (wrong rows deleted when the zone is not UTC); latent, all supported databases run in UTC | Sev-3, P3 | Closed in round 2 (verified) | AC-8 | NUT-86, #55 |
 | DEF-016 | Closed `/dev/outbox` answers an RSC request with 200 where an unknown URL gets 404 (status only, no data); same root cause as #49 and NUT-15 DEF-011 | Sev-3, P3 | Open | AC-5 | NUT-87, #56 |
 
 Numbering: these were first filed as DEF-013 and DEF-014, then renumbered twice because NUT-15 QA and master took DEF-013
@@ -167,3 +167,73 @@ Open by severity: Sev-1 0, Sev-2 0, Sev-3 2, Sev-4 0.
 - The full e2e run took 18 minutes with `--workers=3` while other agents shared the machine; load timeouts appeared in 3 of the 6 failures above. CI (one job, clean machine) ran green on `a1ae841`.
 - Build-lock note: `build-lock-2` was left stranded by a reviewer, so this run used `build-lock-3` on the orchestrator's instruction.
 - Tooling gaps: `gitleaks` is not installed locally (CI covers it).
+
+---
+
+# Round 2 addendum: re-verification of the fix pass (head `f082aef`)
+
+| Field | Value |
+|-------|-------|
+| Date | 2026-12-12 |
+| Build / commit | PR #48 head `f082aef` (developer round 2 `4acb885`, round 3 `25fcf09`; QA tests `64f6d96`; this addendum adds the commit that follows) |
+| Environment | Same as above; machine shared with other agents' e2e runs (see "Load note") |
+| Reviews | All four round-2 delta reviews are APPROVE or APPROVE WITH COMMENTS (0 open Blocker, Critical, Major) |
+| **Recommendation** | **ACCEPT.** No open Sev-1 or Sev-2. DEF-015 is verified and closed. DEF-016 stays open (Sev-3, status only) for master's deferral ruling with #49 and NUT-15 DEF-011. DEF-017 (Sev-4, test) is fixed and verified. This supersedes the round-1 recommendation line |
+
+## What changed since round 1 and how QA covered it
+
+| Fix (consolidated list) | QA coverage | Result |
+|---|---|---|
+| A1 index `idx_email_outbox_created_at_id` | `db-outbox.test.ts` AC1-03 asserts the name from `pg_indexes`; migration upgrade path AC1-04 | Pass |
+| A3 body limit 20,000 (typed `VALIDATION`, no row, no SDK call) | `round2.test.ts` R2-01 at 1, 19,999, 20,000 and 20,001; AC1-05 and AC3-04 now use the new limit; 20,000 emoji are accepted (the limit counts code points, so QLT-R2-04(a) is disproved) | Pass |
+| B1 trim `EMAIL_FROM` and `RESEND_API_KEY` | AC7-03 now expects trimmed values; whitespace-only still counts as missing | Pass |
+| B2 `/dev/outbox` allow-list on `APP_ENV` | `round2.test.ts` R2-05 including `production`; D1..D7 re-run in `nut-13-qa-gate.spec.ts` | Pass |
+| B3 invalid `now` gives `VALIDATION` | AC8-11 for Invalid Date, string, null, object, number, year 10000, year before 0000: typed error, nothing deleted | Pass |
+| B4 abort at the deadline, idempotency key | R2-02 (key in the SDK options, never in the payload), R2-03 (signal not aborted at 9,999 ms, aborted at 10,000 ms, not aborted after a normal answer) | Pass |
+| B5 429 by status or by error name, `retry-after` capped at 3,600 | R2-04: 3,600, 3,601 and 999,999 give 3,600; the three quota names without a status give `RATE_LIMITED`; 422 gives `INTERNAL`; O-8 retired | Pass |
+| B6..B10 (adapter length, one DB URL constant, " UTC" from `en.json`, `server-only`, comments) | `static-checks.test.ts`, NUT-12 config test (26 of 26), `format-utc-timestamp` unit test, AC4-14 timestamps in three zones | Pass |
+| B11 / DEF-015 retention independent of the session zone | AC8-08 in UTC, Asia/Kolkata, America/Los_Angeles and Pacific/Kiritimati (UTC+14); the two `it.fails` markers are gone | **Pass, DEF-015 closed** |
+| B12 / DEF-016 | Not fixed by design (same root cause as #49 and DEF-011). The two `test.fail()` markers stay and still fail as expected (D4, D5), so the fix will be noticed | **Open, for master** |
+| PRF-01 / QLT-R2-02 linear link trimming | `round2.test.ts` R2-06 (nine 2,026-character `)` runs under both caps) plus the developer's 50 ms bound test | Pass |
+| SEC-08 / SEC-09 comments and README | Comment and README wording only; no behaviour change; read in the diff | Pass |
+
+Pinned observations O-2, O-3, O-4 and O-8 are retired: the tests now assert the new behaviour. O-1, O-5, O-6, O-7 and O-9 are unchanged. O-7 (WebKit layout of one unbroken 300,000-character run) can no longer be reached from `send`, because the 20,000 body limit holds first.
+
+## Results at `f082aef`
+
+| Suite | Command | Total | Passed | Failed | Skipped | Duration |
+|-------|---------|-------|--------|--------|---------|----------|
+| Full Vitest, once | `npm test -- --maxWorkers=2` | 1,296 | 1,247 | 3, load timeouts, see below | 46 (the files whose set-up timed out) | 1,554 s |
+| Re-run of the five failing files | `npx vitest run <files> --maxWorkers=1`, two runs | 79 | 79 (email-outbox 41, migrations 7, harness-safety 17, ac5-seed 8, health 6) | 0 | 0 | 410 s and 182 s |
+| QA acceptance, NUT-13 | `npx vitest run tests/acceptance/nut-13` | 282 | 282 | 0 | 0 | not timed |
+| Type check, lint | `npx tsc --noEmit`, `npm run lint` | whole repo | clean | 0 | n/a | n/a |
+| Build, under `build-lock-3` | `npm run build` | n/a | rc 0 (the known Edge-runtime `process.exit` warning for `instrumentation.ts`, unchanged from NUT-12) | 0 | n/a | n/a |
+| Full e2e, 3 browsers, under `build-lock-3` | `E2E_ALL_BROWSERS=true npm run test:e2e -- --workers=2 --retries=0` | 915 | 797 (chromium 304, firefox 246, webkit 247, including 5 expected failures) | 1 (DEF-017, a test defect) | 117 skipped by design | 30.0 min |
+| Re-run of the failed case | `playwright test e2e/nut-14-qa-components.spec.ts -g AC3-12`, 3 repeats x 3 browsers | 18 | 18 | 0 | 0 | 1.2 min |
+| Re-run after the DEF-017 fix | same file, `-g "AC3-12 an invalid field" --repeat-each=10`, 3 browsers | 30 | 30 | 0 | 0 | 2.6 min |
+
+Expected failures counted as passed: DEF-016 `test.fail()` in D4 and D5 (Chromium only), NUT-14 DEF-005 once per browser. NUT-13 e2e specs: 98 results, 2 of them the expected DEF-016 failures, no real failure.
+
+**Load note.** Other agents ran e2e and builds during the full Vitest run, which took 1,554 s against 342 s in round 1. Five database-backed files timed out at 60 s (three tests, plus the set-up of `health.test.ts` and `tests/integration/email-outbox.test.ts`, which skipped 5 and 41 tests). NUT-12's `ac5-seed` AC5-02 (64 s) failed again in the four-file re-run and passed in the next run (14 of 14, with `health.test.ts`). NUT-13 does not touch any of those NUT-12 files (diff against `master` is empty), so this is machine load, not a regression. `email-outbox.test.ts`, which holds the DEF-015 zone cases, passed 41 of 41 on its own.
+
+**CI.** PR #48 CI is green on the final head `f082aef`: run [48972703237](https://github.com/sankumar76/Nutrelia-App/actions/runs/48972703237) (success). The run on `64f6d96` (48972061275) is also green. The runs on `4acb885` and `25fcf09` failed on QA acceptance tests that still pinned the old behaviour (for example AC3-04, the 100,000-character body); `64f6d96` updated them, and those two runs are superseded.
+
+## Defects after round 2
+
+| ID | Title | Severity | Status | Jira / GitHub |
+|----|-------|----------|--------|---------------|
+| DEF-015 | `deleteOutboxOlderThan` followed the database session time zone | Sev-3, P3 | **Closed (verified)** | NUT-86 Done, #55 closed |
+| DEF-016 | Closed `/dev/outbox` answers an RSC request with 200, an unknown URL with 404 | Sev-3, P3 | **Open**, for master's ruling together with #49 and NUT-15 DEF-011 (#52). Reviewer-quality's condition: fix before any public environment where the gate is closed exists (before a `production` `APP_ENV`) | NUT-87, #56 |
+| DEF-017 | NUT-14 spec AC3-12 read `aria-describedby` once and raced the re-render in Firefox under load (test defect) | Sev-4, P3 | **Fixed and verified** (retrying assertion, 30 of 30 plus 18 of 18). The race did not reproduce on demand, so the proof is the code reading plus the repeats, as for DEF-008 | NUT-90, #60 |
+
+Open by severity: Sev-1 0, Sev-2 0, Sev-3 1 (DEF-016), Sev-4 0.
+
+## Deferred items QA agrees with
+
+- QLT-R2-03 (database sessions must be UTC before STORY-02.03 adds `expires_at`): solution-architect.
+- QLT-R2-01 (stable `idempotencyKey` per logical message in STORY-02.03): scrum-master and product-owner.
+- Raw `DELETE` in a repository (outside the raw-SQL list in `coding-standards.md:92`): record as an exception or extend the rule, master.
+
+## Verdict
+
+**ACCEPT.** All nine ACs are verified at `f082aef`: the AC matrix above holds, with AC-8 now exact in every session zone and AC-5 unchanged (404, no leak, no row; only the RSC status differs, DEF-016). Full regression is green after re-running the files that timed out under load, CI is green on the head, and there is no open Sev-1 or Sev-2. Master's story gate decides DEF-016 and QLT-05 / #49.
