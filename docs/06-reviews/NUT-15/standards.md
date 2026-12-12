@@ -119,3 +119,89 @@ n/a (round 1)
 - Open questions: none
 - Risks raised: none new (JS budget headroom 1.0 KB is already in the Dev Record)
 - Recommended next agent: orchestrator, to consolidate; developer for STD-02 to STD-08 plus the guard test; solution-architect for the STD-01 ruling and STD-05
+
+---
+
+# Round 2 — Standards re-review
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 2 (fix diff only) |
+| Diff reviewed | `5eb25ce..origin/feat/NUT-15-app-shell-diary` (c7a5540, 4d80f82, 0de2f2f, 9036e58; 42 files) |
+| Commit reviewed | 9036e5813154a05574db1ee25c8923649e6cd16c (PR #46 head) |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** (no Blocker, Critical or Major open; two Minor and a few Info items) |
+
+## Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Lint | `npx eslint . --no-cache` (HEAD 9036e58; the main worktree is at the PR head) | exit 0, no errors or warnings |
+| Format check | `npx prettier --check .` | exit 0, "All matched files use Prettier code style!" |
+| Type check | `npx tsc --noEmit --incremental false` | exit 0 |
+| Dependencies | `git diff` of `package.json` / lockfile | not in the fix diff; no new library |
+| Debug / dead code scan | grep of added lines in `src`, `tests`, `e2e` for `console.`, `TODO`, `FIXME`, `eslint-disable`, `@ts-`, `as <Type>` | only `as const` (`e2e/support/shell.ts`); no hits otherwise |
+| Vitest, build, e2e | not run by me (G5 evidence is the orchestrator's; build lock not taken) | n/a |
+
+## Round 1 findings, verified
+
+| ID | Round 1 severity | Status | Evidence |
+|----|------------------|--------|----------|
+| STD-01 | Major | **Accepted (exception recorded) and guarded** | Architecture v1.0.7 §10 "The one exception to the single message file" (a5f87c7) names the file, the reason and the scope, and lists the §4 C13, §7 NFR-10 and §10 tree entries. `tests/config/message-files.test.ts` (new, 42 lines) implements all three guard conditions of that ruling: only `en.json` + `error-page.en.json` in `src/messages` (readdir equality), importers of the file limited to `src/app/error.tsx` / `global-error.tsx` (test files excluded, and it asserts `error.tsx` really imports it so the allow-list is not dead), and flat string values only. The allow-list is a named constant with a comment saying a new file needs an architecture ruling. This is the fix I asked for. |
+| STD-02 | Minor | **Resolved** | `error.test.tsx` now asserts `copy.documentTitle === messages.App.titleTemplate.replace("%s", copy.title)` and the second literal pin is gone, exactly the shape the architecture ruling (§10 scope item 2) requires. The string stays in the JSON by design, so the brand can no longer drift silently. |
+| STD-03 | Minor | **Resolved** | One token: `--bottom-bar-size: calc(var(--s8) + env(safe-area-inset-bottom))` in `globals.css:64`, read by the scroll-padding rule (`globals.css:349`) and by `--bottom-bar-h` in the `(app)` layout (`layout.tsx:28`); the tab uses `h-(--s8)` (`bottom-bar-tab.tsx`); no `4rem`, `h-16` or second 64 px remains in `src` (grep). `BOTTOM_BAR_PX = 64` in `e2e/support/shell.ts` stays as the UX-spec expectation, which is correct for a test. `--bottom-bar-h` is still set as an arbitrary property in the layout, but from the token, so there is one value. |
+| STD-04 | Minor | **Resolved** | `page-container.tsx:22` uses `max-w-7xl`. |
+| STD-05 | Minor | **Resolved** (for the round-1 files) | Architecture v1.0.7 §10 tree lists `config/nav.ts`, `config/app.ts`, `lib/sidebar-state.ts`, `lib/text/initials.ts`, `messages/error-page.en.json` and the `tests/support` helpers. Files added by the fix pass are not yet in it: see STD-15. |
+| STD-06 | Minor | **Resolved** | The 476-line spec is split: `nut-15-app-shell-layout.spec.ts` 374, `-pages.spec.ts` 187, `-preview.spec.ts` 114 lines; shared code in `e2e/support/shell.ts` (67). All under 400. Each header says what the sibling files cover. |
+| STD-07 | Minor | **Resolved** | `LOCAL_DATABASE_URL` is exported from `playwright.config.ts:7` and imported by `nut-15-app-shell-preview.spec.ts:3,29`; the repeated credential string is gone from the spec. |
+| STD-08 | Minor | **Resolved** | No `as` casts remain in `tests/support/render.tsx` or `error.test.tsx`: `isNodeList` and `isAsyncComponent` type guards, a `Probe` interface for element props, `cloneElement` instead of the spread-and-cast, and the test compares `onClick` to `retry` instead of calling a cast function. The `error` prop reaches the component through a spread of a typed object, with a comment saying why. |
+| STD-09 | Info | Acknowledged, no action | Relative `tests/support` imports unchanged; still readable. |
+| STD-10 | Info | Acknowledged, no action | The sidebar edit list in the file header was kept up to date for this pass (rail tooltip, `hydrated`, `h-full max-h-svh`); the SEC-07 note was corrected (SEC-01). |
+| STD-11 | Info | Acknowledged, no action | `dates.ts` fallbacks untouched (cross-ref quality). |
+| STD-12 | Info | Acknowledged, no action | Fix diff stays in scope; every commit is `type(scope): ... [NUT-15]`. |
+| STD-13 | Info | Acknowledged, no action | `error.tsx` still ignores `error`; the new JSDoc explains why `retry` and not `reset`. |
+
+## New findings (fix diff)
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-14 | Minor | `src/server/redirect-to-today.ts:1` | Architecture §10: `server/` is "server-only (`import "server-only"`)"; Coding Standards §3 layering | The new file sits in `src/server/` but, unlike its siblings (`db.ts`, `health.ts`, `config/env.ts`), has no `import "server-only";`. It imports `next/server` and `next/navigation`, so it is server code, but nothing stops a Client Component from importing it later. | The directory's guarantee ("never reaches the browser bundle") is not true for this one file. | Add `import "server-only";` as the first line; the Vitest stub in `tests/stubs` already covers it, so `redirect-to-today.test.ts` needs no change. |
+| STD-15 | Minor | `docs/04-architecture/architecture.md` §10 tree | §8 docs updated with behaviour; Architecture §10 "new files need a line in this tree" | Files added by the fix pass are not in the tree: `lib/lazy-module.ts`, `lib/route-focus.ts`, `lib/breakpoints.ts` (the `lib/` line names only some files), `components/common/label-tooltip.tsx` and `label-tooltip-impl.tsx` (the `common/` line lists theme-provider, logo, style-nonce), `server/redirect-to-today.ts`, and `e2e/support/` helpers (`shell.ts`, `app-ready.ts`). Same cause as STD-05, new files. | The tree is the reviewers' map for the layering check. | Issue for `solution-architect` (I do not edit it): one line each in the v1.0.8 pass; no developer action. Not blocking. |
+| STD-16 | Info | `src/components/ui/sidebar.tsx` (imports `@/components/common/label-tooltip`) | Architecture §10 `ui/` "CLI-generated only; local edits per ADR-005" | The vendored shadcn sidebar now depends on `components/common`. It is a documented local edit (file header, last bullets) and no lint zone forbids it, so it is accepted. | A `ui` primitive reaching "up" into `common` is a direction later contributors may copy. | Mention it where the architect records the tooltip decision (§10 UI rule 4 now describes a provider-less lazy tooltip), so the dependency is stated once as intended. |
+| STD-17 | Info | `src/components/common/label-tooltip.tsx:15-42` | §8 "public APIs documented" | The rationale comment sits above the private `tooltipModule` constant; the exported `LabelTooltip` function has no JSDoc of its own (its props interface is documented). | Readers of the export in an editor tooltip see nothing. | Move or repeat the first two sentences as a JSDoc on `LabelTooltip`. |
+| STD-18 | Info | `src/config/nav.ts` `navTargetHref` vs `src/lib/dates.ts` `diaryDayPath` | §1 DRY | "section path + day" is written twice: `` `${item.href}/${today}` `` in `nav.ts`, `` `${DIARY_ROOT}/${day}` `` in `dates.ts` (used by the header and sidebar logo). Both give the same string today. | A future change of the Diary route has two places to edit. | Let `navTargetHref` call `diaryDayPath(today)` for items with `opensToday`, or have the logo links use `navTargetHref` too. |
+
+Good practice noted: `lazy-module.ts` is small, pure, documents its failure behaviour (a failed load is not cached) and has its own tests; the route-focus rule moved out of the component into a tested pure helper; the message-files guard and the shared e2e helpers carry the reason for each constant; named constants (`TABLET_QUERY`, `DESKTOP_QUERY`) now live in one module instead of two.
+
+## QA branch preview (advisory, not in PR #46 yet)
+QA's merge had not landed at the time of this review (`origin/qa/NUT-15-automation` at 35f18d2 is separate from the PR head). I read its new files against the standards so they can be fixed before they join the PR; they are **not** counted in the verdict.
+
+| ID | Severity | File:line | Rule | Issue | Suggested fix |
+|----|----------|-----------|------|-------|---------------|
+| STD-19 | Minor | `e2e/nut-15-qa-shell-layout.spec.ts` (485 lines) | §1 files <= 400 lines | 85 lines over with no inline justification (same rule as STD-06; `nut-15-qa-keyboard-a11y.spec.ts` 371 and `-banner-cookie.spec.ts` 354 are fine). | Split along its AC groups (menu widths vs. tokens/theme), or justify at the top. |
+| STD-20 | Minor | `e2e/nut-15-qa-shell-layout.spec.ts:413`; `e2e/perf/nut-15-qa-cls-lcp.spec.ts:50,100` | §10 TypeScript "no `as` casts"; §11 no debug statements | `as Element` and `as PerformanceNavigationTiming` casts in browser-side code; a `console.log` of the C32 figures next to a test annotation that already records them. | Narrow with an `instanceof` / null check (inside `page.evaluate`, `?.` with an early return); drop the `console.log` or add a one-line reason (CI log readers) if it is wanted. |
+| STD-21 | Info | `.github/workflows/nfr.yml`, `.github/lighthouserc.json`, `e2e/support/variant-server.ts` | §5, §11 | Good: `workflow_dispatch` only, `permissions: contents: read`, actions pinned by SHA with version comments, `@lhci/cli@0.17.0` pinned exactly and run by `npx` (no new project dependency), placeholder database URLs, `persist-credentials: false`. The QA specs redefine `DIARY`, `sideMenu`, `bottomBar` that `e2e/support/shell.ts` already holds; their header says the geometry comes from QA's own fixture on purpose, which I accept. | none |
+
+## Summary (round 2)
+| Severity | Open on PR #46 | Round 1 → now |
+|----------|----------------|---------------|
+| Blocker | 0 | 0 → 0 |
+| Critical | 0 | 0 → 0 |
+| Major | 0 | 1 → 0 (STD-01 accepted as the recorded exception, guard in place) |
+| Minor | 2 (STD-14, STD-15) | 7 → 2 (STD-02..08 resolved; two new) |
+| Info | 3 new (STD-16..18) + STD-09..13 carried, no action | 5 → 8 |
+
+QA branch advisory, not counted: Minor 2 (STD-19, STD-20), Info 1 (STD-21).
+
+**Verdict: APPROVE WITH COMMENTS.** STD-14 is a one-line fix worth taking in this PR; STD-15 belongs to the architect and does not block.
+
+## Issues for other roles (round 2)
+- `solution-architect`: STD-15 (tree lines for the new `lib/`, `components/common/`, `server/`, `e2e/support/` files) and the STD-16 note in the next architecture revision.
+- `qa-engineer`: STD-19, STD-20 before the QA branch merges.
+
+## Hand-off
+- Status: COMPLETE
+- Artefacts written/updated: `docs/06-reviews/NUT-15/standards.md` (Round 2 section appended, uncommitted)
+- Jira / GitHub updates: Jira NUT-15 hand-off comment (see below); no GitHub posting (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none
+- Recommended next agent: orchestrator, to consolidate round 2; developer for STD-14 (one line, optional but cheap); solution-architect for STD-15/16; qa-engineer for STD-19/20 before its branch merges

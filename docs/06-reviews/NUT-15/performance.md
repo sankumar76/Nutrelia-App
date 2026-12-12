@@ -132,3 +132,120 @@ Not applicable: first round. Prior-story items touched here: NUT-14 PRF-02 (Toas
 - Risks raised: JS budget exhaustion on `/diary/[date]` at the next story (PRF-01)
 - Verdict: REQUEST CHANGES; Blocker 0, Critical 0, Major 1, Minor 3, Info 2
 - Recommended next agent: orchestrator — consolidate with the other three reviews; ask master whether to accept PRF-01 with conditions or have the developer land PRF-02 in this pass
+
+---
+
+# Round 2 (re-review of the fix diff)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-performance |
+| Review round | 2 |
+| Scope | `a6b14bf..9036e58` (src: `label-tooltip(-impl).tsx`, `lazy-module.ts`, `breakpoints.ts`, `menu-toggle.tsx`, `side-nav-link.tsx`, `ui/sidebar.tsx`, `ui/tooltip.tsx`, `(app)/layout.tsx`, `nav.ts`, `app-sidebar/header/bottom-bar`, `redirect-to-today.ts`) and my round-1 findings only |
+| Commit reviewed | `9036e5813154a05574db1ee25c8923649e6cd16c` (PR #46 head) |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS**. Open: Blocker 0, Critical 0, Major 0, Minor 2 (PRF-03 deferred to #47, new PRF-07), Info 3 (PRF-05, PRF-06, PRF-08) |
+
+## Round-1 findings: status
+| ID | Round 1 | Round 2 status | Evidence |
+|----|---------|----------------|----------|
+| PRF-01 | Major | **Resolved for this PR.** Two carry-over conditions remain, neither blocks | Headroom on `/diary/[date]` is now **21,105 B (20.6 KiB)**, not 996 B (figures below). The unit is ruled: architecture v1.0.7 section 7 says KiB, 204,800 B of gzip level 9, compared in bytes. Still open outside this PR: (a) coding-standards section 7 line 59 still reads "initial JS <= 200 KB gzipped" (architecture lists it as an orchestrator hand-off to the owner of `docs/standards/`); (b) `scripts/check-js-budget.ts` (#35) is still unbuilt, so each PR keeps stating the figure by hand. Both belong in the DoR of the first S2 story that adds client code to `/diary/[date]` |
+| PRF-02 | Minor | **Resolved and verified** (lazy tooltip, A4) | First-load list no longer contains Radix Tooltip. Phones never fetch it (measured below). No CLS; no INP regression against a no-tooltip baseline. One side effect, see PRF-07 |
+| PRF-03 | Minor | **Deferred, accepted** (follow-up [#47](https://github.com/sankumar76/Nutrelia-App/issues/47)). Stays open as a Minor | The developer measured 18.97 KiB (`/`) and 20.49 KiB (`/diary/[date]`) saved with compiled tables, and gave real reasons not to land it in a fix pass: generation must run before `tsc`/ESLint/Vitest while `postinstall` is pinned by NUT-12 acceptance tests; `utils.test.ts` "shadow-elevated" premise needs rewriting; it amends ADR-005 (architect's call). I did not rebuild with `cn build`, so I have not reproduced the saving myself. It is consistent with my round-1 module split (runtime 27.0 KiB gz; the developer reports tables 3.0 KiB plus a small engine). #47 is correctly scoped and carries the due date (before the first S2 story that adds client code to the Diary) |
+| PRF-04 | Minor | **Resolved and verified** | Live server HTML of `/diary/2026-12-12` has four Diary links (header logo, sidebar logo, side-menu item, bottom-bar tab), all `href="/diary/2026-12-12"`; none points at `/diary`. `curl -I /diary` still answers 307 (typed URLs keep working). `(app)/layout.tsx` already read `cookies()`, so computing `todayInZone` once per render adds microseconds and no new dynamic opt-out. One round trip saved per Diary click |
+| PRF-05 | Info | Open, unchanged (C32 `nfr.yml` is QA's). New data point under PRF-08 | |
+| PRF-06 | Info | Open, one addition | See PRF-08 note (lazy chunks are invisible to the section 7 method) |
+
+## Independent verification of the section 7 figures
+**Which build.** The main worktree's `.next` (BUILD_ID `8GFdGdazXS7Nd4NReABGU`, written 22:55 on 2026-12-11) is older than the commit timestamps (23:54 to 23:56), so I checked whether it represents `9036e58` before relying on it, and did **not** rebuild:
+- `git diff HEAD -- src` is empty, and no file under `src/` (outside the generated Prisma client) has an mtime later than 22:55:07; the build log `r2-build-final.log` starts at 22:55:14. The three commits after the build (`4d80f82`..`9036e58`) are recorded as test and spec changes; `git diff 0de2f2f 9036e58 -- src` is empty.
+- The build contains the round-2 code: the compiled CSS has `--bottom-bar-size:calc(var(--s8) + env(safe-area-inset-bottom))` (commit `0de2f2f`); chunk `3579qtnbrp584.js` is the lazy loader for `label-tooltip-impl`; the live server HTML carries the dated Diary hrefs.
+- `route-bundle-stats.json` was rewritten at 22:55:19 (round 1's was stale; this one is fresh), and its chunk list equals the `<script>` list the live server sends (11 entries in HTML include the `nomodule` polyfill; `2-ue40fbvxqhl.js` is error/not-found glue that the stats count and a happy-path load does not request).
+If the orchestrator wants a byte-level proof, a clean scratch build would be the next step; I judged it not needed because the three checks above tie the artefact to the head, and the figures reproduce the developer's to the byte.
+
+**Method:** architecture section 7 (gzip level 9 of every `.js` in `firstLoadChunkPaths`, `nomodule` excluded), script `.claude/tmp/prf-r2-gz.mjs`.
+
+| Route | Gzip level 9 (bytes) | KiB | Headroom to 204,800 B | Brotli (info) | Round 1 | PR body |
+|-------|----------------------|-----|-----------------------|---------------|---------|---------|
+| `/diary/[date]` | **183,695** | **179.39** | 21,105 B (20.6 KiB) | 144.2 KiB | 199.03 | 179.39 |
+| `/diary` | 183,695 | 179.39 | same chunk set | 144.2 KiB | 199.03 | 179.39 |
+| `/` | **174,429** | **170.34** | 30,371 B | 136.3 KiB | 170.28 | 170.34 |
+| `/_not-found` | 174,429 | 170.34 | 30,371 B | 136.3 KiB | 170.28 | 170.34 |
+| `/dev/components` (exempt) | 263,009 | 256.84 | exempt | 211.5 KiB | 254.16 | 256.84 |
+
+All five match the developer's report exactly. Why `/diary/[date]` fell 19.64 KiB and not 28.8: the Radix primitives module is still imported by `Button` (Slot), so only Tooltip, Popper and floating-ui left. `/` does not move (it never carried the shell).
+
+**Live transfer cross-check** (Chromium against `next start` of this `.next`, port 3189, my own process, stopped afterwards): 10 chunk requests at first load, 181,129 B encoded (176.9 KiB; server compression, 2-ue40 not requested), consistent with and below the level-9 figure.
+
+## Lazy tooltip: where it loads, what it costs
+Mechanism (read from the diff and the build): `LabelTooltip` renders its child as is; after hydration a `useEffect` checks `matchMedia("(min-width: 768px)")` and, on a match (now or on a later `change`), calls `createLazyModule(...).request()`. The loader stub `3579qtnbrp584.js` (248 B, in first load) pulls `1i5b29bdg2d0h.js` (the 491 B `LabelTooltipImpl`) and `3dhurzcqmzx6x.js`, which holds the Radix primitives, Popper and floating-ui and is the same chunk the exempt gallery route loads at first load. A failed fetch is not cached, so the next `request()` retries.
+
+Measured with a Playwright Chromium script against the production server, 4x CPU throttle, fresh context per width (`.claude/tmp/prf-r2-measure.mjs`, `prf-r2-swap.mjs`, `prf-r2-inp.mjs`):
+
+| Width (px) | Tooltip chunks fetched | When | Encoded bytes | CLS |
+|-----------|------------------------|------|---------------|-----|
+| 360 | none | n/a | 0 | 0 |
+| 767 | none | n/a | 0 | 0 |
+| 768 | `1i5b29bdg2d0h`, `3dhurzcqmzx6x` | 0.48 to 0.55 s after `load` | 23,483 B (22.9 KiB) | 0 |
+| 1023 | same | 0.83 s after `load` | 23,483 B | 0 |
+| 1024 | same | 0.79 to 0.84 s after `load` | 23,483 B | 0 |
+| 1440 | same | 1.22 s after `load` | 23,483 B | 0 |
+
+- **Phones never fetch it:** zero tooltip chunk requests at 360 and 767 px with a 3 s settle; the e2e "a phone never downloads the tooltip code" (layout spec line 261) is the same claim in CI. A phone later widened past 768 px fetches it then (the `change` listener), which is the intended behaviour.
+- **Total JS at 768 px and up** is about 179.4 + 22.9 = 202.3 KiB over the page's life, but 22.9 KiB of it arrives after hydration, off the first-load path. As I wrote in round 1, this moves cost for tablet and desktop; it does not delete it.
+- **CLS (768 to 1023 px, and 1024 and 1440):** 0 in every run. I also captured every wrapped element's bounding box before and after the swap with the tooltip chunk held back for a few seconds: all rectangles are identical (`Tooltip`, `TooltipProvider` and `TooltipTrigger asChild` add no DOM). No layout shift is possible from the swap.
+- **INP (click on the menu button, 4x CPU, event-timing durations, 5 fresh runs per cell, no hover):**
+
+| Width | Chunk blocked (no tooltip code), ms | Chunk loaded, ms |
+|-------|-------------------------------------|------------------|
+| 768 | first click 40 to 184, second 32 to 104 | first 56 to 120, second 48 to 96 |
+| 1024 | first 96 to 144, second 16 | first 16 to 160, second 16 to 24 |
+
+  Every value is below 200 ms and the ranges overlap, so lazy-loaded tooltip code does not worsen click latency. Not a regression, but see PRF-08 for the one case that is slow at 4x.
+- **Server cost of PRF-04:** one `todayInZone` per render (the layout already reads `cookies()`); no DB, no fetch.
+
+## New and carried findings
+| ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------------|-------|--------|---------------|
+| PRF-07 | Minor | `src/components/common/label-tooltip.tsx` (the `if (loaded === null) return children;` branch against `return <loaded.LabelTooltipImpl ...>`) | NFR-01 (INP); WCAG 2.4.3 / 3.2.x focus continuity (cross-reference reviewer-quality and QA); NUT-15 AC-7 | The lazy swap changes the element type at the child's position, so React unmounts the plain `Button` / link and mounts a new one inside `TooltipProvider > Tooltip > TooltipTrigger`. Measured at 768, 1023 and 1024 px: with the menu button focused before the chunk arrived, after the swap `document.activeElement` is `BODY`, the button node is disconnected (`isConnected` false), and one of the two rail/logo anchors I tracked was replaced too. Layout is unchanged (CLS 0). | A keyboard or screen-reader user who tabs to the menu button or a rail link within the first 0.5 to 1.2 s after hydration (measured at 4x CPU; longer on a slow network, since the fetch starts only after hydration) silently loses focus; the browser's focus-navigation start point usually lets the next Tab continue nearby, so it is a glitch, not a trap. No e2e covers focus during the swap. Not an NFR breach | Make the swap focus-safe: before rendering the Impl, remember whether the active element is inside the wrapped child (an `onFocus`/`onBlur` ref on the child or an id) and re-focus the new node in a layout effect; or defer the swap while a LabelTooltip child has focus and apply it on `blur`. Add one e2e: focus the menu button, hold the lazy chunk with `page.route`, release it, expect the same element still focused. Owner: developer |
+| PRF-08 | Info | `src/components/ui/sidebar.tsx` (`transition-[width] duration-200`), `label-tooltip-impl.tsx` | NFR-01 (INP <= 200 ms); coding-standards section 7; continues PRF-05 | Click on the menu button while its tooltip is open (hover, then click). At 4x CPU, five runs at 1024 px: first-click event duration **192 to 320 ms** with the tooltip loaded and open, against **80 to 104 ms** with no tooltip code, because closing the popper and starting the width transition happen in the same frame. At 1x CPU the same path measured **24 to 32 ms**. The slow case also existed in round 1 (the tooltip was always loaded then); the lazy loading did not cause it, and the control exists only from 768 px, where 4x CPU is the pessimistic end | None at the NFR-01 profile (a phone has no menu button). A mid-range tablet could reach the 4x numbers | Read the INP of the collapse click in the C32 Lighthouse/trace run on a tablet profile once the Diary has content (S2). If it fails, close the tooltip on `pointerdown` (`onPointerDownCapture` on the trigger) or animate with `transform` |
+| PRF-06 (addendum) | Info | `scripts/check-js-budget.ts` (#35) | architecture section 7 | The section 7 method counts only `firstLoadChunkPaths`, so a module that moves behind `createLazyModule` leaves the table and the script can never see it grow. After this PR the 22.9 KiB tooltip set (and anything later added the same way) is only visible by reading `3579qtnbrp584.js` | Future lazy chunks could grow unnoticed | When #35 is built, print a second column "lazy chunks (dynamic imports)" per route from the build manifest, with an informational ceiling |
+
+## Reviewer-specific tables
+**Performance: NFR impact (round 2)**
+
+| NFR | Risk | Findings |
+|-----|------|----------|
+| NFR-01 (Diary LCP p75 <= 2.0 s on 4G; JS <= 200 KiB per route) | **Low.** `/diary/[date]` 179.39 KiB, 21,105 B of headroom; the 10 KiB Toaster fits (about 189 KiB) but leaves about 11 KiB for all S2 Diary client code, so #47 (about 20.5 KiB) stays due before the first S2 story that adds client code. LCP and CLS still unmeasured by a tool until C32; CLS measured 0 in my runs | PRF-01 (closed), PRF-02 (closed), PRF-03 (deferred, #47), PRF-04 (closed), PRF-05, PRF-06, PRF-07, PRF-08 |
+| NFR-05 | None | none |
+| NFR-06 | None | none |
+| NFR-12 (free tiers) | None; PRF-04 adds one string format per render | none |
+| NFR-20 | None | none |
+| coding-standards section 7 (INP <= 200 ms, CLS <= 0.1) | CLS: pass in my runs (0 at six widths). INP: pass for plain clicks; the hover-then-click case is over 200 ms only at a 4x CPU throttle | PRF-05, PRF-08 |
+
+## Checks run (round 2)
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| Build identity | mtimes, `git diff HEAD -- src`, CSS marker, loader chunk, live HTML hrefs | The existing `.next` is the head's (see above); no rebuild, so no build lock was taken |
+| Section 7 figures | `.claude/tmp/prf-r2-gz.mjs` on `.next/diagnostics/route-bundle-stats.json` | Table above; equals the PR body to the byte |
+| Lazy chunk graph | read `3579qtnbrp584.js`, `1i5b29bdg2d0h.js`; gzip of `3dhurzcqmzx6x.js` (22.41 KiB) and `1i5b29bdg2d0h.js` (0.33 KiB) | Loaded only on demand |
+| Live behaviour | `next start --port 3189` from the main worktree's `.next` (read-only; own process, env `APP_ENV=ci`, local test DB URL; stopped and port freed after) and Playwright Chromium scripts | Network, CLS, focus and INP tables above |
+| Source | `git diff a6b14bf..9036e58 -- src`; the e2e at `e2e/nut-15-app-shell-layout.spec.ts:261` | Read only; no code or test changed by me |
+| Not done | Full-route Lighthouse (C32), scratch-worktree build, `cn build` reproduction (PRF-03) | Reported as gaps |
+
+## Issues for other roles
+- **orchestrator / owner of `docs/standards/`:** change coding-standards section 7 (line 59) from "200 KB" to "200 KiB (204,800 bytes)"; architecture section 7 already says so (PRF-01 residual).
+- **solution-architect:** decide #47 (generation point for compiled `cn` tables, ADR-005 amendment) and the Toaster placement for the Diary before the first S2 story that adds client code to `/diary/[date]`; add the "lazy chunks" column to the #35 spec (PRF-06 addendum).
+- **scrum-master / product-owner:** the S2 Diary story's Dev Context records the starting figure (179.39 KiB, 21,105 B headroom) and puts #35 in its DoR.
+- **reviewer-quality / qa-engineer:** PRF-07 is a focus-continuity behaviour (cross-check against AC-7 and WCAG 2.4.3). Also, outside my lane: the Diary links now carry the date from the `(app)` layout, which Next.js keeps mounted across client-side navigations, so a tab left open past midnight would keep linking to the previous day until a full reload. Worth a decision on whether that matters for the Diary, and a test either way.
+- **developer:** PRF-07 (small fix plus one e2e); not needed to merge if master accepts it as a Minor, but cheap now.
+
+## Hand-off
+- Status: COMPLETE
+- Artefacts written/updated: `docs/06-reviews/NUT-15/performance.md` (Round 2 appended, uncommitted); scratch scripts and a server log in `.claude/tmp/` (`prf-r2-*.mjs`, `prf-r2-server.log`)
+- Jira / GitHub updates: hand-off comment on Jira NUT-15; nothing posted to GitHub (PR_REVIEW_STYLE = summary)
+- Open questions: none
+- Risks raised: none new at Major or above; budget risk on `/diary/[date]` reduced from near-certain breach to about 11 KiB left after the Toaster until #47 lands
+- Verdict: **APPROVE WITH COMMENTS**; open: Blocker 0, Critical 0, Major 0, Minor 2 (PRF-03 deferred to #47, PRF-07 new), Info 3 (PRF-05, PRF-06, PRF-08)
+- Measured first-load gzip level 9: `/diary/[date]` 183,695 B = 179.39 KiB; `/` 174,429 B = 170.34 KiB
+- Recommended next agent: orchestrator, to consolidate round 2 with the other reviewers; developer for PRF-07 if master wants it in this PR

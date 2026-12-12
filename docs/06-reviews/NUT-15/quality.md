@@ -123,3 +123,80 @@ export default async function HomePage(): Promise<never> {
 - **qa-engineer:** test case AC6-03 says "`onClick` calls `reset`". Change it to `retry` together with QLT-01. AC8-05 already describes QLT-02, so please automate it on the preview server. AC7-06 covers QLT-03.
 - **reviewer-standards / reviewer-security:** I did not assess the ADR-007 CSP change or the duplicate tooltip announcement (QLT-05) under the a11y rules beyond correctness; I cross-reference them here.
 - **reviewer-performance:** QLT-01's fix adds no import (it is a prop), so the 199.0 KB `/diary/[date]` figure is not affected. QLT-05's fix also adds no dependency.
+
+---
+
+# Round 2
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 |
+| Diff reviewed | `git diff 5eb25ce..origin/feat/NUT-15-app-shell-diary` (4 commits, 42 files) |
+| Commit reviewed | `9036e5813154a05574db1ee25c8923649e6cd16c` |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+## Checks Run (round 2)
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| Fix diff | `git diff 5eb25ce..origin/feat/NUT-15-app-shell-diary`. Read in full: `src/**`, `e2e/nut-15-app-shell-{layout,pages,preview}.spec.ts`, `e2e/support/shell.ts`, `e2e/support/app-ready.ts`, the `nut-14-qa-components` change | — |
+| Unit tests (round-2 scope) | `npx vitest run` on lazy-module, route-focus, error, app-sidebar, nav, dates, redirect-to-today, `page`, `(app)/diary/page`, `tests/config/message-files` (main worktree at 9036e58, `src/` and `tests/` clean) | **10 files, 111 tests, all passed** (30 s) |
+| Full suite, coverage, e2e | Not run (brief: the machine is shared with QA's e2e run). The PR body reports `npm test` 68 files / 938 passed with the coverage gate met, and the NUT-15 e2e specs 106 passed / 8 skipped on 3 browsers | Reported, not reproduced |
+| Radix aria wiring | `node_modules/@radix-ui/react-tooltip/dist/index.mjs:187` | `aria-describedby` is set only when `context.open`. A tooltip held shut by `open={false}` leaves none |
+| QA automation | `origin/qa/NUT-15-automation` 35f18d2 and the QA worktree's 116eebd (round 2 merged in). **Not yet merged into the feature branch** | Read: `tests/acceptance/nut-15/ac6-error-page.test.ts`, `e2e/nut-15-qa-keyboard-a11y.spec.ts` AC7-06, `e2e/nut-15-qa-banner-cookie.spec.ts` AC8-05 |
+| A6 evidence | PR #46 body, "Round 2" section; `git merge-base origin/master <branch>` = d6727c9; `git diff origin/master...<branch> -- e2e/nut-14-toast.spec.ts` (empty) | See A6 below |
+| Browser check | Playwright and Chrome DevTools MCP failed to connect this session | Geometry not re-measured by me. I rely on the e2e evidence |
+
+## Round-1 findings
+| ID | Sev | Status | Evidence |
+|----|-----|--------|----------|
+| QLT-01 | Major | **Resolved** | `src/app/error.tsx:19,24`: the page takes `retry` and the button calls it. `error.test.tsx:69-82` asserts `onClick === retry` and `!== reset`. QA's `ac6-error-page.test.ts` AC6-03 also calls the handler and checks that `retry` ran once and `reset` never did. There is no end-to-end running proof (AC6-05) because PO OQ-2 gives the story no production trigger, so wiring the prop is the strongest check available |
+| QLT-02 | Major | **Resolved** | `src/components/ui/sidebar.tsx:143` is now `h-full max-h-svh`, the fix I suggested. Developer e2e `nut-15-app-shell-preview.spec.ts` on a preview server at 1440×900 and 768×900 checks `scrollHeight − innerHeight ≤ 0` and footer bottom ≤ `innerHeight`. QA AC8-05 (1440) adds sidebar bottom ≤ 900 and banner-above-sidebar. Both pass per the PR body. Not re-measured by me (no browser tool) |
+| QLT-03 | Major | **Resolved** | The rule is extracted to `src/lib/route-focus.ts` with 4 unit tests (moved, first load, same path, no H1). The developer e2e (`nut-15-app-shell-pages.spec.ts:159-174`) checks that focus stays on `body` at first load and moves to the H1 after "Back to Diary". QA AC7-06 adds 4 more cases: nav click, the bad-date button, Back/Forward, and hash change or same path keeping focus on the link. That is adequate |
+| QLT-04 | Minor | **Resolved** | `sidebar.tsx:94-98`: `hydrated` comes from `useSyncExternalStore` (server false, client true). `menu-toggle.tsx`: "Menu" with no `aria-expanded` until hydration. Server HTML is pinned in `app-sidebar.test.tsx`. This is correct: React re-renders right after hydration when the client snapshot differs, and it never mismatches |
+| QLT-05 | Minor | **Resolved** | `label-tooltip-impl.tsx`: controlled `open={open && !suppressed}`, and `onOpenChange` never stores an open state while suppressed. It never switches between controlled and uncontrolled. Together with the Radix line 187 above, no `aria-describedby` appears. Covered by the e2e "an expanded menu item never opens a tooltip and has no aria-describedby" |
+| QLT-06 | Minor | **Resolved** | `src/app/dev/components/page.tsx:128-136`: `main#main-content tabIndex=-1` and H1 `tabIndex=-1`. Covered by the e2e at `pages.spec.ts:176` and QA AC7-01..03 on `/dev/components` |
+| QLT-07 | Minor | **Resolved** | `src/server/redirect-to-today.ts`: `await connection()` comes before `redirect(todayDiaryPath(...))`. Both pages use it. A unit test asserts the call order `connection` → `redirect`. The shell links now also take `today` from the layout (`navTargetHref`), and the active state still keys on `/diary` (`nav.test.ts`) |
+| QLT-08 | Info | Open (Info, S3) | Unchanged, as expected |
+| QLT-09 | Info | — | Praise; still applies |
+
+## A6: the WebKit `nut-14-toast.spec.ts:129` failures. **The evidence holds.**
+- **Right baseline.** d6727c9 is the merge base of the branch, so the A/B compares this story's change and nothing else. The branch does not touch `nut-14-toast.spec.ts` (empty diff against master), so no assertion was weakened.
+- **The rates do not differ.** Master failed 9/148 (0/24, 0/24, 6/50, 3/50) and the branch failed 10/148 (3/24, 1/24, 3/50, 3/50). For 9/148 against 10/148 the difference is noise (Fisher exact p ≈ 1). Every failure on both trees has the same signature ("the close button").
+- **The mechanism fits.** The test focuses three targets in turn and polls a 200 ms transition on each, all inside the toast's 5 s life. Keyboard focus does not pause that timer (DEF-005, Sev-3, NUT-77 / #37, documented in `docs/07-qa/NUT-14-test-report.md:76`). Under load the toast can expire before the third target, which gives exactly "element(s) not found" for the close button.
+- **Caveats.** The runs are self-reported, and the master worktree has since been removed. The rows do not say which branch run was the idle one: master's idle run was 0/24, and the branch's first run (3/24) is unlabelled. Even if that run was idle, 0/24 against 3/24 is not significant (p ≈ 0.12). I could not reproduce it, because the brief rules out e2e in the main worktree. Nothing in the round-2 diff reaches Sonner's timer or the toast markup. The only NUT-15 effect on the gallery is about 2.7 KiB more first-load JS, which cannot plausibly move a 5 s timer.
+- **Recommendation (QA / NUT-14 owner, not NUT-15):** make AC-7 QLT-01 deterministic by pausing the toast before focusing its parts, for example by hovering it first (hover pause is verified in NUT-14), until DEF-005 is fixed. Track this under DEF-005 rather than as a NUT-15 finding.
+
+## Lazy tooltip (`label-tooltip.tsx`, `label-tooltip-impl.tsx`, `lazy-module.ts`)
+| Path | Assessment |
+|------|------------|
+| SSR / hydration | The server snapshot is `() => null`, so the server and the hydrating client both render the bare child and there is no mismatch. A hydration that happens after the module arrived (a later Suspense boundary) also hydrates from the null server snapshot, and `useSyncExternalStore` then re-renders. That is correct |
+| Loading | Requested in a mount effect only when `(min-width: 768px)` matches, and again on a breakpoint change. `request()` is idempotent (`loaded`/`pending` guard), so N triggers mean one `import()` (unit-tested) |
+| Missed notification | If a subscriber attaches after the load resolves, `useSyncExternalStore` re-reads `get()` on subscribe, so a late subscriber cannot miss the module. Deleting from the `Set` during iteration is safe |
+| Error / retry | A failed `import()` resets `pending`, and the next `request()` retries (unit-tested). The next request only comes from a breakpoint change or a new mount, because the `(app)` layout persists across navigations. Until then, tooltips stay absent and the page works. See QLT-11 |
+| Suppression | Correct, see QLT-05 |
+| **Swap of the trigger** | **Defect, see QLT-10.** When the module arrives, the child moves under `TooltipProvider > Tooltip > TooltipTrigger(Slot)`. React unmounts and remounts it, which creates a new DOM node |
+
+## New findings
+| ID | Severity | File:line | Rule / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------|-------|--------|---------------|
+| QLT-10 | Minor | `src/components/common/label-tooltip.tsx:41-42`; `e2e/nut-15-app-shell-pages.spec.ts:123-147` | AC-7 keyboard; WCAG 2.4.3; test determinism | When the lazy module resolves, `LabelTooltip` swaps the bare child for `<LabelTooltipImpl>{child}</…>`. The element's position and type in the React tree change, so the rail link or menu button is **remounted**. If it had keyboard focus, focus falls to `body`. The developer's own helper documents this (`e2e/support/shell.ts:53`: "a `focus()` made before that would be lost with the old element"), and the specs that call `.focus()` wait with `expectTooltipLive`. The "Tab order on the website" test does not wait, and neither do QA's AC7 `tabStops` runs at 768 and 1440. Both are racy against the chunk under load | **Users:** from 768 px, a keyboard or screen-reader user who tabs onto "Diary" or the menu button before the ~29 KiB chunk arrives loses focus once per full page load. The next Tab restarts at the skip link. The window is short on fast networks but can be seconds on slow mobile. **CI:** an intermittent Tab-order failure under load, the same class of noise as A6 | Keep focus across the swap. Hold the trigger node with a callback ref (merged through `cloneElement`). During the render that flips `loaded`, record `node === document.activeElement`. In a `useLayoutEffect([loaded])`, call `focus({ preventScroll: true })` on the new node if it was focused. Alternatively, defer the swap while the trigger has focus (apply it on `blur`). **Test:** in Playwright, `page.route` holds the tooltip chunk, focus the rail "Diary" link, release the route, `expectTooltipLive`, and assert the link is still focused. Also add `expectTooltipLive` (or the fix) before the Tab loop at `pages.spec.ts:128` |
+| QLT-11 | Info | `src/lib/lazy-module.ts:36-39` | Coding standards: no silently swallowed errors | The rejection handler drops the error without a trace. The intent is documented and the feature is optional, so this is not a defect | A chunk that always fails (CSP, deploy skew) would be invisible in logs | Optionally `console.warn` once in non-production, or report through the future error reporter. Retrying on `visibilitychange` or the next pointer focus would also recover sooner than a breakpoint change |
+| QLT-12 | Info | `src/components/app-shell/menu-toggle.tsx:28` | UX §8 | The menu button's tooltip text equals its `aria-label`, so when it is open Radix adds `aria-describedby` and some readers say "Collapse menu" twice. This is deliberate for an icon-only button (sighted users need the label) and common practice | Mild verbosity only | Accept as is, or give the tooltip content `aria-hidden` and drop the describedby if UX prefers |
+
+## Test adequacy for QLT-01..03 (developer and QA)
+- **QLT-01:** both the developer and QA unit tests pin `retry` and exclude `reset`. QA also invokes the handler. Adequate given OQ-2.
+- **QLT-02:** the preview-server geometry is checked at two widths (dev) and with banner-above-sidebar plus menu bottom (QA). The assertions are meaningful (`≤ 0` overflow, `≤ innerHeight`). Adequate.
+- **QLT-03:** the helper is unit-tested for every guard, and e2e covers first load, client navigation, Back/Forward, hash, and same path on 3 browsers. Adequate. Note QLT-10 for the Tab-based tests.
+- The `nut-14-qa-components` target-size check now polls `measure` until it returns `[]`. That is a wait for the same strict end state, not a weaker assertion. Acceptable.
+
+## Round 2 counts (open)
+| Severity | Open |
+|----------|------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 (QLT-01..03 resolved) |
+| Minor | 1 (QLT-10, new) |
+| Info | 3 (QLT-08, QLT-11, QLT-12) |
+
+**Verdict: APPROVE WITH COMMENTS.** All three Majors and all four Minors from round 1 are resolved. QLT-10 is cheap to fix and I recommend doing it in this story, because it also removes a load-sensitive e2e race. If it is deferred, open a `tech-debt` issue that names it.
