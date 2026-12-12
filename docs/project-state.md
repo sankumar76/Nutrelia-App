@@ -20,7 +20,7 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (from Thu 3 Dec, D-014; planned end Sat 12 Dec, now **Wed 16 – Mon 21 Dec**, D-020; S2 after S1 closes and H3; Jira "NUT Sprint 1" id 38) |
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
-| Last updated       | 2026-12-12 by master (NUT-15 story gate attempt 1: NO-GO for merge at 679b6c1, PR CI red (DEF-014); fix pass F1–F5 (DEF-009, DEF-010, DEF-014), CONDITIONAL GO on E1–E6 without a new master call; D-024; C36–C39; RISK-019) |
+| Last updated       | 2026-12-12 by master (NUT-13 story gate: CONDITIONAL GO at 78f4a03, CI 48997138937 green; pre-merge P1 marker reason, P2 merge master c979b6c + 3 conflicts + re-verify, P3 NUT-15 master run and C38 runner first; DEF-016 deferred C40; raw-SQL exception D-025; C40–C44; RISK-020; #61) |
 
 ## ▶ Resume point (updated 2026-12-12, RESUMED; run in progress, see Activity Log)
 
@@ -78,7 +78,7 @@
 |----------|-------|--------|-------------|----|----|----|-------|
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
-| STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
+| STORY-01.03 · NUT-13 | Email transport config (3) | In Review (story gate CONDITIONAL GO, pre-merge P1–P3) | orchestrator | ✅ a1ae841; round 2 4acb885, 25fcf09 | ✅ CONDITIONAL GO 2026-12-12 (round 2: 4 × AWC, QLT R3 AWC; 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 9/9; DEF-015 closed, DEF-017 fixed, DEF-016 deferred C40) | PR #48 at 78f4a03; D-025; C40–C44; #61; merge after NUT-15 master run + C38 runner (P3) |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Done (merged 731cac8) | — | ✅ 2d8960d; fixes c50c7ec; round 3 c65aa58 | ✅ CONDITIONAL GO 2026-12-11, attempt 2 (round 3: quality, standards, security AWC; 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 9/9, all 3 browsers; DEF-004/006/007/008 closed; DEF-005 deferred C29) | Merged 731cac8, master run 48760655660 green; D-022, D-023; C29–C35; #41, #42 |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | In Review (story gate NO-GO attempt 1, fix pass) | developer | ✅ a6b14bf; round 2 9036e58, 16cb9f3 | ⏳ round 2: SEC APPROVE, STD/QLT/PRF AWC, 0 B/C/M; delta review in E2 | ❌ PR CI red at 679b6c1 (DEF-014); QA ACCEPT w/ conditions; DEF-009/010 fix now, DEF-011/012/013 deferred C36–C38 | PR #46; gate-log 2026-12-12; D-024; converts to CONDITIONAL GO on E1–E6 |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
@@ -141,6 +141,11 @@
 | C37 | scrum-master → developer | DEF-012 (NUT-85/#53): `min-w-0` + `overflow-wrap: anywhere`, as an AC of the first story rendering user-entered text in `main` | That story's DoR / gate; blocks G8 | Open on conversion (NUT-15 gate 2026-12-12) |
 | C38 | solution-architect; qa-engineer | DEF-013 (NUT-88/#57): §7 ruling on `/` (error level without the redirect round trip, or warn level with a budget), QA aligns `lighthouserc.json`; runner `nfr.yml` dispatch within 1 working day of merge; Diary miss = Sev-2, blocks next merge (D-024 (3)) | Architect Thu 17 Dec; runner result before the next story merge | Open on conversion (NUT-15 gate 2026-12-12) |
 | C39 | solution-architect; orchestrator → **Santhosh** | Arch v1.0.8: STD-15 tree lines, STD-16 note. Santhosh: coding-standards §10 line (STD-01 exception) and §7 KiB wording from D-024 (1) | Thu 17 Dec; not merge-blocking | Open on conversion (NUT-15 gate 2026-12-12) |
+| C40 | scrum-master → developer | DEF-016 (NUT-87/#56) + #49 (QLT-05): closed `/dev/outbox` answers every request form (document, RSC, prefetch) as an unknown URL (status, headers, server HTML); per-request gate and `APP_ENV` allow-list kept; markers removed. AC of STORY-01.08 with C36 | STORY-01.08 gate; hard stop before any `production` `APP_ENV` or public env with the gate closed; blocks G8 | Open (NUT-13 gate 2026-12-12) |
+| C41 | solution-architect | QLT-R2-03: "DB sessions are UTC" enforced (server-side `ALTER DATABASE … SET timezone`, `SHOW TIME ZONE` assertion via `getDb()`); rule on the D-025 raw `DELETE`; #61 | Thu 17 Dec; blocks STORY-02.03 Ready | Open (NUT-13 gate 2026-12-12) |
+| C42 | solution-architect → developer | SEC-03 preview outbox purge path, SEC-04 bypass secret vs `/dev/*`, SEC-05 `RESEND_DEBUG`/`RESEND_BASE_URL` doc line; #61 | Decisions Thu 17 Dec; ACs of STORY-02.03, blocking its gate | Open (NUT-13 gate 2026-12-12) |
+| C43 | scrum-master, product-owner | STORY-02.03 Dev Context: stable opaque `idempotencyKey` per logical message + retry-reuses-key test (QLT-R2-01, SEC-08, PRF-08); 20,000 body cap; conflict answer | STORY-02.03 DoR | Open (NUT-13 gate 2026-12-12) |
+| C44 | orchestrator → **Santhosh**; qa-engineer | Santhosh: coding-standards §10 line 92 per D-025 (2). QA: static guard on `$queryRaw`/`$executeRaw` call sites (health.ts, seed/preview.ts, email-outbox.ts) | Text Thu 17 Dec, not merge-blocking; guard by STORY-02.03 gate | Open (NUT-13 gate 2026-12-12) |
 
 ## Blockers
 
@@ -154,6 +159,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | master | NUT-13 story gate: CONDITIONAL GO at 78f4a03 (4 × AWC, QA ACCEPT 9/9, CI 48997138937); P1 DEF-016 marker reason, P2 merge master c979b6c (3 conflicts, union) + standards check + CI + 3-browser e2e, P3 NUT-15 master run + C38 runner first; DEF-016 + #49 → C40 (STORY-01.08, hard stop before production); raw DELETE exception D-025; DEF-017 accepted in PR; PRF-09 closed; C40–C44; RISK-020; #61 | gate-log, NUT-13, PR #48, #61 |
 | 2026-12-12 | orchestrator | RESUMED. Wave: QA NUT-15 F5 remainder (+#53 check), QA NUT-13 round 2, developer NUT-17 G5 verification, architect /register JS budget ruling, developer NUT-18 stacked on NUT-17. Lock helper `.claude/tmp/locked3.sh` (build-lock-3). PR #54 (external) logged, not merged | NUT-1 14834, NUT-15 14830, NUT-13 14831, NUT-17 14832, NUT-18 14833 |
 | 2026-12-12 | orchestrator | PAUSED on the delivery lead's request. Heads: NUT-15 b758187, NUT-13 f082aef, NUT-17 24202b9, all pushed and clean. Review reports committed. Resume point updated | NUT-1 |
 | 2026-12-12 | reviewers | NUT-15 delta: STD R4 AWC, QLT R3 AWC, SEC R3 APPROVE, PRF addendum APPROVE (SEC-08/09, QLT-13 fixed at 812c186). NUT-13 round 2: all four AWC; QLT R3 AWC at 25fcf09 | NUT-15 14815–28, NUT-13 14819–27 |
