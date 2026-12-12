@@ -45,7 +45,13 @@ export default async function RootLayout({ children }: { readonly children: Reac
       </head>
       <body>
         <ThemeProvider nonce={nonce}>
-          {children}
+          {/*
+            Shell content wrapper (DEF-012, NUT-85). A 400-character word used to widen the
+            document to 3305px at 1440x900 because a flex/grid child keeps its intrinsic
+            minimum width. `min-w-0` lets the wrapper shrink, `break-words` wraps the word,
+            so `html` scrollWidth stays at the viewport width.
+          */}
+          <div className="min-w-0 break-words">{children}</div>
           <Toaster />
         </ThemeProvider>
       </body>

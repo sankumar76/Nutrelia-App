@@ -5,7 +5,7 @@ export default async function HomePage() {
   const t = await getTranslations("Home");
 
   return (
-    <main>
+    <main className="min-w-0 break-words">
       <h1>{t("title")}</h1>
       <p>{t("intro")}</p>
     </main>
