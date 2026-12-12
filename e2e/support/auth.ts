@@ -1,12 +1,47 @@
 import { randomBytes } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
 
 // Shared by the signed-in specs. The session of every spec except the guest ones comes from
-// `auth.setup.ts`, which registers one user through the real form and saves its cookies here.
+// `global-setup.ts`, which registers one user through the real form and saves its cookies here.
 
 /** Where the setup project saves the signed-in browser state (gitignored). */
 export const AUTH_STATE_PATH = "playwright/.auth/user.json";
+
+/** The environment variable that carries the setup user's User ID to the specs. */
+const SETUP_USERNAME_ENV = "E2E_SETUP_USERNAME";
+const SESSION_COOKIE = "better-auth.session_token";
+
+/** Called by `global-setup.ts`: remembers the User ID the shared session belongs to. */
+export function rememberSetupUsername(username: string): void {
+  process.env[SETUP_USERNAME_ENV] = username;
+}
+
+/** The User ID the shared signed-in session belongs to (shown in the app shell's user card). */
+export function setupUsername(): string {
+  const username = process.env[SETUP_USERNAME_ENV];
+  if (username === undefined) throw new Error("global-setup has not run: no setup user.");
+  return username;
+}
+
+/**
+ * A `Cookie` header value with the shared session cookie plus `extra`. A `cookie` header passed to
+ * `request.get` replaces the jar's cookies, so a spec that sends its own cookie adds the session.
+ */
+export function cookieWithSession(extra: string): string {
+  const state = JSON.parse(readFileSync(AUTH_STATE_PATH, "utf8")) as {
+    cookies: { name: string; value: string }[];
+  };
+  const session = state.cookies.find((cookie) => cookie.name === SESSION_COOKIE);
+  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  return `${session.name}=${session.value}; ${extra}`;
+}
+
+/** The register form's own alert; Next's route announcer is also `role="alert"`. */
+export function formAlert(page: Page): Locator {
+  return page.locator('[data-slot="alert"][role="alert"]');
+}
 
 /** A browser state with no cookies: a guest, whatever the project's default state is. */
 export const GUEST_STATE = { cookies: [], origins: [] };

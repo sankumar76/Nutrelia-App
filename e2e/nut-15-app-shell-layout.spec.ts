@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { settleAfterLoad, waitForAppReady } from "./support/app-ready";
+import { cookieWithSession, setupUsername } from "./support/auth";
 import {
   BOTTOM_BAR_PX,
   DIARY,
@@ -72,7 +73,7 @@ test.describe("AC-1 AC-3 the menu at each width", () => {
       await expect(
         sideMenu(page).getByRole("link", { name: "Diary", exact: true }),
       ).toHaveAttribute("aria-current", "page");
-      await expect(sideMenu(page).getByText("demo_tester")).toBeVisible();
+      await expect(sideMenu(page).getByText(setupUsername())).toBeVisible();
       await expect(sideMenu(page).getByText("Signed in")).toBeVisible();
       // No second menu item, no Add food button: only what exists in this story.
       await expect(sideMenu(page).getByRole("link")).toHaveCount(2); // logo and Diary
@@ -156,7 +157,9 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
     baseURL,
   }) => {
     const html = await (
-      await request.get(DIARY, { headers: { cookie: `${SIDEBAR_COOKIE}=false` } })
+      await request.get(DIARY, {
+        headers: { cookie: cookieWithSession(`${SIDEBAR_COOKIE}=false`) },
+      })
     ).text();
     expect(html).toContain('data-nav-desktop="collapsed"');
     const fresh = await (await request.get(DIARY)).text();
@@ -180,7 +183,9 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
   test("website: any cookie value other than false means expanded", async ({ request }) => {
     for (const value of ["true", "", "0", "FALSE", "garbage", "<script>"]) {
       const html = await (
-        await request.get(DIARY, { headers: { cookie: `${SIDEBAR_COOKIE}=${value}` } })
+        await request.get(DIARY, {
+          headers: { cookie: cookieWithSession(`${SIDEBAR_COOKIE}=${value}`) },
+        })
       ).text();
       expect(html, value).toContain('data-nav-desktop="expanded"');
     }

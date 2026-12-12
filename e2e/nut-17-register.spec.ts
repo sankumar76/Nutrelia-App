@@ -9,6 +9,7 @@ import {
   registerThroughForm,
   uniqueCredentials,
   GUEST_STATE,
+  formAlert,
 } from "./support/auth";
 
 // NUT-17 / STORY-02.01 in a real browser on a production build: the register page (AC-1 to AC-7,
@@ -91,7 +92,7 @@ test.describe("AC-2, AC-7 validation in the browser", () => {
   }) => {
     await openRegister(page);
     await submit(page);
-    const alert = page.getByRole("alert");
+    const alert = formAlert(page);
     await expect(alert).toHaveCount(1);
     await expect(alert).toContainText(t.errors.usernameInvalid);
     await expect(alert).toContainText(t.errors.emailInvalid);
@@ -209,7 +210,7 @@ test.describe("AC-6 an email that already has an account", () => {
       password: STRONG_PASSWORD,
     });
     await submit(page);
-    const alert = page.getByRole("alert");
+    const alert = formAlert(page);
     await expect(alert).toHaveText(t.errors.conflict);
     await expect(alert).toBeFocused();
     await expect(page.getByLabel("Email")).not.toHaveAttribute("aria-invalid", "true");
@@ -227,7 +228,7 @@ test.describe("AC-6 an email that already has an account", () => {
     );
     await fillRegisterForm(page, uniqueCredentials());
     await submit(page);
-    await expect(page.getByRole("alert")).toHaveText(t.errors.internal);
+    await expect(formAlert(page)).toHaveText(t.errors.internal);
     await expect(page.getByRole("button", { name: t.submit })).toBeEnabled();
   });
 });
@@ -309,7 +310,7 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     await openRegister(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await submit(page);
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(formAlert(page)).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
@@ -381,7 +382,7 @@ test.describe("a signed-in visitor on /register (UX 4.4)", () => {
     });
     expect(next.headers()["location"]).toBe("/diary/2024-02-29");
 
-    for (const unsafe of ["//evil.example", "https://evil.example", "/%5Cevil.example"]) {
+    for (const unsafe of ["//evil.example", "https://evil.example", "/\\evil.example"]) {
       const refused = await signedIn.request.get(`/register?next=${encodeURIComponent(unsafe)}`, {
         maxRedirects: 0,
       });

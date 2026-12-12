@@ -32,7 +32,8 @@ test.describe("AC-8 the app is closed to a guest", () => {
     const first = await request.get("/", { maxRedirects: 0 });
     expect(first.status()).toBe(307);
     const second = await request.get(first.headers()["location"] ?? "", { maxRedirects: 0 });
-    expect(second.headers()["location"]).toBe("/login?next=/diary");
+    // "/" goes to today's Diary page (a server-side link), so `next` is that dated path.
+    expect(second.headers()["location"]).toMatch(/^\/login\?next=\/diary\/\d{4}-\d{2}-\d{2}$/);
   });
 
   test("a bad cookie is a guest, never a 500: garbage, wrong signature, in the query, as a bearer token", async ({

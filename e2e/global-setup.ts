@@ -1,5 +1,10 @@
 import { chromium, type FullConfig } from "@playwright/test";
-import { AUTH_STATE_PATH, registerThroughForm, uniqueCredentials } from "./support/auth";
+import {
+  AUTH_STATE_PATH,
+  registerThroughForm,
+  rememberSetupUsername,
+  uniqueCredentials,
+} from "./support/auth";
 
 /**
  * Runs once, after the web server is up and before any project: registers a throwaway user through
@@ -14,7 +19,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   try {
     const context = await browser.newContext({ baseURL });
     const page = await context.newPage();
-    await registerThroughForm(page, uniqueCredentials("setup"));
+    const credentials = uniqueCredentials("setup");
+    await registerThroughForm(page, credentials);
+    rememberSetupUsername(credentials.username);
     await context.storageState({ path: AUTH_STATE_PATH });
     await context.close();
   } finally {
