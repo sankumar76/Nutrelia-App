@@ -20,7 +20,7 @@
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
 | Current sprint     | Sprint 1 active (from Thu 3 Dec, D-014; planned end Sat 12 Dec, now **Wed 16 – Mon 21 Dec**, D-020; S2 after S1 closes and H3; Jira "NUT Sprint 1" id 38) |
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
-| Last updated       | 2026-12-11 by master (NUT-14 story gate attempt 2: CONDITIONAL GO; P1 STD-17 pre-merge; D-023; C29–C35 in force; RISK-018 note) |
+| Last updated       | 2026-12-12 by master (NUT-15 story gate attempt 1: NO-GO for merge at 679b6c1, PR CI red (DEF-014); fix pass F1–F5 (DEF-009, DEF-010, DEF-014), CONDITIONAL GO on E1–E6 without a new master call; D-024; C36–C39; RISK-019) |
 
 ## ▶ Resume point (updated 2026-12-11, RUNNING; pipelined: NUT-15 review + NUT-13 build)
 
@@ -62,7 +62,7 @@
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Done (merged 731cac8) | — | ✅ 2d8960d; fixes c50c7ec; round 3 c65aa58 | ✅ CONDITIONAL GO 2026-12-11, attempt 2 (round 3: quality, standards, security AWC; 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 9/9, all 3 browsers; DEF-004/006/007/008 closed; DEF-005 deferred C29) | Merged 731cac8, master run 48760655660 green; D-022, D-023; C29–C35; #41, #42 |
-| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
+| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | In Review (story gate NO-GO attempt 1, fix pass) | developer | ✅ a6b14bf; round 2 9036e58, 16cb9f3 | ⏳ round 2: SEC APPROVE, STD/QLT/PRF AWC, 0 B/C/M; delta review in E2 | ❌ PR CI red at 679b6c1 (DEF-014); QA ACCEPT w/ conditions; DEF-009/010 fix now, DEF-011/012/013 deferred C36–C38 | PR #46; gate-log 2026-12-12; D-024; converts to CONDITIONAL GO on E1–E6 |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
 | STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | Ready (DoR validated) | developer | | | | |
@@ -113,12 +113,16 @@
 | C27 | developer | #30 developer rows (QLT-09, STD-19, STD-20, PRF-08, opt. SEC-11) and #29 (SEC-09) | Next story touching those files, at the latest Thu 17 Dec | Open |
 | C28 | qa-engineer | #30 QA rows (STD-21, STD-26, stale DEF-003 line in `test-plan.md` §9) | Thu 17 Dec | Open |
 | C29 | scrum-master → developer | DEF-005 (NUT-77/#37) fix as an AC of the first story that raises a toast in a product screen; blocks that story's gate and G8 | That story's DoR (LOG Undo at the latest) | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
-| C30 | scrum-master → developer | SEC-02 in NUT-15 (ADR-007 `style-src-attr`) and NUT-17 (server `z.literal(true)` consent) Dev Context; Checkbox in a production form blocked until both; SEC-07 in first overlay story | NUT-15 / NUT-17 Ready | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
-| C31 | product-owner → developer; scrum-master | #35 JS budget CI check by the first S2 story gate (reviewer-performance reports §7 figure until then); PRF-02 `<Toaster>` placement in NUT-15 | First S2 story gate; NUT-15 gate | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
-| C32 | qa-engineer | PRF-03: CLS ≤ 0.1 and LCP render-delay assertions in `nfr.yml` for `/` and the Diary route | First Diary-route story gate | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
+| C30 | scrum-master → developer | SEC-02 in NUT-15 (ADR-007 `style-src-attr`) and NUT-17 (server `z.literal(true)` consent) Dev Context; Checkbox in a production form blocked until both; SEC-07 in first overlay story | NUT-15 / NUT-17 Ready | Open: NUT-15 half met (ADR-007 at G-01, NUT-15 gate); first Checkbox in a form and first `react-remove-scroll` component (SEC-03, v1.0.7) remain |
+| C31 | product-owner → developer; scrum-master | #35 JS budget CI check by the first S2 story gate (reviewer-performance reports §7 figure until then); PRF-02 `<Toaster>` placement in NUT-15 | First S2 story gate; NUT-15 gate | Open: PRF-02 half closed at the NUT-15 gate (G-06, lazy tooltip). #35 moved to the DoR of the first S2 story adding client code to `/diary/[date]` (at the latest the first S2 gate), in KiB, with a lazy-chunk column (D-024 (8)) |
+| C32 | qa-engineer | PRF-03: CLS ≤ 0.1 and LCP render-delay assertions in `nfr.yml` for `/` and the Diary route | First Diary-route story gate | Met at the NUT-15 gate (`nfr.yml` + `lighthouserc.json`; render delay diagnostic per arch v1.0.6); closes on the PR #46 merge; LCP result continues as C38 |
 | C33 | ux-expert | QLT-13 / deviation (b) close-button position and ring; QLT-15 toaster region ring or hotkey off | Before any story turns `closeButton` on; at the latest LOG Undo story Ready | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
 | C34 | qa-engineer | STD-16 QA part: NUT-14 QA e2e files ≤ 400 lines or justified; one lint-rule suite; stale `tokens.test.ts` reference | Thu 17 Dec | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
 | C35 | qa-engineer with developer | #42: replace `networkidle` with `load` + app-ready signal in NUT-11 / security-headers specs, guard `app?.stop()` in the NUT-12 AC6-05 `afterAll`; no assertion weakened; Firefox re-measure 0 failures; separate test-only PR | Before the next story PR merges to `master` | Closed 2026-12-11 — PR #44 auto-pass, squash d6727c9 (gate-log edf1d66); QLT-07/08 → #41 |
+| C36 | scrum-master → developer | DEF-011 (NUT-84/#52): bad-date not-found page complete in server HTML (3 paths), as an AC of STORY-01.08; void if fix pass F4 fixes it | STORY-01.08 story gate; blocks G8 | Open on conversion (NUT-15 gate 2026-12-12) |
+| C37 | scrum-master → developer | DEF-012 (NUT-85/#53): `min-w-0` + `overflow-wrap: anywhere`, as an AC of the first story rendering user-entered text in `main` | That story's DoR / gate; blocks G8 | Open on conversion (NUT-15 gate 2026-12-12) |
+| C38 | solution-architect; qa-engineer | DEF-013 (NUT-88/#57): §7 ruling on `/` (error level without the redirect round trip, or warn level with a budget), QA aligns `lighthouserc.json`; runner `nfr.yml` dispatch within 1 working day of merge; Diary miss = Sev-2, blocks next merge (D-024 (3)) | Architect Thu 17 Dec; runner result before the next story merge | Open on conversion (NUT-15 gate 2026-12-12) |
+| C39 | solution-architect; orchestrator → **Santhosh** | Arch v1.0.8: STD-15 tree lines, STD-16 note. Santhosh: coding-standards §10 line (STD-01 exception) and §7 KiB wording from D-024 (1) | Thu 17 Dec; not merge-blocking | Open on conversion (NUT-15 gate 2026-12-12) |
 
 ## Blockers
 
@@ -132,6 +136,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | master | NUT-15 story gate: NO-GO for merge at 679b6c1 (PR CI 48957310410 red: NUT-12 AC8-04 vs QA `nfr.yml` = DEF-014); fix pass F1–F5 (DEF-014, DEF-009, DEF-010, opt. DEF-011), CONDITIONAL GO on E1–E6 without a new master call; DEF-011 → C36, DEF-012 → C37, DEF-013 → C38 (NFR-01 = Diary document); C39; C31 revised, C32 met; D-024; RISK-019; #58 tech debt | gate-log, NUT-15, PR #46, #58 |
 | 2026-12-11 | housekeeper | Post-C35 (PR #44, d6727c9): housekeeper · deleted 25 · pushed 0 · issues 2; main checkout on master d6727c9; `fix/NUT-14-c35-e2e-networkidle` kept (squash-merged, needs `-D`) | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-11 | orchestrator | Master run 48814102429 green; #42 closed; QA NUT-15 test design 0.2 (250c73b); developer briefed for NUT-15 | NUT-15 14707, 14708 |
 | 2026-12-11 | orchestrator | C35 / PR #44 story gate auto-pass (4 × AWC, QA ACCEPT, 700/0/0); squash-merged d6727c9; QLT-07/08 → #41 | gate-log, PR #44, NUT-14 |
