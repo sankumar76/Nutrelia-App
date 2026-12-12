@@ -24,6 +24,6 @@ model EmailOutbox {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   // Serves the mailbox page (newest first, id breaks ties) and the retention delete.
-  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_email_outbox_created_at_id")
   @@map("email_outbox")
 }

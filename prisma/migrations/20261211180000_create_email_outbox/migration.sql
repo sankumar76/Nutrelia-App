@@ -10,4 +10,4 @@ CREATE TABLE "email_outbox" (
 );
 
 -- CreateIndex
-CREATE INDEX "email_outbox_created_at_id_idx" ON "email_outbox"("created_at" DESC, "id" DESC);
+CREATE INDEX "idx_email_outbox_created_at_id" ON "email_outbox"("created_at" DESC, "id" DESC);
