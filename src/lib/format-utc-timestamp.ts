@@ -9,9 +9,10 @@ const formatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 /**
- * "18 Nov 2026, 14:05 UTC". Fixed to UTC so the text does not depend on the server's time zone
- * or locale settings; the zone is stated because the viewer's own is not known on the server.
+ * "18 Nov 2026, 14:05", read in UTC. Fixed to UTC so the text does not depend on the server's time
+ * zone or locale settings. The caller states the zone, from the message file, because the
+ * viewer's own is not known on the server.
  */
 export function formatUtcTimestamp(date: Date): string {
-  return `${formatter.format(date)} UTC`;
+  return formatter.format(date);
 }

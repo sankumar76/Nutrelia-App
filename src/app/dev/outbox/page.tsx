@@ -62,6 +62,7 @@ export default async function OutboxPage() {
                   to: t("columns.to"),
                   subject: t("columns.subject"),
                   received: t("columns.received"),
+                  utc: t("columns.utc"),
                   message: t("columns.message"),
                 }}
               />

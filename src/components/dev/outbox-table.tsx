@@ -18,6 +18,8 @@ export interface OutboxTableLabels {
   readonly to: string;
   readonly subject: string;
   readonly received: string;
+  /** The zone name that follows each time; the times are read in UTC. */
+  readonly utc: string;
   readonly message: string;
 }
 
@@ -56,7 +58,7 @@ export function OutboxTable({ rows, labels }: OutboxTableProps) {
             </TableCell>
             <TableCell className="align-top whitespace-nowrap">
               <time dateTime={row.createdAt.toISOString()}>
-                {formatUtcTimestamp(row.createdAt)}
+                {`${formatUtcTimestamp(row.createdAt)} ${labels.utc}`}
               </time>
             </TableCell>
             <TableCell className="align-top whitespace-normal">

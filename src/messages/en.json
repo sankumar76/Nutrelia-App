@@ -27,6 +27,7 @@
       "to": "To",
       "subject": "Subject",
       "received": "Sent (UTC)",
+      "utc": "UTC",
       "message": "Message"
     }
   },
