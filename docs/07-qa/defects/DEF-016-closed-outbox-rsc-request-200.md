@@ -1,4 +1,4 @@
-# DEF-015: closed /dev/outbox answers an RSC request with 200, an unknown URL with 404
+# DEF-016: closed /dev/outbox answers an RSC request with 200, an unknown URL with 404
 
 | Field | Value |
 |-------|-------|
@@ -20,7 +20,7 @@
 Expected both 404. Actual 200 (4,270 bytes) for `/dev/outbox`, 404 (3,752 bytes) for the unknown URL. A browser navigation is correct: 404 on the first response, same content type, same visible title, `h1` and text after hydration.
 
 ## Evidence
-`e2e/nut-13-qa-gate.spec.ts` "AC5-02 the RSC form answers with the same status as an unknown URL (DEF-015)" (`test.fail()`; D4 and D5). The same run asserts that the RSC body holds no row, address or outbox text, so nothing is exposed except that the route exists.
+`e2e/nut-13-qa-gate.spec.ts` "AC5-02 the RSC form answers with the same status as an unknown URL (DEF-016)" (`test.fail()`; D4 and D5). The same run asserts that the RSC body holds no row, address or outbox text, so nothing is exposed except that the route exists.
 
 ## Suspected Area
 `src/app/dev/outbox/page.tsx` calls `notFound()` inside the page after an awaited `connection()`; the same pattern gives the client error shell of #49. Deciding the gate before the response streams, or answering the closed gate through the unknown-URL path, should fix both.
