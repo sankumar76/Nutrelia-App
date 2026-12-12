@@ -22,7 +22,7 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-12 by master (NUT-15 story gate attempt 1: NO-GO for merge at 679b6c1, PR CI red (DEF-014); fix pass F1–F5 (DEF-009, DEF-010, DEF-014), CONDITIONAL GO on E1–E6 without a new master call; D-024; C36–C39; RISK-019) |
 
-## ▶ Resume point (updated 2026-12-12, PAUSED on delivery lead's request; no agents running)
+## ▶ Resume point (updated 2026-12-12, RESUMED; run in progress, see Activity Log)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** d6727c9 (PR #44, C35 test-only, squash). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8). C35 closed (gate-log edf1d66); QLT-07/08 → #41.
@@ -45,7 +45,7 @@
      - **Architect decision needed:** `/register` is 225.3 KiB gzip, over the 200 KiB budget (Major). Only dropping react-hook-form gets it under 190 KiB, and that conflicts with arch §10 UI rule 1.
 - **#58 tech debt** collects STD-27/28, QLT-14, SEC-10 (§8/C15 proxy rule, architect), NUT-13 QLT-R3-01, PRF-07/08. QLT-13 resolved. Design: arch v1.0.7 a5f87c7, UX 0.9 4ca305f (on PR #46 branch). PO 14728–31, 14741–42; scrum-master fold-in 14743–46; QA designs: NUT-13 f5ef76d, 17 60cdd89, 18 1e001c6, 19 8e090ea, 16 8dfba18.
 - **NUT-15:** In Progress. QA test design 0.2 at 250c73b on `qa/NUT-15-test-design` (OQ-1..13 closed; OQ-14 non-blocking: H1/title for years < 1000, default 4-digit padding). Developer merges that branch into the feature branch; carries C30/C31/C32.
-- **For Santhosh:** delete squash-merged `fix/NUT-14-c35-e2e-networkidle` (local + origin), stale `docs/NUT-1-sprint-01-start` and `tmp/NUT-11-ac4-violations` locally (agents may not delete branches).
+- **External PR #54** (fork Beehtrix, "fix(layout): keep a long unbroken word inside the page (#53)"): untrusted outside contribution, not merged, code not run locally; logged for Santhosh (NUT-1 14834). #53 = our own DEF-012 (NUT-85, deferred C37).
 - **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
 - **Open conditions:** C29 (DEF-005 → STORY-03.08 S3), C30 (SEC-02 → first Checkbox in a production form, S2; SEC-07 → first overlay, likely STORY-03.05), C31 (PRF-01 #35 by first S2 gate; PRF-02 Toaster in NUT-15), C32 (CLS/LCP at NUT-15), C33 (UX close-button ruling), C34 (QA spec sizes, 17 Dec), C35 (#44), C8 (re-forecast Thu 17 Dec), C23. #45 (/dev/fail, global-error → STORY-01.08 S2; H6b depends on it). #41 tech debt. #20 housekeeping script (follow-up).
 - **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
@@ -153,6 +153,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | orchestrator | RESUMED. Wave: QA NUT-15 F5 remainder (+#53 check), QA NUT-13 round 2, developer NUT-17 G5 verification, architect /register JS budget ruling, developer NUT-18 stacked on NUT-17. Lock helper `.claude/tmp/locked3.sh` (build-lock-3). PR #54 (external) logged, not merged | NUT-1 14834, NUT-15 14830, NUT-13 14831, NUT-17 14832, NUT-18 14833 |
 | 2026-12-12 | orchestrator | PAUSED on the delivery lead's request. Heads: NUT-15 b758187, NUT-13 f082aef, NUT-17 24202b9, all pushed and clean. Review reports committed. Resume point updated | NUT-1 |
 | 2026-12-12 | reviewers | NUT-15 delta: STD R4 AWC, QLT R3 AWC, SEC R3 APPROVE, PRF addendum APPROVE (SEC-08/09, QLT-13 fixed at 812c186). NUT-13 round 2: all four AWC; QLT R3 AWC at 25fcf09 | NUT-15 14815–28, NUT-13 14819–27 |
 | 2026-12-12 | orchestrator | NUT-13 round-2 wave: QA re-verify (5 pinned tests, DEF-015) + 4 delta reviews. NUT-15: E1 lint/tsc/unit 1097 OK at 5a160ec; delta reviews STD R4, QLT, SEC all AWC; SEC-08 (prefetch bypass) + SEC-09/QLT-13 sent back to developer in-pass; QA F5 held for that SHA | NUT-13, NUT-15 |
