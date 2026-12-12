@@ -42,9 +42,17 @@ afterEach(() => {
 
 describe("AC-6: env validation fails fast and never leaks a value", () => {
   it("AC6-01 a valid source returns the typed object", () => {
-    expect(parseEnv({ ...valid, APP_ENV: "preview", EMAIL_TRANSPORT: "resend" })).toEqual({
+    // Since NUT-13 (AC-7) the resend transport also needs its key and sender.
+    const resend = {
+      RESEND_API_KEY: "FAKE_KEY_NOT_REAL_0000",
+      EMAIL_FROM: "Nutrelia <noreply@example.test>",
+    };
+    expect(
+      parseEnv({ ...valid, APP_ENV: "preview", EMAIL_TRANSPORT: "resend", ...resend }),
+    ).toEqual({
       APP_ENV: "preview",
       EMAIL_TRANSPORT: "resend",
+      ...resend,
       ...DATABASE_URLS,
     });
   });

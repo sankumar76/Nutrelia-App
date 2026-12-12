@@ -239,7 +239,8 @@ test.describe("AC-3: Form with react-hook-form and Zod (the `field` components)"
     // Fixing it removes the error and the extra describedby id.
     await name.fill("Alexandra");
     await expect(name).toHaveAttribute("aria-invalid", "false");
-    expect(((await name.getAttribute("aria-describedby")) ?? "").split(" ")).toHaveLength(1);
+    // Retrying assertion (DEF-017): exactly one id, no space. A one-shot read raced the re-render in Firefox under load.
+    await expect(name).toHaveAttribute("aria-describedby", /^\S+$/);
 
     // A second invalid field (email) is the next focus target and has its own message.
     await email.fill("not-an-email");

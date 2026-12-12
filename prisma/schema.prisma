@@ -1,7 +1,7 @@
 // Prisma 7: the datasource URL is not set here. Migrations read DATABASE_URL_UNPOOLED from
 // prisma.config.ts; the runtime client gets the pooled DATABASE_URL through the pg adapter in
 // src/server/db.ts. Models arrive with the stories that need them (auth: STORY-02.01,
-// email_outbox: STORY-01.03, profile: STORY-03.01).
+// profile: STORY-03.01).
 generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
@@ -12,4 +12,18 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// Test mailbox for `EMAIL_TRANSPORT=outbox` and `APP_ENV=preview` (architecture sections 4 C14 and
+/// 5.1). Not user-owned and never written in production; rows are purged after 7 days.
+model EmailOutbox {
+  id        Int      @id @default(autoincrement())
+  toAddress String   @map("to_address")
+  subject   String
+  bodyText  String   @map("body_text")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Serves the mailbox page (newest first, id breaks ties) and the retention delete.
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_email_outbox_created_at_id")
+  @@map("email_outbox")
 }
