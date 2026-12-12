@@ -15,9 +15,9 @@ import {
 } from "@/lib/contracts/auth";
 import type { Result } from "@/lib/result";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
+import { AuthTextField } from "./auth-text-field";
 import { PasswordField } from "./password-field";
 import type { RegisterFormLabels } from "./register-labels";
-import { RegisterTextField } from "./register-text-field";
 
 /** What the error summary is saying: a list of field messages, or one form-level message. */
 type Summary = "fields" | "conflict" | "internal";
@@ -137,7 +137,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         </Alert>
       ) : null}
 
-      <RegisterTextField
+      <AuthTextField
         control={control}
         name="username"
         label={labels.username.label}
@@ -146,7 +146,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         autoComplete="username"
         announceError={!summaryVisible}
       />
-      <RegisterTextField
+      <AuthTextField
         control={control}
         name="email"
         label={labels.email.label}
@@ -154,7 +154,16 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         autoComplete="email"
         announceError={!summaryVisible}
       />
-      <PasswordField control={control} labels={labels} announceError={!summaryVisible} />
+      <PasswordField
+        control={control}
+        name="password"
+        label={labels.password.label}
+        showLabel={labels.password.show}
+        autoComplete="new-password"
+        hint={labels.password.hint}
+        strength={labels.strength}
+        announceError={!summaryVisible}
+      />
 
       <Button
         ref={submitRef}

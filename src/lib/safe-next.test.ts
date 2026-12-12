@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginPath, safeNextPath } from "./safe-next";
+import { loginPath, postLoginPath, safeNextPath } from "./safe-next";
 
 describe("safeNextPath", () => {
   it.each(["/diary", "/diary/2026-11-18", "/diary/2026-11-18/add-food?meal=dinner&q=a%20b", "/"])(
@@ -48,5 +48,91 @@ describe("loginPath", () => {
     expect(loginPath()).toBe("/login");
     expect(loginPath("//evil.example")).toBe("/login");
     expect(loginPath("https://evil.example")).toBe("/login");
+  });
+});
+
+// AC-5 (no open redirect): where a person lands after signing in.
+describe("postLoginPath", () => {
+  it.each(["/diary", "/diary/2026-11-18", "/more", "/diary?x=1", "/diary#a", "/"])(
+    "follows the same-site target %j",
+    (value) => {
+      expect(postLoginPath(value)).toBe(value);
+    },
+  );
+
+  it.each([
+    "https://evil.example",
+    "http://evil.example",
+    "//evil.example",
+    "///evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "\\/evil.example",
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "data:text/html,x",
+    "vbscript:x",
+    "mailto:a@b.c",
+    "http:evil.example",
+    "http:/evil.example",
+    " /diary",
+    "\t/diary",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    "/\r/evil.example",
+    "\uFF0F\uFF0Fevil.example",
+    "//",
+    "",
+    "evil.example",
+  ])("answers the Diary for the unsafe target %j", (value) => {
+    expect(postLoginPath(value)).toBe("/diary");
+  });
+
+  it.each(["/login", "/login?next=/diary", "/register", "/Register/x", "/api/anything", "/api"])(
+    "does not send a person back to the sign-in pages or the API: %j",
+    (value) => {
+      expect(postLoginPath(value)).toBe("/diary");
+    },
+  );
+
+  it("keeps a page whose name only starts like a refused one", () => {
+    expect(postLoginPath("/loginx")).toBe("/loginx");
+    expect(postLoginPath("/apiary")).toBe("/apiary");
+  });
+
+  it("answers the Diary for anything that is not a string", () => {
+    for (const value of [undefined, null, 42, ["/diary"], ["a", "b"], {}]) {
+      expect(postLoginPath(value)).toBe("/diary");
+    }
+  });
+
+  it("is total and fast on a huge value", () => {
+    const started = performance.now();
+    expect(postLoginPath(`/${"a".repeat(100_000)}`)).toBe("/diary");
+    expect(postLoginPath("/".repeat(100_000))).toBe("/diary");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("never leaves the site, whatever it is given (property check over 20,000 random strings)", () => {
+    const alphabet = ["/", "\\", "%", ".", ":", "@", "a", "0", "\t", "\n", " ", "?", "#"];
+    let seed = 12345;
+    const next = (): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return seed;
+    };
+    for (let round = 0; round < 20_000; round += 1) {
+      const length = next() % 13;
+      let value = "";
+      for (let i = 0; i < length; i += 1) value += alphabet[next() % alphabet.length] ?? "";
+      const target = postLoginPath(value);
+      expect(new URL(target, "https://app.test").origin).toBe("https://app.test");
+      expect(target.startsWith("/")).toBe(true);
+      expect(target.startsWith("//")).toBe(false);
+      expect(target.includes("\\")).toBe(false);
+      for (const character of target) {
+        const code = character.codePointAt(0) ?? 0;
+        expect(code > 31 && code !== 127).toBe(true);
+      }
+    }
   });
 });

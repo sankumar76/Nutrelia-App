@@ -4,25 +4,31 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { isRegisterErrorKey, registerSchema } from "@/lib/contracts/auth";
 import { zodFieldErrors } from "@/lib/contracts/field-errors";
+import { isLoginErrorKey, loginSchema } from "@/lib/contracts/login";
 import type { FieldErrors } from "@/lib/errors";
 import { fail, type Result } from "@/lib/result";
+import { postLoginPath } from "@/lib/safe-next";
 import { registerUser, type RegisterFailure } from "@/server/services/auth-service";
+import { loginUser, logoutUser, type LoginFailure } from "@/server/services/login-service";
 
 // Thin by design (architecture section 10): Zod, then the service, then a `Result`. On success the
 // session cookie is already set by Better Auth (`nextCookies()`), and the action redirects to the
-// Diary. There is no guard here: registering is open to a guest by definition.
+// Diary. There is no guard here: registering and logging in are open to a guest by definition.
 
 type Translate = (key: string) => string;
 
 /** The texts of the message keys in `FieldErrors`; an unknown key (a schema bug) falls back. */
-function toTexts(errors: FieldErrors, t: Translate): FieldErrors {
+function toTexts(
+  errors: FieldErrors,
+  t: Translate,
+  isKnownKey: (key: string) => boolean,
+): FieldErrors {
   return Object.fromEntries(
-    Object.entries(errors).map(([field, keys]) => [field, keys.map((key) => textOf(key, t))]),
+    Object.entries(errors).map(([field, keys]) => [
+      field,
+      keys.map((key) => (isKnownKey(key) ? t(key) : t("validation"))),
+    ]),
   );
-}
-
-function textOf(key: string, t: Translate): string {
-  return isRegisterErrorKey(key) ? t(key) : t("validation");
 }
 
 /** Maps a refusal to the one `Result` the browser sees (AC-3, AC-5, AC-6; PO ruling 14729). */
@@ -54,7 +60,11 @@ export async function registerAction(input: unknown): Promise<Result<never>> {
   const t = await getTranslations("Auth.register.errors");
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
-    return fail("VALIDATION", t("validation"), toTexts(zodFieldErrors(parsed.error), t));
+    return fail(
+      "VALIDATION",
+      t("validation"),
+      toTexts(zodFieldErrors(parsed.error), t, isRegisterErrorKey),
+    );
   }
 
   const outcome = await registerUser(parsed.data);
@@ -62,4 +72,53 @@ export async function registerAction(input: unknown): Promise<Result<never>> {
 
   // Outside any try/catch: `redirect` works by throwing.
   return redirect("/diary");
+}
+
+/** Maps a refusal to the one `Result` the browser sees. Both credential failures look the same (AC-3). */
+function loginRefusal(failure: LoginFailure, t: Translate): Result<never> {
+  switch (failure) {
+    case "invalid_credentials":
+      // One code, one text, no field: an unknown ID, a wrong password and a malformed value are
+      // indistinguishable, and neither input is marked on its own.
+      return fail("UNAUTHENTICATED", t("invalidCredentials"));
+    case "internal":
+      return fail("INTERNAL", t("internal"));
+    default: {
+      const unreachable: never = failure;
+      return unreachable;
+    }
+  }
+}
+
+/**
+ * Logs in by User ID or email (AUTH-10, AUTH-11). The input is untrusted: it is validated again here
+ * with the schema the form uses (AC-4). `next` is re-checked with `postLoginPath`, so only a
+ * same-site path is ever followed (AC-5). Never logs or returns the password or the identifier.
+ */
+export async function loginAction(input: unknown): Promise<Result<never>> {
+  const t = await getTranslations("Auth.login.errors");
+  const parsed = loginSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(
+      "VALIDATION",
+      t("validation"),
+      toTexts(zodFieldErrors(parsed.error), t, isLoginErrorKey),
+    );
+  }
+
+  const outcome = await loginUser(parsed.data);
+  if (!outcome.ok) return loginRefusal(outcome.failure, t);
+
+  // Outside any try/catch: `redirect` works by throwing.
+  return redirect(postLoginPath(parsed.data.next));
+}
+
+/**
+ * Logs out (AUTH-11, AC-6): the session row is deleted, the cookie cleared, and the person lands on
+ * the login page. It is the `action` of a plain form, so it works without JavaScript and cannot be
+ * triggered by a link or a prefetch. A guest or a stale cookie ends up on the login page as well.
+ */
+export async function logoutAction(): Promise<never> {
+  await logoutUser();
+  return redirect("/login");
 }

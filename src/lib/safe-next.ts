@@ -2,6 +2,8 @@
 // comes from the address bar, so it is untrusted: only a path on this site is ever followed (an open
 // redirect would let a crafted link send a signed-in person to another site).
 
+import { DIARY_ROOT } from "@/lib/dates";
+
 /** Request header set by `src/proxy.ts` with the path and query being requested (read by the guards). */
 export const PATHNAME_HEADER = "x-pathname";
 
@@ -35,4 +37,21 @@ export function loginPath(next?: string): string {
   const safe = safeNextPath(next);
   if (safe === undefined) return "/login";
   return `/login?next=${encodeURIComponent(safe).replaceAll("%2F", "/")}`;
+}
+
+/** Where the sign-in pages never send a person who has just signed in: back to themselves (a loop) or to the API. */
+const NEVER_AFTER_LOGIN = ["/login", "/register", "/api"];
+
+/**
+ * The page to open after signing in (AC-1, AC-5): the `next` path when it is a same-site page that
+ * makes sense to land on, otherwise the Diary. Total: any input, never throws, never leaves the site.
+ */
+export function postLoginPath(value: unknown): string {
+  const safe = safeNextPath(value);
+  if (safe === undefined) return DIARY_ROOT;
+  const path = (safe.split(/[?#]/u, 1)[0] ?? safe).toLowerCase();
+  const refused = NEVER_AFTER_LOGIN.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+  return refused ? DIARY_ROOT : safe;
 }

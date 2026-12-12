@@ -65,3 +65,13 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export function isRegisterErrorKey(value: unknown): value is RegisterErrorKey {
   return REGISTER_ERROR_KEYS.some((key) => key === value);
 }
+
+/** Whether a value has the shape of a User ID (3 to 20 letters, digits or underscores, ASCII only). */
+export function isValidUsername(value: string): boolean {
+  return username.safeParse(value).success;
+}
+
+/** Whether a value has the shape of an email address, by the same rule as sign-up. */
+export function isValidEmail(value: string): boolean {
+  return email.safeParse(value).success;
+}

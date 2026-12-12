@@ -31,13 +31,18 @@ describe("navigation config (NUT-15 AC-1, AC-3)", () => {
     }
   });
 
-  it("enables only the Diary at the end of this story", () => {
+  it("enables the Diary, and More on the phone bar only, at the end of NUT-18 (AC-7)", () => {
     expect(allItems.filter((item) => item.enabled).map((item) => item.id)).toEqual([
       "diary",
       "diary",
+      "more",
     ]);
     expect(enabledSidebarGroups().map((group) => group.id)).toEqual(["track"]);
-    expect(enabledBottomBarItems().map((item) => item.id)).toEqual(["diary"]);
+    expect(enabledSidebarGroups().flatMap((group) => group.items.map((item) => item.id))).toEqual([
+      "diary",
+    ]);
+    expect(enabledBottomBarItems().map((item) => item.id)).toEqual(["diary", "more"]);
+    expect(enabledBottomBarItems().find((item) => item.id === "more")?.href).toBe("/more");
   });
 
   it("shows a group, and a tab, as soon as its item is enabled", () => {

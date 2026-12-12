@@ -1,0 +1,90 @@
+import "server-only";
+import { isAPIError } from "better-auth/api";
+import { headers } from "next/headers";
+import { IDENTIFIER_MAX_LENGTH, LOGIN_PASSWORD_MAX_LENGTH } from "@/lib/contracts/login";
+import { routeIdentifier } from "@/lib/login-identifier";
+import { getAuth } from "@/server/auth/auth";
+import { hashPassword } from "@/server/auth/argon2";
+import { logError } from "@/server/log/log-event";
+
+/**
+ * Why a log-in was refused, as far as the person may be told (architecture section 8, AC-3):
+ * - `invalid_credentials`: one answer for an unknown ID or email, a wrong password, a value that
+ *   cannot be an ID or email, and a value over the length caps. Never says which part was wrong;
+ * - `internal`: a real failure (database down, a bug). Reveals nothing and is not a wrong password.
+ */
+export type LoginFailure = "invalid_credentials" | "internal";
+
+export type LoginOutcome =
+  { readonly ok: true } | { readonly ok: false; readonly failure: LoginFailure };
+
+const INVALID: LoginOutcome = { ok: false, failure: "invalid_credentials" };
+const INTERNAL: LoginOutcome = { ok: false, failure: "internal" };
+
+/** The one library refusal below 500 that is a fault, not a failed credential check (email path). */
+const SESSION_FAILED_CODE = "FAILED_TO_CREATE_SESSION";
+
+function errorCode(error: unknown): string | undefined {
+  if (!isAPIError(error)) return undefined;
+  const code: unknown = Reflect.get(Object(error.body), "code");
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
+ * Signs a person in by User ID or email (AC-1) and sets the session cookie through `nextCookies()`,
+ * so this must run inside a Server Action.
+ *
+ * Timing (architecture section 8 rule 4, AC-3): every outcome that reaches the credential check
+ * does exactly one Argon2id operation with the production parameters.
+ * - a well-formed email or User ID goes to Better Auth, which runs `verify` for a known account
+ *   (right or wrong password) and `hash` for an unknown one (its own equalising step; both are the
+ *   hooks configured in `auth.ts`, so they run `src/server/auth/argon2.ts`);
+ * - a value that cannot be an ID or email is turned away by Better Auth BEFORE it hashes anything,
+ *   so this service runs one `hash` itself, and the answer takes as long as any other;
+ * - an over-length value, which can only be an attack or a mistake, gets the same answer with no
+ *   hashing at all, so it cannot be used to make the server do work (validation path).
+ */
+export async function loginUser(input: {
+  readonly identifier: string;
+  readonly password: string;
+}): Promise<LoginOutcome> {
+  const { password } = input;
+  if (
+    input.identifier.length > IDENTIFIER_MAX_LENGTH ||
+    password.length > LOGIN_PASSWORD_MAX_LENGTH ||
+    password.length === 0
+  ) {
+    return INVALID;
+  }
+  const routed = routeIdentifier(input.identifier);
+  if (routed.value === "") return INVALID;
+
+  try {
+    if (!routed.wellFormed) {
+      await hashPassword(password);
+      return INVALID;
+    }
+    const { api } = getAuth();
+    if (routed.path === "email") {
+      await api.signInEmail({ body: { email: routed.value, password } });
+    } else {
+      await api.signInUsername({ body: { username: routed.value, password } });
+    }
+    return { ok: true };
+  } catch (error) {
+    const code = errorCode(error);
+    // A refusal below 500 is a failed credential check or a rule of the library: the same answer.
+    if (isAPIError(error) && error.statusCode < 500 && code !== SESSION_FAILED_CODE) return INVALID;
+    logError("login.failed", code === undefined ? { reason: "unexpected" } : { code });
+    return INTERNAL;
+  }
+}
+
+/**
+ * Ends the current session: Better Auth deletes the session row and expires the cookie (set through
+ * `nextCookies()`, so this runs inside a Server Action). A cookie that matches no session is not an
+ * error: the person simply ends up signed out.
+ */
+export async function logoutUser(): Promise<void> {
+  await getAuth().api.signOut({ headers: await headers() });
+}
