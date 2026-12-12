@@ -237,3 +237,57 @@ Open by severity: Sev-1 0, Sev-2 0, Sev-3 1 (DEF-016), Sev-4 0.
 ## Verdict
 
 **ACCEPT.** All nine ACs are verified at `f082aef`: the AC matrix above holds, with AC-8 now exact in every session zone and AC-5 unchanged (404, no leak, no row; only the RSC status differs, DEF-016). Full regression is green after re-running the files that timed out under load, CI is green on the head, and there is no open Sev-1 or Sev-2. Master's story gate decides DEF-016 and QLT-05 / #49.
+
+---
+
+# P1 / P2 addendum: merge of `master` (NUT-15) and re-verification (D-025 pre-merge conditions)
+
+| Field | Value |
+|-------|-------|
+| Date | 2026-12-12 |
+| Heads | P1 `ee941f2`; merge commit `b016d92` (`origin/master` c979b6c, NUT-15, merged with no rebase or force push); developer fix `d56f324`; reviewer-standards P2 delta `8b90261` (docs only). Code and tests verified on `d56f324`; `8b90261` adds only `docs/06-reviews/NUT-13/standards.md` |
+| **Recommendation** | **ACCEPT.** The two failures the merge caused are fixed and green; no open Sev-1 or Sev-2; the one red e2e case that remains is a tracked, unrelated NUT-15 test defect (DEF-018) |
+
+## P1 and the merge
+
+- **P1 (`ee941f2`):** the DEF-016 `test.fail` in `e2e/nut-13-qa-gate.spec.ts` now carries a reason naming DEF-016 / NUT-87 and C40. No other change.
+- **Merge `b016d92`, three conflicts, none under `src/`:** `docs/07-qa/test-plan.md` keeps both sections (NUT-15 as section 10, NUT-13 renumbered 11); `playwright.config.ts` keeps the single `LOCAL_DATABASE_URL` in `e2e/support/local-database.ts` (the NUT-12 config test pins it) and re-exports it so the NUT-15 preview spec still imports it from the config; `tests/acceptance/nut-14/ac3-components.test.ts` expects both `table` and `sidebar`.
+- **What the merge broke (CI run 49001767279, red, Chromium: 493 passed, 2 failed).** The NUT-15 shell changed the unknown-URL page, so two NUT-13 cases saw it:
+  1. AC5-01 (D4): the closed `/dev/outbox` had the title "Nutrelia", an unknown URL now has "Page not found | Nutrelia". Product fix by the developer in `d56f324`: `generateMetadata` returns `getNotFoundMetadata()` when the gate is closed (unit test updated). The assertion is unchanged. **This was a real AC-5 regression that the merge exposed; the fix restores "indistinguishable".**
+  2. AC-4 link count (developer spec): the shell adds a link, so the count is scoped to the table, same assertion.
+
+## Results on `d56f324` (under `build-lock-3`, one hold)
+
+| Suite | Command | Total | Passed | Failed | Skipped | Duration |
+|-------|---------|-------|--------|--------|---------|----------|
+| Type check, lint | `npx tsc --noEmit`, `npm run lint` | whole repo | clean | 0 | n/a | n/a |
+| Full Vitest | `npm test -- --maxWorkers=2` | 1,653 (88 files) | 1,653 | 0 | 0 | about 13 min |
+| Build | `npm run build` | n/a | rc 0 | 0 | n/a | 28 s |
+| Full e2e, 3 browsers | `E2E_ALL_BROWSERS=true npm run test:e2e -- --workers=2 --retries=0` | 1,581 | 1,281 (chromium 520, firefox 390, webkit 371, each including its expected failures) | 4, classified below | 296 skipped by design | 40.8 min |
+| Re-run of the 4 failed cases, Firefox and WebKit, 2 workers | `playwright test ... -g <the four titles>` | 10 | 9 | 1 (DEF-018) | 0 | 44 s |
+
+Expected failures counted as passed (9): DEF-016 `test.fail` in D4 and D5 (Chromium), NUT-14 DEF-005 once per browser (3), NUT-15 AC10-04 once per browser (3), NUT-15 AC5-02 `/diary/not-a-date` in Chromium. The NUT-13 e2e specs have no real failure; AC5-01 for D4 and D5 and the AC-4 link case now pass.
+
+| # | Failed case (first run) | Cause | Re-run |
+|---|---|---|---|
+| 1 | Firefox NUT-14 AC3-12 autocomplete attributes (55 s) | Firefox protocol crash in `browserContext.close` after a set-up timeout (load; same family as round 1, item 6) | Pass |
+| 2 | Firefox NUT-14 AC5-04 destructive button text, dark (38 s) | Set-up timeout (load) | Pass |
+| 3 | WebKit NUT-14 AC1-08 / AC8-03 theme switch | Poll for the dark background timed out under load | Pass |
+| 4 | Firefox NUT-15 AC10 / G-02 no console warning | Firefox logs "Loading failed for the `<script>`" for a chunk request aborted by the spec's own next navigation. **Known and tracked: DEF-018 (NUT-91, #62; also #64), Sev-4, test defect.** The same case failed on its first attempt in the `master` CI run 48999081055 on c979b6c and passed on the retry, so it is not caused by NUT-13 | Fails again at 2 workers (same chunk `3dhurzcqmzx6x.js`); not fixed here because it is a NUT-15 spec with its own defect owner |
+
+**CI.** PR #48 CI is green on the head `8b90261`: run [49005278180](https://github.com/sankumar76/Nutrelia-App/actions/runs/49005278180) (quality, security and e2e all success). The run on `d56f324` (49004812804) was cancelled by the next push; the run on the merge commit `b016d92` (49001767279) was red for the two reasons above.
+
+## Defects after P2
+
+| ID | Status |
+|----|--------|
+| DEF-015 | Closed (round 2) |
+| DEF-016 | Open, deferred by master (D-025 (1), C40), `test.fail` reason names it |
+| DEF-017 | Fixed, verified (round 2) |
+| DEF-018 (NUT-15) | Open, Sev-4, test, owned by NUT-15 QA; it makes the all-browser e2e show 1 red case until fixed. It is not a NUT-13 defect |
+
+Open by severity: Sev-1 0, Sev-2 0, Sev-3 1 (DEF-016), Sev-4 1 (DEF-018, not NUT-13).
+
+## Verdict
+
+**ACCEPT** on the merged code. All nine ACs still pass after the merge (AC-5 restored by `d56f324`), full Vitest is 1,653 of 1,653, build and lint and type check are clean, the e2e has no NUT-13 failure and one red case that is a known NUT-15 test defect, and PR CI is green.
