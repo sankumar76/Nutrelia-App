@@ -85,3 +85,90 @@ Not applicable (round 1).
 - Open questions: none
 - Risks raised: PRF-01 (event-loop CPU on long link runs)
 - Recommended next agent: developer, to fix PRF-01 (and PRF-02 with it), then reviewer-performance for a re-review of the new diff only
+
+---
+
+# Round 2 (delta re-review)
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 |
+| Diff reviewed | `git diff 9b41457..4acb885` (developer round 2 fix pass) |
+| **Head reviewed** | **4acb8850ac921c755347158abfe88bf76d23b63b** (`origin/feat/NUT-13-email-transport` unchanged during the review; the working tree also holds QA's uncommitted `tests/acceptance/nut-13/*`, which I did not review) |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** (PRF-01, PRF-02, PRF-03 closed; no open Blocker, Critical, Major or Minor) |
+
+| Severity (new in round 2) | Count |
+|---------------------------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 0 |
+| Info | 4 (PRF-06 to PRF-09) |
+
+## Checks Run
+| Check | Command | Result |
+|-------|---------|--------|
+| Unit tests, three files | `npx vitest run src/lib/linkify.test.ts src/server/email/resend-adapter.test.ts src/server/email/email-sender.test.ts` | 3 files, 118 tests passed |
+| Integration tests on the local compose PostgreSQL (throwaway database created and dropped by the harness; no build, no e2e, no lock) | `npx vitest run tests/integration/email-outbox.test.ts` | 41 of 41 passed, including the newest-first plan test (index scan, no Sort), the index-name test and the three session-time-zone cases for the retention delete |
+| Link-detection cost, old (`9b41457`) against new (`4acb885`) code | Node micro-benchmark on both `linkify.ts` versions (scratch files, not in the repo) | See table below |
+| Does the installed SDK honour `signal` and `idempotencyKey` | Read `node_modules/resend/dist/index.mjs` (6.43.2): `Emails.send` -> `create` -> `post("/emails", body, requestOptions)`; `post` sets the `Idempotency-Key` header and spreads the options (including `signal`) into `fetch` | Both are supported by 6.43.2 |
+
+### Link-detection benchmark (measured, Node, same machine)
+| Input | Old code | New code | Links found |
+|-------|----------|----------|-------------|
+| `https://a.test/` + 2,000 `)` (one candidate just under the cap) | 159.7 ms | 0.7 ms | 1 |
+| `https://a.test/` + 50,000 `)` | 82,483 ms | 0.6 ms | 0 (over the cap, left as text) |
+| 20,000 characters of `https://a.test/x) ` (1,111 short links) | 10.2 ms | 9.0 ms | 1,111 |
+| 20,000 characters, nine candidates of 2,047 characters | 0.6 ms | 2.2 ms | 9 |
+| 20,000 characters of `http://` with no spaces | 0.3 ms | 0.1 ms | 0 |
+| 20,000 characters of `http:// ` | 0.1 ms | 0.0 ms | 0 |
+
+## Previous findings
+| ID | Round 1 | Round 2 | Evidence |
+|----|---------|---------|----------|
+| PRF-01 | Major | **Closed** | `src/lib/linkify.ts:21-39`: `trimTrailing` counts `(` and `)` once (one pass), then strips from the end with the two counters adjusted; punctuation is dropped by decrementing `end` and one `slice` at the end. Linear in the candidate, and the candidate is capped (below). The 98 s case is now 0.6 ms |
+| PRF-02 | Minor | **Closed** | URL candidates over 2,048 characters are skipped before any trimming (`linkify.ts:15,55`); the boundary has a test (2,048 linked, 2,049 text). The body is capped at 20,000 characters at the port (`email-sender.ts:43,59`), applied in `createEmailSender` before any transport, so the outbox row and the provider both see it; the integration test covers 20,000 stored and 20,001 refused with no row written |
+| PRF-03 | Minor | **Closed** | `resend-adapter.ts:119-146`: one `AbortController` per call; at the 10 s deadline the timer aborts it and rejects the race, and `finally` clears the timer, so no timer leaks on success. `idempotencyKey` is optional on `EmailMessage`, validated (visible ASCII, at most 256), and passed as the SDK request option, not in the payload. Tests cover signal passed, aborted at the deadline, not aborted after a normal answer, key passed, no key when absent. Verified against the installed SDK that both options take effect (see Checks Run). A call that is still loading the SDK at the deadline would get an already aborted signal, and `fetch` then rejects without sending |
+| PRF-04 | Info | Carried | Retention job still not wired; backlog (EPIC-02/13, S2). The delete itself is now explicitly UTC (see the A1/A2/DEF-015 notes) |
+| PRF-05 | Info | Carried | `duration_ms` in send logs: backlog |
+
+## Round 2 checks you asked for
+- **A1, regenerated index.** Only the name changed (`idx_email_outbox_created_at_id`); columns, sort directions and order are identical, so the plan is the same: newest-100 is an index scan with no Sort (test passes), the retention delete is a range on the leading column. The migration only creates a table and an index on an empty table, so there is still no lock on anything that exists.
+- **A2, explicit `select`.** The table has exactly five columns and `OUTBOX_SELECT` names all five, so the list query payload is unchanged (up to 100 rows; about 200 KB at 2 KB a body, 2 MB at the new 20,000-character cap). The insert now asks for `id` only, so the database no longer returns the full row (up to 20 KB) after each write: a small gain on the preview send path, no downside.
+- **DEF-015 retention delete (new code, `email-outbox.ts:69-88`).** `DELETE FROM email_outbox WHERE created_at < $1::timestamptz`: the cast is on the bound parameter, the column is bare, so the predicate can use the index; one statement, no transaction; the cutoff is a bound parameter (no injection). I did not run EXPLAIN on the delete (estimate: index range scan on the leading column; at tens of rows a day the planner may legitimately choose a sequential scan, which is cheaper there).
+- **New hotspot scan.** No new query, no loop around I/O, no new dependency, no client code. Nothing added to any product route (`/` unchanged: the diff touches no client component outside `/dev/outbox`; I did not rebuild, per the brief). `getEnv()` is still memoised, so the new `MAILBOX_ENVS` check in `isMailboxOpen` is one set lookup.
+
+## Findings (round 2)
+| ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------------|-------|--------|---------------|
+| PRF-06 | Info | `src/lib/linkify.test.ts:98-107` | AC-4, PRF-01 | The 50,000-character cases pass because the URL cap skips the candidate before `trimTrailing` runs, so they guard the cap, not the linear trim. Measured: the old quadratic trim on a 2,000-`)` candidate (inside the cap) takes 160 ms, which is under the 250 ms threshold, so the old code would also pass the 2,000 case | The linear trim has no regression guard at all; the real exposure left is at most about 160 ms if someone reverted it, because the cap bounds n at 2,048 | Add one case with a candidate just under the cap (`https://a.test/` plus 2,000 `)`) and a tighter bound (for example 50 ms: new code 0.7 ms, old 160 ms). Optional |
+| PRF-07 | Info | `src/components/dev/outbox-message-body.tsx:10-28`, `src/app/dev/outbox/page.tsx` | AC-4 | The page still renders 100 full bodies, now capped at 20,000 characters each. Worst case is a body made of about 1,100 short links: measured 9 ms of render-side splitting per body, so an estimated 0.9 s of CPU and roughly 110,000 anchors for a full page of such rows | Reachable only through a template bug or a user-supplied string inside a template (S2); the page is dev/preview only; bounded, not a risk of outage | None required. If the mailbox ever holds large bodies, show the first 2,000 characters with a "shortened" note |
+| PRF-08 | Info | `src/server/email/resend-adapter.ts:133-135`; `email-sender.ts:11-16` | NFR-16, AC-6 | No caller passes `idempotencyKey` yet (S2). Two things S2 must get right: the key must identify one logical message with one payload (a new token or a changed body needs a new key), and a retry that arrives while the provider is still processing the first request may be answered with a conflict error, which this adapter reports as an ordinary failure (`sendFailed`) | No cost today; avoids a double send after a timeout once AUTH-03/04 use it | In the S2 stories, derive the key from the token id and note the conflict case in the retry copy. Check the provider's key retention window in its docs; I did not verify it |
+| PRF-09 | Info | `prisma/migrations/20261211180000_create_email_outbox/migration.sql:13` | STD-01 | The migration was edited in place to the new index name. Any database that already applied the old version (for example the shared Neon preview database, if `migrate deploy` ran on this branch) keeps `email_outbox_created_at_id_idx` and gets no rename | No performance effect: the index definition is the same, and the plan does not depend on its name. Only the naming rule and the schema drift check differ on such a database | Confirm no shared database has applied the old migration; if one has, drop and recreate that table (it only holds disposable test mail) or add a rename migration. Owner: developer |
+
+## NFR impact (round 2)
+| NFR | Risk | Findings |
+|-----|------|----------|
+| NFR-01 (JS <= 200 KB per route, LCP) | None: no client code changed outside `/dev/outbox` | none |
+| NFR-12 (Active CPU / cost) | None open: the quadratic scan is gone (82 s to 0.6 ms) and body and URL sizes are capped | PRF-06, PRF-07 (Info) |
+| NFR-16 (email p95 <= 60 s) | Low: 10 s deadline now cancels the request; duplicate delivery after a timeout is prevented once S2 passes a key | PRF-08 (Info), PRF-05 (carried) |
+| NFR-20 / architecture section 5.1 (7-day retention) | Low: delete is explicit UTC, single statement, index-backed; scheduler still not wired | PRF-04 (carried), PRF-09 |
+
+## Issues for other roles
+- **developer:** PRF-09 (confirm the in-place migration edit did not reach a shared database).
+- **solution-architect / product-manager:** none.
+
+## Tooling gaps
+- No EXPLAIN of the retention delete; the integration suite has a plan test for the list query only.
+- I did not rebuild, so first-load JS is argued from the diff (no client file changed), not measured.
+
+## Hand-off
+- Status: COMPLETE
+- Verdict: **APPROVE WITH COMMENTS**. New findings: Blocker 0, Critical 0, Major 0, Minor 0, Info 4 (PRF-06, PRF-07, PRF-08, PRF-09). Round 1 findings PRF-01, PRF-02, PRF-03 closed; PRF-04 and PRF-05 carried to the backlog
+- Head reviewed: `4acb8850ac921c755347158abfe88bf76d23b63b`
+- Artefacts written/updated: `docs/06-reviews/NUT-13/performance.md` (Round 2 section appended, uncommitted)
+- Jira / GitHub updates: one short comment on NUT-13 (see orchestrator note); no PR comment (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none new
+- Recommended next agent: orchestrator, for the story gate once the other re-reviews and QA are in

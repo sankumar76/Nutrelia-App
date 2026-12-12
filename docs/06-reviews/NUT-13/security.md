@@ -112,3 +112,72 @@ architect chooses the purge-on-write option, which is a single call in `services
 - Risks raised: SEC-03 and SEC-04 go to solution-architect (preview outbox retention and bypass-secret access, before S2)
 - Tooling gaps: Gitleaks and Semgrep are not installed locally; the CI results of run 48941884111 were used instead
 - Recommended next agent: orchestrator — consolidate with the other three reviews and QA. No security blocker to the story gate.
+
+---
+
+# Round 2 — delta re-review
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 |
+| Diff reviewed | `git diff 9b41457..4acb885` (8 commits, 25 files) |
+| Head reviewed | `4acb885` (also `origin/feat/NUT-13-email-transport` at review time; no QA commits on top) |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+| Severity | New this round | Open in total (incl. round 1) |
+|----------|----|----|
+| Blocker | 0 | 0 |
+| Critical | 0 | 0 |
+| Major | 0 | 0 |
+| Minor | 1 (SEC-08) | 3 (SEC-03, SEC-04 architect; SEC-08) |
+| Info | 2 (SEC-09, SEC-10) | SEC-05 (docs), SEC-09, SEC-10 |
+
+## Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Unit tests (single file each) | `npx vitest run` on `email-policy.test.ts`, `env.test.ts`, `email-sender.test.ts`, `resend-adapter.test.ts`, `linkify.test.ts` | 8 / 49 / 37 / 48 / 33 passed, 0 failed |
+| Dependency audit | `npm audit --audit-level=low` at `4acb885` | found 0 vulnerabilities. No `package.json` or lockfile change in the delta |
+| Secret scan | Gitleaks/Semgrep not installed locally. Grepped the added lines for key, token, password and bearer patterns and for strings of 32+ characters | Only `idempotencyKey` identifiers, the test placeholder `verify-token-7f3a`, and the existing local-only docker DB URL (`nutrelia_local_only`), now in `e2e/support/local-database.ts:3-4` |
+| SDK check | Read `node_modules/resend/dist/index.cjs` (6.43.2): `Emails.create` → `post()` → `fetchRequest()` | `idempotencyKey` becomes the `Idempotency-Key` header (l.1857). `signal` is spread into the `fetch` init (`post()` l.1858-1862, `fetch` l.1784). The SDK logs only when `RESEND_DEBUG=true` (l.1727, 1766). Both options take effect |
+| Gate probe | Node, `MAILBOX_ENVS.has()` with `undefined`, `null`, `""`, `"production"`, `"PREVIEW"`, `" preview"`, `"preview\n"` and `"prod"`, all with `EMAIL_TRANSPORT=outbox` | All `false` (closed) |
+| Header probe | Node, `new Headers({ Authorization: "Bearer abc\r\ndef" })` | Throws `TypeError`. The adapter's `catch` drops the error and logs a fixed line, so the key cannot reach the log |
+
+## Round-1 findings
+| ID | Round-1 severity | Status | Evidence |
+|----|----|----|----|
+| SEC-01 | Minor | **Resolved** | `email-policy.ts:12-16,32`: `isMailboxOpen` first requires `APP_ENV ∈ {local, ci, preview}` and returns `false` otherwise. It fails closed: an unset or unknown value is refused twice. First, `APP_ENV` is `z.enum(APP_ENVS)` (`env-schema.ts:40`), so the app does not boot without a valid value, and `getEnv()` throws before any DB read. Second, `Set.has` is false for anything outside the list, including case or whitespace variants (probe above). `copiesToOutbox` stays `preview`-only (`:23-25`). Regression test: `email-policy.test.ts`, "SEC-01 keeps the mailbox closed…", covers both transports and both functions. The page still decides before `listOutboxMessages()` (`page.tsx:34-36`). |
+| SEC-02 | Minor | **Resolved** | `env-schema.ts:26-33`: `z.string().trim().max(320).refine(...)` checks the same trimmed text it returns. `SENDER_PATTERN` still rejects CR/LF inside the value. `RESEND_API_KEY` is now `z.string().trim().min(1)` (`:54`). Tests `env.test.ts`: whitespace `" "`, `\t`, `\n`, `\r\n` on both settings, and a trailing `\r\n` on the sender. All pass. |
+| SEC-03 | Minor | **Open, architect item, not regressed** | The retention purge is still not wired (README l.65-66 unchanged in meaning). The new `$executeRaw` purge (B11) is parameterised (SEC-10) but still has no caller on the preview. Decision still due before STORY-02.03. |
+| SEC-04 | Minor | **Open, architect item, not regressed** | No change to `src/proxy.ts`, `vercel.json`, `next.config.ts` or the architecture in this delta. The new `APP_ENV` gate leaves `preview` open, which is correct, so the bypass-secret exposure is unchanged. |
+| SEC-05 | Info | **Open, docs, not regressed** | `RESEND_DEBUG` / `RESEND_BASE_URL` are still not mentioned in the README. The adapter still builds `new Resend(apiKey)` with no options (`resend-adapter.ts:93`). |
+| SEC-06, SEC-07 | Info | Unchanged | No dependency change. Every SEC-07 practice still holds (see SEC-10 for the new paths). |
+
+## New findings
+| ID | Severity | OWASP / CWE | File:line | Issue | Impact | Suggested fix |
+|----|----------|-------------|-----------|-------|--------|---------------|
+| SEC-08 | Minor | A02 Cryptographic Failures (data exposure) / CWE-201 | `src/server/email/email-sender.ts:11-16`; `README.md:62-63` | The idempotency key is entirely caller-supplied. Nothing calls it yet; S2 will. The guidance "for example the id of the token in the link" can be read as "the token". The key travels to Resend in the `Idempotency-Key` header and is kept there as request metadata, apart from the message. The validation (visible ASCII, at most 256 characters, `:62-66`) makes it header-safe but says nothing about its content. | If an S2 caller uses the raw verification or reset token, or the recipient's address, as the key, a secret or personal data lands in another field at the provider. Within the provider's dedup window, it may also suppress a legitimate second message to the same address (a reset requested twice). There is no exploit today: no caller exists. | Tighten the JSDoc and the README to say the key must be an opaque, non-secret, per-message id with a purpose prefix, such as `verify/<token row id>`, and never the token value, an email address or other personal data. Add a matching rule to the STORY-02.03 Dev Context. No code change needed. |
+| SEC-09 | Info | A04 Insecure Design / — | `src/server/email/resend-adapter.ts:116-118` | The comment says the abort means "a message the caller was told failed is not delivered later". Aborting cancels only the client side: if the request already reached the provider, it may still be delivered. The idempotency key, not the abort, prevents a duplicate on retry. | No security impact, since a duplicate verification or reset mail is harmless when the token is single-use. It is a correctness and wording point for reviewer-quality. | Reword to "…stops waiting and cancels the request if it has not reached the provider; pass `idempotencyKey` so a retry cannot send twice." |
+| SEC-10 | Info | — | several | Good practice in the new code. (a) **Body cap:** `text` is at most 20,000 characters (`email-sender.ts:43,59`), enforced in `validateMessage`, which `create-email-sender.ts:25` runs before both transports and the preview copy. Every outbox row therefore passes the cap. (b) **URL cap:** a candidate over 2,048 characters stays plain text (`linkify.ts:15,55`), and `trimTrailing` is one counting pass plus one trimming pass (`:24-37`). The whole split is linear in the body. The 50,000-character `)` test runs in under 250 ms (`linkify.test.ts:103-106`). (c) **No PII in the new error paths:** the rate-limit path logs `status <n>` only and returns the fixed `messages.Email.rateLimited` (`resend-adapter.ts:164-165`, `email-sender.ts` `rateLimited`). The abort or timeout path logs a fixed line and discards the error (`:167`). The SDK's own logging stays behind `RESEND_DEBUG`. The new `retryAfter` is a capped integer (1–3,600 s), never provider text. A rejected idempotency key is reported by field name only. (d) **DEF-015 fix:** `Prisma.sql\`… < ${cutoff}::timestamptz\`` (`email-outbox.ts:73-74`) is a tagged template, so the cutoff is a bound parameter, not SQL text. `isoInstant` rejects an invalid clock with `VALIDATION`, so a bad `now` cannot widen the delete. (e) **Explicit `select`** on every outbox read and the insert (STD-02) keeps future columns off the page. | — | — |
+
+## DEF-016 (B12, not fixed): risk opinion for master
+- **What leaks:** nothing except that the route exists. A closed gate answers `RSC: 1` with 200 and the not-found tree. QA's spec asserts that the RSC body holds no row, address or outbox text. The page code shows why: `notFound()` runs before `listOutboxMessages()` (`page.tsx:34-36`), and `generateMetadata` returns `{}` when closed (`:24`), so no data is ever fetched.
+- **Attack value:** low. An attacker learns that `/dev/outbox` exists, and the public repository and README say so already. A 200 here does not change the outcome of any access decision; the decision itself is correct.
+- **Where it could matter:** status-code-based monitoring or a WAF rule that treats 200 as success, and scanners that count it as an exposed dev route. Neither exists today.
+- **Opinion:** deferring to STORY-01.08 together with #49 and NUT-15 DEF-011 (#52) is **acceptable from a security standpoint**, on two conditions. (1) Any fix that moves the gate into `proxy`/route config must keep the per-request decision and the `APP_ENV` allow-list. (2) The deferral must not outlast the first story that adds a production `APP_ENV`. From then on, the closed route should be indistinguishable from an unknown URL in every request form.
+
+## Issues for other roles
+- **developer (in this PR or STORY-02.03):** SEC-08 wording; SEC-09 comment (cross-reference reviewer-quality).
+- **solution-architect:** SEC-03 and SEC-04 are still open and due before STORY-02.03. SEC-05 doc line.
+- **master:** the DEF-016 deferral opinion above.
+
+## Hand-off (round 2)
+- Status: COMPLETE
+- Verdict: APPROVE WITH COMMENTS. New this round: Blocker 0 · Critical 0 · Major 0 · Minor 1 · Info 2. SEC-01 and SEC-02 resolved.
+- Head reviewed: `4acb885`
+- Artefacts written/updated: `docs/06-reviews/NUT-13/security.md` (round 2 appended, uncommitted, worktree `wt-nut13-dev`)
+- Jira / GitHub updates: one Jira NUT-13 comment. Nothing posted to GitHub (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: SEC-03 and SEC-04 (architect, before S2); DEF-016 deferral conditions (master)
+- Tooling gaps: Gitleaks and Semgrep are not installed locally; a grep and a manual review were used instead
+- Recommended next agent: orchestrator. No security item blocks the story gate.

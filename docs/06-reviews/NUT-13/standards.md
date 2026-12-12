@@ -121,3 +121,80 @@ Not applicable (round 1).
 - Open questions: none
 - Risks raised: none new
 - Recommended next agent: orchestrator — consolidate with quality, security, performance and QA, then send STD-01 and STD-02 (and the Minor items) to the developer in one pass
+
+---
+
+# Round 2 — delta re-review
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 2 |
+| Delta | `git diff 9b41457..4acb885` (developer fix pass, 8 commits `41d14d2`..`4acb885`; 25 files) |
+| **Head reviewed** | `4acb8850ac921c755347158abfe88bf76d23b63b` (`origin/feat/NUT-13-email-transport` has nothing newer at review time; no QA test-only push had landed) |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+| Severity | Count |
+|----------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 0 |
+| Info | 4 (new, STD-13..16) |
+
+## Checks Run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| ESLint | `npx eslint <all .ts/.tsx files in the delta>` | 0 errors |
+| ESLint with `complexity` 10 and `max-lines-per-function` 40 (read-only, extra rules) | same file set | No production function breaks either limit. The only hits are test `describe` blocks (same as round 1, not flagged by the project config). |
+| Prettier | `npx prettier --check` on the delta's `.ts`, `.tsx`, `.md`, `.json` files | clean. `.prisma` and `.sql` have no parser; they were read by eye. |
+| Type-check | `npx tsc --noEmit --incremental false` | 0 errors. The worktree is clean (no QA work in progress now), so round 1's untracked-file noise is gone. |
+| CI, build, e2e | not run (brief: no builds or e2e) | see the Dev Record |
+| Secret and dependency scan | not run locally | no dependency change in the delta (no `package.json` or lock change) |
+
+## Previous findings
+
+| ID | Round 1 | Status | Evidence |
+|----|---------|--------|----------|
+| STD-01 | Major | **Fixed** | `prisma/schema.prisma:27` has `map: "idx_email_outbox_created_at_id"`. `migration.sql:13` creates `idx_email_outbox_created_at_id`. Same migration directory, so the history stays one migration (branch is unmerged, so editing is allowed). The integration test (`tests/integration/email-outbox.test.ts`, "AC-4 names the index ...") lists `pg_indexes` and expects exactly `email_outbox_pkey` and the new name. The Dev Record states the drift check is clean. |
+| STD-02 | Major | **Fixed** | `src/server/repositories/email-outbox.ts:25-31` has one `OUTBOX_SELECT`; `listNewestOutboxMessages` uses it (`:52`); `insertOutboxMessage` uses `select: { id: true }` (`:45`). Its comment says why it is shared. |
+| STD-03 | Minor | **Fixed** | `createResendAdapter` is now 16 lines (`resend-adapter.ts:157-172`). The work is split into `createClientLoader` (15), `callProvider` (32), `readOutcome` (21) and `retryAfterSeconds` (9). Each has one job and a doc comment. |
+| STD-04 | Minor | **Fixed** | `e2e/support/local-database.ts` holds the one constant; `playwright.config.ts`, `e2e/support/next-server.ts` and `e2e/support/outbox-db.ts` import it. Two literals remain by agreement in round 1 (`tests/integration/setup.ts:17`, `tests/acceptance/nut-12/round2-reverify.test.ts:181`), both outside this PR's scope. |
+| STD-05 | Minor | **Fixed** | The suffix comes from `Outbox.columns.utc` in `en.json` (new key, `messages` file), passed as `labels.utc` from `app/dev/outbox/page.tsx:65`. `formatUtcTimestamp` no longer appends text, and its tests are updated and still assert the 24-hour time and the TZ independence. See STD-14 for a residual Info. |
+| STD-06 | Minor | **Fixed** | `email-policy.ts:1` is `import "server-only";`. |
+| STD-07 | Minor | **Fixed** | `env-schema.ts:12-17` says 320 is the 254-character address plus a display name and brackets, and that it is not an SMTP limit. `email-sender.ts:32-35` says 254 is the bare-address limit (256-character path less brackets) and points to `env-schema.ts`. The two comments now agree. |
+| STD-08 | Minor | **Fixed (accepted form)** | `rateLimited(retryAfter)` was added next to `sendFailed()` in `email-sender.ts:93-98`, and the adapter calls it (`resend-adapter.ts:165`). Consolidated B5 allowed this form. See STD-13. |
+| STD-09..12 | Info | No action required | Unchanged. STD-10 (interim `console.error` lines) still applies: the delta keeps them fixed-text with the HTTP status only. |
+
+### B7: the NUT-12 config test
+`tests/config/nut-12-config.test.ts:236-241` previously asserted that `playwright.config.ts` contains the compose-derived URL. Now it asserts two things: `e2e/support/local-database.ts` contains the same compose-derived URL (`:240`), and `playwright.config.ts` imports from that module (`:241`). The URL is still built from `docker-compose.yml`'s user, password and database, and still checked against `tests/integration/setup.ts` on the line above. A change to the compose password or port still fails the test. The check **moved, not weakened**: the config can no longer drift from the constant (import pinned) and the constant can no longer drift from compose (content pinned). The comment names the finding. Accepted. A small optional gap is in STD-15.
+
+## Delta review: new findings
+No new Blocker, Critical, Major or Minor findings. The new code follows the rule book:
+- Layering and naming are unchanged; the new `rateLimited`, `createClientLoader`, `callProvider`, `MAILBOX_ENVS`, `OUTBOX_SELECT` and `isoInstant` read clearly. Every new constant has a comment that states a reason (limits cite their source: 2,048 URL, 20,000 body, 256 key, 3,600 s retry cap, 10 s deadline).
+- Error handling: `deleteOutboxOlderThan` raises `AppError("VALIDATION", ...)` with fixed messages before the database is touched; the adapter still never throws and logs only fixed text plus the HTTP status. No address, subject, body, key or provider text enters a log or an error.
+- Security hygiene: the raw SQL uses `Prisma.sql` with the cutoff as a bound parameter (`email-outbox.ts:73-75`), not string concatenation. The idempotency key is limited to visible ASCII and 256 characters because it travels in a header (`email-sender.ts` regex has a comment). No new dependency. In-depth review stays with reviewer-security.
+- Tests follow the AC-ID naming convention, sit next to the code or under `tests/integration`, and use synthetic data. Test names state the finding they came from (STD/QLT/PRF/DEF IDs), which helps a later reader.
+- Version control: all eight commits are Conventional Commits with `[NUT-13]`. Each commit holds one logical change (the one-commit concern from STD-11 is gone).
+- No dead code, debug statements, TODOs or commented-out code in the delta.
+
+| ID | Severity | File:line | Rule | Observation | Suggested action |
+|----|----------|-----------|------|-------------|------------------|
+| STD-13 | Info | `src/server/email/email-sender.ts:93-98` | Coding Standards §3 (reuse shared modules) | `rateLimited()` still writes the `{ ok: false, error: {...} }` shape by hand because `fail()` in `src/lib/result.ts` has no `retryAfter` parameter. It is now one place, next to `sendFailed()`, which is the form consolidated B5 allowed. | When a second caller needs `retryAfter` (for example the login rate limit in EPIC-02), move it into `lib/result.ts` as `failRateLimited`. No change now. |
+| STD-14 | Info | `src/components/dev/outbox-table.tsx:61`; `src/lib/format-utc-timestamp.ts:1` | Coding Standards §10 Frontend (user-facing strings in one resource file) | The visible text is still joined in code as `` `${date} ${labels.utc}` `` (the separating space is code, the zone name is from `en.json`). The `en-GB` locale in the formatter is also fixed. Dev-only page, so the effect is nil. | Accept for the dev page. If the formatter is reused on a user-facing page, give it a locale argument from the i18n layer and a message with a placeholder (`"{time} UTC"`). |
+| STD-15 | Info | `tests/config/nut-12-config.test.ts:240-241` | Coding Standards §6 (tests protect the rule they name) | The test pins the import in `playwright.config.ts` only. `e2e/support/next-server.ts` and `e2e/support/outbox-db.ts` could grow a literal again without failing it. | Optional: loop over the three files and assert each imports `./local-database` (or `../local-database` for the config). Not needed for merge. |
+| STD-16 | Info | `src/server/email/email-policy.ts:12-16`; `src/app/dev/components/page.tsx:21` | Coding Standards §1 (DRY, rule of three) | The allow-list `local`, `ci`, `preview` now exists twice (`MAILBOX_ENVS`, `GALLERY_ENVS`). The comment links them, which is right for two copies. | When a third dev-only page needs it, extract one `DEV_PAGE_ENVS` in `server/config/env-schema.ts` next to `APP_ENVS`. No change now. |
+
+## Good practice noted (round 2)
+- Every finding fixed in the form asked, with the finding ID in the commit's test or comment, so the trail from review to code is easy to follow.
+- The A3 fix keeps the linear pass readable: parentheses counted once, a named cap with its reason, and a 50,000-character timing test with a plain failure threshold.
+- B12 (DEF-016) was reported as not fixed with a clear reason and no leftover code, as the consolidated list asked. It is outside this review's lane; master rules it with #49.
+
+## Hand-off
+- Status: COMPLETE
+- Artefacts written/updated: `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-nut13-dev/docs/06-reviews/NUT-13/standards.md` (Round 2 section appended, uncommitted)
+- Jira / GitHub updates: one short Jira comment on NUT-13. No GitHub post (`PR_REVIEW_STYLE = summary`).
+- Open questions: none
+- Risks raised: none new
+- Recommended next agent: orchestrator — standards verdict is APPROVE WITH COMMENTS (Blocker 0, Critical 0, Major 0, Minor 0, Info 4); fold into the story gate with the other reviewers and QA, and take B12 / DEF-016 to master
