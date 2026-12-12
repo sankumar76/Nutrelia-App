@@ -3,6 +3,7 @@ import {
   DIARY_ROOT,
   diaryDayPath,
   formatDiaryDate,
+  hasMalformedDiaryDate,
   isValidDateParam,
   todayDiaryPath,
   todayInZone,
@@ -196,5 +197,37 @@ describe("Diary paths (NUT-15 PRF-04, QLT-07)", () => {
     expect(todayDiaryPath("Asia/Kolkata", new Date("2026-11-17T18:31:00Z"))).toBe(
       "/diary/2026-11-18",
     );
+  });
+});
+
+describe("hasMalformedDiaryDate (NUT-15 DEF-009, AC5-06, SEC-05)", () => {
+  it.each([
+    "/diary/%",
+    "/diary/%zz",
+    "/diary/%E0%A4%A",
+    "/diary/%41%",
+    "/diary/2026-11-18%",
+    "/diary/%c0%af%",
+    "/diary/%25%",
+  ])("flags the undecodable date segment in %s", (pathname) => {
+    expect(hasMalformedDiaryDate(pathname)).toBe(true);
+  });
+
+  it.each([
+    "/diary/2026-11-18",
+    "/diary/%32026-11-18",
+    "/diary/not-a-date",
+    "/diary/%25",
+    "/diary/%E0%A4%A4",
+    "/diary/",
+    "/diary",
+    "/diary/2026-11-18/extra",
+    "/diary/2026-11-18/%",
+    "/",
+    "/%",
+    "/api/health%",
+    "/diaryx/%",
+  ])("leaves %s to the router", (pathname) => {
+    expect(hasMalformedDiaryDate(pathname)).toBe(false);
   });
 });

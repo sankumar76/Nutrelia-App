@@ -17,6 +17,14 @@ describe("SkipLink and its target (AC-7)", () => {
     expect(html).not.toContain("display:none");
   });
 
+  it("restores its padding in the focus state so the focused target is at least 24 px (AC7-09, DEF-010)", () => {
+    // sr-only and focus:not-sr-only both set padding to 0, so the padding must be a focus: class.
+    const html = renderToStaticMarkup(<SkipLink label={messages.Shell.skipLink} />);
+    expect(html).toContain("focus:px-4");
+    expect(html).toContain("focus:py-2");
+    expect(html).not.toMatch(/[\s"](px|py|p)-\d/);
+  });
+
   it("targets the one main, which can take focus but is not a tab stop", () => {
     const html = renderToStaticMarkup(<PageContainer>x</PageContainer>);
     expect(html).toMatch(/^<main id="main-content" tabindex="-1"/);
