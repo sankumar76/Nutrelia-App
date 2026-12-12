@@ -673,3 +673,18 @@ DEF-005 is **not** in the pass: it is deferred (C29). Performance is not re-run,
 - The pass is needed for DEF-014 anyway, so the two cheap user-facing defects go into it: a 500 on hostile input, and an AA target-size failure.
 - Items that are latent, or uncertain in size with no user exposure (DEF-011, DEF-012), are deferred to the stories that make them matter. Both carry blocking conditions.
 - The LCP question is settled on the NFR as written, the Diary document, and checked on a runner rather than on a loaded laptop.
+
+### NUT-15 story gate — amendment 1 (2026-12-12, standards Round 3 on QA's delta)
+
+The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES**, Majors STD-22 and STD-23 (`docs/06-reviews/NUT-15/standards.md` Round 3; Jira NUT-15 14805). The decision (NO-GO attempt 1, recorded conversion) is unchanged. The fix pass is extended as follows.
+
+| Finding | Sev | Ruling | Owner · where |
+|---------|-----|--------|---------------|
+| STD-22 | Major | This is DEF-014 / G7-3. It is fixed by **F1** (the 2 allow-list lines) | qa-engineer · F1 |
+| STD-23 | Major | Resolved by ruling (b), with no new deferral. **DEF-009 and DEF-010 are fixed now** (F2, F3), and their markers are removed. Standards' concern about deferring DEF-009 without security does not arise, and security reviews F2 anyway. **DEF-011 is deferred under C36** (fixed in this pass only if F4 fixes it as a side effect). **DEF-012 is deferred under C37.** Their marker reasons name DEF, Jira key and C-number (F1). DEF-011 stays deferred: "cheap" is not shown (streaming plus `notFound()`), and no JS-enabled user is affected. QA also aligns `docs/07-qa/test-plan.md` §10 with D-022 (1) and D-024 (4) | qa-engineer (markers, test plan) · F1; developer · F2, F3 |
+| STD-24 | Minor | Fix in this pass: remove the 4 `as` casts in `tests/acceptance/nut-15/ac6-error-page.test.ts` (type guards, as in STD-08) | qa-engineer · F1 |
+| STD-25 | Minor | Fix in this pass: add `.lighthouseci/` and `lhci-reports/` to `.gitignore` and `.prettierignore` | qa-engineer · F1 |
+| STD-26 | Minor | Fix in this pass: import the shell locators from `e2e/support/qa-shell.ts` instead of re-declaring them | qa-engineer · F1 |
+| STD-27, STD-28 | Info | No action; the orchestrator adds them to #58 | orchestrator |
+
+**E2 amended:** reviewer-standards re-reviews F1–F3 (Round 4, delta only) and must give APPROVE or APPROVE WITH COMMENTS with STD-22..26 resolved. All other exit criteria are unchanged. The loop count is unchanged: this is still round 3 of 3 for the code, and the standards Round 3 was the review of QA's delta in the same wave.
