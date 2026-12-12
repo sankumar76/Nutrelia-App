@@ -70,15 +70,52 @@ const ZOD_SUBPATHS_ONLY = {
   message: 'Import `z` from "@/lib/zod-config"; only that file imports the zod package.',
 };
 
-/** The restriction set for a file: everything except the package that file is the one entry point for. */
-function restrictedImports(allowed) {
+// Client code stays free of Zod (architecture section 7, "Form routes", rule 5, v1.0.8): a component
+// imports the Zod-free `contracts/<x>-fields` and `import type` from the schema module, and the
+// schema reaches the browser through `zodFormResolver`'s dynamic import (which this rule does not
+// see on purpose). Type imports are fine: they are erased.
+const CLIENT_ZOD_PATHS = [
+  {
+    name: "@/lib/zod-config",
+    allowTypeImports: true,
+    message:
+      'Client code must not import Zod: use "@/lib/contracts/<x>-fields" and "import type" (architecture section 7, Form routes).',
+  },
+];
+const CLIENT_SCHEMA_PATTERN = {
+  group: [
+    "@/lib/contracts/*",
+    "**/lib/contracts/*",
+    "!**/contracts/*-fields",
+    "!**/contracts/field-errors",
+  ],
+  allowTypeImports: true,
+  message:
+    'A component imports "@/lib/contracts/<x>-fields" for values and "import type" for the schema module; zodFormResolver loads the schema lazily.',
+};
+// `@hookform/resolvers` bundles Zod 3 and 4 (about 85 KiB gzipped): only the `/dev/components`
+// gallery (outside the budget, `devGallery` below) may use it.
+const HOOKFORM_RESOLVERS_ONLY_IN_GALLERY = {
+  group: ["@hookform/resolvers", "@hookform/resolvers/*"],
+  message:
+    'Use zodFormResolver from "@/lib/zod-form-resolver": @hookform/resolvers ships Zod 3 and 4 (about 85 KiB gzipped).',
+};
+
+/**
+ * The restriction set for a file: everything except the package that file is the one entry point
+ * for. `clientCode` adds the rules that keep Zod out of the browser's first-load JavaScript;
+ * `devGallery` lifts the `@hookform/resolvers` ban.
+ */
+function restrictedImports(allowed, { clientCode = false, devGallery = false } = {}) {
   const paths = [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY, ZOD_ONLY].filter(
     (entry) => !allowed.includes(entry),
   );
-  return [
-    "error",
-    { paths, ...(allowed.includes(ZOD_ONLY) ? {} : { patterns: [ZOD_SUBPATHS_ONLY] }) },
+  const patterns = [
+    ...(allowed.includes(ZOD_ONLY) ? [] : [ZOD_SUBPATHS_ONLY]),
+    ...(clientCode ? [CLIENT_SCHEMA_PATTERN] : []),
+    ...(devGallery ? [] : [HOOKFORM_RESOLVERS_ONLY_IN_GALLERY]),
   ];
+  return ["error", { paths: clientCode ? [...paths, ...CLIENT_ZOD_PATHS] : paths, patterns }];
 }
 
 export default defineConfig([
@@ -189,6 +226,23 @@ export default defineConfig([
   {
     files: ["src/lib/zod-config.ts", "src/lib/zod-surface.ts"],
     rules: { "no-restricted-imports": restrictedImports([ZOD_ONLY]) },
+  },
+  // Client code: no Zod in the first-load JS. These blocks come after the general one, so they win;
+  // each keeps the single entry points above in force.
+  {
+    files: ["src/components/**/*.{ts,tsx}"],
+    ignores: ["src/components/dev/**", "src/components/ui/sonner.tsx"],
+    rules: { "no-restricted-imports": restrictedImports([], { clientCode: true }) },
+  },
+  {
+    files: ["src/components/ui/sonner.tsx"],
+    rules: { "no-restricted-imports": restrictedImports([SONNER_ONLY], { clientCode: true }) },
+  },
+  // The developer gallery is outside the route budget (architecture section 7): it keeps
+  // `@hookform/resolvers` and its own Zod schema.
+  {
+    files: ["src/components/dev/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": restrictedImports([], { devGallery: true }) },
   },
 
   // Every user-visible string comes from src/messages/en.json (NFR-10).

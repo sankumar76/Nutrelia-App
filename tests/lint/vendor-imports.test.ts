@@ -98,7 +98,8 @@ describe("zod single entry point (architecture section 8, from NUT-17)", () => {
     const alias = 'import { z } from "@/lib/zod-config";\nexport const schema = z.string();\n';
     const relative =
       'import { z } from "../../lib/zod-config.ts";\nexport const schema = z.string();\n';
-    expect(await rulesReported("src/components/probe.tsx", alias)).not.toContain(RESTRICTED);
+    // Not under src/components: client code may not import it (tests/lint/client-zod-free.test.ts).
+    expect(await rulesReported("src/server/probe.ts", alias)).not.toContain(RESTRICTED);
     expect(await rulesReported("src/server/config/probe.ts", relative)).not.toContain(RESTRICTED);
   });
 

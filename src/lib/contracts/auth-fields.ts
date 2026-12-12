@@ -1,0 +1,32 @@
+// The Zod-free half of the register contract: field names, message keys and length limits. A
+// Client Component imports these values from here and only `import type` from `./auth`, so the
+// browser's first-load JavaScript carries no Zod (architecture section 7, "Form routes", rule 1).
+// The schema itself (`./auth`) reaches the browser lazily, through `zodFormResolver`.
+
+export const USERNAME_MIN_LENGTH = 3;
+export const USERNAME_MAX_LENGTH = 20;
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+/** RFC 5321 limits: 254 characters for the address, 64 for the part before the `@`. */
+export const EMAIL_MAX_LENGTH = 254;
+export const EMAIL_LOCAL_MAX_LENGTH = 64;
+
+/** Every message key the register contract and the register action can produce. */
+export const REGISTER_ERROR_KEYS = [
+  "usernameInvalid",
+  "usernameTaken",
+  "emailInvalid",
+  "passwordRules",
+  "passwordTooLong",
+  "passwordCommon",
+] as const;
+export type RegisterErrorKey = (typeof REGISTER_ERROR_KEYS)[number];
+
+/** The form's fields, in tab order. */
+export const REGISTER_FIELDS = ["username", "email", "password"] as const;
+export type RegisterField = (typeof REGISTER_FIELDS)[number];
+
+/** The UI-facing view of a register-form error key: is it one the contract knows? */
+export function isRegisterErrorKey(value: unknown): value is RegisterErrorKey {
+  return REGISTER_ERROR_KEYS.some((key) => key === value);
+}
