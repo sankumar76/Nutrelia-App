@@ -1,51 +1,25 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { settleAfterLoad, waitForAppReady } from "./support/app-ready";
+import {
+  BOTTOM_BAR_PX,
+  DIARY,
+  SIDEBAR_COOKIE,
+  SIDE_MENU_EXPANDED_PX,
+  SIDE_MENU_RAIL_PX,
+  WIDTHS,
+  bottomBar,
+  cookieValue,
+  expectTooltipLive,
+  openDiary,
+  railTooltip,
+  sideMenu,
+  widthOf,
+} from "./support/shell";
 
-// NUT-15 (DS-01): the responsive app shell and the empty Diary page, in a real browser on a
-// production build. Widths come from UX section 4.3: phone below 768 px, tablet 768 to 1023 px,
-// website from 1024 px.
-
-const DIARY = "/diary/2026-11-18";
-const SIDEBAR_COOKIE = "sidebar_state";
-const SIDE_MENU_EXPANDED_PX = 224;
-const SIDE_MENU_RAIL_PX = 64;
-const BOTTOM_BAR_PX = 64;
-
-const WIDTHS = {
-  phone360: { width: 360, height: 740 },
-  phone767: { width: 767, height: 900 },
-  tablet768: { width: 768, height: 900 },
-  tablet1023: { width: 1023, height: 800 },
-  site1024: { width: 1024, height: 800 },
-  site1440: { width: 1440, height: 900 },
-} as const;
-
-/** The menu wrapper, whose width is the menu's width because the menu sits in the page flow. */
-function sideMenu(page: Page): Locator {
-  return page.locator('[data-slot="sidebar"]');
-}
-
-function bottomBar(page: Page): Locator {
-  return page.locator("[data-bottom-bar]");
-}
-
-async function widthOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox();
-  if (box === null) throw new Error("element has no box (hidden?)");
-  return Math.round(box.width);
-}
-
-async function cookieValue(page: Page): Promise<string | undefined> {
-  const cookies = await page.context().cookies();
-  return cookies.find((cookie) => cookie.name === SIDEBAR_COOKIE)?.value;
-}
-
-async function openDiary(page: Page, size: { width: number; height: number }): Promise<void> {
-  await page.setViewportSize(size);
-  await page.goto(DIARY);
-  await waitForAppReady(page);
-}
+// NUT-15 (DS-01): the responsive app shell in a real browser on a production build: the menu at
+// each width (AC-1 to AC-3), collapsing and the cookie (AC-2, AC-9), tooltips, the clean page
+// (AC-10). The Diary page, not-found and keyboard checks are in nut-15-app-shell-pages.spec.ts,
+// the test-version banner in nut-15-app-shell-preview.spec.ts.
 
 test.describe("AC-1 AC-3 the menu at each width", () => {
   test("phone 360 and 767: bottom bar with one current tab, no side menu, no menu button", async ({
@@ -122,6 +96,24 @@ test.describe("AC-1 AC-3 the menu at each width", () => {
     const main = await page.locator("main").boundingBox();
     expect(main?.x).toBeGreaterThanOrEqual((menu?.x ?? 0) + (menu?.width ?? 0));
   });
+
+  test("a short page does not scroll, and the user card sits inside the window (QLT-02)", async ({
+    page,
+  }) => {
+    await openDiary(page, WIDTHS.site1440);
+    const geometry = await page.evaluate(() => {
+      const footer = document
+        .querySelector('[data-slot="sidebar-footer"]')
+        ?.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollHeight - window.innerHeight,
+        footerBottom: footer?.bottom ?? Number.NaN,
+        innerHeight: window.innerHeight,
+      };
+    });
+    expect(geometry.overflow).toBeLessThanOrEqual(0);
+    expect(geometry.footerBottom).toBeLessThanOrEqual(geometry.innerHeight);
+  });
 });
 
 test.describe("AC-2 AC-9 collapsing the menu", () => {
@@ -149,8 +141,9 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
 
     // On the rail the label comes back as a tooltip on keyboard focus.
     const item = sideMenu(page).getByRole("link", { name: "Diary", exact: true });
+    await expectTooltipLive(item);
     await item.focus();
-    await expect(page.getByRole("tooltip")).toHaveText("Diary");
+    await expect(railTooltip(page)).toHaveText("Diary");
 
     await page.getByRole("button", { name: "Expand menu" }).click();
     await expect.poll(() => widthOf(sideMenu(page))).toBe(SIDE_MENU_EXPANDED_PX);
@@ -221,143 +214,123 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
     await openDiary(page, WIDTHS.site1440);
     const toggle = page.getByRole("button", { name: "Collapse menu" });
     await expect(toggle).toHaveAttribute("aria-controls", /.+/);
+    await expectTooltipLive(toggle);
     await toggle.focus();
     await expect(page.getByRole("tooltip")).toHaveText("Collapse menu");
     expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(40);
   });
 
-  test("no Radix overlay opens: nothing in the shell is a dialog, sheet or popover (SEC-07)", async ({
-    page,
-  }) => {
-    await openDiary(page, WIDTHS.phone360);
-    await expect(page.locator('[role="dialog"], [data-radix-popper-content-wrapper]')).toHaveCount(
-      0,
-    );
-    await openDiary(page, WIDTHS.site1440);
-    await page.getByRole("button", { name: "Collapse menu" }).click();
-    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
-  });
-});
-
-test.describe("AC-4 the Diary page", () => {
-  test("the date is the H1 and the page says nothing is logged", async ({ page }) => {
-    await openDiary(page, WIDTHS.site1440);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("18 Nov 2026");
-    await expect(page.getByText("Nothing is logged for this day yet.")).toBeVisible();
-    await expect(page).toHaveTitle("Diary: 18 Nov 2026 | Nutrelia");
-    await expect(page.locator("main")).toHaveCount(1);
-    await expect(page.locator("main button, main input, main a")).toHaveCount(0);
-  });
-
-  test("/diary and / open today's Diary, with the security headers on the redirect", async ({
+  test("the server names the menu button 'Menu' and gives it no state, because the width is unknown (QLT-04)", async ({
     request,
   }) => {
-    for (const path of ["/", "/diary"]) {
-      const response = await request.get(path, { maxRedirects: 0 });
-      expect(response.status(), path).toBe(307);
-      expect(response.headers()["location"], path).toMatch(/^\/diary\/\d{4}-\d{2}-\d{2}$/);
-      expect(response.headers()["content-security-policy"], path).toContain("style-src-attr");
-      expect(response.headers()["x-content-type-options"], path).toBe("nosniff");
-    }
-  });
-
-  test("the menu stays current on a valid date from another day", async ({ page }) => {
-    await page.setViewportSize(WIDTHS.site1440);
-    await page.goto("/diary/2024-02-29");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("29 Feb 2024");
-    await expect(sideMenu(page).getByRole("link", { name: "Diary", exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    const html = await (await request.get(DIARY)).text();
+    const button = /<button[^>]*aria-controls[^>]*>/.exec(html)?.[0] ?? "";
+    expect(button).toContain('aria-label="Menu"');
+    expect(button).not.toContain("aria-expanded");
   });
 });
 
-test.describe("AC-5 not found", () => {
-  for (const bad of ["not-a-date", "2026-13-45", "2026-02-29", "0000-01-01", "10000-01-01"]) {
-    test(`a bad date (${bad}) answers 404 inside the shell, without repeating the address`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(WIDTHS.site1440);
-      const response = await page.goto(`/diary/${bad}`);
-      expect(response?.status()).toBe(404);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "We could not find that page",
-      );
-      await expect(page).toHaveTitle("Page not found | Nutrelia");
-      await expect(page.locator("main")).toHaveCount(1);
-      await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Back to Diary" })).toHaveAttribute(
-        "href",
-        "/diary",
-      );
-      expect(await page.locator("body").innerText()).not.toContain(bad);
+test.describe("tooltips on the menu (QLT-05, PRF-02, SEC-07)", () => {
+  test("an expanded menu item never opens a tooltip and has no aria-describedby; the rail does", async ({
+    page,
+  }) => {
+    await openDiary(page, WIDTHS.site1440);
+    const item = sideMenu(page).getByRole("link", { name: "Diary", exact: true });
+    await expectTooltipLive(item);
+    await item.focus();
+    await item.hover();
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await expect(item).not.toHaveAttribute("aria-describedby", /.+/);
+    expect(await page.locator("[data-radix-popper-content-wrapper]").count()).toBe(0);
+
+    await page.getByRole("button", { name: "Collapse menu" }).click();
+    await expect.poll(() => widthOf(sideMenu(page))).toBe(SIDE_MENU_RAIL_PX);
+    await item.focus();
+    await expect(railTooltip(page)).toHaveText("Diary");
+    await expect(item).toHaveAttribute("aria-describedby", /.+/);
+  });
+
+  test("the menu button keeps its tooltip while the menu is expanded", async ({ page }) => {
+    await openDiary(page, WIDTHS.site1440);
+    const toggle = page.getByRole("button", { name: "Collapse menu" });
+    await expectTooltipLive(toggle);
+    await toggle.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Collapse menu");
+  });
+
+  test("a phone never downloads the tooltip code; a wider screen fetches it after load (PRF-02)", async ({
+    page,
+  }) => {
+    const chunkUrls = new Set<string>();
+    page.on("response", (response) => {
+      if (/\/_next\/static\/chunks\/.+\.js/.test(response.url())) chunkUrls.add(response.url());
     });
-  }
-
-  test("an unknown URL answers 404 with the same message and one main", async ({ page }) => {
-    const response = await page.goto("/no-such-page");
-    expect(response?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("We could not find that page");
-    await expect(page.locator("main")).toHaveCount(1);
-    await expect(page).toHaveTitle("Page not found | Nutrelia");
-  });
-
-  test("the Back to Diary button leads to today's Diary", async ({ page }) => {
-    await page.goto("/diary/not-a-date");
-    await waitForAppReady(page);
-    await page.getByRole("link", { name: "Back to Diary" }).click();
-    await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
-  });
-});
-
-test.describe("AC-7 keyboard and focus", () => {
-  // Safari and WebKit do not put links in the Tab order unless a system setting is on (the same
-  // reason nut-14-qa-focus-motion drives links by script there); Chromium and Firefox cover Tab.
-  test("the skip link is the first Tab stop, shows on focus and moves focus to the main area", async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(browserName === "webkit", "WebKit does not Tab to links by default");
-    await openDiary(page, WIDTHS.site1440);
-    await page.keyboard.press("Tab");
-    const skip = page.getByRole("link", { name: "Skip to main content" });
-    await expect(skip).toBeFocused();
-    await expect(skip).toBeVisible();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#main-content")).toBeFocused();
-    await expect(page).toHaveURL(/#main-content$/);
-  });
-
-  test("Tab order on the website: skip link, logo, Diary, menu button", async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(browserName === "webkit", "WebKit does not Tab to links by default");
-    await openDiary(page, WIDTHS.site1440);
-    const names: string[] = [];
-    for (let stop = 0; stop < 4; stop += 1) {
-      await page.keyboard.press("Tab");
-      names.push(
-        await page.evaluate(
-          () =>
-            document.activeElement?.getAttribute("aria-label") ??
-            document.activeElement?.textContent.trim() ??
-            "",
-        ),
-      );
+    async function chunksWithTooltip(): Promise<number> {
+      let count = 0;
+      for (const url of chunkUrls) {
+        if ((await (await page.request.get(url)).text()).includes("tooltip-content")) count += 1;
+      }
+      return count;
     }
-    expect(names).toEqual([
-      "Skip to main content",
-      "Nutrelia, go to Diary",
-      "Diary",
-      "Collapse menu",
-    ]);
+
+    await openDiary(page, WIDTHS.phone360);
+    await settleAfterLoad(page);
+    expect(await chunksWithTooltip()).toBe(0);
+
+    chunkUrls.clear();
+    await openDiary(page, WIDTHS.site1440);
+    await expectTooltipLive(sideMenu(page).getByRole("link", { name: "Diary", exact: true }));
+    expect(await chunksWithTooltip()).toBeGreaterThanOrEqual(1);
   });
 
-  test("the Ctrl+B shortcut of the stock sidebar is gone", async ({ page }) => {
+  test("opening shell tooltips adds no un-nonced style element and causes no CSP violation (SEC-07)", async ({
+    page,
+  }) => {
+    async function watch(): Promise<void> {
+      await page.evaluate(() => {
+        const found: string[] = [];
+        Reflect.set(window, "__sec07", found);
+        document.addEventListener("securitypolicyviolation", (event) => {
+          found.push(`[csp] ${event.violatedDirective}`);
+        });
+        new MutationObserver((records) => {
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              if (node instanceof HTMLStyleElement && node.nonce === "") {
+                found.push("[style] without a nonce");
+              }
+            }
+          }
+        }).observe(document, { childList: true, subtree: true });
+      });
+    }
+    async function found(): Promise<unknown> {
+      return page.evaluate((): unknown => {
+        const list: unknown = Reflect.get(window, "__sec07");
+        return list;
+      });
+    }
+
+    await openDiary(page, WIDTHS.tablet768);
+    await watch();
+    const railItem = sideMenu(page).getByRole("link", { name: "Diary", exact: true });
+    await expectTooltipLive(railItem);
+    await railItem.focus();
+    await expect(page.getByRole("tooltip")).toBeVisible();
+    expect(await found()).toEqual([]);
+
     await openDiary(page, WIDTHS.site1440);
-    await page.keyboard.press("Control+b");
-    expect(await widthOf(sideMenu(page))).toBe(SIDE_MENU_EXPANDED_PX);
+    await watch();
+    const toggle = page.getByRole("button", { name: "Collapse menu" });
+    await expectTooltipLive(toggle);
+    await toggle.focus();
+    await expect(page.getByRole("tooltip")).toBeVisible();
+    await toggle.press("Enter");
+    await expect.poll(() => widthOf(sideMenu(page))).toBe(SIDE_MENU_RAIL_PX);
+    await railItem.focus();
+    await expect(railTooltip(page)).toHaveText("Diary");
+    expect(await found()).toEqual([]);
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
   });
 });
 
@@ -372,86 +345,6 @@ test.describe("AC-3 phone: the bottom bar does not cover the page", () => {
     expect(
       await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom),
     ).not.toBe("auto");
-  });
-});
-
-test.describe("AC-8 the test-version banner is absent outside preview", () => {
-  test("not shown with APP_ENV=ci", async ({ page }) => {
-    await openDiary(page, WIDTHS.site1440);
-    await expect(page.getByText("Use made-up names only")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Test version" })).toHaveCount(0);
-  });
-});
-
-test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
-  // A second server with a different APP_ENV: run once, not once per browser project.
-  test.skip(({ browserName }) => browserName !== "chromium");
-
-  const PORT = process.env["E2E_PREVIEW_PORT"] ?? "3198";
-  const ORIGIN = `http://localhost:${PORT}`;
-  const BOOT_TIMEOUT_MS = 60_000;
-  // The same local database URL playwright.config.ts gives the main server.
-  const DATABASE_URL =
-    process.env["DATABASE_URL"] ??
-    "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
-  let server: ChildProcess | undefined;
-
-  test.beforeAll(async () => {
-    test.setTimeout(BOOT_TIMEOUT_MS + 10_000);
-    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", PORT], {
-      env: {
-        ...process.env,
-        APP_ENV: "preview",
-        EMAIL_TRANSPORT: "outbox",
-        DATABASE_URL,
-        DATABASE_URL_UNPOOLED: process.env["DATABASE_URL_UNPOOLED"] ?? DATABASE_URL,
-      },
-      stdio: "ignore",
-    });
-    const deadline = Date.now() + BOOT_TIMEOUT_MS;
-    for (;;) {
-      try {
-        const response = await fetch(`${ORIGIN}/api/live`);
-        if (response.ok) break;
-      } catch {
-        // not up yet
-      }
-      if (Date.now() > deadline) throw new Error("the preview server did not start in time");
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-  });
-
-  test.afterAll(() => {
-    server?.kill();
-  });
-
-  test("the banner is on every page in the shell and outside it, above the header, and static", async ({
-    page,
-  }) => {
-    for (const path of [DIARY, "/no-such-page", "/diary/not-a-date"]) {
-      await page.setViewportSize(WIDTHS.site1440);
-      await page.goto(`${ORIGIN}${path}`);
-      const banner = page.getByRole("region", { name: "Test version" });
-      await expect(banner, path).toBeVisible();
-      await expect(banner, path).toContainText(
-        "Use made-up names only. Please do not enter real health details.",
-      );
-      await expect(banner.getByRole("button")).toHaveCount(0);
-    }
-  });
-
-  test("on a phone the banner is shown and the page still does not scroll sideways", async ({
-    page,
-  }) => {
-    await page.setViewportSize(WIDTHS.phone360);
-    await page.goto(`${ORIGIN}${DIARY}`);
-    await settleAfterLoad(page);
-    await expect(page.getByRole("region", { name: "Test version" })).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    ).toBe(0);
   });
 });
 
@@ -470,6 +363,11 @@ test.describe("AC-10 a clean page", () => {
     for (const size of Object.values(WIDTHS)) {
       await openDiary(page, size);
       await settleAfterLoad(page);
+      // From 768 px the tooltip code is fetched after hydration; let it arrive before the next
+      // navigation, or Firefox reports the aborted download as a console warning.
+      if (size.width >= 768) {
+        await expectTooltipLive(sideMenu(page).getByRole("link", { name: "Diary", exact: true }));
+      }
     }
     expect(problems).toEqual([]);
   });
