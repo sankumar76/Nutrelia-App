@@ -58,6 +58,10 @@ create it once with `docker exec nutrelia-db createdb -U nutrelia nutrelia_shado
   domain is verified). The app refuses to start without them. `/dev/outbox` is closed (404) unless `APP_ENV=preview`,
   where every message is also copied to the outbox so testers can open links sent to made-up addresses.
 
+Messages are checked before any transport sees them: one plain recipient address, a one-line subject, and a body of
+at most 20,000 characters. A caller may add an `idempotencyKey` (one value per logical message, for example the token
+id) so that Resend delivers a message it receives twice only once.
+
 `deleteOutboxOlderThan(days)` in `src/server/repositories/email-outbox.ts` purges old rows (7-day retention); the daily
 job that calls it arrives with EPIC-02/13.
 
