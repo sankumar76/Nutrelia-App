@@ -8,6 +8,11 @@ const withNextIntl = createNextIntlPlugin();
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // No `Link` preload headers from React. When a page awaits the session before its first byte
+  // (every page behind the login), React sends the stylesheet preload as a `Link` header, and it
+  // carries the request's CSP nonce, which NUT-11 AC8-11 forbids in any header but the CSP. The
+  // stylesheet is also linked in the HTML, so only a first-byte hint is lost.
+  reactMaxHeadersLength: 0,
   // Data files read from disk at run time (the common-password list for the register action, AC-3):
   // listed here so the build ships them, and checked by `scripts/check-build-trace.ts`.
   outputFileTracingIncludes: Object.fromEntries(

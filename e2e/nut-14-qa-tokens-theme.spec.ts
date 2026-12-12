@@ -435,8 +435,7 @@ test.describe("CSP and nonce", () => {
   }) => {
     const nonces: string[] = [];
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      // A public page that renders: a guest's "/" now ends at /login, which is a 404 until NUT-18.
-      const response = await request.get("/register");
+      const response = await request.get("/");
       const csp = response.headers()["content-security-policy"] ?? "";
       const nonce = /'nonce-([^']+)'/.exec(csp)?.[1] ?? "";
       expect(nonce).not.toBe("");

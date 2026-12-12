@@ -124,8 +124,7 @@ test.describe("AC-8 extended: the nonce", () => {
   });
 
   test("AC8-11 the nonce is not echoed in a response header", async ({ request }) => {
-    // A public page that renders: a guest's "/" now ends at /login, which is a 404 until NUT-18.
-    const response = await request.get("/register");
+    const response = await request.get("/");
     const nonce = nonceOf(response);
     for (const header of response.headersArray()) {
       if (header.name.toLowerCase() === "content-security-policy") continue;
