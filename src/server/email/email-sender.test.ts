@@ -62,6 +62,28 @@ describe("validateMessage (port validation, NUT-13 decision 4)", () => {
     expect(failedFields({ ...good, text })).toEqual(["text"]);
   });
 
+  // PRF-02: the mailbox page renders every body in full, so the port caps its size.
+  it("accepts a body of exactly 20,000 characters and rejects one more", () => {
+    expect(validateMessage({ ...good, text: "x".repeat(20_000) }).ok).toBe(true);
+    expect(failedFields({ ...good, text: "x".repeat(20_001) })).toEqual(["text"]);
+  });
+
+  it("passes an idempotency key of visible ASCII through", () => {
+    const withKey = { ...good, idempotencyKey: "verify-token-7f3a" };
+    expect(validateMessage(withKey)).toEqual({ ok: true, data: withKey });
+  });
+
+  it.each(["", "has space", "line\nbreak", "caf\u00e9", "k".repeat(257)])(
+    "rejects the idempotency key %j",
+    (idempotencyKey) => {
+      expect(failedFields({ ...good, idempotencyKey })).toEqual(["idempotencyKey"]);
+    },
+  );
+
+  it("accepts an idempotency key of exactly 256 characters", () => {
+    expect(validateMessage({ ...good, idempotencyKey: "k".repeat(256) }).ok).toBe(true);
+  });
+
   it("reports every bad field and never echoes a rejected value", () => {
     const result = validateMessage({ to: "SENTINEL_BAD_TO", subject: "", text: "" });
     if (result.ok) throw new Error("expected a validation failure");

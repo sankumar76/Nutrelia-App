@@ -8,6 +8,12 @@ export interface EmailMessage {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  /**
+   * One value per logical message (for example the id of the token in the link). The provider
+   * delivers messages that share a key once, so a retry after a timeout cannot send twice. Only
+   * the Resend transport uses it.
+   */
+  readonly idempotencyKey?: string | undefined;
 }
 
 /** `ok(null)` once the message is accepted by the transport; otherwise a typed error Result. */
@@ -23,10 +29,20 @@ export interface OutboxStore {
   add(message: EmailMessage): Promise<void>;
 }
 
-/** Longest mailbox in an SMTP path (RFC 5321). */
+/**
+ * Longest bare address (RFC 5321: a 256-character path less its angle brackets). `EMAIL_FROM` may
+ * also carry a display name, so its cap in `env-schema.ts` is larger.
+ */
 const MAX_ADDRESS_LENGTH = 254;
 /** Longest line RFC 5322 allows in a header. */
 const MAX_SUBJECT_LENGTH = 998;
+/**
+ * Longest message body. The mailbox page renders every body in full, 100 at a time, so one huge
+ * message would stall it; planned templates are about 2,000 characters.
+ */
+const MAX_TEXT_LENGTH = 20_000;
+/** The provider accepts idempotency keys of up to 256 characters. */
+const MAX_IDEMPOTENCY_KEY_LENGTH = 256;
 // Header injection and storage: any ASCII control character (CR, LF, NUL, tab) in a header field.
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 
@@ -38,7 +54,16 @@ const messageSchema = z.object({
     .max(MAX_SUBJECT_LENGTH)
     .refine((value) => value.trim() !== "" && !CONTROL_CHARACTER.test(value)),
   // Postgres cannot store NUL in text.
-  text: z.string().refine((value) => value.trim() !== "" && !value.includes("\u0000")),
+  text: z
+    .string()
+    .max(MAX_TEXT_LENGTH)
+    .refine((value) => value.trim() !== "" && !value.includes("\u0000")),
+  // Visible ASCII only: the key travels in an HTTP header.
+  idempotencyKey: z
+    .string()
+    .max(MAX_IDEMPOTENCY_KEY_LENGTH)
+    .regex(/^[\u0021-\u007e]+$/)
+    .optional(),
 });
 
 /**
@@ -62,4 +87,12 @@ export function validateMessage(input: unknown): Result<EmailMessage> {
 /** Result for a transport failure the user can retry ("Send the link again", NFR-16). */
 export function sendFailed(): SendResult {
   return fail("INTERNAL", messages.Email.sendFailed);
+}
+
+/** Result for a provider that is rate-limiting: the caller may retry after `retryAfter` seconds. */
+export function rateLimited(retryAfter: number): SendResult {
+  return {
+    ok: false,
+    error: { code: "RATE_LIMITED", message: messages.Email.rateLimited, retryAfter },
+  };
 }

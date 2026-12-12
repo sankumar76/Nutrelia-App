@@ -11,15 +11,21 @@ const message: EmailMessage = {
 const FROM = "Nutrelia <noreply@example.test>";
 
 type SendArgs = Parameters<ResendClient["emails"]["send"]>[0];
+type SendOptions = Parameters<ResendClient["emails"]["send"]>[1];
 
-/** Stub of the SDK: records the payloads and answers with whatever the case needs. */
-function stubClient(answer: () => Promise<unknown>): ResendClient & { readonly calls: SendArgs[] } {
+/** Stub of the SDK: records the payloads and options and answers with whatever the case needs. */
+function stubClient(
+  answer: () => Promise<unknown>,
+): ResendClient & { readonly calls: SendArgs[]; readonly options: SendOptions[] } {
   const calls: SendArgs[] = [];
+  const options: SendOptions[] = [];
   return {
     calls,
+    options,
     emails: {
-      send: (payload) => {
+      send: (payload, requestOptions) => {
         calls.push(payload);
+        options.push(requestOptions);
         return answer();
       },
     },
@@ -28,11 +34,15 @@ function stubClient(answer: () => Promise<unknown>): ResendClient & { readonly c
 
 const sent = { data: { id: "stub-id-1" }, error: null, headers: null };
 
-function apiError(statusCode: number | null, headers: Record<string, string> | null = null) {
+function apiError(
+  statusCode: number | null,
+  headers: Record<string, string> | null = null,
+  name = statusCode === 429 ? "rate_limit_exceeded" : "application_error",
+) {
   return {
     data: null,
     error: {
-      name: "rate_limit_exceeded",
+      name,
       statusCode,
       message: `raw provider text about ${message.to} ${message.subject} ${SENTINEL_KEY}`,
     },
@@ -118,7 +128,7 @@ describe("Resend adapter failures (AC-6)", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "RATE_LIMITED", retryAfter: 17 } });
   });
 
-  it.each([undefined, "", "abc", "0", "-5", "1.5", "999999"])(
+  it.each([undefined, "", "abc", "0", "-5", "1.5"])(
     "AC-6 falls back to 60 seconds for retry-after %j",
     async (header) => {
       const headers = header === undefined ? null : { "retry-after": header };
@@ -128,6 +138,50 @@ describe("Resend adapter failures (AC-6)", () => {
       expect(result).toMatchObject({ ok: false, error: { code: "RATE_LIMITED", retryAfter: 60 } });
     },
   );
+
+  // QLT-04: a retry-after above the cap is capped, not replaced by the default.
+  it.each([
+    ["3600", 3_600],
+    ["3601", 3_600],
+    ["999999", 3_600],
+    ["1", 1],
+  ])("AC-6 passes retry-after %s on as %i seconds", async (header, expected) => {
+    const answer = apiError(429, { "retry-after": header });
+    const result = await sender(stubClient(() => Promise.resolve(answer))).send(message);
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "RATE_LIMITED", retryAfter: expected },
+    });
+  });
+
+  // QLT-04: the SDK hands back the API body, which may carry the error name but no status.
+  it.each(["rate_limit_exceeded", "daily_quota_exceeded", "monthly_quota_exceeded"])(
+    "AC-6 maps the provider error %s to RATE_LIMITED even without a status",
+    async (name) => {
+      const answer = {
+        data: null,
+        error: { name, message: "m" },
+        headers: { "retry-after": "90" },
+      };
+      const result = await sender(stubClient(() => Promise.resolve(answer))).send(message);
+      expect(result).toMatchObject({ ok: false, error: { code: "RATE_LIMITED", retryAfter: 90 } });
+    },
+  );
+
+  it("AC-6 maps 429 with an unknown error name to RATE_LIMITED", async () => {
+    const answer = apiError(429, null, "something_new");
+    const result = await sender(stubClient(() => Promise.resolve(answer))).send(message);
+    expect(result).toMatchObject({ ok: false, error: { code: "RATE_LIMITED", retryAfter: 60 } });
+  });
+
+  it.each([
+    ["a validation error", apiError(422, null, "validation_error")],
+    ["a status that is not a number", { data: null, error: { name: "x", statusCode: "429" } }],
+    ["an error name that is not a string", { data: null, error: { name: 429, statusCode: null } }],
+  ])("AC-6 does not treat %s as a rate limit", async (_label, answer) => {
+    const result = await sender(stubClient(() => Promise.resolve(answer))).send(message);
+    expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL" } });
+  });
 
   it.each([
     ["rejects with an Error", () => Promise.reject(new Error(`ECONNRESET ${message.to}`))],
@@ -174,6 +228,40 @@ describe("Resend adapter failures (AC-6)", () => {
     settle(sent);
     await vi.advanceTimersByTimeAsync(0);
     expect(consoleError).toHaveBeenCalledOnce();
+  });
+
+  // QLT-03: the deadline cancels the provider call, so a message reported as failed is not sent later.
+  it("AC-6 passes an abort signal to the provider and aborts it at the 10 second deadline", async () => {
+    vi.useFakeTimers();
+    const client = stubClient(() => new Promise(() => undefined));
+    const pending = sender(client).send(message);
+    await vi.advanceTimersByTimeAsync(9_999);
+    const signal = client.options[0]?.signal;
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(signal?.aborted).toBe(true);
+    await expect(pending).resolves.toMatchObject({ ok: false, error: { code: "INTERNAL" } });
+  });
+
+  it("AC-6 does not abort the provider call after a normal answer", async () => {
+    const client = stubClient(() => Promise.resolve(sent));
+    await sender(client).send(message);
+    expect(client.options[0]?.signal?.aborted).toBe(false);
+  });
+
+  // PRF-03: with a key the provider delivers a message once even if the caller sends it again.
+  it("AC-6 sends the caller's idempotency key to the provider", async () => {
+    const client = stubClient(() => Promise.resolve(sent));
+    await sender(client).send({ ...message, idempotencyKey: "verify-7f3a" });
+    expect(client.options[0]?.idempotencyKey).toBe("verify-7f3a");
+    expect(client.calls[0]).not.toHaveProperty("idempotencyKey");
+  });
+
+  it("AC-6 sends no idempotency key when the caller gives none", async () => {
+    const client = stubClient(() => Promise.resolve(sent));
+    await sender(client).send(message);
+    expect(client.options[0]).not.toHaveProperty("idempotencyKey");
   });
 
   it("AC-6 clears its timer after a normal answer", async () => {
