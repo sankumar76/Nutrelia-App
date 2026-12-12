@@ -2,25 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { colourDiff, ringDiff, ringOf, token } from "../tests/acceptance/nut-14/browser";
 import { COPY, FOUR_WIDTHS } from "../tests/acceptance/nut-15/ux-shell";
-import { waitForAppReady } from "./support/app-ready";
-import { leftDay } from "./support/qa-shell";
+import { DIARY, THEMES, leftDay, openPage } from "./support/qa-shell";
 
 // NUT-15 QA: keyboard, landmarks, route focus and axe (AC7-01..12, AC5-05, AC9-10, AC2-03).
-
-const DIARY = "/diary/2026-11-18";
-const THEMES = ["light", "dark"] as const;
-
-async function open(
-  page: Page,
-  width: number,
-  path = DIARY,
-  theme: (typeof THEMES)[number] = "light",
-): Promise<void> {
-  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-  await page.setViewportSize({ width, height: 800 });
-  await page.goto(path);
-  await waitForAppReady(page);
-}
 
 const active = (page: Page): Promise<string> =>
   page.evaluate(() => {
@@ -51,7 +35,7 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
       test(`${path} @${String(width)}: first Tab lands on the skip link, Enter reaches main`, async ({
         page,
       }) => {
-        await open(page, width, path);
+        await openPage(page, width, path);
         expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
         await page.keyboard.press("Tab");
         const link = page.getByRole("link", { name: COPY.skipLink });
@@ -80,7 +64,7 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
     page,
   }) => {
     test.fail(true, "DEF-010: focused skip link is 21 px high");
-    await open(page, 1440);
+    await openPage(page, 1440);
     await page.keyboard.press("Tab");
     const rect = await page.getByRole("link", { name: COPY.skipLink }).boundingBox();
     expect(rect?.height ?? 0).toBeGreaterThanOrEqual(24);
@@ -88,7 +72,7 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
   });
 
   test("the skip link is hidden until focused, not display:none (AC7-02)", async ({ page }) => {
-    await open(page, 1440);
+    await openPage(page, 1440);
     const link = page.getByRole("link", { name: COPY.skipLink });
     const before = await link.evaluate((element) => {
       const css = getComputedStyle(element);
@@ -111,7 +95,7 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
     test(`${theme}: every Tab stop shows the 3 px ring and the link is readable (AC7-07)`, async ({
       page,
     }) => {
-      await open(page, 1440, DIARY, theme);
+      await openPage(page, 1440, DIARY, theme);
       const colour = token(theme, "--brand-ink");
       let stops = 0;
       for (let index = 0; index < 6; index++) {
@@ -141,7 +125,7 @@ test.describe("AC7-07 Tab order follows the visual order", () => {
   test("website: skip link, logo, Diary, menu button; then nothing in the empty main", async ({
     page,
   }) => {
-    await open(page, 1440);
+    await openPage(page, 1440);
     const stops = await tabStops(page);
     expect(stops[0]).toBe(`a:${COPY.skipLink}`);
     expect(stops).toContain(`a:${COPY.logoName}`);
@@ -155,7 +139,7 @@ test.describe("AC7-07 Tab order follows the visual order", () => {
   test("phone: skip link, header logo, then the bar's Diary tab last; no hidden menu stop", async ({
     page,
   }) => {
-    await open(page, 360);
+    await openPage(page, 360);
     const stops = await tabStops(page);
     expect(stops).toEqual([`a:${COPY.skipLink}`, `a:${COPY.logoName}`, "a:Diary"]);
   });
@@ -165,7 +149,7 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
   test("first load keeps focus on body; a navigation focuses the one H1 after the title changes", async ({
     page,
   }) => {
-    await open(page, 1440, "/diary/2026-11-01");
+    await openPage(page, 1440, "/diary/2026-11-01");
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
     await page.getByRole("link", { name: "Diary" }).first().click();
     await page.waitForURL(leftDay("2026-11-01"));
@@ -179,14 +163,14 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
   test("the bad-date page's button ends on today's Diary with its H1 focused (AC5-03)", async ({
     page,
   }) => {
-    await open(page, 1440, "/diary/not-a-date");
+    await openPage(page, 1440, "/diary/not-a-date");
     await page.locator("main").getByRole("link").click();
     await page.waitForURL(leftDay("not-a-date"));
     await expect(page.locator("h1")).toBeFocused();
   });
 
   test("Back and Forward move focus to the H1 of the page they land on", async ({ page }) => {
-    await open(page, 1440, "/diary/2026-11-01");
+    await openPage(page, 1440, "/diary/2026-11-01");
     await page.getByRole("link", { name: "Diary" }).first().click();
     await page.waitForURL(leftDay("2026-11-01"));
     await page.goBack();
@@ -199,7 +183,7 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
     page,
     browserName,
   }) => {
-    await open(page, 1440, DIARY);
+    await openPage(page, 1440, DIARY);
     await page.evaluate(() => {
       location.hash = "#qa";
     });
@@ -238,7 +222,7 @@ test.describe("AC7-08 / AC9-10 no hidden shortcut", () => {
             { name: "sidebar_state", value: cookie, url: baseURL ?? "http://localhost:3100" },
           ]);
         }
-        await open(page, width);
+        await openPage(page, width);
         const before = await page.evaluate(() => ({
           nav: document.querySelector('[data-slot="sidebar"]')?.getBoundingClientRect().width ?? 0,
           cookie: document.cookie,
@@ -267,7 +251,7 @@ test.describe("AC7-08 / AC9-10 no hidden shortcut", () => {
   }
 
   test("no drag rail and no 'Toggle Sidebar' control exists", async ({ page }) => {
-    await open(page, 1440);
+    await openPage(page, 1440);
     await expect(page.locator('[data-sidebar="rail"], [data-slot="sidebar-rail"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: /toggle sidebar/i })).toHaveCount(0);
     const start = await page.locator('[data-slot="sidebar"]').boundingBox();
@@ -288,7 +272,7 @@ test.describe("AC7-04 / AC7-05 landmarks", () => {
     test(`@${String(width)}: Diary has one banner, one main, one visible Main navigation, a labelled group`, async ({
       page,
     }) => {
-      await open(page, width);
+      await openPage(page, width);
       await expect(page.getByRole("banner")).toHaveCount(1);
       await expect(page.getByRole("main")).toHaveCount(1);
       await expect(page.getByRole("navigation")).toHaveCount(1);
@@ -301,10 +285,10 @@ test.describe("AC7-04 / AC7-05 landmarks", () => {
   test("a bad date keeps the shell; an unmatched URL has no shell landmarks but still one main and one h1 (AC5-05)", async ({
     page,
   }) => {
-    await open(page, 1440, "/diary/not-a-date");
+    await openPage(page, 1440, "/diary/not-a-date");
     await expect(page.getByRole("navigation", { name: COPY.navName })).toHaveCount(1);
     await expect(page.getByRole("banner")).toHaveCount(1);
-    await open(page, 1440, "/qa-missing-nut15");
+    await openPage(page, 1440, "/qa-missing-nut15");
     await expect(page.getByRole("navigation")).toHaveCount(0);
     await expect(page.getByRole("banner")).toHaveCount(0);
     await expect(page.getByRole("main")).toHaveCount(1);
@@ -314,7 +298,7 @@ test.describe("AC7-04 / AC7-05 landmarks", () => {
   test("the not-found page shows no code, no echo and exactly one primary action (AC5-02)", async ({
     page,
   }) => {
-    await open(page, 1440, "/diary/not-a-date");
+    await openPage(page, 1440, "/diary/not-a-date");
     const main = page.locator("main");
     await expect(main.getByRole("link")).toHaveCount(1);
     await expect(main.getByRole("button")).toHaveCount(0);
@@ -335,7 +319,7 @@ test.describe("AC7-12 axe: zero serious or critical, in both themes", () => {
     for (const [name, path] of pages) {
       for (const width of [360, 768, 1440]) {
         test(`${name} ${theme} @${String(width)}`, async ({ page }) => {
-          await open(page, width, path, theme);
+          await openPage(page, width, path, theme);
           const results = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
             .analyze();
@@ -351,7 +335,7 @@ test.describe("AC7-12 axe: zero serious or critical, in both themes", () => {
   }
 
   test("the rail with a tooltip open and the expanded rail pass axe (tablet)", async ({ page }) => {
-    await open(page, 768);
+    await openPage(page, 768);
     await page.getByRole("link", { name: "Diary" }).first().hover();
     await page
       .getByRole("tooltip")
@@ -377,14 +361,14 @@ test.describe("AC7-12 axe: zero serious or critical, in both themes", () => {
 
 test.describe("AC7-10 titles change on every route change", () => {
   test("Diary, bad date and back each set their own title", async ({ page }) => {
-    await open(page, 1440, "/diary/2026-11-18");
+    await openPage(page, 1440, "/diary/2026-11-18");
     await expect(page).toHaveTitle("Diary: 18 Nov 2026 | Nutrelia");
     await page.evaluate(() => {
       history.pushState({}, "", "/diary/2026-11-19");
     });
-    await open(page, 1440, "/diary/2026-09-30");
+    await openPage(page, 1440, "/diary/2026-09-30");
     await expect(page).toHaveTitle("Diary: 30 Sep 2026 | Nutrelia");
-    await open(page, 1440, "/diary/2026-13-45");
+    await openPage(page, 1440, "/diary/2026-13-45");
     await expect(page).toHaveTitle(COPY.notFoundDocumentTitle);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });

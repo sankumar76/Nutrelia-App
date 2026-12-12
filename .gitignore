@@ -26,3 +26,7 @@ src/generated
 
 # Licence-restricted reference data never committed (D-005, architecture B5)
 data/reference/incoming/
+
+# Lighthouse output (written by lhci autorun and .github/lighthouserc.json)
+.lighthouseci
+lhci-reports

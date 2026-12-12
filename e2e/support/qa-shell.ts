@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
 
-// Helpers shared by the NUT-15 QA shell specs (nut-15-qa-shell-layout, nut-15-qa-no-sideways-scroll).
+// Helpers shared by the NUT-15 QA shell specs (shell-layout, no-sideways-scroll, banner-cookie, csp-render, keyboard-a11y).
 
 export const DIARY = "/diary/2026-11-18";
 export const THEMES = ["light", "dark"] as const;
@@ -22,6 +22,16 @@ export async function open(
   await page.setViewportSize({ width, height });
   await page.goto(path);
   await waitForAppReady(page);
+}
+
+/** `open` at the 800 px viewport height the keyboard and CSP specs use, with the path before the theme. */
+export function openPage(
+  page: Page,
+  width: number,
+  path = DIARY,
+  theme: (typeof THEMES)[number] = "light",
+): Promise<void> {
+  return open(page, width, 800, path, theme);
 }
 
 export async function box(

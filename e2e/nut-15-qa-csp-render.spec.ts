@@ -1,26 +1,16 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { watchPage } from "../tests/acceptance/nut-14/browser";
 import { COPY } from "../tests/acceptance/nut-15/ux-shell";
-import { waitForAppReady } from "./support/app-ready";
-import { watchResponses, withoutDocument404Notes } from "./support/qa-shell";
+import {
+  DIARY,
+  THEMES,
+  openPage,
+  watchResponses,
+  withoutDocument404Notes,
+} from "./support/qa-shell";
 
 // NUT-15 QA: CSP behaviour in a real browser (G-02, G-03, G-05, G-11 equivalent), network (X-06),
 // the deterministic render guard (G-12) and the JS first-load check (G-06, browser half).
-
-const DIARY = "/diary/2026-11-18";
-const THEMES = ["light", "dark"] as const;
-
-async function open(
-  page: Page,
-  width: number,
-  path: string,
-  theme: (typeof THEMES)[number] = "light",
-): Promise<void> {
-  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-  await page.setViewportSize({ width, height: 800 });
-  await page.goto(path);
-  await waitForAppReady(page);
-}
 
 test.describe("G-02 zero CSP violations, console errors or warnings", () => {
   for (const theme of THEMES) {
@@ -36,10 +26,10 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
         "/",
         "/dev/components",
       ]) {
-        await open(page, 1440, path, theme);
+        await openPage(page, 1440, path, theme);
       }
       // Shell interactions at 1440: collapse, hover the rail item for a tooltip, expand again.
-      await open(page, 1440, DIARY, theme);
+      await openPage(page, 1440, DIARY, theme);
       const toggle = page.locator("header").getByRole("button", { name: /menu/i });
       await toggle.click();
       await page
@@ -50,9 +40,9 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
       await page.keyboard.press("Escape");
       await toggle.click();
       // Tablet: expand the rail, then the gallery toast.
-      await open(page, 800, DIARY, theme);
+      await openPage(page, 800, DIARY, theme);
       await page.locator("header").getByRole("button", { name: /menu/i }).click();
-      await open(page, 1440, "/dev/components", theme);
+      await openPage(page, 1440, "/dev/components", theme);
       await page.getByRole("button", { name: /toast/i }).first().click();
       await page.waitForTimeout(600);
       expect(await watch.violations()).toEqual([]);
@@ -64,7 +54,7 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
 
 test.describe("G-03 attributes only", () => {
   test("a style attribute applies and a script-injected <style> does not", async ({ page }) => {
-    await open(page, 1440, DIARY);
+    await openPage(page, 1440, DIARY);
     const result = await page.evaluate(async () => {
       const violations: string[] = [];
       document.addEventListener("securitypolicyviolation", (event) =>
@@ -119,7 +109,7 @@ test.describe("G-05 no overlay at any width or state", () => {
     page,
   }) => {
     for (const width of [360, 767, 768, 1023, 1024, 1440]) {
-      await open(page, width, DIARY);
+      await openPage(page, width, DIARY);
       for (const key of ["Tab", "Tab", "Enter", "Escape", "Tab", "Space"])
         await page.keyboard.press(key);
       const found = await page.evaluate(() => ({
@@ -147,8 +137,8 @@ test.describe("X-06 no third-party requests", () => {
         foreign.push(url);
     });
     for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
-      await open(page, 1440, path);
-      await open(page, 360, path);
+      await openPage(page, 1440, path);
+      await openPage(page, 360, path);
     }
     expect(foreign).toEqual([]);
   });
@@ -204,11 +194,11 @@ test.describe("G-06 the first-load JavaScript carries no Toaster on product page
         sources.push(await response.text().catch(() => ""));
       }
     });
-    await open(page, 1440, DIARY);
+    await openPage(page, 1440, DIARY);
     expect(sources.length).toBeGreaterThan(0);
     expect(sources.join("\n")).not.toContain("data-sonner-toaster");
     await expect(page.locator("[data-sonner-toaster]")).toHaveCount(0);
-    await open(page, 1440, "/dev/components");
+    await openPage(page, 1440, "/dev/components");
     await expect(page.getByRole("button", { name: /toast/i }).first()).toBeVisible();
   });
 });

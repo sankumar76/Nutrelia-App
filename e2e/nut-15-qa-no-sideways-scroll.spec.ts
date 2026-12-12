@@ -77,7 +77,10 @@ test.describe("AC10 no sideways scroll, ever", () => {
   test("an 80-character name or unbroken text never widens the menu or the page (AC10-04)", async ({
     page,
   }) => {
-    test.fail(true, "DEF-012 (NUT-85, #53): 400 unbroken characters widen the page");
+    test.fail(
+      true,
+      "DEF-012 (NUT-85, #53), deferred under C37: 400 unbroken characters widen the page",
+    );
     await open(page, 1440);
     await page.evaluate(() => {
       const long = document.createElement("p");

@@ -168,7 +168,10 @@ test.describe("AC5-02 the not-found content is in the server HTML", () => {
     test(`${path}: one main and the H1 "${COPY.notFoundTitle}" without running scripts`, async ({
       request,
     }) => {
-      test.fail(path === "/diary/not-a-date", "DEF-011: the bad-date body is empty server side");
+      test.fail(
+        path === "/diary/not-a-date",
+        "DEF-011 (NUT-84, #52), deferred under C36: the bad-date not-found body is empty in the server HTML",
+      );
       const html = await (await request.get(path)).text();
       expect(h1Of(html)).toBe(COPY.notFoundTitle);
       expect(html.match(/<main\b/g)).toHaveLength(1);

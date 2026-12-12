@@ -8,24 +8,18 @@ import {
   ONE_YEAR_SECONDS,
 } from "../tests/acceptance/nut-15/ux-shell";
 import { waitForAppReady } from "./support/app-ready";
-import { leftDay } from "./support/qa-shell";
+import { DIARY, THEMES, leftDay, sideMenu, toggle } from "./support/qa-shell";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 
 // NUT-15 QA: the test-version banner on a preview server (AC8-01..06), its fit with the shell
 // (AC8-05, QLT-02) and the remembered menu state (AC9-01..09). Two servers from one build: the
 // main one (APP_ENV=ci) and a preview one.
 
-const DIARY = "/diary/2026-11-18";
 const PREVIEW_PORT = process.env["E2E_VARIANT_PORT_PREVIEW"] ?? "3101";
-const THEMES = ["light", "dark"] as const;
 const BANNER_TEXT = `${COPY.bannerTitle} ${COPY.bannerBody}`;
 
-const menu = (page: Page): ReturnType<Page["locator"]> => page.locator('[data-slot="sidebar"]');
-const toggle = (page: Page): ReturnType<Page["locator"]> =>
-  page.locator("header").getByRole("button", { name: /menu/i });
-
 async function width(page: Page): Promise<number> {
-  return Math.round((await menu(page).boundingBox())?.width ?? -1);
+  return Math.round((await sideMenu(page).boundingBox())?.width ?? -1);
 }
 
 test.describe("AC8 the banner on a preview server", () => {
@@ -345,7 +339,7 @@ test.describe("AC9 the remembered menu state", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(DIARY);
     await waitForAppReady(page);
-    const item = menu(page).getByRole("link", { name: "Diary", exact: true });
+    const item = sideMenu(page).getByRole("link", { name: "Diary", exact: true });
     await item.hover();
     await page.waitForTimeout(700);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
