@@ -1,4 +1,4 @@
-# DEF-013: deleteOutboxOlderThan follows the database session time zone
+# DEF-014: deleteOutboxOlderThan follows the database session time zone
 
 | Field | Value |
 |-------|-------|

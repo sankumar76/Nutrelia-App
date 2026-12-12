@@ -125,10 +125,17 @@ test("AC4-04 links: exact href, rel, trailing punctuation, http, several; reacha
     expect(rel).toContain("noreferrer");
   }
   await expect(links.first()).toHaveText("https://example.test/verify?token=SENTINEL_TOKEN&x=1");
-  // Keyboard: Tab reaches the first link (WebKit on macOS skips links by design; this suite runs on Windows).
-  for (let i = 0; i < 6; i++) {
-    await page.keyboard.press("Tab");
-    if (await links.first().evaluate((el) => el === document.activeElement)) break;
+  // Keyboard: Tab reaches the first link. Safari and WebKit do not put links in the Tab order unless a
+  // system setting is on (same handling as e2e/nut-14-qa-focus-motion.spec.ts): there, a key press and
+  // then programmatic focus stand in, which is what :focus-visible needs for the ring.
+  if (browserName === "webkit") {
+    await page.keyboard.press("Shift");
+    await links.first().focus();
+  } else {
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      if (await links.first().evaluate((el) => el === document.activeElement)) break;
+    }
   }
   await expect(links.first()).toBeFocused();
   const ring = await links.first().evaluate((el) => {
@@ -144,17 +151,20 @@ test("AC4-04 links: exact href, rel, trailing punctuation, http, several; reacha
     `focus ring on ${browserName}: ${JSON.stringify(ring)}`,
   ).toBe(true);
   // Reading order: every following Tab moves to the next link, never backwards, and focus can leave.
-  const seen: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    seen.push(await page.evaluate(() => document.activeElement?.getAttribute("href") ?? "none"));
-    await page.keyboard.press("Tab");
+  // WebKit cannot Tab between links (see above); its order is the DOM order already asserted through hrefs.
+  if (browserName !== "webkit") {
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      seen.push(await page.evaluate(() => document.activeElement?.getAttribute("href") ?? "none"));
+      await page.keyboard.press("Tab");
+    }
+    expect(seen).toEqual(hrefs);
+    // After the last link focus has moved on (to the page, the browser or, in Chromium, back to the first
+    // link): it is not stuck on the last link, so there is no keyboard trap.
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute("href") ?? "none"),
+    ).not.toBe(hrefs[3]);
   }
-  expect(seen).toEqual(hrefs);
-  // After the last link focus has moved on (to the page, the browser or, in Chromium, back to the first
-  // link): it is not stuck on the last link, so there is no keyboard trap.
-  expect(
-    await page.evaluate(() => document.activeElement?.getAttribute("href") ?? "none"),
-  ).not.toBe(hrefs[3]);
   // Enter on a link navigates (route fulfilled locally: nothing leaves the machine).
   await page.route(/^https?:\/\/example\.test\//, (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>mock</title>ok" }),
@@ -275,12 +285,17 @@ test("AC4-21 entities and escaping: characters are literal, the href keeps a rea
 
 test("AC4-08 / AC4-09 long content and whitespace: no page-level horizontal scroll at 320 and 360 px; line breaks kept", async ({
   page,
+  browserName,
 }) => {
+  // One unbroken run of 1,000,000 characters in Chromium and Firefox. WebKit lays a single run out in
+  // super-linear time (measured at 360 px: 100k characters 124 ms, 300k 1.5 s, 1M more than 90 s), so
+  // there the run is 100,000 characters; see the test report, observation O-7.
+  const run = browserName === "webkit" ? 100_000 : 1_000_000;
   await scratch.seed([
     {
       to: "a".repeat(240) + "@example.test",
       subject: "S".repeat(998),
-      text: `https://example.test/${"a".repeat(5_000)}\n${"w".repeat(100_000)}\n${"x".repeat(1_000_000)}`,
+      text: `https://example.test/${"a".repeat(5_000)}\n${"w".repeat(100_000)}\n${"x".repeat(run)}`,
     },
     {
       to: "ws@example.test",
