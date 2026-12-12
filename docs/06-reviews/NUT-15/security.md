@@ -219,3 +219,127 @@ No Blocker, Critical, Major or Minor findings in the round-2 diff.
 - Risks raised: none new
 - Tooling gaps: gitleaks, trufflehog and semgrep are not installed locally (CI evidence used)
 - Recommended next agent: orchestrator, to record security APPROVE in the story gate
+
+---
+
+# Round 3 (F2 delta) — Security review of the DEF-009 fix
+
+| Field | Value |
+|-------|-------|
+| Review round | 3 (F2 delta, exit criterion E2) |
+| Base…branch | `aadc88d..5a160ec` (`origin/feat/NUT-15-app-shell-diary`, PR #46). Scope: F2 (`src/lib/dates.ts`, `src/proxy.ts` and their tests). F3 (`skip-link.tsx`, class change only) checked: no security relevance |
+| Commit reviewed | 5a160ec |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+IDs in this file are NUT-15 scoped. SEC-07 is skipped because this file already cites NUT-14's SEC-07.
+
+## Prior findings
+| ID | Status | Evidence |
+|----|--------|----------|
+| SEC-05 (A03, request-path parsing, AC5-06) | **Fixed for the documented paths; one residual bypass (SEC-08)** | Malformed percent-encoding in the date segment no longer reaches Next's param decoder through the proxy. CI run 48964543517 on 5a160ec (production build): AC5-06 "lone percent" (`/diary/%`) and "bad utf-8" (`/diary/%E0%A4%A`) now pass every assertion (status in 400/404, no echo, security headers and CSP nonce present, `x-nonce` not leaked, < 1 s). They show as red only as "Expected to fail, but passed", because the two `test.fail` markers are stale. QA removes them under F2 |
+| SEC-02 to SEC-04, SEC-06 | Unchanged | Not touched by this delta |
+
+## Focus checks requested by the orchestrator
+| Check | Evidence | Result |
+|-------|----------|--------|
+| Are other errors swallowed? | `src/lib/dates.ts:101-107`: the `try` holds only `decodeURIComponent(segment)`. `catch` returns `true` only for `instanceof URIError` and rethrows anything else. `decodeURIComponent` can throw only `URIError` (ECMA-262), so the rethrow is defensive. If a non-URIError were thrown, the proxy would fail closed with a 500 and the error would not be hidden | Pass (CWE-390 / CWE-755 not present) |
+| Same decoder as Next.js | Next 16.5.0 `shared/lib/router/utils/route-matcher.js:17-21` decodes each param with `decodeURIComponent` and throws `DecodeError` on failure. The guard uses the same function, so the set of rejected inputs is identical: no input is accepted by the guard and then rejected by Next. Probed: `%`, `%ED%A0%80` (lone surrogate), `%F4%90%80%80` (> U+10FFFF) and `%FF` all throw `URIError`; `%00`, `%2F` and `%252F` decode | Pass |
+| Is hostile input reflected? | Rewrite target is the constant `NOT_FOUND_REWRITE_PATH` (`src/proxy.ts:6`, `:32`), and `target.search = ""` (`:33`) drops the query. Next returns `x-middleware-rewrite: /not-found-malformed-path` to the client (`resolve-routes.js:496`); that is a constant and reveals nothing useful. Root `not-found.tsx` and `NotFoundContent` read no params, pathname, headers or search params. The unit test `proxy.test.ts` "does not echo the hostile path" and the CI AC5-06 body checks agree | Pass (A03, CWE-79 / CWE-113) |
+| Headers and CSP nonce intact on the rewrite | `NextResponse.rewrite(target, init)` gets the same `init` as `next()` (`src/proxy.ts:28`, `:34`), so `x-nonce` and the request CSP reach the rendered 404, and `:38` sets the response CSP on both branches. Unit test: `x-middleware-request-x-nonce` and the request CSP are present. CI AC5-06 `expectSecurityHeaders` passes for both malformed paths: HSTS, nosniff, XFO, referrer, permissions, CSP with a nonce, no `x-powered-by`, no leaked `x-nonce`. ADR-007 policy unchanged (`security-headers.ts` not in the diff) | Pass (A05) |
+| Open redirect / SSRF through the rewrite | It is a rewrite, not a redirect: no `Location` header and no 3xx. The target is `request.nextUrl.clone()`, so it has the request's own origin. Next relativizes it against `initURL` (`resolve-routes.js:495`, `relativize-url.js` `parseRelativeURL`). Middleware's `request.url` is that same `initURL` (`next-server.js:1171`), and `initURL` is built from the configured hostname and port, not the `Host` header (`resolve-routes.js:119`; `trustHostHeader` is not set in `next.config.ts`). The origins always match, so the destination is relative, `parsedUrl.protocol` is empty, and the external-proxy branch (`:498`) is never taken. No user input reaches host, path or query | Pass (A10, CWE-601 / CWE-918) |
+| Matcher bypass: encoded slash | `/diary/%2F%` gives segment `%2F%`, which is flagged. `/diary/%2F` decodes, then `isValidDateParam` sends it to 404 (pre-existing). Splitting at a literal `/` never cuts a valid escape, because escapes contain no `/` | Pass |
+| Double encoding | `%25%` is flagged and `%25` passes (unit tests `dates.test.ts`). Next decodes only once, so `%252F` gives `%2F` as a string, which is rejected by date validation | Pass |
+| Trailing segment | `/diary/<seg>/…` checks only the first segment. That matches the router: `/diary/[date]` binds one segment, and `/diary/2026-11-18/%` cannot match it, so the router never decodes it and gives 404. `/diary/%/x` is flagged, which is stricter but harmless. A trailing slash (`/diary/%/`) gets Next's built-in 308 before the proxy runs (accepted exception, #14), and the follow-up request is then caught | Pass |
+| Case | `/DIARY/%` and `/Diary/%` are not flagged, but App Router matching is case-sensitive and no root dynamic or catch-all route exists. The route tree at 5a160ec has exactly one dynamic segment, `(app)/diary/[date]`, so the router never decodes them. AC4-19 asserts that case variants give 404 | Pass |
+| Dot segments and backslashes | `nextUrl.pathname` is WHATWG-normalized (`/x/../diary/%` and `/diary\%` both become `/diary/%`), so in these cases the guard is stricter than the raw router. Next also 308-normalizes `\` and `//` before middleware runs | Pass |
+| Matcher exclusions | `_next/static`, `_next/image` and `favicon.ico` skip the proxy, but none of those prefixes can match `/diary/[date]` in the raw router | Pass |
+| Request header that disables the proxy | See **SEC-08** | Minor |
+| Guard only on `/diary/` | See **SEC-09**. Correct for today's route tree, but it does not carry over to future dynamic routes | Minor |
+
+## New findings
+| ID | Severity | File:line | OWASP / CWE | Issue | Attack / impact | Suggested fix |
+|----|----------|-----------|-------------|-------|-----------------|---------------|
+| SEC-08 | Minor | `src/proxy.ts:44-49` (matcher `missing`), with the guard at `:30` | A04 / CWE-755 (also CWE-436, interpretation conflict) | The DEF-009 guard runs only when the proxy runs. The matcher skips the proxy for any request that carries `Next-Router-Prefetch` (any value) or `Purpose: prefetch`. These are client-controlled request headers. **Verified locally** on the server at :3100 (an earlier build with the same matcher): `GET /` with either header returns no `Content-Security-Policy`, so the proxy did not run. **Inferred, not run** (no NUT-15 build allowed in this review): `GET /diary/%` with either header reaches the route matcher unguarded and answers 500, exactly as before the fix | An anonymous client adds one header and gets a 500 again. No data is exposed: the error page is static (`error.tsx`, SEC checks round 2). But AC5-06 ("hostile paths never 5xx") is met only for header-less requests. Once STORY-01.08's 5xx alert is live (NFR-13), anyone can raise error alarms and Sentry events at will, which was master's reason for fixing DEF-009. A real browser never prefetches a malformed URL, because `<Link>` emits valid encoding | Make the guard independent of the prefetch exclusion. Option A, the smallest change: add a second matcher entry with no `missing`, so that no header can opt a diary path out of the guard:<br>`matcher: [ { source: "/((?!_next/static\|_next/image\|favicon.ico).*)", missing: [...] }, { source: "/diary/:path*" } ]`<br>Prefetches of `/diary/*` then also get a fresh nonce and CSP, which is harmless and cheap. Option B, if SEC-09 is adopted: put the route-agnostic check under its own matcher entry without `missing`. **QA test idea:** extend AC5-06 to send `/diary/%` and `/diary/%E0%A4%A` once with `Next-Router-Prefetch: 1` and once with `Purpose: prefetch`, and expect a status in 400/404 and never 5xx. Fix it in this pass if F2 is reopened; otherwise the orchestrator adds it to #58 (E5 rule) |
+| SEC-09 | Minor | `src/lib/dates.ts:97-100` (`/diary/` prefix), `src/proxy.ts:30` | A04 / CWE-755 | The guard is route-specific. The developer notes that every future dynamic route (`[id]`, catch-all `[...x]`, `app/api/**/[param]/route.ts`) has the same Next.js decode-then-500 behaviour, and Next's matcher decodes catch-all params per segment (`route-matcher.js:29`). The first story that adds a dynamic segment silently brings DEF-009 back unless someone remembers this helper | The same as DEF-009 on every new dynamic route, including API routes, where a 500 would also hit the NFR-13 alerting | **Yes, this should become an architecture rule rather than a per-route habit.** Make the check route-agnostic in `src/proxy.ts`, and keep the URIError-only catch:<br>`export function hasMalformedPercentEncoding(pathname: string): boolean { try { decodeURIComponent(pathname); return false; } catch (error) { if (error instanceof URIError) return true; throw error; } }`<br>Decoding the whole pathname rejects exactly the paths that have a malformed escape in some segment, because valid escapes never contain `/`. It needs no route list. Side effect: `/api/...%` gets the HTML 404 instead of a JSON 404, which is acceptable because no API route can serve such a path. Proposed rule for architecture §8 (C15): *"Request paths that are not valid percent-encoding are answered with the standard 404 by `src/proxy.ts` before routing, for every route; no request header may exempt a path from this check (SEC-08)."* Owner: solution-architect (rule), developer (implementation). Due: before the gate of the first story that adds a dynamic route segment. It may land in this pass together with SEC-08 |
+
+No Blocker, Critical or Major findings in the F2 delta.
+
+## Checks Run (round 3)
+| Check | Command / method | Result |
+|-------|------------------|--------|
+| Delta review | `git diff aadc88d..5a160ec` (6 files). Read `src/proxy.ts` in full at 5a160ec, plus `src/lib/dates.ts`, `security-headers.ts`, `next.config.ts`, root `not-found.tsx` and the AC5-06 spec and fixtures | See above |
+| Next.js internals (16.5.0, installed) | Read `route-matcher.js`, `resolve-routes.js` (middleware rewrite handling, `initURL`), `relativize-url.js` and `next-server.js` (middleware request URL) | Same decoder; rewrite stays same-origin |
+| Unit tests | `npx vitest run src/proxy.test.ts src/lib/dates.test.ts --coverage.enabled=false` | 2 files, 97 tests passed |
+| Decoder and URL probes | `node -e` with `decodeURIComponent` and `new URL()` on the edge cases above | As recorded |
+| Prefetch-header proxy skip | `curl -H "Next-Router-Prefetch: 1"` and `-H "Purpose: prefetch"` against the already-running local build on :3100 (an earlier build with the same matcher; nothing was started or built) | No CSP header on either request, so the proxy was skipped (basis of SEC-08) |
+| CI on head | `gh run view 48964543517` | security: success; quality: success. e2e: 445 passed, 3 "failed", each of them **"Expected to fail, but passed"**: AC7-09 skip link (F3) and AC5-06 lone percent and bad utf-8 (F2). Stale markers only; QA removes them (F2/F3). All other AC5-06 hostile paths pass |
+| Dependency change | `git diff --name-only aadc88d..5a160ec -- package.json package-lock.json` | Empty. No audit needed; CI `security` job (includes `npm audit --audit-level=high`) succeeded |
+| Secret scan | gitleaks, trufflehog and semgrep are not installed locally. Grepped the added lines for key, secret, token, password, PEM, `ghp_`, `github_pat_`, `sk-`, AKIA, `xox` and credentialed DB URLs | No match. CI Gitleaks and Semgrep (security job) succeeded on 5a160ec |
+| Not run (per brief) | build, e2e, NUT-15 server | Prefetch-header 500 on `/diary/%` is inferred; QA test idea given in SEC-08 |
+
+## Issues for other roles
+- **solution-architect:** adopt the SEC-09 rule in architecture §8 / C15. Also note for NUT-17 / NUT-59 (SEC-04): because of the prefetch `missing` clause, `src/proxy.ts` does not see every request. The planned auth redirect in the proxy must stay a convenience only, with `requireUser()` in every page, action and route remaining the enforcing control (as §8 already says).
+- **developer:** SEC-08 (matcher entry) and, if the architect agrees, SEC-09 (route-agnostic helper). Both are small.
+- **qa-engineer:** remove the two AC5-06 `test.fail` markers and the AC7-09 marker, which are now stale and keep CI red. Add the prefetch-header variants from SEC-08.
+- **orchestrator:** if F2 is not reopened, add SEC-08 and SEC-09 to #58 (E5 rule).
+
+## Hand-off (round 3)
+- Status: COMPLETE
+- Verdict: **APPROVE WITH COMMENTS** (F2 delta). Blocker 0, Critical 0, Major 0, Minor 2 (SEC-08, SEC-09), Info 0 new. SEC-05 is fixed for the documented paths
+- Artefacts written/updated: `docs/06-reviews/NUT-15/security.md` (Round 3 appended, uncommitted)
+- Jira / GitHub updates: hand-off comment on NUT-15; no GitHub post (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none new (SEC-09 is proposed as an architecture rule)
+- Tooling gaps: gitleaks, trufflehog and semgrep are not installed locally (CI evidence used); no NUT-15 build was available to confirm SEC-08 at runtime
+- Recommended next agent: orchestrator, to record security E2 as satisfied and route SEC-08/SEC-09 (fix in pass, or #58)
+
+---
+
+# Round 3 addendum — SEC-08 / SEC-09 fix (`5a160ec..812c186`)
+
+| Field | Value |
+|-------|-------|
+| Commit reviewed | 812c186 (`origin/feat/NUT-15-app-shell-diary`) |
+| Diff | `src/proxy.ts`, new `src/lib/request-path.ts`; tests in `src/proxy.test.ts` and `src/lib/request-path.test.ts`. `hasMalformedDiaryDate` and its tests were removed from `dates.ts` / `dates.test.ts`. No docs, config or dependency change |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE** |
+
+## Prior findings
+| ID | Status | Evidence |
+|----|--------|----------|
+| SEC-08 | **Fixed** | `src/proxy.ts:47-49`: the matcher is now the plain string `"/((?!_next/static\|_next/image\|favicon.ico).*)"`, with no `has` or `missing` condition, so no request header can opt a page path out of the proxy. Unit tests `proxy.test.ts` run three prefetch header sets (`next-router-prefetch`, `purpose: prefetch`, both plus `rsc: 1`). They show that a malformed path is still rewritten and a valid path still gets a nonce and CSP. A test pins `config.matcher` to that exact string, so re-adding `missing` (which Next's CSP guide example contains) fails CI. The developer reports a production-build check: 404 with CSP with no header, with `Next-Router-Prefetch: 1` and with `Purpose: prefetch`. I could not repeat it, because no local server was running and builds are out of scope. The unit evidence and the matcher pin are enough to close the finding |
+| SEC-09 | **Fixed** | `src/lib/request-path.ts:10-17` decodes the whole pathname, catches only `URIError` and rethrows anything else. It is called for every proxied path (`src/proxy.ts:31`). Whole-path decoding rejects exactly the paths with a broken escape in some segment, because a valid escape never contains `/` (as stated in round 3). Covered: `/%`, `/%/diary`, `/diary/2026-11-18/%`, `/qa-missing/%E0%A4%A`, `/api/health%`. Still passed through: `/caf%C3%A9`, `/diary/%2F`, `/diary/%25`, `/diary/%E0%A4%A4`. The rewrite target, the cleared query (with a new `?x=1` non-echo test), the nonce hand-off and the response CSP are unchanged from round 3 |
+
+## Side effects of removing `missing`
+| Concern | Analysis | Result |
+|---------|----------|--------|
+| Static assets now proxied? | No. The negative lookahead for `_next/static`, `_next/image` and `favicon.ico` is unchanged. Only requests that carry a prefetch header are newly proxied. `public/` has no files at 812c186. Asset paths that were proxied before (anything outside those three prefixes) are unchanged | No change |
+| Nonce and CSP on prefetch responses | Prefetches now get a fresh nonce: `x-nonce` reaches `RootLayout` (`src/app/layout.tsx:44`), and the response gets a CSP header. Prefetch responses are RSC payloads fetched by the client router. A browser ignores a CSP header on a `fetch` response, and the client never executes `<script>` elements decoded from a payload. Non-prefetch RSC navigations (`RSC: 1`) already went through the proxy with a fresh nonce per request; that was verified by the SEC-01 and AC-10 e2e checks with zero CSP violations. Prefetches now behave the same way. Before this change they rendered with no `x-nonce` at all, which was no better for the document's nonce. `strict-dynamic` keeps trusting scripts loaded by Next's nonce-trusted runtime. `x-nonce` and `x-middleware-request-*` are stripped from responses as before; AC5-06 asserts no `x-nonce` leak | No security regression |
+| Caching | Pages already render per request (`connection()` in the root layout, and a nonce on every non-prefetch request). The response already carries `Vary: rsc, next-router-prefetch, …` and `Cache-Control: private, no-cache, no-store`. A per-request CSP on a prefetch adds no shared-cache risk, because nothing cacheable carries the nonce. The only cost is one proxy invocation per prefetch (a UUID and header copies). That is a performance and billing question, not a security one; see reviewer-performance | No security side effect |
+| Other bypass headers | No `has`/`missing` remains. Next 16.5.0 is not affected by the `x-middleware-subrequest` middleware bypass (CVE-2025-29927, fixed in 15.2.3) | Pass |
+| `/api/*` with a broken escape | Answers the HTML root 404 instead of a JSON 404. No API route can serve such a path, so nothing is lost | Accepted |
+
+## Is the C15 / architecture §8 rule still needed?
+The code now enforces the rule centrally, and the matcher pin test stops the most likely regression. The architecture does not yet say why the matcher must stay unconditional or what the proxy guarantees. A later story (the NUT-17/NUT-59 auth redirect, or the STORY-01.08 request ID) could copy Next's documented `missing` example or move the guard. I therefore keep the rule as a **documentation follow-up, not a merge condition**. It is recorded as **SEC-10 (Info)**:
+
+| ID | Severity | File:line | OWASP / CWE | Issue | Suggested fix |
+|----|----------|-----------|-------------|-------|---------------|
+| SEC-10 | Info | `docs/04-architecture/architecture.md` §8 / C15 (no text yet); code at `src/proxy.ts:43-49`, `src/lib/request-path.ts` | A04 | The proxy's two guarantees are not written in the architecture: every page path is checked for malformed percent-encoding, and no request header can skip the proxy | solution-architect adds one sentence to §8 (C15): *"`src/proxy.ts` runs for every path except `_next/static`, `_next/image` and `favicon.ico`, with no `has`/`missing` condition, and answers the standard 404 for any path that is not valid percent-encoding (DEF-009, SEC-08/09). Auth checks in the proxy are a convenience only; `requireUser()` in each page, action and route is the control."* Owner: solution-architect, through #58; it is not needed for this merge |
+
+## Checks Run (addendum)
+| Check | Result |
+|-------|--------|
+| `git diff 5a160ec..812c186` (6 files, all read) | See above |
+| `npx vitest run src/proxy.test.ts src/lib/request-path.test.ts src/lib/dates.test.ts --coverage.enabled=false` | 3 files, 112 tests passed |
+| CI run 48970829731 on 812c186 | security: success (`npm audit`, Gitleaks, Semgrep); quality: success. e2e: the only 3 failures are again "Expected to fail, but passed" (AC7-09 and AC5-06 lone percent / bad utf-8). These are stale `test.fail` markers that QA must remove; they are not regressions |
+| Dependencies / secrets | No `package*.json` change. I grepped the added lines for secret patterns: none found |
+| Not run (per brief) | build, e2e, a runtime probe of 812c186 (no server running) |
+
+## Hand-off (round 3 addendum)
+- Status: COMPLETE
+- Verdict: **APPROVE**. Open: Blocker 0, Critical 0, Major 0, Minor 0 (SEC-08 and SEC-09 fixed), Info 1 new (SEC-10, documentation)
+- Artefacts written/updated: `docs/06-reviews/NUT-15/security.md` (addendum appended, uncommitted)
+- Jira / GitHub updates: one-line comment on NUT-15
+- Open questions: none · Risks raised: none new
+- Recommended next agent: qa-engineer to remove the 3 stale `test.fail` markers so that CI turns green (E4); orchestrator to record security E2 and add SEC-10 to #58

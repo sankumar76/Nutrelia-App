@@ -283,3 +283,130 @@ STD-19 and STD-20 are closed (STD-20 leaves STD-24 behind). STD-14 and STD-15 we
 - Open questions: none
 - Risks raised: CI red on the PR head (STD-22); test-marker rule drift (STD-23)
 - Recommended next agent: qa-engineer (STD-22, 24-26 and the test-plan wording), master (STD-23 ruling per defect), then standards re-check of that delta
+
+---
+
+# Round 4 (F1-F3 delta)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 4 (delta only, exit criterion E2 as amended by master, gate-log "amendment 1") |
+| Diff reviewed | `eee4909..5a160ec` (= `origin/feat/NUT-15-app-shell-diary`, **head reviewed 5a160ecfb062cbcd37a307e9e04d38d6c0dd4115**; 18 files, +252/-109). `aadc88d` is QA's F1; `5a160ec` is the developer's F2/F3. `git fetch` was repeated before writing: no F5 commit had landed. |
+| Date | 2026-12-12 |
+| **Verdict** | **APPROVE WITH COMMENTS** (0 Blocker, 0 Critical, 0 Major; 1 Minor, 2 Info). STD-22..26 are resolved. |
+
+## Checks Run (round 4)
+| Check | How | Result |
+|-------|-----|--------|
+| Prettier | `prettier --check` on every changed `*.ts`, `*.tsx`, `*.md` file (working tree equals head 5a160ec for these files) | all formatted. `.gitignore` and `.prettierignore` have no Prettier parser; they are not checked by `prettier --check .` either |
+| ESLint | `eslint` on all 14 changed `.ts`/`.tsx` files | 0 problems |
+| Type-check | `npx tsc --noEmit --incremental false` (whole project) | 0 errors |
+| Vitest (delta files only, no database needed) | `src/proxy.test.ts`, `src/lib/dates.test.ts`, `src/components/app-shell/skip-link.test.tsx`, `tests/acceptance/nut-15/ac6-error-page.test.ts`, `tests/acceptance/nut-12/ac8-config.test.ts` | 5 files, 114 tests passed. No build, no e2e, no full suite (the full suite and the PR CI run on this head are QA's evidence under D-024 (7)) |
+| Added-line scan | `console.`, `TODO`, `FIXME`, `eslint-disable`, `@ts-`, `any`, non-null `!`, `as <Type>`, new `test.fail/skip/fixme` | none in the delta. The `as` casts in `ac6-error-page.test.ts` are gone |
+| File size | longest changed source file `src/lib/dates.ts` (about 150 lines), `src/proxy.ts` 41 lines | well under the thresholds |
+| Dependencies / secrets | `package.json` and lockfile not in the delta; no URLs, keys or tokens added | clean |
+
+## Round 3 findings, verified
+| ID | Status | Evidence |
+|----|--------|----------|
+| STD-22 (Major, red CI: `nfr.yml` not on the AC8-04 allow-lists) | **Fixed** | `tests/acceptance/nut-12/ac8-config.test.ts`: exactly **2 added lines** (`+  ".github/workflows/nfr.yml": "migration",` at line 29 in `UNPOOLED_ALLOWED` and line 40 in `POOLED_ALLOWED`), same scope as `ci.yml`, nothing else in the file changed. `ac8-config.test.ts` passes locally (114 tests above include it). `test-plan.md` section 10 now says AC8-04 is a static scan that always runs locally and names DEF-014. DEF-014 is written up with a Fix row; its "Verified" row is empty until a green PR CI run on the fix head is cited, which is QA's F5/D-024 (7) duty, not a standards item |
+| STD-23 (Major, `test.fail` markers without a ruling) | **Fixed** (markers for DEF-011/012), **transitional by ruling** (DEF-009/010, see STD-30) | Marker reasons, read in the files at the head: `e2e/nut-15-qa-routes.spec.ts:171-174` "DEF-011 (NUT-84, #52), deferred under C36: ..."; `e2e/nut-15-qa-no-sideways-scroll.spec.ts:80-83` "DEF-012 (NUT-85, #53), deferred under C37: ...". Each names the DEF ID, the Jira key (and the GitHub issue) and the C-number, as ruling (b) F1 requires. The keys agree with the gate log (NUT-82..85 for DEF-009..012; DEF-011 = NUT-84, DEF-012 = NUT-85). `test-plan.md` section 10 "Known-defect markers" matches D-022 (1) and D-024 (4): deferred, deterministic defects with a recorded condition only; reason string names DEF ID, Jira key and condition (with a worked example); an unruled defect is fixed or goes to master, not marked; the assertion stays live; current markers listed as DEF-005 (C29), DEF-011 (C36), DEF-012 (C37) with DEF-009 and DEF-010 called transitional and removed with their fixes; DEF-013 needs none. The wording also removes the "an open defect is tied to its test" permission that I flagged in round 3 |
+| STD-24 (Minor, four `as` casts in `ac6-error-page.test.ts`) | **Fixed** | `isNodeList` type guard and a `Probe` interface replace the casts; the double cast `ErrorPage as unknown as ...` is gone and `ErrorPage(props)` is called with a typed object variable, so a renamed `retry` prop now fails `tsc` (comment at line 38-40 says so). `expect(...onClick).toBe(retry)` plus `.not.toBe(reset)` keeps the intent. The call to `onClick` was dropped, which is fine: identity with `retry` is the assertion. `tsc` and the test pass |
+| STD-25 (Minor, lhci output not ignored) | **Fixed** | `.gitignore` and `.prettierignore` each gain `.lighthouseci` and `lhci-reports` (with a comment in `.gitignore`); the manual "move it out" instruction is gone from `test-plan.md` section 10 |
+| STD-26 (Minor, duplicated shell locators in three specs) | **Fixed, one small residue (STD-29)** | `banner-cookie`, `csp-render` and `keyboard-a11y` now import `DIARY`, `THEMES`, `sideMenu`, `toggle`, `openPage` from `./support/qa-shell` and the local copies are deleted (net -16 lines across the six e2e files). `qa-shell.ts` header updated to list its users |
+| STD-27, STD-28 (Info) | No action by ruling | Orchestrator adds them to #58 |
+
+## Developer delta (F2, F3) against the standards
+| Area | Result |
+|------|--------|
+| Naming (§2) | `hasMalformedDiaryDate` reads as the predicate it is; `NOT_FOUND_REWRITE_PATH` is an exported named constant, not a magic string; test names state the behaviour and cite DEF-009 / AC IDs. Good |
+| Error handling (§5) | `src/lib/dates.ts` `hasMalformedDiaryDate`: the `try`/`catch` catches only `URIError` (`if (error instanceof URIError) return true; throw error;`). Any other error is rethrown, nothing is swallowed, and no part of the hostile path is logged or echoed. This is the pattern §5 asks for |
+| Comments (§8) | The JSDoc on `hasMalformedDiaryDate` and the extended JSDoc on `proxy` say **why** (Next.js decodes the segment while matching and answers 500 before page code runs, DEF-009) and what is deliberately narrow (only `URIError`). The skip-link unit test explains why the padding must be a `focus:` class (`sr-only` and `focus:not-sr-only` both reset padding). No commented-out code |
+| Structure and layering (§3) | Pure helper in `src/lib/dates.ts` next to the other Diary-path helpers (`DIARY_ROOT` reused, no second `"/diary"` literal); `proxy.ts` only branches and rewrites; no business logic leaked to the proxy. `src/lib/dates.ts` has no imports, so the proxy's new dependency adds nothing to the edge bundle. The rewrite clears `search` and the target path is fixed, so nothing from the request reaches the 404 page |
+| Security hygiene (§7) | Input is validated at the boundary (proxy) before routing; the rewrite keeps the nonce and CSP (asserted in `proxy.test.ts`). The proxy matcher excludes prefetch requests; a prefetch of a malformed `/diary/%` link would not be rewritten. That is not reachable from any link the app renders today, and it is reviewer-security's area: cross-reference only |
+| Tests (§6) | `src/proxy.test.ts` is new and co-located, table-driven with `it.each`, arrange-act-assert, no real data. Cases cover the valid-looking edge (`%E0%A4%A4` passes, `%25` passes, `%25%` fails), the prefix boundary (`/diaryx/%`, `/diary/2026-11-18/%`, `/%`) and a no-echo assertion. `dates.test.ts` adds 7 + 13 cases. `skip-link.test.tsx` pins the focus padding classes; it is a class-string test, so the real 24 px proof stays with e2e AC7-09, as the comment's AC reference implies |
+| Version control (§9) | `5a160ec` `fix(shell): ... [NUT-15]` and `aadc88d` `test(qa): ... [NUT-15]` are Conventional Commits with the story key; branch name follows the model; no generated files, no secrets; the delta contains only F1-F3 content |
+
+## New findings
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-29 | Minor | `e2e/nut-15-qa-csp-render.spec.ts:33` and `:44` | §1 DRY (rule of three), residue of STD-26 | The spec still builds the menu-button locator inline twice: `const toggle = page.locator("header").getByRole("button", { name: /menu/i });` (line 33, which also shadows the name of the exported helper) and `page.locator("header").getByRole("button", { name: /menu/i }).click()` (line 44). `e2e/support/qa-shell.ts:12` exports `toggle(page)` for exactly this and the other two specs now use it. | A change to the menu button's accessible name has to be made here as well as in `qa-shell.ts`. Low risk, two lines. | Add `toggle` to the import list and use `await toggle(page).click();` at both places (delete the local `const toggle`, then call `toggle(page).click()` at the later use in the same test). Can ride on QA's F5 commit |
+| STD-30 | Info | `e2e/nut-15-qa-routes.spec.ts:187-189` (DEF-009), `e2e/nut-15-qa-keyboard-a11y.spec.ts:66` (DEF-010) | D-024 (4), `test-plan.md` section 10 | Both markers are still in the head (5a160ec) although the fixes have landed (F2, F3). The test plan calls them "transitional", and the ruling says they are removed with their fixes. Playwright reports a `test.fail` whose test now passes as a failure, so e2e is red on this head until QA's F5 removes them. Their reason strings do not carry a C-number, correctly, because there is none. | Not a defect of the delta; recorded so the removal is checked. If F5 lands, I verify: no `test.fail` for DEF-009/010 and the assertions un-weakened | F5: delete the two `test.fail(...)` statements and keep the assertions as they are |
+| STD-31 | Info | `e2e/support/qa-shell.ts:14` and `:28` | §2 naming | `open(page, width, height, path, theme)` and `openPage(page, width, path, theme)` are two helpers for the same action that differ only by an argument order and a fixed 800 px height. Documented in the JSDoc, and it keeps the three specs' call sites unchanged, so I do not ask for a change now. | A reader must know which one a spec imports | Later: give `openPage` a name that states the difference (`openAt800`) or take `height` as an options object in one helper. No action for this story |
+
+Praise worth keeping: the DEF-009 fix is small and well placed (pure helper, narrow `catch`, fixed rewrite target, CSP and nonce preserved and tested); the test plan wording now says exactly what D-022 and D-024 say; DEF-014's report states honestly that the local exclusion of the nut-12 suite was the process cause.
+
+## Summary (round 4)
+| Severity | Open now (delta) | Round 3 → now |
+|----------|------------------|---------------|
+| Blocker | 0 | 0 → 0 |
+| Critical | 0 | 0 → 0 |
+| Major | 0 | 2 → 0 (STD-22, STD-23 fixed) |
+| Minor | 1 (STD-29) | STD-24, 25, 26 fixed; STD-29 new |
+| Info | 2 (STD-30, STD-31) | STD-27, 28 unchanged (ruled no action) |
+
+STD-14 and STD-15 (round 2 Minors) and the carried Infos were not part of this delta; I did not re-check them here.
+
+**Verdict: APPROVE WITH COMMENTS.** E2 holds: STD-22, STD-23, STD-24, STD-25 and STD-26 are resolved, with no new Blocker, Critical or Major. Remaining conditions that are not standards findings: the F5 marker removal (STD-30) and a green PR CI run on the final head (D-024 (7)), both QA's.
+
+## Issues for other roles (round 4)
+- `qa-engineer`: STD-30 (remove the DEF-009/010 markers in F5; I re-check on the F5 diff if asked), STD-29 (two lines, optional), the DEF-014 "Verified" row once CI is green on the head.
+- `reviewer-security`: the proxy matcher's prefetch exclusion with the new malformed-path rewrite (cross-reference only, noted above).
+- `orchestrator`: do not read the PR as merge-ready until F5 lands and CI is green on the head; STD-31 can go to #58.
+
+## Hand-off (round 4)
+- Status: COMPLETE
+- Artefacts written/updated: `docs/06-reviews/NUT-15/standards.md` (Round 4 section appended, uncommitted)
+- Jira / GitHub updates: Jira NUT-15 hand-off comment; no GitHub posting (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none new (DEF-009/010 stale markers go red in e2e until F5, STD-30)
+- Recommended next agent: qa-engineer for F5 (remove DEF-009/010 markers, addendum, CI citation); orchestrator then records the E2 evidence
+
+## Round 4 addendum (812c186 and QA's F5)
+
+| Field | Value |
+|-------|-------|
+| Diff reviewed | `5a160ec..812c186` (developer: SEC-08, SEC-09, QLT-13) and `812c186..73b2f78` (QA F5: `9c2e2fa`, `73b2f78`). **Head reviewed: `73b2f78`** (`origin/feat/NUT-15-app-shell-diary` after `git fetch`). The F5 diff touches only `e2e/*` and `docs/07-qa/test-plan.md`, so `src/` at 73b2f78 equals `src/` at 812c186 |
+| **Verdict** | **APPROVE WITH COMMENTS** (0 Blocker, 0 Critical, 0 Major, 0 Minor, 2 Info open) |
+
+### Checks (addendum)
+| Check | How | Result |
+|-------|-----|--------|
+| Prettier | `812c186` files in the working tree (which is at 812c186); the four F5 files through `git show` piped to `prettier --stdin-filepath` | all formatted |
+| ESLint, `tsc --noEmit` | working tree at 812c186: ESLint on the 6 changed `src/` files, `tsc --noEmit --incremental false` for the project | 0 problems, 0 errors. ESLint was **not** run on the three F5 e2e files at 73b2f78 (no checkout allowed); CI on 73b2f78 is the evidence for those |
+| Vitest | `src/proxy.test.ts`, `src/lib/request-path.test.ts`, `src/lib/dates.test.ts` at 812c186 | 3 files, 112 tests passed |
+| Leftovers | `git grep hasMalformedDiaryDate` at 812c186: no source or test hit (only review reports) | clean |
+| Markers | `git grep test.fail -- e2e` at 73b2f78: DEF-005 (`nut-14-qa-toast`), DEF-011 (`routes:171`), DEF-012 (`no-sideways-scroll:80`) only | as `test-plan.md` section 10 says |
+
+### Round 4 items, re-verified
+| ID | Status | Evidence |
+|----|--------|----------|
+| STD-29 (csp-render inline menu locators) | **Fixed** (`9c2e2fa`) | `toggle` imported from `./support/qa-shell`; the local `const toggle` and the inline `page.locator("header")...` are gone; three `toggle(page).click()` calls |
+| STD-30 (stale DEF-009/010 markers) | **Fixed** (`9c2e2fa`) | No `test.fail` for either in `e2e/`. The DEF-009 test is a plain test; the DEF-010 spec keeps its assertions and a comment naming the fix. `test-plan.md` section 10 now says "DEF-009 and DEF-010 were fixed in the NUT-15 pass (5a160ec) and their markers removed", and the marker list is DEF-005, DEF-011, DEF-012 |
+| STD-31 (`open` vs `openPage`) | Open, Info, no action | unchanged |
+
+### Developer delta 812c186 against the standards
+| Area | Result |
+|------|--------|
+| Naming and structure (§2, §3) | `hasMalformedPercentEncoding` in `src/lib/request-path.ts` replaces the Diary-specific helper; `dates.ts` loses its only non-date concern and `DIARY_ROOT` is untouched. A route-agnostic rule means no list of dynamic routes to maintain. `proxy.ts` still only branches and rewrites |
+| Error handling (§5) | Unchanged pattern: only `URIError` is caught, anything else is rethrown; no path echoed or logged; the rewrite target stays fixed and `search` is cleared |
+| Comments (§8) | The JSDoc on `hasMalformedPercentEncoding` says why (Next.js decodes params of every matched dynamic segment and answers 500 first) and why decoding the whole path is enough (an escape never contains `/`). The `config` comment says why the `missing` clause is gone (SEC-08: a client controls prefetch headers). The `proxy` JSDoc is updated from "Diary date segment" to "any path segment", so the comments match the behaviour |
+| Tests (§6) | `request-path.test.ts` is co-located and table-driven with 12 flagged and 12 passing cases (including `%2F` and `%C3%A9`, which are valid). `proxy.test.ts` adds prefetch-header cases (three header sets, each for the rewrite and for the nonce and CSP) and pins the matcher with `toEqual`. Removed `dates.test.ts` cases are covered by the new file, with the old pass cases `/api/health%` and `/diaryx/%` now correctly flagged |
+| Dead code, scope, VCS (§9) | No leftover export or import; commit `812c186` is `fix(shell): ... [NUT-15]`; F5 commits are `test(qa): ... [NUT-15]`; the delta stays in the files named in the brief |
+
+### F5 e2e delta against the standards
+Reasons and structure are clear. `MALFORMED_ENCODING` and the new prefetch describe block reuse `HOSTILE_PATHS` and `expectSecurityHeaders`; test names state path, header and expectation; comments say why (QLT-15: exactly 404 for a malformed encoding; SEC-08/SEC-09). One small coupling remains:
+
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-32 | Info | `e2e/nut-15-qa-routes.spec.ts` (new `MALFORMED_ENCODING = new Set(["lone percent", "bad utf-8"])`, used in the AC5-06 loop and in `MALFORMED_PATHS`) | §2 naming, §6 deterministic tests | The set identifies two `HOSTILE_PATHS` entries by their display labels. If one label is renamed, the `has` check silently becomes false: the case falls back to the loose `[400, 404, 414, 431]` list and drops out of the prefetch matrix, with no failure. | A rename can quietly weaken the exact-404 check | Add a `malformedEncoding: true` flag to those two `HOSTILE_PATHS` entries and filter on it, or assert in the spec that `MALFORMED_PATHS` has the expected length. No action needed for this story |
+
+### Summary (addendum)
+| Severity | Open at 73b2f78 | Since the first Round 4 |
+|----------|-----------------|--------------------------|
+| Blocker / Critical / Major | 0 | 0 |
+| Minor | 0 | STD-29 fixed |
+| Info | 2 (STD-31, STD-32) | STD-30 fixed |
+
+**Verdict: APPROVE WITH COMMENTS.** STD-22..26 stay resolved; STD-29 and STD-30 are fixed; 812c186 and F5 add no Blocker, Critical, Major or Minor. Not covered here: ESLint on the F5 e2e files and the CI run on 73b2f78 (QA's evidence under D-024 (7)).

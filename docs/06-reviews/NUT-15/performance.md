@@ -249,3 +249,42 @@ Measured with a Playwright Chromium script against the production server, 4x CPU
 - Verdict: **APPROVE WITH COMMENTS**; open: Blocker 0, Critical 0, Major 0, Minor 2 (PRF-03 deferred to #47, PRF-07 new), Info 3 (PRF-05, PRF-06, PRF-08)
 - Measured first-load gzip level 9: `/diary/[date]` 183,695 B = 179.39 KiB; `/` 174,429 B = 170.34 KiB
 - Recommended next agent: orchestrator, to consolidate round 2 with the other reviewers; developer for PRF-07 if master wants it in this PR
+
+---
+
+# Round 3 addendum (proxy delta)
+
+Scope: `git diff 5a160ec..812c186 -- src/` (matcher no longer excludes prefetch requests; new route-agnostic `hasMalformedPercentEncoding`). Read-only: no build, no e2e, no server started, nothing checked out. The only thing I ran was a Node 24.19 microbenchmark of the guard in the scratchpad (not in the repo).
+
+## Findings
+| ID | Severity | File:line | Rule / NFR | Issue | Impact (estimate unless marked measured) | Suggested fix |
+|----|----------|-----------|------------|-------|------------------------------------------|---------------|
+| PRF-09 | Info | `src/proxy.ts:49` (matcher), `src/proxy.ts:18-25` | NFR-01 (server response <= 600 ms), NFR-12 (Vercel Active CPU trigger of 3 h / 30 days) | Prefetch requests (`Next-Router-Prefetch`, `Purpose: prefetch`) now run `proxy()`: one `createNonce()` (btoa of a UUID), one CSP string build, one `Headers` copy. Client-side navigation RSC requests and document loads already ran the proxy before this delta, so only the prefetch share is new. | **Own code per run is about 10 us** (measured: `createNonce` 3.7 us; the CSP build and header copy are the same order, unmeasured). The proxy adds no DB call, fetch or await (architecture section 7 rule, line 284). Enabled `Link` targets today are only the Diary (`src/config/nav.ts:11, 38`; Foods and More are `enabled: false`), so one nav item plus the logo and header links to the same URL; the router prefetches a URL once per session cache window. Per user session that is roughly 1 to 3 extra proxy runs. For the NFR-12 tier (30 to 50 DAU, assume 20 navigations, 3 prefetches each: about 3,000 runs a day) even at a pessimistic 5 ms billed per Vercel invocation that is about 15 s a day, about 8 minutes a month, against a 3 h trigger. The platform's per-invocation overhead on Vercel is **not measured here** (no preview access in this task). **TTFB/LCP: no effect.** The Lighthouse figure (server response 563 ms, Diary LCP 1888 ms) comes from a plain document request with no prefetch header; that request already ran the proxy before and after this change, so the 37 ms margin is neither used nor widened by this delta | None to merge. Keep the removal: the security reason (a client controls those headers) outweighs about 10 us. At the sprint review, read Vercel function invocations and Active CPU next to the Neon CU-h figure the PRD already asks for (NFR-12 measurement); re-open only if invocations per DAU look out of line |
+| PRF-10 | Info | `src/lib/request-path.ts:10-18`, called at `src/proxy.ts:31` | NFR-01 | `decodeURIComponent(pathname)` over the whole path on every proxied request. O(L) in path length L, no allocation beyond the decoded string, no regex, no backtracking. | Measured, Node 24.19, warm: 17-char path **2.8 us**; 2,007-char path **24 us**; hostile 10-char `/diary/%zz` **33 us** (the cost of constructing the thrown `URIError`); hostile 2,008-char path with the bad escape at the end **68 us**. Real Diary paths are under 30 chars, so 3 us, below 0.1 % of the 600 ms budget. Hostile paths are bounded by the platform's URL length limit (assumed in the 8 to 16 KB range, so well under 0.5 ms worst case) and cost less than before: previously they reached the router, threw there and returned 500 (DEF-009); now they get a cached 404 rewrite with no error logging or Sentry event. A flood of `%zz` requests costs about 33 us of proxy CPU each, which is a rate-limit concern, not a complexity one (cross-reference reviewer-security) | None. Do not add a pre-check or cache; it would cost more than the call. The `catch` rethrows non-`URIError`, which cannot occur for a string input |
+
+## NFR impact (round 3 delta only)
+| NFR | Risk | Findings |
+|-----|------|----------|
+| NFR-01 (server response <= 600 ms; Diary LCP <= 2.0 s) | Unchanged by this delta. The 37 ms server-response margin (563 ms) stays thin, but it is a property of the document request and the redirect on `/` (DEF-013, master to rule), not of prefetch handling or the guard | PRF-09, PRF-10 |
+| NFR-12 (free tiers, Vercel Active CPU) | Negligible: a few thousand extra ~10 us proxy runs a day at the expected DAU; platform overhead per invocation unmeasured | PRF-09 |
+| coding-standards section 7 (INP, CLS) | No client code changed | none |
+
+## Checks run (round 3)
+| Check | Source | Result |
+|-------|--------|--------|
+| Diff reviewed | `git diff 5a160ec..812c186 -- src/`; `src/proxy.ts`, `src/lib/request-path.ts`, `src/lib/security-headers.ts` read in full | No await, DB access, fetch or logging in the proxy path; the `dates.ts` removal (`hasMalformedDiaryDate`) is replaced one-for-one |
+| Guard cost | Node 24.19 loop of 2e4 to 2e5 calls after a 5,000-call warm-up (scratchpad script, not in the repo) | Figures in PRF-10 |
+| Prefetch surface | `src/config/nav.ts` and the app-shell `Link` usages | Only the Diary target is enabled |
+| Not done | Vercel preview invocation or Active CPU figures; Lighthouse re-run (not needed: the measured request type is unchanged) | Reported as gaps |
+
+## Round 3 verdict
+**APPROVE** (no change to my round 2 verdict of APPROVE WITH COMMENTS for the story as a whole; this delta adds no open finding above Info).
+Open after round 3: Blocker 0, Critical 0, Major 0, Minor 2 (PRF-03 deferred to #47, PRF-07), Info 5 (PRF-05, PRF-06, PRF-08, PRF-09, PRF-10); PRF-09 and PRF-10 need no action.
+
+## Hand-off (round 3)
+- Status: COMPLETE
+- Artefacts written/updated: `docs/06-reviews/NUT-15/performance.md` (Round 3 addendum appended, uncommitted)
+- Jira / GitHub updates: one line on Jira NUT-15; nothing posted to GitHub (PR_REVIEW_STYLE = summary)
+- Open questions: none
+- Risks raised: none
+- Recommended next agent: orchestrator, to consolidate round 3 and continue to the story gate
