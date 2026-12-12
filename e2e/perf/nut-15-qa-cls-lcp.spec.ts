@@ -22,34 +22,37 @@ interface Sample {
 }
 
 async function measure(page: Page, path: string): Promise<Sample> {
-  await page.addInitScript(() => {
-    const store = { cls: 0, lcp: 0, el: "" };
-    (window as unknown as { __perf: typeof store }).__perf = store;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as unknown as {
-        hadRecentInput: boolean;
-        value: number;
-      }[]) {
-        if (!entry.hadRecentInput) store.cls += entry.value;
-      }
-    }).observe({ type: "layout-shift", buffered: true });
-    new PerformanceObserver((list) => {
-      const last = list.getEntries().at(-1) as unknown as
-        { startTime: number; element?: Element } | undefined;
-      if (last !== undefined) {
-        store.lcp = last.startTime;
-        store.el = last.element?.tagName ?? "";
-      }
-    }).observe({ type: "largest-contentful-paint", buffered: true });
-  });
   await page.goto(path, { waitUntil: "load" });
   await page.waitForTimeout(1500);
-  return page.evaluate(() => {
-    const store = (window as unknown as { __perf: { cls: number; lcp: number; el: string } })
-      .__perf;
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
-    return { cls: store.cls, lcp: store.lcp, ttfb: nav.responseStart, lcpElement: store.el };
-  });
+  // Buffered observers replay the entries recorded since navigation start, so nothing has to be
+  // installed before the load.
+  return page.evaluate(
+    () =>
+      new Promise<{ cls: number; lcp: number; ttfb: number; lcpElement: string }>((resolve) => {
+        let cls = 0;
+        let lcp = 0;
+        let lcpElement = "";
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if ("value" in entry && typeof entry.value === "number") {
+              if (!("hadRecentInput" in entry) || entry.hadRecentInput !== true) cls += entry.value;
+            }
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+        new PerformanceObserver((list) => {
+          const last = list.getEntries().at(-1);
+          if (last === undefined) return;
+          lcp = last.startTime;
+          lcpElement =
+            "element" in last && last.element instanceof Element ? last.element.tagName : "";
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+        setTimeout(() => {
+          const nav = performance.getEntriesByType("navigation")[0];
+          const ttfb = nav instanceof PerformanceNavigationTiming ? nav.responseStart : -1;
+          resolve({ cls, lcp, ttfb, lcpElement });
+        }, 200);
+      }),
+  );
 }
 
 const median = (values: number[]): number =>
@@ -93,13 +96,9 @@ for (const profile of profiles) {
       const ttfb = median(samples.map((s) => s.ttfb));
       const renderDelay = lcp - ttfb;
       const maxCls = Math.max(...samples.map((s) => s.cls));
-      test.info().annotations.push({
-        type: "C32",
-        description: `${profile.name} ${path}: CLS median ${cls.toFixed(4)} max ${maxCls.toFixed(4)}; LCP median ${lcp.toFixed(0)} ms; TTFB median ${ttfb.toFixed(0)} ms; render delay ${renderDelay.toFixed(0)} ms (target ${String(RENDER_DELAY_TARGET_MS)}, diagnostic); element ${samples[0]?.lcpElement ?? ""}`,
-      });
-      console.log(
-        `C32 ${profile.name} ${path} CLS ${cls.toFixed(4)} (max ${maxCls.toFixed(4)}) LCP ${lcp.toFixed(0)} TTFB ${ttfb.toFixed(0)} renderDelay ${renderDelay.toFixed(0)} el ${samples[0]?.lcpElement ?? ""}`,
-      );
+      const figures = `${profile.name} ${path}: CLS median ${cls.toFixed(4)} max ${maxCls.toFixed(4)}; LCP median ${lcp.toFixed(0)} ms; TTFB median ${ttfb.toFixed(0)} ms; render delay ${renderDelay.toFixed(0)} ms (target ${String(RENDER_DELAY_TARGET_MS)}, diagnostic); element ${samples[0]?.lcpElement ?? ""}`;
+      test.info().annotations.push({ type: "C32", description: figures });
+      await test.info().attach("C32", { body: figures, contentType: "text/plain" });
       expect(cls).toBeLessThanOrEqual(CLS_LIMIT);
       expect(lcp).toBeLessThanOrEqual(LCP_LIMIT_MS);
       expect(ttfb).toBeLessThanOrEqual(TTFB_LIMIT_MS);

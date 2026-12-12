@@ -83,7 +83,7 @@ test.describe("G-03 attributes only", () => {
       return {
         attr,
         outline: getComputedStyle(document.body).outlineWidth,
-        inline: (window as unknown as { __qaInline?: boolean }).__qaInline === true,
+        inline: window.__qaInline === true,
         violations,
       };
     });
@@ -173,13 +173,13 @@ test.describe("G-12 the H1 does not wait for JavaScript", () => {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: 800 });
       await page.addInitScript(() => {
-        const note = window as unknown as { __h1: unknown[] };
-        note.__h1 = [];
+        const found: unknown[] = [];
+        window.__h1 = found;
         const sample = (): void => {
           const h1 = document.querySelector("h1");
           if (h1 === null) return;
           const rect = h1.getBoundingClientRect();
-          note.__h1.push({
+          found.push({
             text: h1.textContent,
             visible:
               rect.width > 0 && rect.height > 0 && getComputedStyle(h1).visibility === "visible",
@@ -188,8 +188,8 @@ test.describe("G-12 the H1 does not wait for JavaScript", () => {
         document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(sample));
       });
       await page.goto(DIARY, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => (window as unknown as { __h1: unknown[] }).__h1.length > 0);
-      const samples = await page.evaluate(() => (window as unknown as { __h1: unknown[] }).__h1);
+      await page.waitForFunction(() => (window.__h1?.length ?? 0) > 0);
+      const samples = await page.evaluate(() => window.__h1 ?? []);
       expect(samples[0]).toEqual({ text: "18 Nov 2026", visible: true });
     });
   }

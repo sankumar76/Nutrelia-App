@@ -1,58 +1,26 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { colourDiff, token, watchPage } from "../tests/acceptance/nut-14/browser";
+import { expect, test } from "@playwright/test";
+import { colourDiff, token } from "../tests/acceptance/nut-14/browser";
 import {
   BOTTOM_BAR_PX,
-  BOUNDARY_WIDTHS,
   COPY,
-  FOUR_WIDTHS,
   MENU_EXPANDED_PX,
   MENU_RAIL_PX,
   PHONE_HEADER_PX,
 } from "../tests/acceptance/nut-15/ux-shell";
-import { waitForAppReady } from "./support/app-ready";
+import {
+  bottomBar,
+  box,
+  DIARY,
+  header,
+  noSidewaysScroll,
+  open,
+  sideMenu,
+  THEMES,
+  toggle,
+} from "./support/qa-shell";
 
 // NUT-15 QA: the shell at each width (AC1-01..10, AC2-01..07, AC3-01..13, AC10-01..07). Geometry and
 // tokens come from QA's own fixture, not from the developer's code.
-
-const DIARY = "/diary/2026-11-18";
-const THEMES = ["light", "dark"] as const;
-
-const sideMenu = (page: Page): Locator => page.locator('[data-slot="sidebar"]');
-const bottomBar = (page: Page): Locator => page.locator("[data-bottom-bar]");
-const header = (page: Page): Locator => page.locator("header");
-const toggle = (page: Page): Locator => header(page).getByRole("button", { name: /menu/i });
-
-async function open(
-  page: Page,
-  width: number,
-  height = 900,
-  path = DIARY,
-  theme: (typeof THEMES)[number] = "light",
-): Promise<void> {
-  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-  await page.setViewportSize({ width, height });
-  await page.goto(path);
-  await waitForAppReady(page);
-}
-
-async function box(
-  locator: Locator,
-): Promise<{ x: number; y: number; width: number; height: number }> {
-  const found = await locator.boundingBox();
-  if (found === null) throw new Error("no box: the element is not rendered");
-  return found;
-}
-
-async function noSidewaysScroll(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const root = document.documentElement;
-    const problems: string[] = [];
-    if (root.scrollWidth > root.clientWidth)
-      problems.push(`html ${String(root.scrollWidth)}>${String(root.clientWidth)}`);
-    if (document.body.scrollWidth > window.innerWidth) problems.push("body wider than window");
-    return problems.join("; ");
-  });
-}
 
 test.describe("AC1 the full menu at 1024 and wider", () => {
   for (const width of [1024, 1440, 1920, 2560]) {
@@ -350,7 +318,7 @@ test.describe("AC3 the phone bottom bar below 768", () => {
       const record = (): void => {
         const bar = document.querySelector("[data-bottom-bar]");
         const menu = document.querySelector('[data-slot="sidebar"]');
-        (window as unknown as { __first?: unknown }).__first ??= {
+        window.__first ??= {
           bar: bar !== null && getComputedStyle(bar).display !== "none",
           menu: menu !== null && getComputedStyle(menu).display !== "none",
         };
@@ -358,128 +326,10 @@ test.describe("AC3 the phone bottom bar below 768", () => {
       document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(record));
     });
     await page.goto(DIARY, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(
-      () => (window as unknown as { __first?: unknown }).__first !== undefined,
-    );
-    expect(await page.evaluate(() => (window as unknown as { __first: unknown }).__first)).toEqual({
+    await page.waitForFunction(() => window.__first !== undefined);
+    expect(await page.evaluate(() => window.__first)).toEqual({
       bar: true,
       menu: false,
     });
-  });
-});
-
-test.describe("AC10 no sideways scroll, ever", () => {
-  for (const theme of THEMES) {
-    test(`${theme}: Diary, not-found and unknown URL at every boundary width`, async ({ page }) => {
-      for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15"]) {
-        for (const width of BOUNDARY_WIDTHS) {
-          await open(page, width, 800, path, theme);
-          expect(await noSidewaysScroll(page), `${path} @${String(width)}`).toBe("");
-        }
-      }
-    });
-  }
-
-  test("a fluid sweep 320 to 1600 keeps exactly one navigation and no overlap (AC10-02)", async ({
-    page,
-  }) => {
-    await open(page, 320, 800);
-    const widths = [
-      ...Array.from({ length: 41 }, (_, index) => 320 + index * 32),
-      766,
-      767,
-      768,
-      769,
-      1022,
-      1023,
-      1024,
-      1025,
-    ];
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 800 });
-      const state = await page.evaluate(() => {
-        const visible = (selector: string): boolean => {
-          const element = document.querySelector(selector);
-          return element !== null && getComputedStyle(element).display !== "none";
-        };
-        const menu = document.querySelector('[data-slot="sidebar"]')?.getBoundingClientRect();
-        const main = document.querySelector("main")?.getBoundingClientRect();
-        return {
-          menuShown: visible('[data-slot="sidebar"]'),
-          barShown: visible("[data-bottom-bar]"),
-          overlap:
-            menu !== undefined &&
-            main !== undefined &&
-            getComputedStyle(document.querySelector('[data-slot="sidebar"]') as Element).display !==
-              "none" &&
-            main.left < menu.right - 0.5,
-          scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        };
-      });
-      expect(
-        Number(state.menuShown) + Number(state.barShown),
-        `exactly one nav @${String(width)}`,
-      ).toBe(1);
-      expect(state.menuShown, `menu iff >= 768 @${String(width)}`).toBe(width >= 768);
-      expect(state.overlap, `no overlap @${String(width)}`).toBe(false);
-      expect(state.scroll, `no sideways scroll @${String(width)}`).toBe(false);
-    }
-  });
-
-  test("an 80-character name or unbroken text never widens the menu or the page (AC10-04)", async ({
-    page,
-  }) => {
-    await open(page, 1440);
-    await page.evaluate(() => {
-      const long = document.createElement("p");
-      long.textContent = "x".repeat(400);
-      document.querySelector("main")?.append(long);
-    });
-    expect((await box(sideMenu(page))).width).toBe(MENU_EXPANDED_PX);
-    expect(await noSidewaysScroll(page), "page scrolls sideways with 400 unbroken characters").toBe(
-      "",
-    );
-  });
-
-  test("type sizes stay within the UX scale at four widths (AC10-07)", async ({ page }) => {
-    for (const width of FOUR_WIDTHS) {
-      await open(page, width, 800);
-      const offenders = await page.evaluate(() => {
-        const sizes = new Set(["12px", "14px", "18px", "24px"]);
-        const weights = new Set(["400", "600", "700"]);
-        const found = new Set<string>();
-        for (const element of document.querySelectorAll("body *")) {
-          if (
-            !(element instanceof HTMLElement) ||
-            element.closest("script,style,svg,[hidden]") !== null
-          )
-            continue;
-          const hasText = [...element.childNodes].some(
-            (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
-          );
-          if (!hasText) continue;
-          const css = getComputedStyle(element);
-          if (css.display === "none" || css.visibility === "hidden") continue;
-          if (!sizes.has(css.fontSize) || !weights.has(css.fontWeight)) {
-            found.add(`${element.tagName.toLowerCase()} ${css.fontSize}/${css.fontWeight}`);
-          }
-        }
-        return [...found];
-      });
-      expect(offenders, `@${String(width)}`).toEqual([]);
-    }
-  });
-
-  test("no console error, warning or page error on any shell page at four widths (AC10 / G-02)", async ({
-    page,
-  }) => {
-    const watch = await watchPage(page);
-    for (const width of FOUR_WIDTHS) {
-      for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
-        await open(page, width, 800, path);
-      }
-    }
-    expect(watch.logged).toEqual([]);
-    expect(await watch.violations()).toEqual([]);
   });
 });

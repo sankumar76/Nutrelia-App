@@ -221,13 +221,10 @@ test.describe("AC7-08 / AC9-10 no hidden shortcut", () => {
           cookie: document.cookie,
         }));
         const prevented = await page.evaluate(() => {
-          (window as unknown as { __prevented: boolean[] }).__prevented = [];
+          window.__prevented = [];
           document.addEventListener(
             "keydown",
-            (event) =>
-              (window as unknown as { __prevented: boolean[] }).__prevented.push(
-                event.defaultPrevented,
-              ),
+            (event) => window.__prevented?.push(event.defaultPrevented),
             { capture: false },
           );
           return true;
@@ -237,7 +234,7 @@ test.describe("AC7-08 / AC9-10 no hidden shortcut", () => {
         const after = await page.evaluate(() => ({
           nav: document.querySelector('[data-slot="sidebar"]')?.getBoundingClientRect().width ?? 0,
           cookie: document.cookie,
-          prevented: (window as unknown as { __prevented: boolean[] }).__prevented,
+          prevented: window.__prevented ?? [],
         }));
         expect(after.nav, `${key} @${String(width)} cookie ${String(cookie)}`).toBe(before.nav);
         expect(after.cookie).toBe(before.cookie);

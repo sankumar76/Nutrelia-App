@@ -249,7 +249,7 @@ test.describe("AC9 the remembered menu state", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(() => {
       const samples: number[] = [];
-      (window as unknown as { __w: number[] }).__w = samples;
+      window.__w = samples;
       const sample = (): void => {
         const element = document.querySelector('[data-slot="sidebar"]');
         if (element !== null) samples.push(Math.round(element.getBoundingClientRect().width));
@@ -261,13 +261,13 @@ test.describe("AC9 the remembered menu state", () => {
       window.addEventListener("load", sample);
     });
     await page.goto(DIARY, { waitUntil: "load" });
-    const samples = await page.evaluate(() => (window as unknown as { __w: number[] }).__w);
+    const samples = await page.evaluate(() => window.__w ?? []);
     expect(samples.length).toBeGreaterThanOrEqual(2);
     expect(new Set(samples)).toEqual(new Set([MENU_RAIL_PX]));
     // Sensitivity: without the cookie the same sampler reads the expanded width.
     await context.clearCookies();
     await page.goto(DIARY, { waitUntil: "load" });
-    const control = await page.evaluate(() => (window as unknown as { __w: number[] }).__w);
+    const control = await page.evaluate(() => window.__w ?? []);
     expect(new Set(control)).toEqual(new Set([MENU_EXPANDED_PX]));
   });
 
