@@ -127,13 +127,30 @@ test.describe("AC10 no sideways scroll, ever", () => {
   }) => {
     const watch = await watchPage(page);
     const responses = watchResponses(page);
+    // GitHub #64 / DEF-018: the next `goto` can cancel a script that is still downloading (a tooltip
+    // chunk from 768 px), and Firefox logs "Loading failed for the <script> with source <url>". The
+    // cancellation is our own navigation. Only that is tolerated: the warning must name a URL whose
+    // request Playwright reported as failed with an abort. A chunk that fails for any other reason
+    // (a 404, a 500, a network error, a blocked request) is still reported by the checks below.
+    const aborted = new Set<string>();
+    page.on("requestfailed", (request) => {
+      if (/abort/i.test(request.failure()?.errorText ?? "")) aborted.add(request.url());
+    });
     for (const width of FOUR_WIDTHS) {
       for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
         await open(page, width, 800, path);
       }
     }
     expect(responses.subresourceFailures()).toEqual([]);
-    expect(withoutDocument404Notes(watch.logged, responses.documents404())).toEqual([]);
+    const notAbortedByUs = withoutDocument404Notes(watch.logged, responses.documents404()).filter(
+      (line) => {
+        const source = /^\[warning\] Loading failed for the <script> with source "([^"]+)"/.exec(
+          line,
+        )?.[1];
+        return source === undefined || !aborted.has(source);
+      },
+    );
+    expect(notAbortedByUs).toEqual([]);
     expect(await watch.violations()).toEqual([]);
   });
 });
