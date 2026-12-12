@@ -71,7 +71,7 @@
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Done (merged 731cac8) | — | ✅ 2d8960d; fixes c50c7ec; round 3 c65aa58 | ✅ CONDITIONAL GO 2026-12-11, attempt 2 (round 3: quality, standards, security AWC; 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 9/9, all 3 browsers; DEF-004/006/007/008 closed; DEF-005 deferred C29) | Merged 731cac8, master run 48760655660 green; D-022, D-023; C29–C35; #41, #42 |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Done (merged c979b6c) | — | ✅ E1 at 4527b22 (lint 0, tsc 0; build + unit QA) | ✅ CONDITIONAL GO, converted 2026-12-12 (E1–E6, gate-log 4cdcbdb) | ✅ QA ACCEPT w/ conditions (1187/0 all browsers; DEF-009/010/014 verified; DEF-011/012/013 deferred C36–C38) | PR #46 squash c979b6c; master run 48999081055 green on retry (Firefox chunk-load warning on attempt 1 → QA logs) |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
-| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | In Review (PR #63, a0380cd) | reviewers + QA | | | | Heaviest |
+| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Changes Requested (round 1 fix pass; QA running) | developer | | | | Heaviest |
 | STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | In Progress (stacked on NUT-17) | developer | | | | |
 | STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | In Progress (stacked on NUT-17) | developer | | | | |
 
@@ -149,6 +149,7 @@
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
 | 2026-12-12 | housekeeper | deleted 0 · pushed 0 · issues 3 (worktree wt-perf-nut13 removed; main on master c979b6c; scratch kept, script cannot exclude protected files) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-12 | orchestrator | NUT-17 round 1: STD RC (Major STD-01), QLT RC (Major QLT-01/02), PRF AWC, SEC AWC if master accepts SEC-01 (Major, no sign-up throttle); consolidated + reports 956d2db; PR #63 comment + labels; Jira In Progress; developer fix pass A1–A3, B1–B13. NUT-19 paused at a clean point (2-developer limit) | NUT-17 14856–59, PR #63 |
 | 2026-12-12 | orchestrator | NUT-13 P2 standards delta AWC (8b90261; STD-17/18 → #61). NUT-17 G5 PASS a0380cd (PR #63, CI 49008328967; /register 196.39 KiB); review + QA wave launched (14854). NUT-19 developer started, stacked on NUT-17 (14855) | NUT-13, NUT-17, NUT-19 |
 | 2026-12-12 | orchestrator | RESUMED after Santhosh cleared build-lock-3. NUT-13 fixes d56f324 (developer, 14851); QA full re-run + reviewer-standards P2 delta launched | NUT-13 |
 | 2026-12-12 | orchestrator | STOPPED (hard blocker): build-lock-3 held by a dead owner (qa-NUT-13); removal was denied to the QA agent by the permission system, so it is escalated to Santhosh. NUT-13 P2 CI red (2 merge-induced e2e failures) and a developer is fixing them. NUT-15 Done (QA: C38 passed, DEF-018 NUT-91). Housekeeper run after NUT-15 | NUT-13, NUT-15 14849 |
