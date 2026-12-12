@@ -46,7 +46,7 @@ const layeringZones = [
 // Vendor packages that may be imported from one file only. `sonner`: the style-nonce bridge
 // brackets its evaluation in `ui/sonner.tsx`, so a direct import elsewhere could load it outside
 // the bracket and bring back CSP violations. `cn`: configured once for the custom theme names.
-// `zod`: `src/lib/zod-config.ts` switches on jitless mode (no `new Function` probe under the CSP)
+// `zod`: `src/lib/zod-config.ts` (with `zod-surface.ts`, the list of what the app uses) switches on jitless mode (no `new Function` probe under the CSP)
 // and re-exports `z`, so no schema can be built before that runs (architecture section 8).
 const SONNER_ONLY = {
   name: "sonner",
@@ -187,7 +187,7 @@ export default defineConfig([
     rules: { "no-restricted-imports": restrictedImports([CN_ONLY, CN_CONFIG_ONLY]) },
   },
   {
-    files: ["src/lib/zod-config.ts"],
+    files: ["src/lib/zod-config.ts", "src/lib/zod-surface.ts"],
     rules: { "no-restricted-imports": restrictedImports([ZOD_ONLY]) },
   },
 

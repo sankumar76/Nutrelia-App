@@ -88,8 +88,10 @@ describe("zod single entry point (architecture section 8, from NUT-17)", () => {
     expect(await rulesReported(path, ZOD_SUBPATH_IMPORT)).toContain(RESTRICTED);
   });
 
-  it("allows the package in src/lib/zod-config.ts only", async () => {
+  it("allows the package in src/lib/zod-config.ts and src/lib/zod-surface.ts only", async () => {
     expect(await rulesReported("src/lib/zod-config.ts", ZOD_IMPORT)).not.toContain(RESTRICTED);
+    expect(await rulesReported("src/lib/zod-surface.ts", ZOD_IMPORT)).not.toContain(RESTRICTED);
+    expect(await rulesReported("src/lib/zod-form-resolver.ts", ZOD_IMPORT)).toContain(RESTRICTED);
   });
 
   it("allows the re-export through the alias and through the relative .ts path", async () => {
