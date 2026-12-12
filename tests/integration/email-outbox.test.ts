@@ -85,11 +85,18 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       expect(Math.abs((rows[0]?.createdAt.getTime() ?? 0) - before)).toBeLessThan(5_000);
     });
 
-    it("AC-1 stores a very long body unchanged", async () => {
+    it("AC-1 stores the longest allowed body (20,000 characters) unchanged", async () => {
       const { email } = await load();
-      const text = "x".repeat(1_000_000);
+      const text = "x".repeat(20_000);
       expect((await email.getEmailSender().send({ ...message, text })).ok).toBe(true);
-      expect((await database.db.emailOutbox.findFirstOrThrow()).bodyText).toHaveLength(1_000_000);
+      expect((await database.db.emailOutbox.findFirstOrThrow()).bodyText).toHaveLength(20_000);
+    });
+
+    it("AC-1 refuses a body above 20,000 characters and writes no row (PRF-02)", async () => {
+      const { email } = await load();
+      const result = await email.getEmailSender().send({ ...message, text: "x".repeat(20_001) });
+      expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION" } });
+      expect(await count()).toBe(0);
     });
 
     it("AC-1 writes no row for a message that fails validation", async () => {
@@ -216,6 +223,16 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       expect(listed.at(-1)?.subject).toBe("row 100");
     });
 
+    it("AC-4 names the index idx_email_outbox_created_at_id (naming rule, STD-01)", async () => {
+      const indexes = await database.db.$queryRaw<{ indexname: string }[]>(
+        Prisma.sql`SELECT indexname FROM pg_indexes WHERE tablename = 'email_outbox' ORDER BY 1`,
+      );
+      expect(indexes.map((row) => row.indexname)).toEqual([
+        "email_outbox_pkey",
+        "idx_email_outbox_created_at_id",
+      ]);
+    });
+
     it("AC-4 uses the index: no sort step in the plan for newest first", async () => {
       await load();
       await database.db.$executeRaw(
@@ -303,6 +320,52 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
         ) => Promise<number>;
         await expect(call(days, now)).rejects.toMatchObject({ code: "VALIDATION" });
         expect(await count()).toBe(1);
+      },
+    );
+
+    // QLT-02: an unusable clock is a typed error, never a Prisma error, and deletes nothing.
+    it.each([
+      ["an invalid Date", new Date(Number.NaN)],
+      ["a string", "2026-12-10"],
+      ["null", null],
+      ["a Date whose ISO text has no four-digit year", new Date(8.64e15)],
+    ])("AC-8 rejects %s as now with VALIDATION and deletes nothing", async (_label, bad) => {
+      const { repository } = await load();
+      await insertAt(new Date(now.getTime() - 400 * day), "ancient");
+      // cast: the point of the case is to bypass the type system.
+      const call = repository.deleteOutboxOlderThan as (
+        days: number,
+        now: unknown,
+      ) => Promise<number>;
+      await expect(call(7, bad)).rejects.toMatchObject({ code: "VALIDATION" });
+      expect(await count()).toBe(1);
+    });
+
+    // DEF-015: the cutoff is bound as an explicit UTC instant, so the session time zone of the
+    // database cannot move it. The zone is set through the connection URL (startup option).
+    it.each(["UTC", "Asia/Kolkata", "America/Los_Angeles"])(
+      "AC-8 deletes the same rows whatever the session time zone (%s)",
+      async (zone) => {
+        const zonedUrl = `${database.url}?options=${encodeURIComponent(`-c TimeZone=${zone}`)}`;
+        const { repository } = await load({
+          DATABASE_URL: zonedUrl,
+          DATABASE_URL_UNPOOLED: zonedUrl,
+        });
+        const { getDb } = await import("../../src/server/db");
+        const [shown] = await getDb().$queryRaw<{ TimeZone: string }[]>(Prisma.sql`SHOW TIME ZONE`);
+        expect(shown?.TimeZone).toBe(zone);
+
+        const cutoff = new Date(now.getTime() - 7 * day);
+        await insertAt(new Date(cutoff.getTime() - day), "oldest");
+        await insertAt(new Date(cutoff.getTime() - 1), "minus 1 ms");
+        await insertAt(cutoff, "at");
+        await insertAt(new Date(cutoff.getTime() + 1), "plus 1 ms");
+
+        expect(await repository.deleteOutboxOlderThan(7, now)).toBe(2);
+        const kept = (await database.db.emailOutbox.findMany({ orderBy: { id: "asc" } })).map(
+          (row) => row.subject,
+        );
+        expect(kept).toEqual(["at", "plus 1 ms"]);
       },
     );
 
