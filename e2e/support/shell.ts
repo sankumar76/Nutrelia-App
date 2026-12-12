@@ -65,3 +65,28 @@ export async function expectTooltipLive(trigger: Locator): Promise<void> {
 export function railTooltip(page: Page): Locator {
   return page.getByRole("tooltip").filter({ hasText: "Diary" });
 }
+
+/**
+ * Holds back the lazily loaded tooltip code: the page loads as usual, but the chunk that contains
+ * the Radix tooltip is not delivered until `release()`. `requested()` counts the times the browser
+ * has asked for it, which happens right after hydration from 768 px.
+ */
+export async function holdTooltipChunk(
+  page: Page,
+): Promise<{ requested: () => number; release: () => void }> {
+  let asked = 0;
+  let release = (): void => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes("tooltip-content")) {
+      asked += 1;
+      await gate;
+    }
+    await route.fulfill({ response, body });
+  });
+  return { requested: () => asked, release };
+}

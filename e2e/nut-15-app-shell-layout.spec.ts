@@ -361,6 +361,9 @@ test.describe("AC-10 a clean page", () => {
       });
     });
     for (const size of Object.values(WIDTHS)) {
+      // Leave the previous page first: resizing it across 768 px would start its tooltip download,
+      // and the navigation that follows would abort it (Firefox warns about an aborted script).
+      await page.goto("about:blank");
       await openDiary(page, size);
       await settleAfterLoad(page);
       // From 768 px the tooltip code is fetched after hydration; let it arrive before the next
