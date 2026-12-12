@@ -1,0 +1,123 @@
+# Review Report — NUT-13 (STORY-01.03 Email transport config) — Standards
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 1 |
+| Base…branch | `master...feat/NUT-13-email-transport` (PR #48) |
+| Commit reviewed | `a1ae841` |
+| Date | 2026-12-12 |
+| **Verdict** | **REQUEST CHANGES** |
+
+## Summary
+The change follows the architecture layering (`server/email` port and adapters, repository behind a service, `components/dev` used only by the dev page), validates every boundary with Zod, never logs addresses, bodies or keys, and documents the new behaviour in the README. It also adds no dependency beyond the pre-approved, exact-pinned `resend`. Two rule-book violations should be fixed before merge, because both are cheap now and expensive later: the new index name breaks the `idx_<table>_<columns>` convention in a migration that can never be edited once merged, and this first repository sets the pattern of Prisma reads without an explicit `select`. The rest is Minor or Info.
+
+| Severity | Count |
+|----------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 2 |
+| Minor | 6 |
+| Info | 4 |
+
+## Checks Run
+| Check | Command | Result |
+|-------|---------|--------|
+| ESLint (whole worktree) | `npx eslint .` in `wt-nut13-dev` | 5 errors, **all in QA's untracked, uncommitted `tests/acceptance/nut-13/*`** (not in the PR diff). Zero errors in files of the PR. |
+| ESLint, PR files only, with extra `complexity` (10) and `max-lines-per-function` (40) rules (read-only) | `npx eslint <files changed in PR>` | 0 errors. Complexity: no function above 10. One production function above 40 lines (STD-03). Longer functions are only test `describe` blocks (not flagged). |
+| Prettier | `npx prettier --check .` and on PR files | PR files clean. The only warning is QA's untracked `tests/acceptance/nut-13/ac1-ac3-ac6-sender.test.ts`. |
+| Type-check | `npx tsc --noEmit --incremental false` | 1 error, in QA's untracked `tests/acceptance/nut-13/ac7-ac9-env.test.ts(41,15)` (TS2783). No error in PR files. |
+| CI on `a1ae841` | per Dev Record and orchestrator brief (run 48941884111) | green (quality, security, e2e). Not re-run by this reviewer. |
+| Secret scan, dependency audit | not run locally | CI Gitleaks, `npm audit` and Semgrep are green per the security review; see the security report. |
+| `.env.example` | not reviewed | `git diff` on this file is blocked by a deny rule in this environment. I did not work around it. README and the env tests were reviewed instead. The orchestrator should confirm it holds placeholders only (`RESEND_API_KEY` blank, `EMAIL_FROM` a sample address). |
+
+Note for the orchestrator: the five lint errors and the tsc error come from QA's work in progress in the shared worktree. They are not part of PR #48 at `a1ae841`, but they would fail `npm run lint` and `tsc` if QA commits them as they are.
+
+## Findings
+| ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
+|----|----------|-----------|-----------------|-------|--------|---------------|
+| STD-01 | Major | `prisma/schema.prisma:27`; `prisma/migrations/20261211180000_create_email_outbox/migration.sql:13` | Coding Standards §10 SQL (naming: indexes `idx_<table>_<columns>`) | The index uses Prisma's default name `email_outbox_created_at_id_idx`, not `idx_email_outbox_created_at_id`. | A merged migration is never edited (§10 SQL), so the name stays wrong forever, or costs an extra rename migration later. | Add `map:` to the index and regenerate the migration before merge (branch not merged, so allowed). Re-run the drift check. See notes. |
+| STD-02 | Major | `src/server/repositories/email-outbox.ts:29-35` and `:40-43` | Coding Standards §10 SQL ("No `SELECT *`; use explicit `select` in Prisma") | `create` and `findMany` give no `select`, so Prisma reads and returns every column. | This is the first repository in the code base and the pattern is copied by every later one (auth, food, diary). A later added column (for example a `deleted_at` or a blob) silently starts leaving the database. | `findMany({ select: { id: true, toAddress: true, subject: true, bodyText: true, createdAt: true }, orderBy, take })`. For `create`, add `select: { id: true }`. Share one `OUTBOX_SELECT` constant so `OutboxRecord` and the query cannot drift. |
+| STD-03 | Minor | `src/server/email/resend-adapter.ts:86-139` | Coding Standards §1 (functions ≤ 40 lines; justify exceptions inline) | `createResendAdapter` is 51 code lines (lazy SDK loader plus the whole `send` flow). No inline justification. | Harder to read. The loader and the send flow are two concerns in one closure. | Extract `createClientLoader(options): () => Promise<ResendClient>` (lines 87-100), leaving `createResendAdapter` at about 35 lines. |
+| STD-04 | Minor | `e2e/support/next-server.ts:11`, `e2e/support/outbox-db.ts:7` (also `playwright.config.ts:6`, `tests/integration/setup.ts:17`) | Coding Standards §1 (DRY, rule of three); §5 (credentials in code, local dummy) | The local database URL, with the local-only dummy password, is now written four times, two of them new in this PR. | One change of the local compose password or port needs four edits. Duplicated credential-shaped strings add noise for the secret scanner. | Put it in one e2e support module (for example `e2e/support/local-database.ts`) imported by both new helpers (and later by `playwright.config.ts`). Leave `tests/integration/setup.ts` for a separate cleanup. |
+| STD-05 | Minor | `src/lib/format-utc-timestamp.ts:1,16`; `src/components/dev/outbox-table.tsx:45` | Coding Standards §10 Frontend ("All user-facing strings live in one resource file", NFR-10) | The text `UTC` is appended in code, and the column header in `en.json` (`Sent (UTC)`) already says it. The `en-GB` locale is also hard-coded. | The visible text is built outside `en.json`, so the zone name appears twice and cannot be translated or changed in one place. Dev-only page, so impact is small. | Return the date text without the suffix and let the header say UTC (adjust `format-utc-timestamp.test.ts` and the e2e text checks), or pass the suffix in through `labels`. |
+| STD-06 | Minor | `src/server/email/email-policy.ts:1` | Architecture §10 (`server/` modules are server-only); consistency with the other files in the folder | `email-policy.ts` is the only non-test file in `src/server/email/` without `import "server-only"`. | If a client component imports it later, nothing fails at build time. It only reads env values today, so the risk is low. | Add `import "server-only";` as the first line. Vitest already stubs the module (`tests/stubs`). |
+| STD-07 | Minor | `src/server/config/env-schema.ts:13-14` vs `src/server/email/email-sender.ts:26-27` | Coding Standards §8 (comments explain why) and §1 (no magic numbers) | Two constants cite the same RFC 5321 limit with different values (320 for `EMAIL_FROM`, 254 for `to`). The 320 comment says "Longest mailbox the SMTP standards allow", which is not what 320 is. | A reader cannot tell whether the two numbers should match. | State what 320 is (a `Name <address>` value, with room for a display name) and say that 254 in `email-sender.ts` is the address-only limit. Or derive `EMAIL_FROM`'s cap from the same named constant plus a display-name allowance. |
+| STD-08 | Minor | `src/server/email/resend-adapter.ts:121-128` | Coding Standards §3 (shared modules are reused, not re-implemented) | The `RATE_LIMITED` Result is written out by hand (`{ ok: false, error: {...} }`) because `fail()` in `src/lib/result.ts:24` cannot carry `retryAfter`. | Two places now build the Result shape. A future change to `ResultError` must be applied twice. | Add an optional `retryAfter` argument (or a `failRateLimited(message, retryAfter)` helper) in `lib/result.ts` with a test, and use it here. Keep the change small. A separate story is acceptable if you prefer not to touch `lib/result` in this PR. |
+| STD-09 | Info | `src/server/email/resend-adapter.ts:8-12` | Coding Standards §10 TypeScript ("Prefer `readonly`") | The payload type `{ from: string; to: string; subject: string; text: string }` has mutable properties. | None today. | `Readonly<{ ... }>`. Optional. |
+| STD-10 | Info | `src/server/email/outbox-adapter.ts:14,33`; `src/server/email/resend-adapter.ts:119,132` | Coding Standards §4 (structured logs with request IDs); Dev Context (log code and static message only until STORY-01.08) | Four `console.error` calls with fixed text and no request ID. No address, subject, body, key or provider text is logged. | This is the agreed interim, the same as `api/health/route.ts:19`. | Good practice noted. When the redacting logger arrives, replace these four calls. Record this as part of that story's scope. |
+| STD-11 | Info | commit `e938d56` | Coding Standards §9 ("One logical change per commit") | One commit holds the dependency, migration, adapters, page, shadcn table, tests and e2e helpers. | The PR is squash-merged, so no effect on `master`. Branch name, Conventional Commits and the `[NUT-13]` key are correct on all three commits. | None required. Smaller commits would help a future bisect on the branch. |
+| STD-12 | Info | `package-lock.json` (new `fast-sha256` 1.3.0) | Coding Standards §5 (dependencies: licence check); §11 | `resend` 6.43.2 is MIT, exact-pinned and approved in architecture §11. The lock file adds four transitive packages: MIT, MIT-0, MIT and **Unlicense** (`fast-sha256`, public domain). | Unlicense is permissive. If the company licence allow-list names licences, confirm it covers it. | Architect or master to confirm the licence list. No code change. |
+
+<details><summary>Detailed notes & code suggestions</summary>
+
+### STD-01
+**Current**
+```prisma
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+```
+```sql
+CREATE INDEX "email_outbox_created_at_id_idx" ON "email_outbox"("created_at" DESC, "id" DESC);
+```
+**Suggested**
+```prisma
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_email_outbox_created_at_id")
+```
+```sql
+CREATE INDEX "idx_email_outbox_created_at_id" ON "email_outbox"("created_at" DESC, "id" DESC);
+```
+The primary-key name `email_outbox_pkey` is Prisma's default. §10 SQL gives no rule for primary keys, so it is not a finding. Update the integration test if it asserts the index name, and re-run the drift check from the Dev Record.
+
+### STD-02
+**Suggested**
+```ts
+const OUTBOX_SELECT = {
+  id: true,
+  toAddress: true,
+  subject: true,
+  bodyText: true,
+  createdAt: true,
+} as const;
+
+export async function listNewestOutboxMessages(limit: number): Promise<OutboxRecord[]> {
+  return getDb().emailOutbox.findMany({
+    select: OUTBOX_SELECT,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+}
+```
+`insertOutboxMessage` can use `select: { id: true }`. The e2e helper `e2e/support/outbox-db.ts` and the integration test use unselected reads and writes. That is test code and not a finding.
+
+### STD-03
+**Suggested** (shape only)
+```ts
+function createClientLoader(options: ResendAdapterOptions): () => Promise<ResendClient> {
+  let loading: Promise<ResendClient> | undefined;
+  return () => {
+    if (options.client !== undefined) return Promise.resolve(options.client);
+    loading ??= import("resend").then(/* same handlers as now */);
+    return loading;
+  };
+}
+```
+</details>
+
+## Good practice noted
+- Layering is followed: `app/dev/outbox/page.tsx` goes through `server/email` and `server/services/outbox`, the repository is reached only from services, and `components/dev` has no server imports. `lib/linkify.ts` is pure.
+- No `any`, no `!`, no `enum`. The few `as` casts sit on constants (`as const`) or on a commented test cast. There are no untracked TODOs, no debug statements and no commented-out code.
+- The repository comment explains why there is no `userId` (rows are not user-owned, §10 SQL row-level rule). `deleteOutboxOlderThan` rejects bad arguments before touching the database and has an injectable clock.
+- Env errors name variables only; `validateMessage` names fields only; the Resend key is never read outside the adapter options.
+- Docs: README gained an Email section, `en.json` holds the new strings, and the architecture's source tree is respected (`components/dev`, `dev/outbox`). Test files sit next to the code, and `tests/integration` is used for real-Postgres tests as the architecture says. Test data is synthetic (`example.test`, `FAKE_KEY_NOT_REAL_*`).
+- Test names start with the AC ID (`AC-6 maps 429 …`) rather than the `should_…` pattern shown in §6. This matches the existing NUT-11 and NUT-14 tests, so I treat it as the project convention (no finding).
+
+## Previous Findings (re-review only)
+Not applicable (round 1).
+
+## Hand-off
+- Status: COMPLETE
+- Artefacts written/updated: `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-nut13-dev/docs/06-reviews/NUT-13/standards.md` (uncommitted)
+- Jira / GitHub updates: Jira NUT-13 hand-off comment (see the run summary). No GitHub post (`PR_REVIEW_STYLE = summary`).
+- Open questions: none
+- Risks raised: none new
+- Recommended next agent: orchestrator — consolidate with quality, security, performance and QA, then send STD-01 and STD-02 (and the Minor items) to the developer in one pass
