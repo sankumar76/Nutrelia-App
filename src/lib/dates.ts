@@ -4,6 +4,9 @@
  * zones cannot change which day is shown.
  */
 
+/** The Diary's path; one day lives below it (`/diary/2026-11-18`). */
+export const DIARY_ROOT = "/diary";
+
 const DATE_PARAM = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_PARAM_LENGTH = 10;
 const MIN_YEAR = 1;
@@ -57,6 +60,16 @@ export function todayInZone(timeZone: string, now: Date = new Date()): string {
   const part = (type: "year" | "month" | "day"): string =>
     parts.find((entry) => entry.type === type)?.value ?? "";
   return `${part("year").padStart(4, "0")}-${part("month")}-${part("day")}`;
+}
+
+/** The path of one Diary day, for a `YYYY-MM-DD` string that is already known to be valid. */
+export function diaryDayPath(day: string): string {
+  return `${DIARY_ROOT}/${day}`;
+}
+
+/** The path of today's Diary in an IANA time zone: the one rule behind every "open today" link. */
+export function todayDiaryPath(timeZone: string, now: Date = new Date()): string {
+  return diaryDayPath(todayInZone(timeZone, now));
 }
 
 /**

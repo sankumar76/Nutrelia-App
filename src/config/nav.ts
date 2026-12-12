@@ -1,4 +1,5 @@
 import { AppleIcon, BookOpenIcon, EllipsisIcon, type LucideIcon } from "lucide-react";
+import { DIARY_ROOT } from "@/lib/dates";
 
 /**
  * Navigation items of the app shell (architecture section 12 rows 10 and 11, A-ARCH-04). Items
@@ -9,9 +10,12 @@ import { AppleIcon, BookOpenIcon, EllipsisIcon, type LucideIcon } from "lucide-r
 export interface NavItem {
   readonly id: string;
   readonly labelKey: string;
+  /** The item's section path; it is also the prefix that makes the item current (`isActivePath`). */
   readonly href: string;
   readonly icon: LucideIcon;
   readonly enabled: boolean;
+  /** The link opens today's day below `href`, so a click needs no redirect (NUT-15 PRF-04). */
+  readonly opensToday?: boolean;
 }
 
 export interface NavGroup {
@@ -26,7 +30,14 @@ export const SIDEBAR_GROUPS: readonly NavGroup[] = [
     id: "track",
     labelKey: "groups.track",
     items: [
-      { id: "diary", labelKey: "items.diary", href: "/diary", icon: BookOpenIcon, enabled: true },
+      {
+        id: "diary",
+        labelKey: "items.diary",
+        href: DIARY_ROOT,
+        icon: BookOpenIcon,
+        enabled: true,
+        opensToday: true,
+      },
     ],
   },
   {
@@ -46,7 +57,14 @@ export const SIDEBAR_GROUPS: readonly NavGroup[] = [
 
 /** Phone bottom bar (below 768 px). More arrives with STORY-02.02. */
 export const BOTTOM_BAR_ITEMS: readonly NavItem[] = [
-  { id: "diary", labelKey: "items.diary", href: "/diary", icon: BookOpenIcon, enabled: true },
+  {
+    id: "diary",
+    labelKey: "items.diary",
+    href: DIARY_ROOT,
+    icon: BookOpenIcon,
+    enabled: true,
+    opensToday: true,
+  },
   { id: "foods", labelKey: "items.foods", href: "/foods", icon: AppleIcon, enabled: false },
   { id: "more", labelKey: "items.more", href: "/more", icon: EllipsisIcon, enabled: false },
 ];
@@ -60,6 +78,11 @@ export function enabledSidebarGroups(groups: readonly NavGroup[] = SIDEBAR_GROUP
 
 export function enabledBottomBarItems(items: readonly NavItem[] = BOTTOM_BAR_ITEMS): NavItem[] {
   return items.filter((item) => item.enabled);
+}
+
+/** Where an item's link goes: its section path, or today's page below it when `opensToday`. */
+export function navTargetHref(item: NavItem, today: string): string {
+  return item.opensToday === true ? `${item.href}/${today}` : item.href;
 }
 
 /** An item is current on its own path and below it: `/diary` is current on `/diary/2026-11-18`. */

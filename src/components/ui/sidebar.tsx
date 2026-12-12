@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { Slot } from "radix-ui";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LabelTooltip } from "@/components/common/label-tooltip";
+import { DESKTOP_QUERY, TABLET_QUERY } from "@/lib/breakpoints";
 import { buildSidebarCookie } from "@/lib/sidebar-state";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +13,11 @@ import { cn } from "@/lib/utils";
 //  - `cn` is imported from `@/lib/utils`; the block is Prettier-formatted.
 //  - No phone branch: the `useIsMobile` hook and the `Sheet` are removed. Below 768 px the menu is
 //    `display: none` and the bottom bar takes over, so the layout cannot flash or leave a gap.
-//    (`sheet.tsx` and `use-mobile.ts` are not added: nothing opens an overlay in this story, SEC-07.)
+//    (`sheet.tsx` and `use-mobile.ts` are not added: no Dialog, Sheet or other scroll-lock overlay
+//    opens in this story. Only a Tooltip opens, and it injects no `<style>` element, so the
+//    `get-nonce` wiring of SEC-07 is not needed yet.)
+//  - The rail tooltip is `LabelTooltip`: Radix Tooltip is fetched after hydration from 768 px and
+//    never opens while the label is visible (PRF-02, QLT-05).
 //  - Two states instead of one (UX section 4.3): the remembered one from 1024 px, an in-memory one
 //    from 768 to 1023 px that always starts as the rail. The `nav-rail:` variant in globals.css
 //    reads them, so the server HTML is already right.
@@ -25,11 +30,6 @@ import { cn } from "@/lib/utils";
 //    `SidebarRail`, `SidebarTrigger` ("Toggle Sidebar" text), `SidebarInset`, and the input, action,
 //    badge, skeleton, separator and sub-menu parts.
 
-/** Wide screens: the full layout from 1024 px (UX section 4.1). */
-const DESKTOP_QUERY = "(min-width: 1024px)";
-/** From this width the side menu replaces the bottom bar. */
-const TABLET_QUERY = "(min-width: 768px)";
-
 function readIsDesktop(): boolean {
   return window.matchMedia(DESKTOP_QUERY).matches;
 }
@@ -39,9 +39,18 @@ function readIsDesktopOnServer(): boolean {
   return true;
 }
 
+function subscribeToNothing(): () => void {
+  return () => undefined;
+}
+
 interface SidebarContextProps {
   /** True while the menu is shown at full width (224 px) at the current screen width. */
   readonly expanded: boolean;
+  /**
+   * False in the server HTML and during hydration, true afterwards. The server cannot know the
+   * width, so `expanded` is only a guess until then (QLT-04).
+   */
+  readonly hydrated: boolean;
   readonly toggleSidebar: () => void;
   /** Id of the menu element, for `aria-controls` on its button. */
   readonly menuId: string;
@@ -82,6 +91,11 @@ function SidebarProvider({
     };
   }, []);
   const isDesktop = React.useSyncExternalStore(subscribe, readIsDesktop, readIsDesktopOnServer);
+  const hydrated = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 
   const toggleSidebar = React.useCallback(() => {
     if (readIsDesktop()) {
@@ -95,8 +109,8 @@ function SidebarProvider({
 
   const expanded = isDesktop ? desktopOpen : tabletOpen;
   const contextValue = React.useMemo<SidebarContextProps>(
-    () => ({ expanded, toggleSidebar, menuId }),
-    [expanded, toggleSidebar, menuId],
+    () => ({ expanded, hydrated, toggleSidebar, menuId }),
+    [expanded, hydrated, toggleSidebar, menuId],
   );
 
   return (
@@ -126,7 +140,7 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<"div">)
       <div
         data-slot="sidebar-container"
         className={cn(
-          "bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 flex h-svh max-h-full w-full flex-col overflow-hidden border-r",
+          "bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 flex h-full max-h-svh w-full flex-col overflow-hidden border-r",
           className,
         )}
         {...props}
@@ -236,12 +250,9 @@ function SidebarMenuButton({
   if (tooltip === undefined) return button;
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="right" align="center" sideOffset={8} hidden={expanded}>
-        {tooltip}
-      </TooltipContent>
-    </Tooltip>
+    <LabelTooltip label={tooltip} side="right" sideOffset={8} suppressed={expanded}>
+      {button}
+    </LabelTooltip>
   );
 }
 

@@ -11,7 +11,8 @@ import {
   SidebarMenu,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { enabledSidebarGroups } from "@/config/nav";
+import { enabledSidebarGroups, navTargetHref } from "@/config/nav";
+import { diaryDayPath } from "@/lib/dates";
 import { SideNavLink } from "./side-nav-link";
 import { UserCard } from "./user-card";
 
@@ -20,7 +21,14 @@ import { UserCard } from "./user-card";
  * `config/nav.ts`, and the user card at the bottom. A Server Component: only the links and the
  * collapse state need the browser. The CSS decides what shows at each width.
  */
-export async function AppSidebar({ userName }: { readonly userName: string }) {
+export async function AppSidebar({
+  userName,
+  today,
+}: {
+  readonly userName: string;
+  /** The server's current day, so the Diary links go to it without a redirect (PRF-04). */
+  readonly today: string;
+}) {
   const shell = await getTranslations("Shell");
   const nav = await getTranslations("Nav");
   const app = await getTranslations("App");
@@ -29,7 +37,7 @@ export async function AppSidebar({ userName }: { readonly userName: string }) {
     <Sidebar>
       <SidebarHeader>
         <Link
-          href="/diary"
+          href={diaryDayPath(today)}
           aria-label={shell("logoLabel")}
           className="text-sidebar-foreground nav-rail:justify-center nav-rail:px-0 nav-rail:[&_[data-slot=logo-name]]:hidden flex min-h-10 items-center rounded-lg px-2"
         >
@@ -45,7 +53,8 @@ export async function AppSidebar({ userName }: { readonly userName: string }) {
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.id}>
                     <SideNavLink
-                      href={item.href}
+                      href={navTargetHref(item, today)}
+                      activePath={item.href}
                       label={nav(item.labelKey)}
                       icon={<item.icon aria-hidden="true" />}
                     />

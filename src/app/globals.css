@@ -59,6 +59,9 @@
   --s6: 32px;
   --s7: 48px;
   --s8: 64px;
+  /* The phone bottom bar: 64 px plus the device's bottom inset (NUT-15, UX section 4.3). The bar,
+     its tabs, the shell's bottom padding and the scroll padding below all read this one value. */
+  --bottom-bar-size: calc(var(--s8) + env(safe-area-inset-bottom));
 
   /* Shape and depth: one radius, one shadow, one glass blur. */
   --radius: 12px;
@@ -343,7 +346,7 @@
   /* A focused control must not end up under the fixed bottom bar (NUT-15, 64 px plus the notch). */
   @media (width < 768px) {
     html:has([data-bottom-bar]) {
-      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+      scroll-padding-bottom: var(--bottom-bar-size);
     }
   }
 

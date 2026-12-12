@@ -6,6 +6,7 @@ import {
   enabledBottomBarItems,
   enabledSidebarGroups,
   isActivePath,
+  navTargetHref,
   type NavGroup,
 } from "./nav";
 
@@ -68,5 +69,23 @@ describe("isActivePath", () => {
     expect(isActivePath("/diary-archive", "/diary")).toBe(false);
     expect(isActivePath("/foods", "/diary")).toBe(false);
     expect(isActivePath("/", "/diary")).toBe(false);
+  });
+});
+
+describe("navTargetHref (PRF-04)", () => {
+  it("sends the Diary link to the given day, and any other link to its own path", () => {
+    const diary = BOTTOM_BAR_ITEMS.find((item) => item.id === "diary");
+    const foods = BOTTOM_BAR_ITEMS.find((item) => item.id === "foods");
+    if (diary === undefined || foods === undefined) throw new Error("nav item missing");
+    expect(navTargetHref(diary, "2026-11-18")).toBe("/diary/2026-11-18");
+    expect(navTargetHref(foods, "2026-11-18")).toBe("/foods");
+  });
+
+  it("keeps the item current on the day it links to", () => {
+    const diary = SIDEBAR_GROUPS.flatMap((group) => group.items).find(
+      (item) => item.id === "diary",
+    );
+    if (diary === undefined) throw new Error("diary item missing");
+    expect(isActivePath(navTargetHref(diary, "2026-11-18"), diary.href)).toBe(true);
   });
 });

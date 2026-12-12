@@ -1,8 +1,6 @@
-import { redirect } from "next/navigation";
-import { DEFAULT_TIME_ZONE } from "@/config/app";
-import { todayInZone } from "@/lib/dates";
+import { redirectToTodayDiary } from "@/server/redirect-to-today";
 
-/** The signed-in landing is today's Diary (architecture section 12 row 10); a temporary redirect (307). */
-export default function HomePage(): never {
-  redirect(`/diary/${todayInZone(DEFAULT_TIME_ZONE)}`);
+/** The signed-in landing is today's Diary (architecture section 12 row 10). */
+export default async function HomePage(): Promise<never> {
+  return redirectToTodayDiary();
 }
