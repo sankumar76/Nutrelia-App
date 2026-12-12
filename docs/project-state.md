@@ -136,6 +136,9 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | orchestrator | NUT-13 round-2 wave: QA re-verify (5 pinned tests, DEF-015) + 4 delta reviews. NUT-15: E1 lint/tsc/unit 1097 OK at 5a160ec; delta reviews STD R4, QLT, SEC all AWC; SEC-08 (prefetch bypass) + SEC-09/QLT-13 sent back to developer in-pass; QA F5 held for that SHA | NUT-13, NUT-15 |
+| 2026-12-12 | developer | NUT-13 round 2: A1–A3, B1–B11 fixed, head 4acb885 (CI red only on 5 QA-pinned tests); B12/DEF-016 not fixed (needs notFound/streaming rework) → master | NUT-13 14818 |
+| 2026-12-12 | developer | NUT-15 F2/F3 at 5a160ec (DEF-009 proxy guard, DEF-010 skip-link focus padding); F4: DEF-011 not fixed, stays C36 | NUT-15 14814 |
 | 2026-12-12 | orchestrator | NUT-13 consolidated fix list + 4 reports committed 9b41457; developer round 2 started (A1–A3, B1–B12) | NUT-13, PR #48 |
 | 2026-12-12 | qa-engineer | NUT-13 ACCEPT at f0a3743 (AC-1..9 pass; e2e 779/4 non-product; CI 48959198499); DEF-015 NUT-86 #55, DEF-016 NUT-87 #56 (Sev-3) | NUT-13 14810–11 |
 | 2026-12-12 | orchestrator | NUT-15 fix pass briefed: developer F2–F4, QA F1 then F5; standards R3 committed eee4909; STD-27/28 → #58 | NUT-15 14809, PR #46 |
