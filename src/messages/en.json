@@ -11,6 +11,26 @@
     "title": "Page not found",
     "body": "We could not find the page you were looking for."
   },
+  "Email": {
+    "sendFailed": "The email could not be sent. Please try again.",
+    "rateLimited": "Too many emails were sent. Please try again shortly.",
+    "invalidMessage": "The email could not be sent because its address, subject or text is not valid.",
+    "fieldInvalid": "This value is not valid."
+  },
+  "Outbox": {
+    "title": "Test mailbox",
+    "intro": "Messages the app would have sent, newest first. This test tool exists only where the outbox is on, and it is not linked from the app.",
+    "caption": "Messages the app sent",
+    "limitNote": "Shows the newest 100 messages at most.",
+    "empty": "No messages yet",
+    "columns": {
+      "to": "To",
+      "subject": "Subject",
+      "received": "Sent (UTC)",
+      "utc": "UTC",
+      "message": "Message"
+    }
+  },
   "Gallery": {
     "title": "Component gallery",
     "intro": "Every base component in all its states, in the active theme. Switch your device or browser between light and dark to compare. This page exists only in local, CI and preview builds.",

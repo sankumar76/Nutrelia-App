@@ -2,7 +2,7 @@ import "server-only";
 import { parseEnv, type Env } from "./env-schema";
 
 export { APP_ENVS, EMAIL_TRANSPORTS, EnvValidationError, parseEnv } from "./env-schema";
-export type { Env, EnvSource } from "./env-schema";
+export type { EmailEnv, Env, EnvSource } from "./env-schema";
 
 let cached: Env | undefined;
 

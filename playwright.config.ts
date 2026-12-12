@@ -1,9 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { LOCAL_DATABASE_URL } from "./e2e/support/local-database";
 
 const PORT = process.env["E2E_PORT"] ?? "3100";
 const allBrowsers = process.env["E2E_ALL_BROWSERS"] === "true";
-// The docker-compose.yml database (npm run db:up). CI passes its own service-container URLs.
-const LOCAL_DATABASE_URL = "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
 
 /**
  * Runs against a production build (`npm run build` first), as CI does. Chromium only unless

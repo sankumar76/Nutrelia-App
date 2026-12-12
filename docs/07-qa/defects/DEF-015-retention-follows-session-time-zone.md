@@ -1,0 +1,34 @@
+# DEF-015: deleteOutboxOlderThan follows the database session time zone
+
+| Field | Value |
+|-------|-------|
+| Story / AC | NUT-13 (STORY-01.03) / AC-8 |
+| Severity | Sev-3 Moderate (latent: a UTC database is exact) |
+| Priority | P3 |
+| Type | Product |
+| Jira / GitHub | [NUT-86](https://sankumar76.atlassian.net/browse/NUT-86) / [#55](https://github.com/sankumar76/Nutrelia-App/issues/55) |
+| Status | Open |
+| Found by / date | qa-engineer, 2026-12-12 |
+| Build / commit | PR #48 at `a1ae841` |
+| Environment | Windows 11, Node 24, local Docker Postgres 17 (UTC by default), scratch database per test |
+
+## Steps to Reproduce
+1. Scratch database, `ALTER DATABASE <db> SET timezone TO 'America/Los_Angeles'` (also `Asia/Kolkata`); open a new connection.
+2. Insert four rows by SQL with explicit instants: cutoff - 1 day, cutoff - 1 ms, cutoff, cutoff + 1 ms (cutoff `2026-12-04T12:00:00.000Z`).
+3. `deleteOutboxOlderThan(7, new Date("2026-12-11T12:00:00.000Z"))`.
+
+## Expected / Actual
+Expected 2 deleted, the rows at and after the cutoff stay. Actual: Los Angeles 4 (rows up to 8 h younger than the cutoff are lost), Kolkata 1, UTC 2.
+
+## Evidence
+`tests/acceptance/nut-13/db-outbox.test.ts` "AC8-08 database time zone ..." (passes for UTC, `it.fails` for the two other zones). A `Date` written to the `timestamptz` column through Prisma shifts by the zone offset in the same way, which shows the parameter reaches Postgres without a zone.
+
+## Suspected Area
+`src/server/repositories/email-outbox.ts`, `deleteMany({ where: { createdAt: { lt: cutoff } } })`. Fix idea: compare in SQL with an explicit instant (`Prisma.sql` and `${cutoff.toISOString()}::timestamptz`) or pin the pool's session zone to UTC. Impact is small: the supported environments run in UTC and the table is a 7-day test mailbox.
+
+## Fix & Verification
+| Step | By | Date | Ref |
+|------|----|------|-----|
+| Fixed | developer | | |
+| Regression test added | developer | | remove `it.fails` on the two non-UTC cases |
+| Verified | qa-engineer | | |
