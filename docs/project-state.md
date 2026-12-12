@@ -22,11 +22,28 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-12 by master (NUT-15 story gate attempt 1: NO-GO for merge at 679b6c1, PR CI red (DEF-014); fix pass F1–F5 (DEF-009, DEF-010, DEF-014), CONDITIONAL GO on E1–E6 without a new master call; D-024; C36–C39; RISK-019) |
 
-## ▶ Resume point (updated 2026-12-12, RUNNING; NUT-15 fix pass + NUT-13 QA + NUT-17 dev)
+## ▶ Resume point (updated 2026-12-12, PAUSED on delivery lead's request; no agents running)
 
 - **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
 - **Master head:** d6727c9 (PR #44, C35 test-only, squash). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8). C35 closed (gate-log edf1d66); QLT-07/08 → #41.
-- **Next step (resume here), PIPELINED:** NUT-15 PR #46: master story gate = NO-GO attempt 1 with recorded conversion (gate-log 1e17b2a + amendment 075ad0c, D-024). In flight: developer F2/F3/F4 (DEF-009, DEF-010, optional DEF-011) in the main worktree; QA F1 (DEF-014 nfr.yml allow-list, C36/C37 marker reasons, test-plan §10, STD-24/25/26) in `wt-nut15-qa`; QA F5 (verify, all-browser e2e ≤ 2 workers, green PR CI on the exact head) after the dev fix. Then delta reviews: quality `9036e58..head`, security F2, standards Round 4 F1–F3. Then orchestrator checks E1–E6, appends the conversion, runs M1–M4 (labels, squash title `feat(shell): responsive app shell and empty Diary (DS-01) [NUT-15]`, watch master run, C38 runner dispatch). Also in flight: NUT-13 developer round 2 (PR #48, fix list 9b41457; QA ACCEPT f0a3743, DEF-015/016), NUT-17 developer (`wt-nut17-dev`, stacked on NUT-15; rebase onto master after merge). STD-27/28 → #58. Build lock: `.claude/tmp/build-lock-3` (`build.lock`, `build-lock-2` stale, for housekeeper/Santhosh). Design: arch v1.0.7 a5f87c7, UX 0.9 4ca305f (on PR #46 branch). PO 14728–31, 14741–42; scrum-master fold-in 14743–46; QA designs: NUT-13 f5ef76d, 17 60cdd89, 18 1e001c6, 19 8e090ea, 16 8dfba18.
+- **PAUSE STATE (2026-12-12).** Every branch is pushed. Nothing is uncommitted in the story worktrees, apart from the user's own files in the main worktree. No WIP commits. build-lock-3 is free. The stale `build.lock` and `build-lock-2` remain. Scratch `nutrelia_test_*` databases are left on the local Postgres (owners unknown).
+- **Next step (resume here), in order:**
+  1. **NUT-15, PR #46, head `b758187`** (feat/NUT-15-app-shell-diary; main worktree and `wt-nut15-qa` on qa/NUT-15-automation at a79f2ec, both clean).
+     - Master gate is NO-GO attempt 1 with recorded conversion (gate-log 1e17b2a + 075ad0c, D-024).
+     - Fix pass is complete: developer 5a160ec (DEF-009 proxy guard, DEF-010 skip link; DEF-011 not fixed → C36) + 812c186 (SEC-08 prefetch matcher, SEC-09/QLT-13 route-agnostic `src/lib/request-path.ts`). QA F1 aadc88d (DEF-014 = NUT-89/#59) and F5 test commits 9c2e2fa, 73b2f78, a79f2ec (markers removed, QLT-15, STD-29, prefetch and hostile cases).
+     - E2 met: all delta reviews approve. Standards R4 + addendum AWC (head 73b2f78), quality R3 + addendum AWC, security R3 + addendum APPROVE, performance R3 addendum APPROVE. Reports committed b758187.
+     - E1 partly done: lint, tsc, unit 1097 at 5a160ec. Still to do on the final head: build plus lint, tsc and unit.
+     - **To resume:** qa-engineer F5 remainder: build, then `E2E_ALL_BROWSERS=true` e2e with 2 workers under build-lock-3, Fix & Verification rows DEF-009/010/014, Round 2 addendum, cite green PR CI on the final head, verdict. CI 48971915186 is green on 73b2f78; there is no run yet on a79f2ec or b758187. Then orchestrator: E1 on the final head, E1–E6 conversion record, M1–M4 (labels, squash title `feat(shell): responsive app shell and empty Diary (DS-01) [NUT-15]`, watch the master run, C38 runner dispatch), housekeeper.
+  2. **NUT-13, PR #48, head `f082aef`** (`wt-nut13-dev`, clean).
+     - Developer round 2 4acb885 (A1–A3, B1–B11) and round 3 25fcf09 (wording + linkify test). B12/DEF-016 (NUT-87/#56) not fixed → master.
+     - QA test updates 64f6d96: DEF-015 (NUT-86/#55) verified by tests, row not filled, not closed. QLT-R2-04 disproved: the cap counts code points.
+     - Reviews: round 2 all four AWC/APPROVE, quality round 3 AWC. Reports committed f082aef.
+     - **To resume:** QA full Vitest, build, all-browser e2e with 2 workers, addendum, DEF-015 close, CI citation, verdict. Then master story gate: DEF-016 with #49/#52 (quality and security support deferral, conditioned on fixing it before any public env with a closed gate); QLT-05/#49; raw-SQL exception (`coding-standards.md:92`); architect items QLT-R2-03 (UTC sessions before S2), SEC-03/04/05.
+  3. **NUT-17, head `24202b9`** (`wt-nut17-dev`, clean, no PR).
+     - Stacked on NUT-15 5a160ec via merge 793131b. All ACs coded.
+     - **To resume:** recreate the scratch DB and `prisma migrate deploy`; build plus full 3-browser e2e under the lock (the last fixes are not re-run); `npm test` once. After NUT-15 merges, `git rebase --onto origin/master <NUT-15 head> feat/NUT-17-register`. Then open the PR.
+     - **Architect decision needed:** `/register` is 225.3 KiB gzip, over the 200 KiB budget (Major). Only dropping react-hook-form gets it under 190 KiB, and that conflicts with arch §10 UI rule 1.
+- **#58 tech debt** collects STD-27/28, QLT-14, SEC-10 (§8/C15 proxy rule, architect), NUT-13 QLT-R3-01, PRF-07/08. QLT-13 resolved. Design: arch v1.0.7 a5f87c7, UX 0.9 4ca305f (on PR #46 branch). PO 14728–31, 14741–42; scrum-master fold-in 14743–46; QA designs: NUT-13 f5ef76d, 17 60cdd89, 18 1e001c6, 19 8e090ea, 16 8dfba18.
 - **NUT-15:** In Progress. QA test design 0.2 at 250c73b on `qa/NUT-15-test-design` (OQ-1..13 closed; OQ-14 non-blocking: H1/title for years < 1000, default 4-digit padding). Developer merges that branch into the feature branch; carries C30/C31/C32.
 - **For Santhosh:** delete squash-merged `fix/NUT-14-c35-e2e-networkidle` (local + origin), stale `docs/NUT-1-sprint-01-start` and `tmp/NUT-11-ac4-violations` locally (agents may not delete branches).
 - **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
@@ -136,6 +153,8 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | orchestrator | PAUSED on the delivery lead's request. Heads: NUT-15 b758187, NUT-13 f082aef, NUT-17 24202b9, all pushed and clean. Review reports committed. Resume point updated | NUT-1 |
+| 2026-12-12 | reviewers | NUT-15 delta: STD R4 AWC, QLT R3 AWC, SEC R3 APPROVE, PRF addendum APPROVE (SEC-08/09, QLT-13 fixed at 812c186). NUT-13 round 2: all four AWC; QLT R3 AWC at 25fcf09 | NUT-15 14815–28, NUT-13 14819–27 |
 | 2026-12-12 | orchestrator | NUT-13 round-2 wave: QA re-verify (5 pinned tests, DEF-015) + 4 delta reviews. NUT-15: E1 lint/tsc/unit 1097 OK at 5a160ec; delta reviews STD R4, QLT, SEC all AWC; SEC-08 (prefetch bypass) + SEC-09/QLT-13 sent back to developer in-pass; QA F5 held for that SHA | NUT-13, NUT-15 |
 | 2026-12-12 | developer | NUT-13 round 2: A1–A3, B1–B11 fixed, head 4acb885 (CI red only on 5 QA-pinned tests); B12/DEF-016 not fixed (needs notFound/streaming rework) → master | NUT-13 14818 |
 | 2026-12-12 | developer | NUT-15 F2/F3 at 5a160ec (DEF-009 proxy guard, DEF-010 skip-link focus padding); F4: DEF-011 not fixed, stays C36 | NUT-15 14814 |
