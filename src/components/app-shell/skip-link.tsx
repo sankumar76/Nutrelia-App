@@ -3,7 +3,7 @@ export function SkipLink({ label }: { readonly label: string }) {
   return (
     <a
       href="#main-content"
-      className="bg-primary text-primary-foreground sr-only z-50 rounded-lg px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      className="bg-primary text-primary-foreground sr-only z-50 rounded-lg font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
     >
       {label}
     </a>

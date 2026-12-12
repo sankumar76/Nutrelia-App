@@ -88,6 +88,25 @@ export function isValidDateParam(value: unknown): value is string {
   return day >= 1 && day <= daysInMonth(year, month);
 }
 
+/**
+ * True when the date segment of a `/diary/<segment>` path is not valid percent-encoding
+ * (`/diary/%`, `/diary/%zz`). Next.js decodes the segment while it matches the route and answers
+ * 500 on a decode error before any page code runs (DEF-009), so the proxy checks the raw path
+ * first. Only the decode failure (`URIError`) counts; any other error is rethrown.
+ */
+export function hasMalformedDiaryDate(pathname: string): boolean {
+  const prefix = `${DIARY_ROOT}/`;
+  if (!pathname.startsWith(prefix)) return false;
+  const segment = pathname.slice(prefix.length).split("/", 1)[0] ?? "";
+  try {
+    decodeURIComponent(segment);
+    return false;
+  } catch (error) {
+    if (error instanceof URIError) return true;
+    throw error;
+  }
+}
+
 /** `2026-11-18` becomes `18 Nov 2026`: day without a leading zero, English month, 4-digit year. */
 export function formatDiaryDate(value: string): string {
   if (!isValidDateParam(value)) throw new RangeError("formatDiaryDate: not a calendar date");

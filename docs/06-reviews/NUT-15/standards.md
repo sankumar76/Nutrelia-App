@@ -205,3 +205,81 @@ QA branch advisory, not counted: Minor 2 (STD-19, STD-20), Info 1 (STD-21).
 - Open questions: none
 - Risks raised: none
 - Recommended next agent: orchestrator, to consolidate round 2; developer for STD-14 (one line, optional but cheap); solution-architect for STD-15/16; qa-engineer for STD-19/20 before its branch merges
+
+---
+
+# Round 3 (QA delta)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 3 (QA automation delta only) |
+| Diff reviewed | `c12adb6..origin/feat/NUT-15-app-shell-diary` (head 679b6c1; 24 files, +3068): `e2e/nut-15-qa-*` (6 specs), `e2e/perf/`, `e2e/support/{qa-shell,qa-globals.d,variant-server}`, `tests/acceptance/nut-15/*` (5 files), `.github/workflows/nfr.yml`, `.github/lighthouserc.json`, `docs/07-qa/**` |
+| Date | 2026-12-12 |
+| **Verdict** | **REQUEST CHANGES** (2 Major open: STD-22, STD-23; plus 3 Minor and 2 Info) |
+
+## Checks Run (round 3)
+| Check | How | Result |
+|-------|-----|--------|
+| Prettier | each of the 24 changed files read with `git show` and piped through `prettier --stdin-filepath` (no checkout, no file written in the repo) | all 24 formatted |
+| ESLint, `tsc --noEmit` | not run locally (QA files are not in the working tree; no checkout allowed). Evidence: CI run 48957310410 on head 679b6c1, job `quality`: `prettier --check .` success, `npm run lint` success, `npx tsc --noEmit` success | pass |
+| Vitest | CI step "Run npm test" on 679b6c1: **2 failed, 1070 passed, 1 skipped** (72 files) | **FAIL**, see STD-22. `build` skipped behind it; `e2e` job skipping |
+| Added-line scan of the QA files | `console.`, `TODO`, `FIXME`, `eslint-disable`, `@ts-`, `any`, `!` non-null, `as <Type>`, `test.fail/skip/fixme` | one `console.log` (inside a child-process string, `ac4-dates.test.ts:69`, not a debug statement); `as` casts only in `ac6-error-page.test.ts` (STD-24); markers in STD-23 |
+| File size | line counts of every added file | max 391 (`keyboard-a11y`); none over 400 |
+| Dependencies | `package.json` / lockfile not in the delta; `@lhci/cli@0.17.0` runs through `npx` in a dispatch-only workflow | no new project dependency |
+
+## Round 2 advisory items, verified
+| ID | Status | Evidence |
+|----|--------|----------|
+| STD-19 (shell-layout spec 485 lines) | **Fixed** | `nut-15-qa-shell-layout.spec.ts` is 341 lines; the AC10 cases moved to `nut-15-qa-no-sideways-scroll.spec.ts` (136); helpers in `e2e/support/qa-shell.ts` (86). All QA files <= 391 lines (a098592). |
+| STD-20 (`as` casts and `console.log` in QA specs) | **Fixed in `e2e/`, residue in `tests/acceptance`** | `as Element` / `as PerformanceNavigationTiming` replaced by `instanceof` guards (`cls-lcp.spec.ts` shows `last.element instanceof Element`, `nav instanceof PerformanceNavigationTiming`); `console.log` gone from the perf spec (the C32 figures go to `test.info().annotations` and an attachment); page globals declared once in `e2e/support/qa-globals.d.ts`. Four casts remain in `tests/acceptance/nut-15/ac6-error-page.test.ts`: STD-24. |
+| STD-21 (nfr.yml, lighthouserc, variant server: praise) | Still holds | `workflow_dispatch` only, `permissions: contents: read`, SHA-pinned actions with version comments, `persist-credentials: false`, placeholder credentials, exact `@lhci/cli` pin, `upload-artifact` with 7-day retention. `variant-server.ts` documents why the port is per project and worker and kills the child on timeout. But see STD-22 for what the placeholder variables in `nfr.yml` break. |
+
+## New findings
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-22 | **Major** | `.github/workflows/nfr.yml:17-18` against `tests/acceptance/nut-12/ac8-config.test.ts:23-43` (`UNPOOLED_ALLOWED`, `POOLED_ALLOWED`) | Tooling gate (§11: tests must pass in CI); Coding Standards §5 "secrets/config from the environment" (the NUT-12 AC-8 scan guards who may name a database variable) | PR #46 head 679b6c1 is red: `quality` > `npm test` fails the two `AC8-04` cases with `expected ['.github/workflows/nfr.yml'] to deeply equal []`. The new workflow names `DATABASE_URL` and `DATABASE_URL_UNPOOLED`, and neither allow-list lists it. The `build` step is skipped behind it and the `e2e` job does not run. The QA report records "819 tests, 58 files" because the local run excluded `tests/acceptance/nut-12/**` and `tests/integration/**`; CI runs 1073 tests in 72 files, so the failing suite was the one left out. | The PR cannot merge (G5/CI). Round 2 was green on CI (16cb9f3); this delta is the cause. | Add `.github/workflows/nfr.yml` to both maps in `ac8-config.test.ts` with the same scope as `ci.yml` (`"migration"`, a comment saying it holds CI placeholders for the production build), or drop the two variables from `nfr.yml` if `next start` with `APP_ENV=ci` does not need them (it probably does, via the env contract). Then run the full `npm test` (with the CI database) before the next push, or state in the report that the nut-12 suites were not run locally and wait for CI. |
+| STD-23 | **Major** | `e2e/nut-15-qa-routes.spec.ts:171,184` (DEF-011, DEF-009); `e2e/nut-15-qa-keyboard-a11y.spec.ts:82` (DEF-010); `e2e/nut-15-qa-no-sideways-scroll.spec.ts:80` (DEF-012); `docs/07-qa/test-plan.md` section 10 "Known-defect markers" | Decision log D-022 (1) and D-023 (known failure); project rule restated in `docs/07-qa/NUT-15-test-cases.md:34` and X-01 ("No `test.fail`... the only allowed marker is the existing DEF-005 one"); Coding Standards §1 (no silent weakening), lean §1 | Four new `test.fail` markers cover four defects that are all still **Open** (Jira NUT-82..85). D-022 (1) allows `test.fail` "only for a deterministic, deferred product defect that has a condition (DEF-005 / C29)". None of DEF-009..012 is deferred by master and none has a condition; QA's own report says they "need master's explicit decision to defer or fix". `test-plan.md` section 10 now states a different rule ("an open defect is tied to its test with `test.fail`"), which would widen D-022 without a decision. | Until a ruling exists the markers make the suite green on a known product defect, which is the exact case D-022 (1) closes. The wording in the test plan can also be read by later stories as a standing permission. | See "Ruling on `test.fail`" below. In short: keep the mechanism, but each marker needs either the fix (and the marker removed) or a master-recorded deferral with a condition (a C-number, an owner and the story where it bites), and `test-plan.md` section 10 must be reworded to match D-022 (deferred defects only, with the condition id). |
+| STD-24 | Minor | `tests/acceptance/nut-15/ac6-error-page.test.ts:16,19,24-28,38` | §10 TypeScript "no `as` casts except on validated data"; same pattern as round-2 STD-08 | Four casts: `node as ReactNode[]`, `node.props["children"] as ReactNode`, `ErrorPage as unknown as (props...) => ReactElement` (double cast), and `buttons[0]?.props["onClick"] as (() => void) | undefined`. The developer removed exactly these from `tests/support/render.tsx` and `error.test.tsx` in the round-2 fix (type guards `isNodeList` / `isAsyncComponent`, a `Probe` interface, a spread of a typed object). The `as unknown as` has a comment, but it also hides a drift in `error.tsx`'s signature (the point of the test). | The cast defeats the type check that would flag a renamed `retry` prop; inconsistent with what the team just fixed. | Reuse the guards from `tests/support/render.tsx` (or add the two missing ones there), and pass the props as a typed object spread, as `error.test.tsx` does; compare `onClick` to `retry` without the cast (`expect(buttons[0]?.props["onClick"]).toBe(retry)` already does the work, the cast is only for calling it). |
+| STD-25 | Minor | `.gitignore`, `.prettierignore` (not in the delta, needed by it); `docs/07-qa/test-plan.md` section 10 last-but-two bullet | §9 no generated artefacts committed; §11 `prettier --check .` must pass | `lhci autorun` writes `.lighthouseci/` (and `lhci-reports/` by the config), neither is ignored. QA's own notes record a stray `.lighthouseci/` that broke Prettier until moved out, and the test plan tells people to move it by hand. | A developer or QA run leaves a directory that fails lint and could be committed (`git add -A`). | Add `.lighthouseci` and `lhci-reports` to `.gitignore` and to `.prettierignore` (one line each), then drop the manual instruction from the test plan. |
+| STD-26 | Minor | `e2e/nut-15-qa-banner-cookie.spec.ts:18,20,23-26`; `e2e/nut-15-qa-csp-render.spec.ts:10-11,13`; `e2e/nut-15-qa-keyboard-a11y.spec.ts:10-11,13` | §1 DRY (rule of three), §2 consistency | `DIARY`, `THEMES`, the menu locator and the toggle locator, and a local `open()` are re-declared in three specs although `e2e/support/qa-shell.ts` exports `DIARY`, `THEMES`, `sideMenu`, `toggle` and `open` for the NUT-15 QA specs (its header says it is shared; `banner-cookie` already imports `leftDay` from it). With `e2e/support/shell.ts` that is four copies of the Diary path. | A change of the sample date or the sidebar hook has to be made in four places; two of the copies are named differently (`menu` vs `sideMenu`). | Import from `./support/qa-shell` in the three specs and delete the local copies; keep a local `open()` only where its signature really differs, and name it for what it does. |
+| STD-27 | Info | `e2e/nut-15-qa-keyboard-a11y.spec.ts:84-91`; `e2e/nut-15-qa-no-sideways-scroll.spec.ts:80-92` | §6 deterministic tests; defect markers | With `test.fail(true, ...)` the test also "passes" when it fails for a different reason. In DEF-010, `rect?.height ?? 0` turns a missing skip link into 0, which fails the `>= 24` check exactly as the defect does; in DEF-012 the first assertion (menu width) and the second (no sideways scroll) can both fail the marker. | A later regression (link removed, menu width changed) stays hidden behind the marker. | Assert the element exists before measuring (`await expect(link).toBeVisible()` after Tab), and put the unrelated assertion (menu width) before `test.fail` scope or in its own un-marked test. |
+| STD-28 | Info | commits 116eebd, 9ea6128 | §9 Conventional Commits | `merge: ... [NUT-15]` is not a Conventional Commits type. The PR is squash-merged, so it has no effect on `master`. | none | Use `chore(merge): ...` next time. |
+
+### Ruling on `test.fail` for DEF-009..012 (requested)
+Answer: **`test.fail` is acceptable as the mechanism for these four defect tests, but not in the current state; it must change one of two ways before G6/G7.** It does not need to become an inverted assertion.
+
+1. **Which rule applies.** D-022 (1) permits a `test.fail` marker "only for a deterministic, deferred product defect that has a condition (DEF-005 / C29)". D-023 only redefines "known failure" for the `master` push matrix (a case that stays red after CI's retry, or fails twice in a row, or at >= 10 %); it does not widen the marker rule. A `test.fail` test counts as passed, so it never makes `master` red, which is why the rule polices the marker itself instead of the result. All four defects are deterministic (DEF-009 every request, DEF-010 every run, DEF-011 every request, DEF-012 every run), so the first condition holds. The second does not: none is deferred. The third does not: none has a condition. The NUT-15 test cases (`NUT-15-test-cases.md:34`, X-01) said the same thing before the specs were written.
+2. **Why not an inverted assertion.** The NUT-16 PO ruling concerns an *evidence test*: a test that proves a helper detects a violation, where nothing in the product is wrong and "the test passes because the violation is found" is its intended behaviour (NUT-16 AC-3-01; I read that case and its open question OQ-2 in `docs/07-qa/NUT-16-test-cases.md`, and I take the PO's answer from your brief; I did not find the ruling text itself on any branch I can read). The four NUT-15 tests are the opposite: acceptance tests for behaviour the product should have. An inverted assertion would encode the bug as the expected result (`expect(height).toBeLessThan(24)`), stay green if the page breaks differently, and hide the fix instead of flagging it. The `test.fail` form keeps the real assertion live and turns red the day it is fixed, which is what D-022 has already accepted for DEF-005. The two rulings are consistent: no failure marker for an evidence test, a marker with a condition for a deferred defect.
+3. **What has to change (pick per defect).**
+   - **Fix before merge** (the D-022 default, and cheap for DEF-009: a `decodeURIComponent` guard before the date check; DEF-010: the skip link's padding; DEF-011: the not-found body). Then remove the marker; Playwright reports a stale `test.fail` as a failure, so the removal is forced.
+   - **Defer with a condition**: master records the deferral (C-number, owner, the story or gate where it becomes blocking, as C29 does for DEF-005), and the marker's reason string names that C-number. DEF-012 (Sev-4, latent: no screen currently shows 400 unbroken characters) is the natural candidate; DEF-009 is a 500 on hostile input (SEC-05), which I would not defer without reviewer-security's view.
+   - **Either way**, reword `docs/07-qa/test-plan.md` section 10 "Known-defect markers" to say what D-022 says ("deferred, deterministic defects with a recorded condition only"), and have master amend the "only DEF-005" sentence in the NUT-15 test cases (and X-01) to name the new markers once they exist.
+4. **Marker hygiene** (not a condition): STD-27.
+
+## Summary (round 3)
+| Severity | Open now (PR #46 including QA delta) | Round 2 → now |
+|----------|--------------------------------------|---------------|
+| Blocker | 0 | 0 → 0 |
+| Critical | 0 | 0 → 0 |
+| Major | 2 (STD-22, STD-23) | 0 → 2 (both from the QA delta) |
+| Minor | 5 (STD-14, STD-15 from round 2, if not yet fixed on the branch; STD-24, STD-25, STD-26 new) | 2 → 5 |
+| Info | STD-27, STD-28 new; STD-09..13, 16..18 carried, no action | |
+
+STD-19 and STD-20 are closed (STD-20 leaves STD-24 behind). STD-14 and STD-15 were not part of this delta; I did not re-check them here and list them only because they were last open.
+
+**Verdict: REQUEST CHANGES.** STD-22 is a one-line allow-list change plus a full local `npm test` (or a wait for CI). STD-23 needs a master decision per defect (fix or defer with a condition); until then the markers stand outside the rule. STD-24 to STD-26 are cheap and can ride on the same QA commit.
+
+## Issues for other roles (round 3)
+- `qa-engineer`: STD-22 (allow-list, and run or explicitly report the nut-12 and integration suites), STD-24, STD-25, STD-26, STD-27, and the `test-plan.md` section 10 wording (STD-23).
+- `master`: STD-23, a deferral-with-condition or fix-before-merge ruling per DEF-009..012; DEF-013 is already with you per QA.
+- `developer`: DEF-009, DEF-010, DEF-011 if the ruling is "fix before merge".
+- `orchestrator`: do not read G5/G7 as clean while CI is red on 679b6c1.
+
+## Hand-off (round 3)
+- Status: COMPLETE
+- Artefacts written/updated: `docs/06-reviews/NUT-15/standards.md` (Round 3 section appended, uncommitted)
+- Jira / GitHub updates: Jira NUT-15 hand-off comment; no GitHub posting (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: CI red on the PR head (STD-22); test-marker rule drift (STD-23)
+- Recommended next agent: qa-engineer (STD-22, 24-26 and the test-plan wording), master (STD-23 ruling per defect), then standards re-check of that delta
