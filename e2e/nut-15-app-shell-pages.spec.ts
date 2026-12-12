@@ -1,6 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { waitForAppReady } from "./support/app-ready";
-import { WIDTHS, bottomBar, openDiary, sideMenu } from "./support/shell";
+import {
+  DIARY,
+  WIDTHS,
+  bottomBar,
+  expectTooltipLive,
+  holdTooltipChunk,
+  openDiary,
+  sideMenu,
+} from "./support/shell";
 
 // NUT-15 (DS-01): the Diary page (AC-4), not found (AC-5), keyboard and focus (AC-7), in a real
 // browser on a production build. The menu and its widths are in nut-15-app-shell-layout.spec.ts.
@@ -119,6 +127,36 @@ test.describe("AC-7 keyboard and focus", () => {
     await expect(page.locator("#main-content")).toBeFocused();
     await expect(page).toHaveURL(/#main-content$/);
   });
+
+  // QLT-10: from 768 px the tooltip code arrives after hydration and replaces the link or button
+  // that carries the tooltip. A keyboard user already on it must stay on it (WCAG 2.4.3).
+  for (const [name, find] of [
+    [
+      "the Diary link",
+      (page: Page) => sideMenu(page).getByRole("link", { name: "Diary", exact: true }),
+    ],
+    ["the menu button", (page: Page) => page.getByRole("button", { name: "Collapse menu" })],
+  ] as const) {
+    test(`focus stays on ${name} when the tooltip code arrives late (QLT-10)`, async ({ page }) => {
+      const chunk = await holdTooltipChunk(page);
+      await page.setViewportSize(WIDTHS.site1440);
+      // "domcontentloaded": the held script may keep the load event waiting until it is released.
+      await page.goto(DIARY, { waitUntil: "domcontentloaded" });
+      await expect.poll(chunk.requested, { message: "the tooltip code is asked for" }).toBe(1);
+
+      const control = find(page);
+      await control.focus();
+      await expect(control).toBeFocused();
+      const before = await control.elementHandle();
+
+      chunk.release();
+      await expectTooltipLive(control);
+      expect(await before.evaluate((node) => node.isConnected), "the element was replaced").toBe(
+        false,
+      );
+      await expect(control).toBeFocused();
+    });
+  }
 
   test("Tab order on the website: skip link, logo, Diary, menu button", async ({
     page,

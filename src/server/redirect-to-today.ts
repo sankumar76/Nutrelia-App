@@ -1,3 +1,4 @@
+import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { DEFAULT_TIME_ZONE } from "@/config/app";

@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type ReactElement } from "react";
+import {
+  cloneElement,
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+  type ReactElement,
+  type Ref,
+  useRef,
+} from "react";
 import { TABLET_QUERY } from "@/lib/breakpoints";
 import { createLazyModule } from "@/lib/lazy-module";
 
@@ -13,6 +21,11 @@ import { createLazyModule } from "@/lib/lazy-module";
  */
 const tooltipModule = createLazyModule(() => import("./label-tooltip-impl"));
 
+/** The one prop of the trigger that this component takes over. */
+interface TriggerProps {
+  readonly ref?: Ref<HTMLElement>;
+}
+
 export interface LabelTooltipProps {
   readonly label: string;
   readonly side: "top" | "right" | "bottom" | "left";
@@ -20,11 +33,35 @@ export interface LabelTooltipProps {
   /** True while the label is already visible on screen: the tooltip then never opens (UX 4.3). */
   readonly suppressed?: boolean;
   /** One element that can take focus; it becomes the tooltip trigger. */
-  readonly children: ReactElement;
+  readonly children: ReactElement<TriggerProps>;
+}
+
+/**
+ * When the tooltip code arrives, React puts the child under new parents and so replaces its DOM
+ * node. A keyboard user who is already on the link or button would lose focus to the page body
+ * (QLT-10, WCAG 2.4.3). The returned ref callback sees the old node go (it is still in the page and
+ * still focused at that moment) and focuses the new one. The child must not carry a ref of its
+ * own: this one replaces it.
+ */
+function useKeepFocusAcrossReplacement() {
+  const current = useRef<HTMLElement | null>(null);
+  const hadFocus = useRef(false);
+
+  return useCallback((node: HTMLElement | null) => {
+    if (node === null) {
+      hadFocus.current = current.current !== null && document.activeElement === current.current;
+    } else if (hadFocus.current) {
+      hadFocus.current = false;
+      node.focus({ preventScroll: true });
+    }
+    current.current = node;
+  }, []);
 }
 
 export function LabelTooltip({ children, ...props }: LabelTooltipProps) {
   const loaded = useSyncExternalStore(tooltipModule.subscribe, tooltipModule.get, () => null);
+  const keepFocus = useKeepFocusAcrossReplacement();
+  const trigger = cloneElement(children, { ref: keepFocus });
 
   useEffect(() => {
     const query = window.matchMedia(TABLET_QUERY);
@@ -38,6 +75,6 @@ export function LabelTooltip({ children, ...props }: LabelTooltipProps) {
     };
   }, []);
 
-  if (loaded === null) return children;
-  return <loaded.LabelTooltipImpl {...props}>{children}</loaded.LabelTooltipImpl>;
+  if (loaded === null) return trigger;
+  return <loaded.LabelTooltipImpl {...props}>{trigger}</loaded.LabelTooltipImpl>;
 }
