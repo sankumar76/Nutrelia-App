@@ -688,3 +688,19 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 | STD-27, STD-28 | Info | No action; the orchestrator adds them to #58 | orchestrator |
 
 **E2 amended:** reviewer-standards re-reviews F1–F3 (Round 4, delta only) and must give APPROVE or APPROVE WITH COMMENTS with STD-22..26 resolved. All other exit criteria are unchanged. The loop count is unchanged: this is still round 3 of 3 for the code, and the standards Round 3 was the review of QA's delta in the same wave.
+
+### NUT-15 story gate converted to CONDITIONAL GO per master's 2026-12-12 record
+
+- **Recorded by:** orchestrator, 2026-12-12, without a new master call (conversion clause, D-022 (3), D-024). Conditions C36–C39 apply as recorded above.
+- **Final head:** `4527b22` (QA docs only on top of code head `b758187`). PR #46 is `MERGEABLE`/`CLEAN` and carries no `docs/project-state.md` and no `docs/00-governance/**`.
+
+| # | Exit criterion | Result | Evidence |
+|---|---|---|---|
+| E1 | G5 on the new head | ✅ | Orchestrator at `4527b22`: `npm run lint` exit 0 and `npx tsc --noEmit` exit 0. QA at `b758187`: `npm run build` passed; Vitest 1120/1121, and the one miss (nut-12 AC3-04, a 68 s timeout under machine load) passed 47/47 when its file was re-run alone |
+| E2 | Delta reviewers approve | ✅ | Standards R4 + addendum AWC (STD-22..26 resolved), quality R3 + addendum AWC, security R3 + addendum APPROVE, performance R3 addendum APPROVE. Reports committed at `b758187` |
+| E3 | QA F5 and ACCEPT | ✅ | `docs/07-qa/NUT-15-test-report.md` Round 2 addendum: ACCEPT with conditions. Every AC passes apart from the deferred DEF-011 (C36) and DEF-012 (C37) parts. DEF-009, DEF-010 and DEF-014 verified. All-browser e2e with 2 workers: 1175 passed / 12 failed / 220 skipped. All 12 were 30 s load timeouts and passed on a 1-worker re-run, giving 1187 passed / 0 failed (Jira NUT-15 14839) |
+| E4 | PR CI green on the final head | ✅ | 48972778241 on `b758187` (code head) and 48996648133 on `4527b22`: success, covering quality, security and e2e |
+| E5 | No new Major+, no new Sev-1/2, no test weakened | ✅ | No new finding at Minor or above; no new defect. No `test.fail` marker was added or removed this round. STD-27/28 are in #58 |
+| E6 | Loop limit | ✅ | Round 3 of 3 |
+
+**Next:** M1–M4 as recorded above (squash title `feat(shell): responsive app shell and empty Diary (DS-01) [NUT-15]`).
