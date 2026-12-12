@@ -7,7 +7,7 @@
 | Environment | Local: Windows 11, Node 24, Postgres 17 container `nutrelia-db` (UTC), `next build` + `next start`, Playwright Chromium, Firefox, WebKit. Resend SDK stubbed; the live provider was never called |
 | Date | 2026-12-12 |
 | Test design | `docs/07-qa/NUT-13-test-cases.md` v0.2 (128 conditions) |
-| **Recommendation** | **ACCEPT** (no open Sev-1 or Sev-2; two Sev-3 defects, DEF-014 and DEF-015, are latent or status-only and are on the developer's fix list) |
+| **Recommendation** | **ACCEPT** (no open Sev-1 or Sev-2; two Sev-3 defects, DEF-015 and DEF-016, are latent or status-only and are on the developer's fix list) |
 
 ## Summary
 
@@ -15,8 +15,8 @@ All nine acceptance criteria are verified by automated tests that run against th
 production build. The full three-browser regression ended with 779 passed, 4 failed, 115 skipped by design and 17 not run
 after a serial-mode failure; all 4 failures were QA test defects or a browser crash under load and are fixed or re-run green
 (section "Automated Test Results"). Two product defects were found, both Sev-3: the 7-day retention delete follows the database
-session time zone (DEF-014, latent: every supported database runs in UTC) and a closed `/dev/outbox` answers a React
-Server Component request with 200 instead of 404 (DEF-015, status only, no data). Follow-up #49 does not break AC-5.
+session time zone (DEF-015, latent: every supported database runs in UTC) and a closed `/dev/outbox` answers a React
+Server Component request with 200 instead of 404 (DEF-016, status only, no data). Follow-up #49 does not break AC-5.
 
 Note for the fix pass: the developer's list (B1 to B5, A3) changes behaviour that this suite pins as observations (see
 "Pinned observations"). Those cases will fail by design after the fix and must be updated by QA, not weakened.
@@ -34,10 +34,10 @@ servers), DEV = developer's `src/**/*.test.ts(x)`, `tests/integration/email-outb
 | AC-2 Resend adapter (stubbed SDK) | AC2-01..08 (S, GT bundle scan, ST) | Black box, error guessing | Pass | One SDK call per send with `from`, `to`, `subject`, `text`; `{ data, error }` with an error is a failure; key and sender never in the client bundle (AC2-08, AC7-10); `resend` exact-pinned 6.43.2 and imported only by the adapter |
 | AC-3 Preview copy, exactly one per message | AC3-01..09 (S, DB), D3, D6 | Decision table, state | Pass | D3: 1 row (not 2); D6: 1 SDK call and 1 row; provider failure on preview still writes the copy; a copy failure after provider success is `ok` and logged by code only; no retry |
 | AC-4 `/dev/outbox` page | AC4-01..22 (PG x3 browsers, GT, DEV), SEC-01, NFR-01, NFR-02 | Boundary, equivalence, exploratory | Pass | Newest first with stable tie order; semantic table with caption and `th scope=col`; only http/https linked, `rel="noopener noreferrer"`, trailing punctuation excluded; `<script>`, `javascript:` and entities render as text (SEC-01); 320/360 px: no page-level horizontal scroll; cap exactly 100 rows with the note; dynamic (a row inserted after start shows on reload); noindex header and meta, CSP clean, no console problem; DB down answers 500 in 571 ms with no leak (AC4-13); UTC timestamps for TZ UTC, Asia/Kolkata and America/Los_Angeles (AC4-14) |
-| AC-5 Gate closed gives 404, no leak, no row | AC5-01..08 (GT, DEV), D4, D5 | Decision table, error guessing | Pass (one Sev-3 side finding, DEF-015) | First response is 404, same content type, no `location`, no outbox header, same visible title, heading and text as an unknown URL (AC5-01). `Accept` and RSC variants carry no row, address or page text. **DEF-015:** the RSC form answers 200 (4,270 bytes) where an unknown URL answers 404 (3,752 bytes). Status only, so AC-5 "no leak of content" holds; see "Follow-up #49" |
+| AC-5 Gate closed gives 404, no leak, no row | AC5-01..08 (GT, DEV), D4, D5 | Decision table, error guessing | Pass (one Sev-3 side finding, DEF-016) | First response is 404, same content type, no `location`, no outbox header, same visible title, heading and text as an unknown URL (AC5-01). `Accept` and RSC variants carry no row, address or page text. **DEF-016:** the RSC form answers 200 (4,270 bytes) where an unknown URL answers 404 (3,752 bytes). Status only, so AC-5 "no leak of content" holds; see "Follow-up #49" |
 | AC-6 Failures: typed `Result`, never throws, no PII in logs | AC6-01..13 (S) | Error guessing, fault injection | Pass | 429 gives `RATE_LIMITED` with `retryAfter` (default 60, max 3600); every other failure gives the fixed `INTERNAL` message; timeout at 10 s; log capture is non-empty for the failure and contains no sentinel address, subject, body, token or key (log lines hold the HTTP status only); no `requestId` (no request-ID layer exists yet, observation O-1) |
 | AC-7 Boot validation by transport | AC7-01..12 (E, GT) | Equivalence partitioning, decision table | Pass | `resend` needs `RESEND_API_KEY` and `EMAIL_FROM`; whitespace-only counts as missing; no key-prefix check; sender shape checked; multi-fault order `["APP_ENV","RESEND_API_KEY","EMAIL_FROM"]`; messages name variables, never values; `runVercelBuild` refuses with the executor never called (AC7-12); `outbox` needs neither variable |
-| AC-8 `deleteOutboxOlderThan(days, now)` retention | AC8-01..11 (DB), NFR timing | Boundary-value analysis | Pass in UTC; **DEF-014** for other session zones | Exact 7-day boundary (strictly older deleted, equal kept), returns the count; days 0, -1, 1.5, NaN, 36501 rejected with `VALIDATION` and nothing deleted; days 1 and 36500 accepted; 9,000-row delete 61 ms. `it.fails` pins DEF-014 for Kolkata (deletes 1, expected 2) and Los Angeles (deletes 4, expected 2) |
+| AC-8 `deleteOutboxOlderThan(days, now)` retention | AC8-01..11 (DB), NFR timing | Boundary-value analysis | Pass in UTC; **DEF-015** for other session zones | Exact 7-day boundary (strictly older deleted, equal kept), returns the count; days 0, -1, 1.5, NaN, 36501 rejected with `VALIDATION` and nothing deleted; days 1 and 36500 accepted; 9,000-row delete 61 ms. `it.fails` pins DEF-015 for Kolkata (deletes 1, expected 2) and Los Angeles (deletes 4, expected 2) |
 | AC-9 Boot refusal on unset or invalid `APP_ENV` | AC9-01..10 (E, GT, DEV) | Equivalence partitioning, boundary | Pass | 15 bad values (unset, empty, whitespace, `production`, `Preview`, ` preview`, `staging`, and others) for both transports: exit code 1, one-line message naming `APP_ENV`, nothing listening, no sentinel in output; `.env*` files absent (AC9-09); `vercel-build` refuses before touching the database (AC9-07) |
 
 ### Decision table D1..D7 (measured)
@@ -47,8 +47,8 @@ servers), DEV = developer's `src/**/*.test.ts(x)`, `tests/integration/email-outb
 | D1 | outbox | local | 0 | 1 | 200 | S, GT |
 | D2 | outbox | ci | 0 | 1 | 200 | S, PG (3 browsers) |
 | D3 | outbox | preview | 0 | 1 (not 2) | 200 | S, GT |
-| D4 | resend | local | 1 | 0 | 404 (RSC form 200, DEF-015) | S, GT |
-| D5 | resend | ci | 1 | 0 | 404 (RSC form 200, DEF-015) | S, GT |
+| D4 | resend | local | 1 | 0 | 404 (RSC form 200, DEF-016) | S, GT |
+| D5 | resend | ci | 1 | 0 | 404 (RSC form 200, DEF-016) | S, GT |
 | D6 | resend | preview | 1 | 1 | 200 | S, GT |
 | D7 | any | unset, empty, whitespace, `production`, `Preview`, ` preview`, `staging` | app does not boot (exit 1) | n/a | n/a | E, GT |
 
@@ -56,7 +56,7 @@ servers), DEV = developer's `src/**/*.test.ts(x)`, `tests/integration/email-outb
 
 | Suite | Command | Total | Passed | Failed | Skipped | Duration |
 |-------|---------|-------|--------|--------|---------|----------|
-| QA Vitest acceptance (4 files) | `npx vitest run tests/acceptance/nut-13` | 230 | 228 + 2 expected failures (DEF-014) | 0 | 0 | not timed |
+| QA Vitest acceptance (4 files) | `npx vitest run tests/acceptance/nut-13` | 230 | 228 + 2 expected failures (DEF-015) | 0 | 0 | not timed |
 | Full Vitest regression (once) | `npm test` | 1,200 | 1,195 + 2 expected failures | 3, see below | 0 | 342 s |
 | Re-run of the 3 failed files | `npx vitest run` on the 3 files | 86 | 86 | 0 | 0 | 101 s |
 | Lint | `npm run lint` | whole repo | clean | 0 | n/a | n/a |
@@ -69,7 +69,7 @@ servers), DEV = developer's `src/**/*.test.ts(x)`, `tests/integration/email-outb
 Per-browser totals of the full e2e run: **Chromium** 304 passed, 0 failed, 1 skipped; **Firefox** 246 passed, 2 failed, 57
 skipped; **WebKit** 229 passed, 2 failed, 74 skipped. The skipped counts are specs that skip by design outside Chromium
 (developer's NUT-13 specs, NUT-14 server specs, my gate spec) plus the tests that did not run after a serial-mode failure.
-Expected failures (`test.fail()`: DEF-015 twice, NUT-14 DEF-005 once per browser) show as an x in the list reporter and count
+Expected failures (`test.fail()`: DEF-016 twice, NUT-14 DEF-005 once per browser) show as an x in the list reporter and count
 as passed.
 
 Note: the full 3-browser run is the orchestrator's G5 e2e evidence for this branch. The last two spec edits (below) were
@@ -94,7 +94,7 @@ minutes.
 | Performance, list page | NFR-01 | 10,000-row table, `next start`, repeated requests | Page over HTTP: median 66 ms, p95 122 ms. Repository list query: p95 63 ms, plan is an index scan with no Sort. Cap holds: 101 rows seeded, 100 returned |
 | Performance, retention delete | NFR-01 | 9,000 rows older than the cutoff | 61 ms |
 | Security smoke: injection and XSS | NFR-04 | `<script>`, `javascript:`, `JaVaScRiPt:`, `data:`, `vbscript:`, entities, in address, subject and body | Rendered as text; no schemes linked except http/https; no console error, no CSP violation |
-| Security smoke: gate, leakage | NFR-04 | D4/D5 plain, `Accept`, RSC requests; DB down; client bundle scan; HTML scan for key and sender | Closed gate answers 404 with no row, address or page text (RSC status differs: DEF-015); DB down answers 500 in 571 ms with no leak; key and sender not in any client bundle or HTML |
+| Security smoke: gate, leakage | NFR-04 | D4/D5 plain, `Accept`, RSC requests; DB down; client bundle scan; HTML scan for key and sender | Closed gate answers 404 with no row, address or page text (RSC status differs: DEF-016); DB down answers 500 in 571 ms with no leak; key and sender not in any client bundle or HTML |
 | Security smoke: secrets and logs | NFR-04, NFR-20 | Log capture with sentinel address, subject, body, token, key; static scan for key-shaped strings; CI and playwright config | Logs hold fixed text and the HTTP status only; no key-shaped string committed; CI sets no Resend variable |
 | Dependencies | NFR-04 | `npm audit --audit-level=high`; license; diff | 0 vulnerabilities; `resend` 6.43.2 MIT, exact-pinned; 4 new transitive packages (`@stablelib/base64`, `fast-sha256`, `postal-mime`, `standardwebhooks`); only dependency added. `gitleaks` is not installed locally (CI runs it; my own scan is clean) |
 | Accessibility | NFR-02 | axe (`@axe-core/playwright`) at 360 and 1440 px x light and dark x empty and populated, in 3 browsers | 0 serious or critical violations in all 8 states in each browser; table has a caption and column headers; links reachable by keyboard with a visible ring; no keyboard trap |
@@ -107,9 +107,9 @@ no content leak. Measured: the first response is 404, same content type, no redi
 hydration the visible title, heading and text equal those of an unknown URL. What differs is the raw HTML (7,082 bytes with
 `<html id="__next_error__">` for the closed route, against 8,186 bytes for an unknown URL), which only a client without
 JavaScript or a script comparing bytes can see. No row, address or outbox text is in it. The sibling finding on the RSC
-request form is a status difference (200 against 404) and is logged as DEF-015, Sev-3, with the same root cause as #49 and
+request form is a status difference (200 against 404) and is logged as DEF-016, Sev-3, with the same root cause as #49 and
 NUT-15 DEF-011 (#52). One fix for the shared cause (decide the gate before the response streams, or answer the closed gate
-from a route handler or `proxy.ts` rewrite to the unknown-URL page) should close #49, DEF-015 and DEF-011 together; remove
+from a route handler or `proxy.ts` rewrite to the unknown-URL page) should close #49, DEF-016 and DEF-011 together; remove
 the two `test.fail()` markers with it.
 
 ## Exploratory Testing
@@ -118,7 +118,7 @@ the two `test.fail()` markers with it.
 - EXP-1 rapid reloads while rows are inserted: always 200, never an error page, no stale list.
 - Upper-case scheme `HTTPS://EXAMPLE.TEST/UP` is linked (browsers treat schemes case-insensitively): accepted, O-5.
 - Two seeded rows with the same timestamp keep a stable order (newest id first) across reloads.
-- Found DEF-014 by isolating the delete path with SQL inserts under three session zones, and DEF-015 by comparing the RSC form of a closed route with that of an unknown URL.
+- Found DEF-015 by isolating the delete path with SQL inserts under three session zones, and DEF-016 by comparing the RSC form of a closed route with that of an unknown URL.
 - WebKit performance cliff for one very long unbroken run: O-7.
 
 ### Pinned observations (not defects; behaviour as built, tests pin it so a change is noticed)
@@ -139,11 +139,12 @@ the two `test.fail()` markers with it.
 
 | ID | Title | Severity | Status | Linked AC | Jira / GitHub |
 |----|-------|----------|--------|-----------|---------------|
-| DEF-014 | `deleteOutboxOlderThan` follows the database session time zone (wrong rows deleted when the zone is not UTC); latent, all supported databases run in UTC | Sev-3, P3 | Open (developer list item B11) | AC-8 | NUT-86, #55 |
-| DEF-015 | Closed `/dev/outbox` answers an RSC request with 200 where an unknown URL gets 404 (status only, no data); same root cause as #49 and NUT-15 DEF-011 | Sev-3, P3 | Open | AC-5 | NUT-87, #56 |
+| DEF-015 | `deleteOutboxOlderThan` follows the database session time zone (wrong rows deleted when the zone is not UTC); latent, all supported databases run in UTC | Sev-3, P3 | Open (developer list item B11) | AC-8 | NUT-86, #55 |
+| DEF-016 | Closed `/dev/outbox` answers an RSC request with 200 where an unknown URL gets 404 (status only, no data); same root cause as #49 and NUT-15 DEF-011 | Sev-3, P3 | Open | AC-5 | NUT-87, #56 |
 
-Numbering: these were first filed as DEF-013 and DEF-014 and renumbered after NUT-15 QA took DEF-013 (Lighthouse LCP) on its
-branch. Jira and GitHub titles, labels and the defect files carry the new IDs.
+Numbering: these were first filed as DEF-013 and DEF-014, then renumbered twice because NUT-15 QA and master took DEF-013
+(Lighthouse LCP) and DEF-014 (nfr.yml, AC8-04) on their branches. Jira (NUT-86, NUT-87) and GitHub (#55, #56) titles, labels
+and the defect files carry the final IDs DEF-015 and DEF-016.
 
 Open by severity: Sev-1 0, Sev-2 0, Sev-3 2, Sev-4 0.
 
@@ -160,7 +161,7 @@ Open by severity: Sev-1 0, Sev-2 0, Sev-3 2, Sev-4 0.
 
 ## Residual Risks / Notes
 
-- DEF-014 is invisible while every database runs in UTC; it matters if a database is ever created with another zone. It is on the fix list as B11.
+- DEF-015 is invisible while every database runs in UTC; it matters if a database is ever created with another zone. It is on the fix list as B11.
 - No live provider is exercised: the Resend adapter is verified against a stub of SDK 6.43.2 only. The first real send is an S2 check (H-06).
 - The developer's fix pass (A1 to A3, B1 to B11) changes behaviour pinned by O-2, O-3, O-4, O-8 and by the sender's maximum-length rule; QA updates those cases after the fix and re-runs the three-browser regression. The two `it.fails` and two `test.fail()` markers must be removed with their fixes.
 - The full e2e run took 18 minutes with `--workers=3` while other agents shared the machine; load timeouts appeared in 3 of the 6 failures above. CI (one job, clean machine) ran green on `a1ae841`.

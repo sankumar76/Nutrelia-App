@@ -174,10 +174,10 @@ for (const [name, env] of CLOSED) {
       expect(await post.text()).not.toContain(SENTINEL_ROW);
     });
 
-    // DEF-015: a flight (RSC) request for the closed route is answered 200 where an unknown URL gets 404.
+    // DEF-016: a flight (RSC) request for the closed route is answered 200 where an unknown URL gets 404.
     // The body carries no row and no outbox text (checked above), so this is a status-only difference.
     // Expected failure until fixed; remove `test.fail` with the fix.
-    test("AC5-02 the RSC form answers with the same status as an unknown URL (DEF-015)", async ({
+    test("AC5-02 the RSC form answers with the same status as an unknown URL (DEF-016)", async ({
       request,
     }) => {
       test.fail();

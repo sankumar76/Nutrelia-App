@@ -529,7 +529,7 @@ describe("NUT-13 QA on PostgreSQL", () => {
       expect((await database.db.emailOutbox.findMany()).map((r) => r.subject)).toEqual(["fresh"]);
     });
 
-    // DEF-014: the cutoff is sent as a zone-less value, so the delete follows the session time zone. The
+    // DEF-015: the cutoff is sent as a zone-less value, so the delete follows the session time zone. The
     // supported environments (local Docker, CI, Neon) run in UTC and are fine; a database set to another
     // zone over- or under-deletes by the zone offset. Expected failures (`it.fails`) until it is fixed.
     const zoneCheck = async (zone: string): Promise<void> => {
@@ -569,10 +569,10 @@ describe("NUT-13 QA on PostgreSQL", () => {
       }
     };
     it("AC8-08 database time zone UTC: the deleted set is exact", () => zoneCheck("UTC"));
-    it.fails("AC8-08 database time zone Asia/Kolkata (DEF-014, expected failure)", () =>
+    it.fails("AC8-08 database time zone Asia/Kolkata (DEF-015, expected failure)", () =>
       zoneCheck("Asia/Kolkata"),
     );
-    it.fails("AC8-08 database time zone America/Los_Angeles (DEF-014, expected failure)", () =>
+    it.fails("AC8-08 database time zone America/Los_Angeles (DEF-015, expected failure)", () =>
       zoneCheck("America/Los_Angeles"),
     );
 
