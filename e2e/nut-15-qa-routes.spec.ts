@@ -217,21 +217,26 @@ test.describe("AC5-06 hostile paths (SEC-05)", () => {
   }
 });
 
-// SEC-08: a prefetch request must not skip the guard for a malformed percent-encoding. Next.js
-// treats `Next-Router-Prefetch: 1` and `Purpose: prefetch` as prefetches, and a proxy matcher that
-// excludes them would leave the DEF-009 500 reachable.
-test.describe("AC5-06 malformed percent-encoding with prefetch headers (SEC-08)", () => {
-  const PREFETCH_HEADERS: readonly {
+// SEC-08, SEC-09: a prefetch request must not skip the guard for a malformed percent-encoding, and
+// the guard covers every route, not only /diary. Next.js treats `Next-Router-Prefetch: 1` and
+// `Purpose: prefetch` as prefetches, and a proxy matcher that excluded them would leave the DEF-009
+// 500 reachable.
+test.describe("AC5-06 malformed percent-encoding: prefetch headers, any route (SEC-08, SEC-09)", () => {
+  const REQUEST_HEADERS: readonly {
     readonly label: string;
     readonly headers: Record<string, string>;
   }[] = [
+    { label: "no extra header", headers: {} },
     { label: "Next-Router-Prefetch: 1", headers: { "Next-Router-Prefetch": "1" } },
     { label: "Purpose: prefetch", headers: { Purpose: "prefetch" } },
   ];
-  for (const { label: pathLabel, path } of HOSTILE_PATHS.filter(({ label }) =>
-    MALFORMED_ENCODING.has(label),
-  )) {
-    for (const { label, headers } of PREFETCH_HEADERS) {
+  const MALFORMED_PATHS = [
+    ...HOSTILE_PATHS.filter(({ label }) => MALFORMED_ENCODING.has(label)),
+    { label: "root lone percent", path: "/%" },
+    { label: "other route bad escape", path: "/qa-missing-nut15/%zz" },
+  ];
+  for (const { label: pathLabel, path } of MALFORMED_PATHS) {
+    for (const { label, headers } of REQUEST_HEADERS) {
       test(`${pathLabel} with ${label}: exactly 404, headers intact, nothing echoed`, async ({
         request,
       }) => {
