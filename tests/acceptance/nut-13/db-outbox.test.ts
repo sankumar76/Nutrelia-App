@@ -533,14 +533,16 @@ describe("NUT-13 QA on PostgreSQL", () => {
     // supported environments (local Docker, CI, Neon) run in UTC and are fine; a database set to another
     // zone over- or under-deletes by the zone offset. Expected failures (`it.fails`) until it is fixed.
     const zoneCheck = async (zone: string): Promise<void> => {
-      await database.db.$executeRaw(
-        Prisma.raw(`ALTER DATABASE "${database.name}" SET timezone TO '${zone}'`),
-      );
-      const fresh = connect(database.url); // new sessions pick up the zone
+      // The session zone is set through the connection URL (startup option), for the test client and the app alike.
+      const zonedUrl = `${database.url}?options=${encodeURIComponent(`-c TimeZone=${zone}`)}`;
+      const fresh = connect(zonedUrl);
       try {
         const [shown] = await fresh.$queryRaw<{ TimeZone: string }[]>(Prisma.sql`SHOW TIME ZONE`);
         expect(shown?.TimeZone).toBe(zone);
-        const { repository } = await load();
+        const { repository } = await load({
+          DATABASE_URL: zonedUrl,
+          DATABASE_URL_UNPOOLED: zonedUrl,
+        });
         const cutoff = new Date(NOW.getTime() - 7 * DAY);
         // Rows go in through SQL with an explicit instant, so only the app's delete path is under test.
         for (const [offset, subject] of [
@@ -564,9 +566,6 @@ describe("NUT-13 QA on PostgreSQL", () => {
         ).toEqual(["at", "plus1"]);
       } finally {
         await fresh.$disconnect();
-        await database.db.$executeRaw(
-          Prisma.raw(`ALTER DATABASE "${database.name}" RESET timezone`),
-        );
       }
     };
     it("AC8-08 database time zone UTC: the deleted set is exact", () => zoneCheck("UTC"));
