@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { getNotFoundMetadata } from "@/components/app-shell/not-found-content";
 import { OutboxTable } from "@/components/dev/outbox-table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,9 +20,9 @@ async function isOpen(): Promise<boolean> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  // A closed mailbox must not leak its title: it gets the default one. The 404 itself comes from the
-  // page, so metadata does not throw a second `notFound()`.
-  if (!(await isOpen())) return {};
+  // A closed mailbox must not leak its title: it gets the same title as any unknown URL. The 404
+  // itself comes from the page, so metadata does not throw a second `notFound()`.
+  if (!(await isOpen())) return getNotFoundMetadata();
   const t = await getTranslations("Outbox");
   return { title: t("title"), robots: { index: false, follow: false } };
 }

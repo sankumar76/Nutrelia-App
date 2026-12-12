@@ -67,8 +67,8 @@ describe("/dev/outbox gate (AC-4, AC-5)", () => {
       expect(notFound).not.toHaveBeenCalled();
     } else {
       await expect(OutboxPage()).rejects.toThrow("404");
-      // The title stays out of a closed page, and metadata must not throw (see the page comment).
-      await expect(generateMetadata()).resolves.toEqual({});
+      // A closed page has the title of any unknown URL, and metadata must not throw (see the page comment).
+      await expect(generateMetadata()).resolves.toEqual({ title: "Page not found" });
     }
   });
 

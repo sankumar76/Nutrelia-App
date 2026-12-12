@@ -90,7 +90,8 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
     await seedOutbox([{ to: "ana@example.test", subject: "Links", text: body }]);
     await page.goto("/dev/outbox");
 
-    const links = page.getByRole("link");
+    // Scoped to the table: the app shell adds its own navigation links.
+    const links = page.getByRole("table").getByRole("link");
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toHaveAttribute("href", "https://example.test/verify?token=abc&x=1");
     await expect(links.nth(0)).toHaveAttribute("rel", "noopener noreferrer");
