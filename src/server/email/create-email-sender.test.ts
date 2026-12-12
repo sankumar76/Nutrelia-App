@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "@/server/config/env";
-import { createEmailSender } from "./create-email-sender";
+import { createEmailSender, type EmailSenderEnv } from "./create-email-sender";
 import type { EmailMessage, OutboxStore } from "./email-sender";
 
 // The Resend adapter is replaced so the decision table can count provider calls without a client.
@@ -15,20 +14,17 @@ const message: EmailMessage = {
   text: "Open https://example.test/verify?t=1",
 };
 
-const databaseUrls = {
-  DATABASE_URL: "postgresql://u:p@localhost:5432/app",
-  DATABASE_URL_UNPOOLED: "postgresql://u:p@localhost:5432/app",
-} as const;
-
-function envFor(transport: "outbox" | "resend", appEnv: "local" | "ci" | "preview"): Env {
+function envFor(
+  transport: "outbox" | "resend",
+  appEnv: "local" | "ci" | "preview",
+): EmailSenderEnv {
   return transport === "outbox"
-    ? { APP_ENV: appEnv, EMAIL_TRANSPORT: "outbox", ...databaseUrls }
+    ? { APP_ENV: appEnv, EMAIL_TRANSPORT: "outbox" }
     : {
         APP_ENV: appEnv,
         EMAIL_TRANSPORT: "resend",
         RESEND_API_KEY: "FAKE_KEY_NOT_REAL_0000",
         EMAIL_FROM: "Nutrelia <noreply@example.test>",
-        ...databaseUrls,
       };
 }
 
