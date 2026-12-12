@@ -5,6 +5,7 @@ import {
   DIARY,
   THEMES,
   openPage,
+  toggle,
   watchResponses,
   withoutDocument404Notes,
 } from "./support/qa-shell";
@@ -30,18 +31,17 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
       }
       // Shell interactions at 1440: collapse, hover the rail item for a tooltip, expand again.
       await openPage(page, 1440, DIARY, theme);
-      const toggle = page.locator("header").getByRole("button", { name: /menu/i });
-      await toggle.click();
+      await toggle(page).click();
       await page
         .locator('[data-slot="sidebar"]')
         .getByRole("link", { name: "Diary", exact: true })
         .hover();
       await page.getByRole("tooltip").first().waitFor({ state: "visible", timeout: 4000 });
       await page.keyboard.press("Escape");
-      await toggle.click();
+      await toggle(page).click();
       // Tablet: expand the rail, then the gallery toast.
       await openPage(page, 800, DIARY, theme);
-      await page.locator("header").getByRole("button", { name: /menu/i }).click();
+      await toggle(page).click();
       await openPage(page, 1440, "/dev/components", theme);
       await page.getByRole("button", { name: /toast/i }).first().click();
       await page.waitForTimeout(600);

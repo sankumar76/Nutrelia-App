@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { hasMalformedDiaryDate } from "@/lib/dates";
+import { hasMalformedPercentEncoding } from "@/lib/request-path";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
 import { PATHNAME_HEADER } from "@/lib/safe-next";
 
@@ -12,8 +12,9 @@ export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";
  * It also passes the requested path to the page guards. Request ID and logging are added by a
  * later story.
  *
- * A malformed percent-encoding in the Diary date segment would make Next.js answer 500 while it
- * matches the route (DEF-009); the request is rewritten to an unknown path and gets the normal 404.
+ * A malformed percent-encoding in any path segment would make Next.js answer 500 while it matches
+ * a dynamic route (DEF-009); the request is rewritten to an unknown path and gets the normal 404.
+ * No request header may skip this check (SEC-08), so the matcher below has no `missing` clause.
  */
 export function proxy(request: NextRequest): NextResponse {
   const nonce = createNonce();
@@ -32,7 +33,7 @@ export function proxy(request: NextRequest): NextResponse {
 
   const init = { request: { headers: requestHeaders } };
   let response: NextResponse;
-  if (hasMalformedDiaryDate(request.nextUrl.pathname)) {
+  if (hasMalformedPercentEncoding(request.nextUrl.pathname)) {
     const target = request.nextUrl.clone();
     target.pathname = NOT_FOUND_REWRITE_PATH;
     target.search = "";
@@ -44,14 +45,11 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
+/**
+ * Every path except static assets. Prefetch requests (`Next-Router-Prefetch`, `Purpose: prefetch`)
+ * are deliberately not excluded: a client controls those headers, so excluding them would let any
+ * request skip the percent-encoding check (SEC-08). They only gain a fresh nonce and the CSP header.
+ */
 export const config = {
-  matcher: [
-    {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
