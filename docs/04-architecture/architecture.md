@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.4 (2026-12-04: rulings on the NUT-12 reviews. PRF-01: uptime monitors target a new DB-free `GET /api/live`; `/api/health` stays the deep check (AC-6 unchanged) and must never be polled on a schedule (§6, §7 NFR-08, §9.3, §9.4, §9.5 8b, §10). PRF-02: `postinstall: prisma generate`, CI drops its explicit generate step so every run proves a clean checkout builds (§9.2 rule 3). SEC-01: `vercel-build` guard also refuses `VERCEL=1` with empty `VERCEL_ENV` and a non-preview `VERCEL_TARGET_ENV` (§9.2 rule 1). SEC-02: seed environment guard due with STORY-02.02 (§9.2 rule 4). No FR or date change; NFR-08 measurement wording to product-manager (§16)) |
-| Previous | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
+| Version | 1.0.5 (2026-12-05: rulings on GitHub #33 and the NUT-14 review wave, plus gate condition C26. **New ADR-007:** production CSP gains `style-src-attr 'unsafe-inline'` (attributes only; `style-src`, `script-src` unchanged), landing in NUT-15 (§8). Approved: shadcn `field` replaces the empty `form` item, with the forms convention in §10. The `cn` package replaces `clsx` + `tailwind-merge`, configured once in `src/lib/utils.ts` (QLT-03). `shadcn` is a devDependency, `radix-ui` is the unified package, and `baseColor` is `neutral` (ADR-005 amended). The Sonner style-nonce bridge, `get-nonce` for Radix style singletons, Zod jitless and Inter `preload: false` are covered in §8 and §11. JS budget measurement is in §7 (PRF-01). C26: §10 tree (STD-09), §5.3 migration wording (QLT-07, closes #25), `pg-connection-string` approved (STD-18), npm `allow-scripts` watch item (QLT-10), production refusal names its variable (SEC-12, §9.2 rule 1). No FR, NFR target or date change) |
+| Previous | 1.0.4 (2026-12-04: rulings on the NUT-12 reviews. PRF-01: uptime monitors target a new DB-free `GET /api/live`; `/api/health` stays the deep check (AC-6 unchanged) and must never be polled on a schedule (§6, §7 NFR-08, §9.3, §9.4, §9.5 8b, §10). PRF-02: `postinstall: prisma generate`, CI drops its explicit generate step so every run proves a clean checkout builds (§9.2 rule 3). SEC-01: `vercel-build` guard also refuses `VERCEL=1` with empty `VERCEL_ENV` and a non-preview `VERCEL_TARGET_ENV` (§9.2 rule 1). SEC-02: seed environment guard due with STORY-02.02 (§9.2 rule 4). No FR or date change; NFR-08 measurement wording to product-manager (§16)) |
+| Earlier | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
 | Earlier | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
 | Earlier | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
 | Earlier | 1.0 (2026-12-03: aligned with PRD/release plan v0.5 for G2 condition C9: 59 v1.0 FRs incl. TGT-07 safety rule (§4 C05, §14), short S9 and moved sprints (AUTH-05 S4, LOG-03 S5, CAL S8), D-006 parser target, D-009 no no-match counter in v1.0, D-010 invite-only/legal review. Builds on 0.2: fork preview, §9.5 setup actions) |
@@ -12,8 +13,9 @@
 | Date | 2026-12-03 |
 | Inputs | PRD v0.5 (59 v1.0 FRs, NFR-01..20), release plan v0.5 (S1-S9, G8-ready Tue 19 Jan 2027), UX spec v0.6 + review notes (approved 2026-11-19, binding), REQUIREMENTS.md §2.3/§10/§11, decision log D-001..D-012, gate-log G2 attempt 3 (condition C9) |
 | Scope | Builds v1.0 (S1-S9). v1.1 items appear only where the design must leave room for them |
-| ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion |
+| ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion · [ADR-007](adr/ADR-007-csp-style-src-attr.md) CSP `style-src-attr` |
 
+Gate condition C26 (NUT-12 story gate, D-019) is answered in §10 (1, STD-09), §5.3 (2, QLT-07), §11 (3, STD-18) and §9.2 rule 3 (4, QLT-10) and rule 1 (5, SEC-12).
 Gate condition C5 is answered in §9.4 (a: capacity), §9.5 (b: preview setup), §9.6 (c: licences) and ADR-006 (d: load format).
 Gate condition C9 is answered in §4 (C05 safety rule), §12 row 5 (date navigation across S5/S8), §14 (59 FRs with sprints) and §7 (NFR rows restated to PRD v0.5).
 
@@ -196,8 +198,15 @@ Sentry (error metadata, PII scrubbed), GitHub (encrypted backups). Listed in the
 
 ### 5.3 Migration approach
 Prisma Migrate only (NFR-08): `migrate dev` locally, `migrate deploy` (over `DATABASE_URL_UNPOOLED`) in the
-Vercel `vercel-build` script for Preview builds of the fork's `master` (ADR-001), never by hand. First migration creates `pg_trgm`, the reference read-only trigger and partial indexes
-(raw SQL inside the migration). Changes follow **expand → contract**: additive in one release, destructive only after
+Vercel `vercel-build` script for Preview builds of the fork's `master` (ADR-001), never by hand. The first migration
+(`20261204120000_enable_pg_trgm`, NUT-12) creates only the `pg_trgm` extension. Each object that needs raw SQL arrives
+with the migration that creates its table (v1.0.5, QLT-07):
+- the reference read-only trigger (ADR-003), the trigram indexes and the partial unique index come with the `food`
+  migration (S4, FDB-01);
+- the `diary_entry (user_id, entry_date) WHERE deleted_at IS NULL` partial index comes with the `diary_entry`
+  migration (S5, LOG-18).
+
+The raw SQL sits inside the Prisma migration file in each case. Changes follow **expand → contract**: additive in one release, destructive only after
 the code no longer uses the column, so a Vercel rollback never meets an incompatible schema. Merged migrations are
 never edited. CI fails on drift (`prisma migrate diff --exit-code` against the migrations on a shadow DB).
 
@@ -259,7 +268,7 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 
 | NFR | Target (PRD §5) | Tactic(s) | Component(s) | Verification |
 |-----|-----------------|-----------|--------------|--------------|
-| NFR-01 | Diary LCP p75 ≤ 2.0 s (4G); local search p95 ≤ 300 ms @ 20k rows / 20 users; external ≤ 3 s (v1.1) | Diary is an RSC page: one indexed query (`user_id, entry_date`) + current target, no client fetch waterfall; app and DB co-located (ADR-001); self-hosted Inter; JS budget 200 KB/route; skeletons only after 300 ms. Search: GIN trigram + prefix, one query for rows + one grouped count, 20 rows, TanStack Query with abort and `keepPreviousData`, 300 ms debounce. External adapters (v1.1) behind 3 s timeout, partial results via `sources[].status` | C08, C11, C01 | CI `nfr.yml` (QA dispatches once per sprint) on a local production build: Lighthouse mobile with simulated 4G throttling, k6 on `/api/foods/search` with 20,000 synthetic rows / 20 VUs; Vitest bench. The hosted preview is not measured automatically (§15) |
+| NFR-01 | Diary LCP p75 ≤ 2.0 s (4G); local search p95 ≤ 300 ms @ 20k rows / 20 users; external ≤ 3 s (v1.1) | Diary is an RSC page: one indexed query (`user_id, entry_date`) + current target, no client fetch waterfall; app and DB co-located (ADR-001); self-hosted Inter; JS budget 200 KB/route (measured as defined below the table, v1.0.5); skeletons only after 300 ms. Search: GIN trigram + prefix, one query for rows + one grouped count, 20 rows, TanStack Query with abort and `keepPreviousData`, 300 ms debounce. External adapters (v1.1) behind 3 s timeout, partial results via `sources[].status` | C08, C11, C01 | CI `nfr.yml` (QA dispatches once per sprint) on a local production build: Lighthouse mobile with simulated 4G throttling, k6 on `/api/foods/search` with 20,000 synthetic rows / 20 VUs; Vitest bench. The hosted preview is not measured automatically (§15) |
 | NFR-02 | External failure → local results + notice; 3 s timeout; 24 h cache (v1.1) | v1.0: response already carries per-source status and the UI notice component; v1.1: `ExternalSource` adapter with `AbortSignal.timeout(3000)` + `external_cache` table | C08 | v1.1 fault-injection e2e; v1.0 unit test of the status contract |
 | NFR-03 | OWASP Top 10, Argon2id, cookies, CSRF, Zod 100%, parameterised, cross-user tests, 0 High/Critical | ADR-002; Zod on every action/route (lint rule: actions must call `parse`); Prisma only, `Prisma.sql` for trigram; repositories take `userId` from the session, never from input; CSP with nonce, HSTS, `frame-ancestors 'none'`, `nosniff`, strict referrer; Server Action and Better Auth origin checks; npm audit, Semgrep, Gitleaks, Dependabot | C02, C15, all repositories | Cross-user test per repository function (0 failures); CI scans; ZAP baseline in `nfr.yml` against the local production build before G8 (0 High); reviewer-security per story |
 | NFR-04 | No trackers before consent; 0 secrets; TLS 1.2+; 0 PII in logs; 0 real personal data in preview/test | No analytics in v1.0; Sentry server-side only, `sendDefaultPii: false`, `beforeSend` strips request bodies/cookies/headers; logger accepts an allow-list of fields only (IDs, codes, durations); Vercel HTTPS-only + HSTS, Neon `sslmode=require`; synthetic seed + outbox email on preview | C14, C15, seed | Gitleaks on every push; seed-data scan test (only `example.test` and `resend.dev` test addresses, no real names); Playwright check: no third-party network requests; log sample review per sprint |
@@ -279,6 +288,15 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 | NFR-18 | Constants in one config; ESLint + tsc 0 errors | `src/config/nutrition-guidelines.ts` only; grep test fails if a constant appears elsewhere | C05 | Unit grep test; CI |
 | NFR-19 | Usable screens every sprint | Vertical-slice source tree (feature folders); stories merge to `master` after their story gate, and the fork sync turns `master` into the preview (§9.5) | all | Review package checklist (names the `master` commit) |
 | NFR-20 | Preview per sprint, separate DB, 0 real personal data, owner-run setup | ADR-001 topology; §9.5 setup actions; synthetic seed (`prisma/seed/preview.ts`) with demo accounts; outbox copy of all preview mail; "test version" banner | DB, C14 | QA verifies the review steps on a local build of the named `master` commit; Santhosh confirms the synced preview opens (review step 3); seed-data scan in CI |
+
+**JS budget measurement (v1.0.5, NUT-14 PRF-01).** "Initial JS per route" means the sum of the gzip sizes (level 9)
+of every JavaScript file in that route's first-load list from the production `next build`. Use the build's per-route
+bundle manifest, not the terminal summary. The `nomodule` polyfill chunk is excluded, because NFR-07 browsers never
+load it. Shared chunks count for every route that loads them. Budget: ≤ 200 KB per route for every v1.0 route
+except `/dev/*` (developer pages). Measured this way, `/` was 150.3 KB at NUT-14 head 2d8960d (reviewer-performance).
+**Enforcement:** a small script, `scripts/check-js-budget.ts`, runs after `npm run build` in the CI `quality` job.
+It fails above 200 KB and prints the per-route table. Built as a follow-up ([#35](https://github.com/sankumar76/Nutrelia-App/issues/35)); until then,
+each PR that adds client code states the figure using this method. A route over budget is a Major finding.
 
 **Rendering trade-off: every page is dynamic (PRF-04, NUT-11, accepted 2026-12-04).** The CSP nonce (NFR-03) is new on
 every request, and a nonce cannot go into prerendered HTML, so `await connection()` in the root layout renders every
@@ -316,14 +334,44 @@ rights: access/export (AUTH-09), correction (Settings), erasure (30-day grace; l
 the privacy policy; 18+ only (avoids DPDP verifiable parental consent); cross-border hosting (Singapore) disclosed;
 breach response: Santhosh notifies the Data Protection Board and affected users (runbook line in the release package).
 
-**CSP style rule (NUT-11, 2026-12-04).** Production `style-src` stays `'self' 'nonce-…'` with no `'unsafe-inline'`
-(`src/lib/security-headers.ts`). Server-rendered `style="…"` attributes (some shadcn/Radix components, e.g. Progress)
-cannot carry a nonce. **Default (v1.0.3): `style-src-attr 'unsafe-inline'` is not allowed.** If a story's e2e CSP
-console check shows a violation from a shadcn/Radix component, the developer first moves the value to a class or a
-CSS variable set from a stylesheet; if that is not possible, the developer records the violation in the PR and stops
-that change, and the relaxation merges only with an accepted ADR from solution-architect that names the component
-and updates this section. `style-src-elem`, `script-src` and `default-src` never get `'unsafe-inline'`. Tracked in
-[#13](https://github.com/sankumar76/Nutrelia-App/issues/13).
+**CSP style rule (NUT-11; v1.0.5, ADR-007).** Production `style-src` stays `'self' 'nonce-…'` with no `'unsafe-inline'`
+(`src/lib/security-headers.ts`), so every `<style>` element needs the nonce. **Style attributes:**
+[ADR-007](adr/ADR-007-csp-style-src-attr.md) adds `style-src-attr 'unsafe-inline'`. The reason is that Radix form
+primitives (Checkbox, RadioGroup, Switch, Select, Slider), `VisuallyHidden` and the shadcn `sidebar` server-render
+`style` attributes. When the CSP blocks them, they break, and inside a `<form>` the hidden checkbox input stays
+visible and clickable (NUT-14 SEC-02). The directive lands in the first commit of NUT-15 (or NUT-17 if that starts
+first), together with the tests that pin the CSP. Never add a nonce or hash to `style-src-attr`. In app code, a
+`style` prop carries only computed numbers or CSS custom properties, never user or database text (Major finding).
+`style-src-elem`, `script-src` and `default-src` never get `'unsafe-inline'`, and `script-src` never gets
+`'unsafe-eval'`.
+
+**Libraries that inject `<style>` or probe `eval` (v1.0.5, #33).** The CSP is not relaxed for them; each gets the
+page nonce or is switched off, as follows:
+- **Sonner** inserts its `<style>` while its module is evaluated, and it has no nonce option (2.0.8). The NUT-14 bridge
+  `src/components/common/style-nonce/` is **approved**. `begin.ts` and `end.ts` bracket the `sonner` import in
+  `src/components/ui/sonner.tsx`. While they are active, `document.createElement("style")` gets the nonce that the
+  page's own scripts carry. It is safe because only code already running on the page can create elements in that
+  synchronous window, and script execution is already gated by the nonce. **Conditions:**
+  1. ESLint `no-restricted-imports` allows `sonner` only in `ui/sonner.tsx`. Everything else imports `toast` from
+     `@/components/ui/sonner`.
+  2. The e2e CSP console check on `/` stays. The Toaster is in the root layout, so a broken import order fails there.
+  3. When Sonner gets a nonce option, or ships a CSS-only entry, remove the bridge.
+
+  CSP hashes were rejected: they are brittle on every Sonner release, and they would change the `style-src` that
+  NUT-11 pins.
+- **Radix Dialog, Sheet, Popover, Select and Dropdown** inject `<style>` through `react-style-singleton`, which reads
+  `get-nonce` (NUT-14 SEC-07). The first story that renders one calls `setNonce(readPageNonce(document))` once on the
+  client, in `src/components/common/style-nonce/`, before those components mount, reusing `readPageNonce`. That story
+  adds `get-nonce` (1.0.1, MIT, already in the lockfile) as a direct dependency. This is pre-approved here.
+- **Zod 4** probes `new Function` on first use. `src/lib/zod-config.ts` sets `z.config({ jitless: true })` (approved;
+  form-sized and seed parsing does not notice the speed difference). **From NUT-17**, `zod-config.ts` also re-exports
+  `z`, and every module that builds a schema, in the client and the server, imports `z` from `@/lib/zod-config`.
+  `no-restricted-imports` blocks `zod` everywhere else. That rule replaces "import it first", which is easy to forget.
+- **Fonts:** Inter uses `preload: false` (see §11).
+
+**Consent integrity (NUT-14 SEC-02, for NUT-17).** The server never trusts client UI state for consent. The register
+action's schema uses `z.literal(true)` for disclaimer and privacy consent, and it stores `consent_version` /
+`consent_at` only after that parse succeeds (§5.1).
 
 **Redirect rule (C20, D-017, SEC-10; 2026-12-04).** Application redirects come from `src/proxy.ts`
 (`NextResponse.redirect`), a route handler or a server action, never from `redirects()` in `next.config.ts`: Next.js
@@ -404,6 +452,16 @@ It refuses to run when `VERCEL_ENV=production`. Function region `sin1` is set in
    unset/empty means local or CI **only when `VERCEL` is not `1`**. (ii) `VERCEL_TARGET_ENV`: unset, empty, `preview`
    or `development` → no effect; `production` → refuse (AC-4 message); any other value → refuse (custom environments
    do not exist on Hobby, so fail closed as above). Unit tests cover each new row of the table.
+   **Message names the variable that triggered it (v1.0.5, NUT-12 SEC-12).**
+   - `VERCEL_ENV=production` keeps the AC-4 message exactly.
+   - `VERCEL_TARGET_ENV=production` uses the same sentence with `VERCEL_TARGET_ENV` in place of `VERCEL_ENV`, so the
+     Vercel log points at the right setting.
+   - Also, any non-empty `VERCEL` (after normalisation), not only `1`, counts as a Vercel build for row (i). Vercel sets
+     `1`, but any other value can only come from a misconfiguration, so fail closed.
+
+   This is a small code change in `scripts/vercel-build.ts` and its tests, added to tech-debt
+   [#30](https://github.com/sankumar76/Nutrelia-App/issues/30) next to STD-20 (same function, same due date). It is not
+   a NUT-14 change.
 2. **Env check fails the deploy (QLT-11).** Yes: a Preview with a bad environment must fail its Vercel build, not
    deploy and then exit on every cold start. Order inside `scripts/vercel-build.ts`: (a) the `VERCEL_ENV` guard;
    (b) `parseEnv(process.env)` with the **same schema** the runtime uses, printing the `EnvValidationError` message
@@ -421,6 +479,18 @@ It refuses to run when `VERCEL_ENV=production`. Function region `sin1` is set in
    The CI `quality` job **drops its separate `npx prisma generate` step**: CI checks out a clean tree, so every run then
    proves that install alone produces the client (the regression check for PRF-02). Never install with
    `--ignore-scripts` in CI or on Vercel.
+   **Watch item (v1.0.5, NUT-12 QLT-10; RISK-017).** npm 11 now gates dependency install scripts. In npm 11.17 the
+   config keys are `allow-scripts`, `strict-allow-scripts` (default `false`) and `dangerously-allow-all-scripts`. The CI
+   runner already skips the install scripts of `@prisma/engines`, `prisma`, `@swc/core` and `@parcel/watcher`, but
+   the root `postinstall` still runs.
+   - **If a future npm on GitHub runners or on Vercel's build image also gates root scripts,** the client is not
+     generated. That failure is loud, not silent: CI `tsc`, the integration tests and `prisma db seed` in
+     `vercel-build` all fail.
+   - **Response, in order of preference:** (a) allow the root script through npm's documented allow-list for the
+     project; (b) only if that is impossible, add `prisma generate` as the first `vercel-build` step. Option (b)
+     changes NUT-12 AC-3 (`BUILD_STEPS`), so it needs product-owner first.
+   - **Who watches:** QA confirms `Generated Prisma Client` in the Vercel install log at each sprint review (C23
+     H-01), and Dependabot PRs that move the npm or Node version get the same check.
 4. **Seed environment guard (v1.0.4, NUT-12 SEC-02; due with STORY-02.02, not NUT-12).** `prisma db seed` can be run
    without `vercel-build`, so before the seed writes demo accounts (STORY-02.02) `prisma/seed/index.ts` must apply the
    same guard as rule 1 (shared function, not a copy) and require an `APP_ENV` from the env schema's allow-list
@@ -653,26 +723,46 @@ src/
     dev/outbox/, dev/fail/   test mailbox and alert-test route (404 unless EMAIL_TRANSPORT=outbox or APP_ENV=preview)
     dev/components/          shadcn component gallery (NUT-14; 404 unless APP_ENV is local, ci or preview; never production)
   actions/                   Server Actions per feature (thin: auth guard → Zod → service → Result)
-  components/ui/             shadcn/ui (CLI-generated only)
-  components/<feature>/      app-shell, diary, food, auth, targets, account, common
+  components/ui/             shadcn/ui (CLI-generated only; local edits per ADR-005)
+  components/<feature>/      app-shell, diary, food, auth, targets, account
+  components/common/         theme-provider, logo, style-nonce/ (CSP nonce bridges, §8)
+  components/dev/            parts of the /dev pages only (never imported outside src/app/dev)
+  i18n/request.ts            next-intl request config
   lib/                       PURE domain code, no I/O, shared with the browser (≥ 80% coverage):
-                             nutrition, parser, targets, text, dates, contracts (Zod DTOs), result, errors
-  server/                    server-only (`import "server-only"`): db.ts, auth/, services/, repositories/,
-                             email/, log/, rate-limit/, config/env.ts
+                             nutrition, parser, targets, text, dates, contracts (Zod DTOs), result, errors,
+                             security-headers.ts (CSP builder), utils.ts (configured `cn`), zod-config.ts
+  server/                    server-only (`import "server-only"`): db.ts, health.ts (deep check behind /api/health),
+                             auth/, services/, repositories/, email/, log/, rate-limit/,
+                             config/ (env-schema.ts pure, env.ts server-only)
   config/                    nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts
   messages/en.json           every user-visible string (NFR-10)
+  generated/                 Prisma client (gitignored, `postinstall`, §9.2 rule 3)
+  instrumentation.ts         runtime env check at boot
   proxy.ts                   request ID, CSP nonce, security headers, auth redirect
 prisma/                      schema.prisma, migrations/, seed/ (reference.ts, preview.ts, index.ts)
 data/reference/              canonical CSVs (after H4 licence evidence) + README (attribution, versions); incoming/ gitignored
 scripts/                     reference/convert-*.ts, vercel-build.ts (called by the `vercel-build` npm script)
+docker/postgres-init/        local and CI database init SQL (shadow database for the drift check)
 vercel.json                  function region sin1
 ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh, README.md (bash; §9.7)
-tests/                       integration/ (real Postgres), fixtures/ (synthetic only), factories/
+tests/                       tests that have no single source file to sit next to:
+  integration/               real Postgres (setup.ts refuses non-local hosts)
+  acceptance/<story-key>/    QA acceptance tests per story (qa-engineer)
+  config/                    assertions on repository config (workflows, compose, package.json)
+  scripts/                   unit tests for scripts/** (Vitest `include` covers src and tests only)
+  design/                    token, contrast and hex-scan checks for globals.css (NUT-14)
+  lint/                      ESLint rule probes and guards
+  support/                   shared test helpers (no tests), e.g. files.ts, seed-scan.ts
+  stubs/                     module stubs for Vitest (e.g. server-only)
+  fixtures/, factories/      synthetic data only (D-005)
+  seed-scan.test.ts          repository-wide synthetic-data scan (NFR-04)
 e2e/                         Playwright specs + axe (qa-engineer)
 .github/workflows/           ci.yml, backup.yml; dependabot.yml
 ```
 
-Rules: unit tests sit next to the code (`*.test.ts`). `lib` imports nothing from `server`, `app` or `components`;
+Rules: unit tests sit next to the code (`*.test.ts`, `*.test.tsx`). Tests go under `tests/` only when there is no
+`src` file to sit next to: scripts, repository config, cross-cutting scans, integration and acceptance suites (STD-09,
+v1.0.5). New top-level folders under `tests/` need a line in this tree. `lib` imports nothing from `server`, `app` or `components`;
 `components` never import `server/repositories`; only `services` call `repositories`; enforced with
 `import/no-restricted-paths`. Files kebab-case, components PascalCase, one component per file, named exports
 (except Next.js route files). Prisma models PascalCase mapped to snake_case singular tables (`@@map`). Every repository
@@ -688,6 +778,32 @@ needs more gets a provider at the **nearest route-group layout or server parent*
 `en.json` follow features (`Auth`, `Diary`, `Foods`, `Settings`, `Common`) so the pick stays short. Reviewers check this
 under coding standards §7.
 
+**UI conventions (v1.0.5, #33 and the NUT-14 reviews).**
+1. **Forms.** The shadcn CLI 4.24.1 `form` item is an empty stub, and shadcn's own form guide now uses `field`. So a
+   form is react-hook-form `useForm` with `zodResolver` (the same schema as the server action, from
+   `src/lib/contracts`), with `Controller` around each control and `Field` / `FieldLabel` / `FieldDescription` /
+   `FieldError` from `ui/field`.
+   - Each control gets `aria-invalid` and `Field` gets `data-invalid`.
+   - Server `fieldErrors` from a `Result` go back into the form with `setError`.
+   - The `separator` component is a dependency of `field`.
+2. **`cn`: one configured helper (QLT-03, STD-01).** `src/lib/utils.ts` builds `cn` with `createCn` from `cn/config`.
+   It extends the class groups with every custom theme utility that could conflict:
+   - `font-size`: `text-h1`, `text-h2`, `text-body`, `text-small`;
+   - `shadow`: `shadow-elevated`;
+   - any later custom size, colour or shadow step.
+
+   Every file, `components/ui` included, imports `cn` from `@/lib/utils` (the `components.json` alias).
+   `no-restricted-imports` allows `cn` / `cn/config` only in `utils.ts`. After each `shadcn add`, re-point the
+   generated `cn` import; this counts as a lint-only edit (ADR-005). `utils.test.ts` asserts that a custom size never
+   removes a colour, for example `cn("text-foreground", "text-h2")` keeps both.
+3. **Toasts.** Import `toast` from `@/components/ui/sonner`, never from `sonner` (§8 bridge).
+4. **Providers.** `TooltipProvider` is not in the root layout (about 30 KB gzipped on every route). The app shell
+   (`(app)` layout, NUT-15) adds it only if the shell uses tooltips, and the route budget (§7) is re-measured.
+5. **Dev-only routes (#33 item 5).** `APP_ENV` allows only `local`, `ci` and `preview` today (v1.0 has no
+   production, A-ARCH-07), so no running server can reach the 404 branch of the `/dev/*` gates. Unit tests with a
+   mocked env prove those branches, which is accepted. The story that adds a production `APP_ENV` value must add a
+   running-server 404 test for every `/dev/*` route.
+
 ## 11. Technology stack
 
 Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pins exact versions in `package-lock.json`.
@@ -697,10 +813,11 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | Runtime | Node.js | 24 LTS | Mandated | MIT | — |
 | Language | TypeScript (strict) | 6.0.x (7.x not yet supported by typescript-eslint, peer < 6.1) | Mandated | Apache-2.0 | — |
 | Framework | Next.js App Router, React | 16.5 / 19.3 | Mandated; RSC + Server Actions | MIT | ADR-001 |
-| UI | shadcn/ui CLI, Tailwind CSS, Radix, Lucide, next-themes, sonner | shadcn 4.x, Tailwind 4.3 | Approved UX mapping | MIT / ISC | ADR-005 |
-| UI helpers (NUT-14, #22) | `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css` (installed by the shadcn CLI); `@tailwindcss/postcss` (Tailwind 4 build plugin) | Exact-pinned in `package.json` | Implied by ADR-005; no alternative without leaving shadcn | MIT | ADR-005 |
-| Font | Inter via `next/font/google` | bundled with Next.js | Downloaded at build time and self-hosted from `/_next/static` at runtime: no browser request to Google (NFR-04, §12 row 19). A build needs network access to Google Fonts; fallback if that breaks the build: commit the OFL file and use `next/font/local` | OFL-1.1 | ADR-005 |
-| Forms / validation | react-hook-form, Zod, @hookform/resolvers | 7.x / 4.x | Coding standards | MIT | — |
+| UI | shadcn/ui (CLI 4.24.1, style `radix-nova`), Tailwind CSS, `radix-ui` (unified package), `lucide-react`, `next-themes`, `sonner` | Tailwind 4.3.5; `radix-ui` 1.8.2; `lucide-react` 1.88.0; `next-themes` 0.4.6; `sonner` 2.0.8 (exact pins) | Approved UX mapping. The unified `radix-ui` package is what CLI 4 generates; it is tree-shaken per import, so only the primitives used ship (approved v1.0.5, SEC-04) | MIT / ISC (lucide) | ADR-005 |
+| UI helpers (NUT-14, approved v1.0.5) | `class-variance-authority` 0.7.1; **`cn` 0.5.2** (shadcn-ui/cn, MIT, no dependencies, `sideEffects: false`; replaces `clsx` + `tailwind-merge`, which are **not** used); `tw-animate-css` 1.4.0; `@tailwindcss/postcss` 4.3.5 | Exact-pinned | Installed by CLI 4.24.1. `cn` is pre-1.0, so it is configured and wrapped once in `src/lib/utils.ts` (§10 UI rule 2). If it is ever abandoned, swapping back to `clsx` + `extendTailwindMerge` is a one-file change (STD-01, SEC-04) | MIT | ADR-005 |
+| UI build-time dev dependency (approved v1.0.5) | `shadcn` 4.24.1 (devDependency) | Exact-pinned | `globals.css` imports `shadcn/tailwind.css` (16 KB of custom variants and keyframes that the generated components rely on); nothing else from the package is loaded. Accepted although it adds about 150 packages to CI and Vercel installs (SEC-04). Lockfile check on 2026-12-05: no package in its tree has an install script, and `npm audit --audit-level=high` reports 0. **Revisit trigger:** a high advisory or an install script in its tree. Then copy `tailwind.css` into `src/styles/` with the CLI version in a header comment, and drop the devDependency. Reviewer-security checks `hasInstallScript` in lockfile diffs for this tree | MIT | ADR-005 |
+| Font | Inter via `next/font/google`, weights 400/600/700, `display: swap`, **`preload: false`** | bundled with Next.js | Downloaded at build time and self-hosted from `/_next/static` at runtime: no browser request to Google (NFR-04, §12 row 19). `preload: false` (approved v1.0.5) because Next.js sends the preload as a `Link` response header that repeats the CSP nonce (NUT-11 AC8-11). The font is found through the stylesheet, and swap with the adjusted fallback keeps CLS near zero. If `nfr.yml` Lighthouse shows font-related LCP or CLS misses, revisit. A build needs network access to Google Fonts; fallback if that breaks the build: commit the OFL file and use `next/font/local` | OFL-1.1 | ADR-005 |
+| Forms / validation | react-hook-form, Zod, @hookform/resolvers; shadcn `field` (+ `separator`) instead of the empty `form` item (approved v1.0.5, §10 UI rule 1) | 7.92.0 / 4.6.7 / 7.0.12 | Coding standards. Zod runs jitless (§8) | MIT | — |
 | Client data | TanStack Query | 5.x | Abortable live search | MIT | — |
 | Strings | next-intl | 4.x | NFR-10 | MIT | — |
 | ORM / DB | Prisma ORM + `@prisma/adapter-pg`, PostgreSQL 17 (Neon) with `pg_trgm` | Prisma 7.10 (8.x is RC only) | Mandated; trigram search | Apache-2.0 / PostgreSQL | ADR-001, ADR-003 |
@@ -710,7 +827,7 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | Export zip | fflate | 0.8 | Small, streaming | MIT | — |
 | Reference converters (dev) | exceljs | 4.4 | Read INDB/IFCT workbooks | MIT | ADR-006 |
 | Tests | Vitest (+ coverage-v8), Playwright, @axe-core/playwright, k6 (QA, local/preview) | 5.x / 1.65 / 4.14 | Mandated tooling | MIT / Apache-2.0 / MPL-2.0 (dev only); k6 AGPL-3.0 (external tool, not shipped) | — |
-| Test dev dependencies | `@axe-core/playwright` (devDependency, exact-pinned, added by NUT-14); `yaml` 2.9.1 (devDependency, parses workflow files in acceptance tests; accepted at NUT-11 by reviewer-standards) | as stated | Accessibility checks (NFR-05); CI workflow assertions | MPL-2.0 / ISC (dev only, not shipped) | — |
+| Test dev dependencies | `@axe-core/playwright` 4.14.1 (NUT-14); `yaml` 2.9.1 (parses workflow files in acceptance tests; accepted at NUT-11 by reviewer-standards); **`pg-connection-string` 2.14.1** (approved v1.0.5, C26 / STD-18: used by `tests/integration/setup.ts` to refuse non-local hosts. It was already installed through `pg` 8.23.1 (same maintainer). Declaring it directly is correct, because importing an undeclared transitive package would be a phantom dependency. Keep it inside `pg`'s range (`^2.14.1`) so the lockfile holds one copy) | as stated, devDependencies, exact-pinned | Accessibility checks (NFR-05); CI workflow assertions; integration-test safety | MPL-2.0 / ISC / MIT (dev only, not shipped) | — |
 | Lint / format | ESLint (next, typescript-eslint strict-type-checked, jsx-a11y, import, i18next), Prettier + tailwind plugin, Husky + lint-staged | **ESLint 9.x until `eslint-plugin-import` and `eslint-plugin-jsx-a11y` support 10** (NUT-11 STD-02: `import/order` crashes on 10, `jsx-a11y` 6.10 peers `^9`); others latest | Coding standards §11 requires both plugins; they outweigh the major version | MIT | — |
 | Security CI | Gitleaks, Semgrep CE, npm audit, Dependabot | latest | Coding standards §11 | MIT / LGPL (tools, not shipped) | — |
 
@@ -718,8 +835,9 @@ Not adopted for v1.0 (add when a v1.1 story needs it): Recharts (charts), `motio
 Vulnerability check: `npm audit --audit-level=high` runs in CI on every PR (clean at NUT-11, 2026-12-04).
 **Approved temporary exception:** `overrides.effect = 3.22.1` in `package.json` (NUT-11) lifts `prisma` → `@prisma/config`'s
 `effect` 3.20.0 past the high ReDoS advisory GHSA-7589-6fvf-x4pw instead of lowering the audit level. Remove it when
-Prisma's own dependency reaches ≥ 3.22.1. The ESLint 10 move, this removal and the `style-src-attr` rule (§8) are tracked
-in one follow-up issue ([#13](https://github.com/sankumar76/Nutrelia-App/issues/13)).
+Prisma's own dependency reaches ≥ 3.22.1. The ESLint 10 move and this removal are tracked in
+[#13](https://github.com/sankumar76/Nutrelia-App/issues/13). Its `style-src-attr` item is decided by ADR-007 (v1.0.5).
+Audit for the NUT-14 lockfile (head 2d8960d), run 2026-12-05: `npm audit --audit-level=high` reports 0 vulnerabilities.
 
 ## 12. UX reconciliation (approved UX is binding; feasibility and v1.0 effects)
 
@@ -824,6 +942,9 @@ the sprint in every cell matches the PRD.
 | No automated measurement against the hosted preview (fork + Vercel Authentication; agents have no hosting access) | NFR-01/12 numbers come from a local build, not from Vercel + Neon | Same region keeps DB latency to a few ms; cold starts are excluded by definition; Santhosh reads the Neon usage figure at each review; optional manual Lighthouse run in Chrome on the preview | QA report per sprint |
 | Fork flow: preview reflects `master` at sync time, not a frozen sprint cut | The review may include early next-sprint stories | Review package names the commit and lists "also included" stories; all have passed their story gate | orchestrator / product-owner per review |
 | Sentry alert is a count threshold, not "5xx > 2%" (A-ARCH-03) | Weaker alert semantics on Hobby | Revisit with Vercel Pro log drains | Before launch |
+| Sonner style-nonce bridge depends on import order (v1.0.5, §8) | If `sonner` is evaluated before `begin.ts` (for example after a direct import elsewhere), its `<style>` is blocked and toasts lose their layout | `no-restricted-imports` allows `sonner` only in `ui/sonner.tsx` (NUT-14); the e2e CSP console check on `/` fails on any violation; remove the bridge when Sonner supports a nonce | developer (NUT-14 lint rule); Dependabot PRs for `sonner` must pass e2e |
+| `style-src-attr 'unsafe-inline'` (ADR-007) | Style attributes are no longer a second line of defence after an HTML-injection bug. The residual is UI redressing only: no script, no cross-origin `url()` | React escaping, no `dangerouslySetInnerHTML`, `img-src` / `font-src` / `connect-src` stay `'self'`; `style` props never carry user or database text (Major finding) | reviewer-security per story |
+| JS budget creep (NUT-14 PRF-01) | `/` uses 150.3 KB of the 200 KB budget before the shell, forms and search land | Measurement defined in §7; CI check | [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (developer; placement by product-owner) |
 | Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
 
 ## 16. Open questions, assumptions, issues for other roles
@@ -849,6 +970,32 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **NUT-14 / #33 rulings (v1.0.5, 2026-12-05):**
+  - **developer, NUT-14 change required** (the consolidated fix pass):
+    - (1) QLT-03: configure `cn` in `src/lib/utils.ts` with `createCn` from `cn/config`, extending `font-size`
+      (`h1`, `h2`, `body`, `small`) and `shadow` (`elevated`). Re-point every `src/components/ui/*` import to
+      `@/lib/utils`, and add the two `utils.test.ts` cases (§10 UI rule 2).
+    - (2) One `no-restricted-imports` rule: `sonner` only in `src/components/ui/sonner.tsx`; `cn` and `cn/config`
+      only in `src/lib/utils.ts`. Add a probe in `tests/lint` (§8, §10).
+    - (3) List `baseColor: "neutral"` among the PR's deviations (STD-07; accepted, ADR-005 amended).
+
+    Nothing else in NUT-14 changes: the CSP, `field`, Zod and Inter stay as they are.
+  - **developer, NUT-15:** in the first commit, add `style-src-attr 'unsafe-inline'` and update the tests that pin
+    the CSP (ADR-007). If the shell uses tooltips, add `TooltipProvider` in the `(app)` layout and re-measure the
+    budget (§7).
+  - **developer, NUT-17:**
+    - `zod-config.ts` re-exports `z`, with `no-restricted-imports` on `zod` (§8);
+    - consent uses `z.literal(true)` on the server (§8);
+    - the form follows §10 UI rule 1.
+  - **developer, the first story with Dialog, Sheet, Popover or Select:** `setNonce` through `get-nonce` (§8).
+  - **developer, #30:** add the SEC-12 message and `VERCEL` changes (§9.2 rule 1).
+  - **qa-engineer:** update the NUT-11 and NUT-14 CSP assertions in the PR that lands ADR-007. Add the in-form hidden
+    input check (computed `opacity: 0`) from ADR-007 Verification. Keep confirming `Generated Prisma Client` in the
+    Vercel log (QLT-10).
+  - **product-owner:** place [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (JS budget CI check),
+    suggested with NUT-16 or as a Sprint 2 enabler.
+  - **master:** STD-01 (Major) clears with the §11 approval plus NUT-14 change (1). SEC-04 is answered in §11. Lower
+    RISK-017 only after the first fork build shows the generated client (C23).
 - **NUT-12 rulings (v1.0.4, 2026-12-04):** *developer (NUT-12):* add `GET /api/live` and keep `/api/health` as is
   (§6 probe rule); `postinstall` and the CI step removal (§9.2 rule 3); the extra guard rows (§9.2 rule 1, SEC-01). The
   full list is on Jira NUT-12. AC-6 is unchanged; `/api/live` is an architecture addition recorded in the Dev Record, not

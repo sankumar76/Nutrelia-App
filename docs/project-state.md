@@ -15,21 +15,25 @@
 | Automation         | full · HUMAN_APPROVAL_POINTS none (D-003, 2026-12-03) · customer reviews non-blocking · merge policy all-auto |
 | Docs branch / PR   | Inception [PR #1](https://github.com/sankumar76/Nutrelia-App/pull/1) merged (bc1aee4, 2026-12-03); sprint-start docs `docs/NUT-1-sprint-01-start` |
 | Current phase      | Sprint 1 in progress (story cycle) |
-| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C14–C17; C13 closed by PR #6) |
+| Last gate passed   | G4 CONDITIONAL GO (lean G3+G4, attempt 1, 2026-12-03; open C8, C15–C17; C13 closed by PR #6, C14 closed 2026-12-10) |
 | Next gate          | Story gates (G5–G7) for NUT-11..19; CR after Sprint 1 (non-blocking) |
 | Release target     | v1.0 G8-ready **Tue 19 Jan 2027** (D-011); S1 from Thu 3 Dec (D-014), S2–S8 dates unchanged + short S9 (16–19 Jan); 59 FRs v1.0 (~81 stories), 69 v1.1, 3 Later (131 total) |
-| Current sprint     | Sprint 1 active (Thu 3 – Sat 12 Dec 2026, D-014; Jira "NUT Sprint 1" id 38 started) |
-| Overall health     | 🟢 Green                 |
-| Last updated       | 2026-12-05 by orchestrator (NUT-12 Done, merged a0e600f; NUT-14 next) |
+| Current sprint     | Sprint 1 active (from Thu 3 Dec, D-014; planned end Sat 12 Dec, now **Wed 16 – Mon 21 Dec**, D-020; S2 after S1 closes and H3; Jira "NUT Sprint 1" id 38) |
+| Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
+| Last updated       | 2026-12-12 by master (NUT-15 story gate attempt 1: NO-GO for merge at 679b6c1, PR CI red (DEF-014); fix pass F1–F5 (DEF-009, DEF-010, DEF-014), CONDITIONAL GO on E1–E6 without a new master call; D-024; C36–C39; RISK-019) |
 
-## ⏸ Resume point (2026-12-05, running)
+## ▶ Resume point (updated 2026-12-12, RUNNING; NUT-15 fix pass + NUT-13 QA + NUT-17 dev)
 
-- **Ledger home:** this file and `docs/00-governance/*` live on the current status branch (`docs/NUT-1-status-sprint-01-c` after PR #28 merges), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status` (moved out of `.claude/tmp` on 2026-12-05 so the housekeeping script cannot delete it). Story PRs do not carry these files.
-- **NUT-11:** Done, merged 45bc8c8.
-- **NUT-12:** **Done**. Story gate CONDITIONAL GO 2026-12-05 (D-018, D-019; C22–C28; RISK-017); PR #24 squash-merged **a0e600f** (CI 47536368924); Jira Done. Housekeeping applied (100 scratch items deleted, ~1 GB freed).
-- **Next:** NUT-14 → NUT-15 → NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16 (sprint-plan order; NUT-13 needs NUT-14). Per story: developer → G5 → 4 reviewers + QA → story gate → merge → housekeeper.
+- **Ledger home:** this file and `docs/00-governance/*` live on `docs/NUT-1-status-sprint-01-c` (draft PR #31), worktree `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-status`. Story PRs do not carry these files.
+- **Master head:** d6727c9 (PR #44, C35 test-only, squash). Done: NUT-11 (45bc8c8), NUT-12 (a0e600f), NUT-14 (731cac8). C35 closed (gate-log edf1d66); QLT-07/08 → #41.
+- **Next step (resume here), PIPELINED:** NUT-15 PR #46: master story gate = NO-GO attempt 1 with recorded conversion (gate-log 1e17b2a + amendment 075ad0c, D-024). In flight: developer F2/F3/F4 (DEF-009, DEF-010, optional DEF-011) in the main worktree; QA F1 (DEF-014 nfr.yml allow-list, C36/C37 marker reasons, test-plan §10, STD-24/25/26) in `wt-nut15-qa`; QA F5 (verify, all-browser e2e ≤ 2 workers, green PR CI on the exact head) after the dev fix. Then delta reviews: quality `9036e58..head`, security F2, standards Round 4 F1–F3. Then orchestrator checks E1–E6, appends the conversion, runs M1–M4 (labels, squash title `feat(shell): responsive app shell and empty Diary (DS-01) [NUT-15]`, watch master run, C38 runner dispatch). Also in flight: NUT-13 developer round 2 (PR #48, fix list 9b41457; QA ACCEPT f0a3743, DEF-015/016), NUT-17 developer (`wt-nut17-dev`, stacked on NUT-15; rebase onto master after merge). STD-27/28 → #58. Build lock: `.claude/tmp/build-lock-3` (`build.lock`, `build-lock-2` stale, for housekeeper/Santhosh). Design: arch v1.0.7 a5f87c7, UX 0.9 4ca305f (on PR #46 branch). PO 14728–31, 14741–42; scrum-master fold-in 14743–46; QA designs: NUT-13 f5ef76d, 17 60cdd89, 18 1e001c6, 19 8e090ea, 16 8dfba18.
+- **NUT-15:** In Progress. QA test design 0.2 at 250c73b on `qa/NUT-15-test-design` (OQ-1..13 closed; OQ-14 non-blocking: H1/title for years < 1000, default 4-digit padding). Developer merges that branch into the feature branch; carries C30/C31/C32.
+- **For Santhosh:** delete squash-merged `fix/NUT-14-c35-e2e-networkidle` (local + origin), stale `docs/NUT-1-sprint-01-start` and `tmp/NUT-11-ac4-violations` locally (agents may not delete branches).
+- **Other Sprint 1 stories (Ready, not started):** NUT-17 → NUT-13 → NUT-18 → NUT-19 → NUT-16, at full ACs (D-021).
+- **Open conditions:** C29 (DEF-005 → STORY-03.08 S3), C30 (SEC-02 → first Checkbox in a production form, S2; SEC-07 → first overlay, likely STORY-03.05), C31 (PRF-01 #35 by first S2 gate; PRF-02 Toaster in NUT-15), C32 (CLS/LCP at NUT-15), C33 (UX close-button ruling), C34 (QA spec sizes, 17 Dec), C35 (#44), C8 (re-forecast Thu 17 Dec), C23. #45 (/dev/fail, global-error → STORY-01.08 S2; H6b depends on it). #41 tech debt. #20 housekeeping script (follow-up).
 - **Do not start Sprint 2** until Santhosh completes H3 (Resend, guide Part 7).
-- **Do not touch:** `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` (user's own changes).
+- **Do not touch:** `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` (user's own files).
+- **Schedule:** Sprint 1 slip recorded (D-020). **Santhosh: NO CUTS (D-021, NUT-1 14662)**: all 9 stories stay in S1 at full ACs; S1 ends Wed 16 to Mon 21 Dec; 19 Jan question open until C8 on Thu 17 Dec (scrum-master). S2 only after S1 closes and H3 is done.
 
 ## Request (G0 Intake)
 
@@ -57,8 +61,8 @@
 | STORY-01.01 · NUT-11 | Project setup and CI, security headers (8 pts) | Done (merged 45bc8c8) | qa-engineer | ✅ 74bd5f5; round 2 fixes 81b1173 | ✅ CONDITIONAL GO 2026-12-04 (round 2: 4 × APPROVE/AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 8/8; DEF-001 Sev-3 → C18) | PR #9 may merge now; conditions C18–C21; gate-log "Story gate … NUT-11"; D-017 |
 | STORY-01.02 · NUT-12 | Prisma, Neon, first migration, vercel-build (3) | Done (merged a0e600f) | — | ✅ 06ae229; fixes d6ef1b5 | ✅ CONDITIONAL GO 2026-12-05 (round 2: 4 × AWC, 0 B/C/M) | ✅ CONDITIONAL GO (QA round 2 ACCEPT 8/8; DEF-002/003 closed) | PR #24; D-018, D-019; C22–C28 |
 | STORY-01.03 · NUT-13 | Email transport config (3) | Ready (DoR validated) | developer | | | | First to cut to S2 |
-| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Ready (DoR validated) | developer | | | | |
-| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Ready (DoR validated) | developer | | | | |
+| STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Done (merged 731cac8) | — | ✅ 2d8960d; fixes c50c7ec; round 3 c65aa58 | ✅ CONDITIONAL GO 2026-12-11, attempt 2 (round 3: quality, standards, security AWC; 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 9/9, all 3 browsers; DEF-004/006/007/008 closed; DEF-005 deferred C29) | Merged 731cac8, master run 48760655660 green; D-022, D-023; C29–C35; #41, #42 |
+| STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | In Review (story gate NO-GO attempt 1, fix pass) | developer | ✅ a6b14bf; round 2 9036e58, 16cb9f3 | ⏳ round 2: SEC APPROVE, STD/QLT/PRF AWC, 0 B/C/M; delta review in E2 | ❌ PR CI red at 679b6c1 (DEF-014); QA ACCEPT w/ conditions; DEF-009/010 fix now, DEF-011/012/013 deferred C36–C38 | PR #46; gate-log 2026-12-12; D-024; converts to CONDITIONAL GO on E1–E6 |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Ready (DoR validated) | developer | | | | Heaviest |
 | STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | Ready (DoR validated) | developer | | | | |
@@ -78,7 +82,7 @@
 | # | Action | Needed by | Risk | Status |
 |---|--------|-----------|------|--------|
 | H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | Fri 4 Dec (Vercel/Neon by 12 Dec at the latest; D-014) | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
-| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
+| H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016); fork build after NUT-12 not yet confirmed (C23) |
 | H3 | Resend account + API key in Preview (guide Part 7) | 15 Dec | RISK-008 | Open — before S2 (Santhosh); `/dev/outbox` until then (D-016) |
 | H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 | Open |
 | H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 | Open |
@@ -90,10 +94,10 @@
 
 | # | Owner | Change | Due | Status |
 |---|-------|--------|-----|--------|
-| C8 | scrum-master | Re-forecast vs 19 Jan from S1–S2 throughput; confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
+| C8 | scrum-master | Re-forecast vs 19 Jan on S1 actuals, repeated at the S2 midpoint (D-020); settles the open 19 Jan question, no S1 cuts (D-021); confirm S6 slot for STORY-13.03 | Thu 17 Dec | Open |
 | C9–C12 | architect / PM / BA / PO | Architecture coverage, PRD NFR text, brief dates, S5 data sequencing | G4 | Closed (verified at G4) |
 | C13 | orchestrator → **Santhosh** | Apply D-012a replacement text to `docs/standards/coding-standards.md` §10; reviewers now follow §10 directly (D-012a is the authority behind it); F-07 closed with it | before first S1 story gate | Closed 2026-12-03 — bed5eb1 / PR #6 (gate-log G4 condition update) |
-| C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Open |
+| C14 | scrum-master (PO decides cuts) | Mid-sprint load check; apply the agreed cut order on a trigger | Thu 10 Dec | Closed 2026-12-10 — sprint-01-plan C14 (8c62e0d, NUT-1 14658); trigger fired; cuts proposed, none applied (D-020, NUT-1 14660) |
 | C15 | product-manager | F-05 wording; S6 at 10 stories (~81 total); H6a/b/c dates (F-16) | Thu 17 Dec | Open |
 | C16 | ux-expert | Water/Sharing tabs not shown in v1.0 (F-15); header status | Tue 15 Dec | Open |
 | C17 | business-analyst | Brief note to 59 FRs, S9, release plan v0.6; glossary (F-06) | G8 at the latest | Open |
@@ -101,13 +105,24 @@
 | C19 | qa-engineer | NUT-11 SEC-10: `curl -sI <preview>/abc/` on the first Vercel preview; record HSTS on the 308; update #14 | First story gate with a preview URL, at the latest Sat 12 Dec | Open |
 | C20 | solution-architect | Architecture §8 rule: redirects from proxy / route handler / server action, never `next.config.ts` `redirects()` (D-017) | Before any story adds a redirect, at the latest Thu 17 Dec | Closed 2026-12-04 — architecture v1.0.3 §8 (d5e6e29) |
 | C21 | developer | QLT-12: move env try/catch + `process.exit` into `src/instrumentation-node.ts` behind the nodejs guard (#14, `tech-debt`) | Next story touching instrumentation, at the latest STORY-01.08 | Open |
-| C22 | **Santhosh** | Apply D-018 text (STD-05 raw-SQL exception) to `docs/standards/coding-standards.md` §10 | Thu 17 Dec | Open |
+| C22 | **Santhosh** | Apply D-018 text (STD-05 raw-SQL exception) to `docs/standards/coding-standards.md` §10 | Thu 17 Dec | Closed 2026-12-06 — PR #36 → f0f33c5; master verified (gate-log 01c87df) |
 | C23 | Santhosh runs, qa-engineer records | NUT-12 hosted checks H-01..H-09 after merge + fork sync; `Generated Prisma Client` in Vercel log (QLT-10); system env exposure (SEC-12); with C19 | S1 review, Sat 12 Dec | Open |
 | C24 | scrum-master → developer | SEC-02 seed environment guard as an AC of STORY-02.02 | Before S2, Sun 13 Dec | Open |
 | C25 | scrum-master | PRF-04 batching rule in the Dev Context of the S5 reference-data story | That story's DoR | Open |
-| C26 | solution-architect | Architecture v1.0.5: STD-09, QLT-07, STD-18 (`pg-connection-string`), QLT-10 watch, SEC-12 wording | Thu 17 Dec | Open |
+| C26 | solution-architect | Architecture v1.0.5: STD-09, QLT-07, STD-18 (`pg-connection-string`), QLT-10 watch, SEC-12 wording | Thu 17 Dec | Closed 2026-12-11 — master verified all 5 parts in v1.0.5 (ec1d1ad; gate-log NUT-14 X-2) |
 | C27 | developer | #30 developer rows (QLT-09, STD-19, STD-20, PRF-08, opt. SEC-11) and #29 (SEC-09) | Next story touching those files, at the latest Thu 17 Dec | Open |
 | C28 | qa-engineer | #30 QA rows (STD-21, STD-26, stale DEF-003 line in `test-plan.md` §9) | Thu 17 Dec | Open |
+| C29 | scrum-master → developer | DEF-005 (NUT-77/#37) fix as an AC of the first story that raises a toast in a product screen; blocks that story's gate and G8 | That story's DoR (LOG Undo at the latest) | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
+| C30 | scrum-master → developer | SEC-02 in NUT-15 (ADR-007 `style-src-attr`) and NUT-17 (server `z.literal(true)` consent) Dev Context; Checkbox in a production form blocked until both; SEC-07 in first overlay story | NUT-15 / NUT-17 Ready | Open: NUT-15 half met (ADR-007 at G-01, NUT-15 gate); first Checkbox in a form and first `react-remove-scroll` component (SEC-03, v1.0.7) remain |
+| C31 | product-owner → developer; scrum-master | #35 JS budget CI check by the first S2 story gate (reviewer-performance reports §7 figure until then); PRF-02 `<Toaster>` placement in NUT-15 | First S2 story gate; NUT-15 gate | Open: PRF-02 half closed at the NUT-15 gate (G-06, lazy tooltip). #35 moved to the DoR of the first S2 story adding client code to `/diary/[date]` (at the latest the first S2 gate), in KiB, with a lazy-chunk column (D-024 (8)) |
+| C32 | qa-engineer | PRF-03: CLS ≤ 0.1 and LCP render-delay assertions in `nfr.yml` for `/` and the Diary route | First Diary-route story gate | Met at the NUT-15 gate (`nfr.yml` + `lighthouserc.json`; render delay diagnostic per arch v1.0.6); closes on the PR #46 merge; LCP result continues as C38 |
+| C33 | ux-expert | QLT-13 / deviation (b) close-button position and ring; QLT-15 toaster region ring or hotkey off | Before any story turns `closeButton` on; at the latest LOG Undo story Ready | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
+| C34 | qa-engineer | STD-16 QA part: NUT-14 QA e2e files ≤ 400 lines or justified; one lint-rule suite; stale `tokens.test.ts` reference | Thu 17 Dec | Open (in force: NUT-14 CONDITIONAL GO 2026-12-11) |
+| C35 | qa-engineer with developer | #42: replace `networkidle` with `load` + app-ready signal in NUT-11 / security-headers specs, guard `app?.stop()` in the NUT-12 AC6-05 `afterAll`; no assertion weakened; Firefox re-measure 0 failures; separate test-only PR | Before the next story PR merges to `master` | Closed 2026-12-11 — PR #44 auto-pass, squash d6727c9 (gate-log edf1d66); QLT-07/08 → #41 |
+| C36 | scrum-master → developer | DEF-011 (NUT-84/#52): bad-date not-found page complete in server HTML (3 paths), as an AC of STORY-01.08; void if fix pass F4 fixes it | STORY-01.08 story gate; blocks G8 | Open on conversion (NUT-15 gate 2026-12-12) |
+| C37 | scrum-master → developer | DEF-012 (NUT-85/#53): `min-w-0` + `overflow-wrap: anywhere`, as an AC of the first story rendering user-entered text in `main` | That story's DoR / gate; blocks G8 | Open on conversion (NUT-15 gate 2026-12-12) |
+| C38 | solution-architect; qa-engineer | DEF-013 (NUT-88/#57): §7 ruling on `/` (error level without the redirect round trip, or warn level with a budget), QA aligns `lighthouserc.json`; runner `nfr.yml` dispatch within 1 working day of merge; Diary miss = Sev-2, blocks next merge (D-024 (3)) | Architect Thu 17 Dec; runner result before the next story merge | Open on conversion (NUT-15 gate 2026-12-12) |
+| C39 | solution-architect; orchestrator → **Santhosh** | Arch v1.0.8: STD-15 tree lines, STD-16 note. Santhosh: coding-standards §10 line (STD-01 exception) and §7 KiB wording from D-024 (1) | Thu 17 Dec; not merge-blocking | Open on conversion (NUT-15 gate 2026-12-12) |
 
 ## Blockers
 
@@ -121,6 +136,39 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-12 | orchestrator | NUT-13 consolidated fix list + 4 reports committed 9b41457; developer round 2 started (A1–A3, B1–B12) | NUT-13, PR #48 |
+| 2026-12-12 | qa-engineer | NUT-13 ACCEPT at f0a3743 (AC-1..9 pass; e2e 779/4 non-product; CI 48959198499); DEF-015 NUT-86 #55, DEF-016 NUT-87 #56 (Sev-3) | NUT-13 14810–11 |
+| 2026-12-12 | orchestrator | NUT-15 fix pass briefed: developer F2–F4, QA F1 then F5; standards R3 committed eee4909; STD-27/28 → #58 | NUT-15 14809, PR #46 |
+| 2026-12-12 | master | NUT-15 story gate: NO-GO for merge at 679b6c1 (PR CI 48957310410 red: NUT-12 AC8-04 vs QA `nfr.yml` = DEF-014); fix pass F1–F5 (DEF-014, DEF-009, DEF-010, opt. DEF-011), CONDITIONAL GO on E1–E6 without a new master call; DEF-011 → C36, DEF-012 → C37, DEF-013 → C38 (NFR-01 = Diary document); C39; C31 revised, C32 met; D-024; RISK-019; #58 tech debt | gate-log, NUT-15, PR #46, #58 |
+| 2026-12-11 | housekeeper | Post-C35 (PR #44, d6727c9): housekeeper · deleted 25 · pushed 0 · issues 2; main checkout on master d6727c9; `fix/NUT-14-c35-e2e-networkidle` kept (squash-merged, needs `-D`) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-11 | orchestrator | Master run 48814102429 green; #42 closed; QA NUT-15 test design 0.2 (250c73b); developer briefed for NUT-15 | NUT-15 14707, 14708 |
+| 2026-12-11 | orchestrator | C35 / PR #44 story gate auto-pass (4 × AWC, QA ACCEPT, 700/0/0); squash-merged d6727c9; QLT-07/08 → #41 | gate-log, PR #44, NUT-14 |
+| 2026-12-11 | qa-engineer | PR #44 round 2: AC8-13b proven (old helper misses Chromium 10/10), new helper 0 misses all browsers; full run 700 passed; ACCEPT — 8e6696f, CI 48812865428 | NUT-14 14704 |
+| 2026-12-11 | orchestrator | Resumed from pause; qa-engineer briefed to finish PR #44 AC8-13b proof, repeats, full run, verdict | NUT-14 14703, PR #44 |
+| 2026-12-11 | master | NUT-14 story gate attempt 2: CONDITIONAL GO at 4039487 (E1–E4, E6 met; E5 ruled: STD-17 fix pre-merge P1, DEF-008 accepted, #42 → C35); D-023 (known-failure definition); DEF-005 deferred (C29); C30 reading confirmed | gate-log, NUT-14, PR #32 |
+| 2026-12-11 | master | NUT-14 story gate: NO-GO for merge at b8a7bde (push-matrix red: DEF-007, DEF-006); fix pass F1–F7, CONDITIONAL GO on E1–E6 without a new master call; D-022; C26 closed; C29–C34; RISK-018; #41 | gate-log, NUT-14, PR #32 |
+| 2026-12-10 | master | D-021: Santhosh's answer to 14660 recorded: no cuts ((a)–(c) rejected), all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted; 19 Jan open until C8 (Thu 17 Dec); RISK-001 20 🔴, RISK-015 12 🟡 notes | NUT-1 14662, `docs/00-governance/` |
+| 2026-12-10 | master | C14 closed; D-020 (S1 ends 16–21 Dec; S2 after S1 close + H3; C8 on S1 actuals); RISK-015 → 12 🟡, RISK-001 → 20 🔴, RISK-008 note (H2 Done per D-016); escalation to Santhosh | NUT-1 14660, `docs/00-governance/` |
+| 2026-12-06 | orchestrator | NUT-14 G5 PASS at c50c7ec (lint, tsc, unit 600; CI 47661511761); round-2 reviewers (quality, standards, security delta) + QA phase 2 launched | NUT-14 14137 |
+| 2026-12-06 | developer | NUT-14 fix pass A1–A5, B1–B14 → c50c7ec; Jira In Review | NUT-14 14131, PR #32 |
+| 2026-12-06 | qa-engineer | NUT-14 phase 1: test cases v0.2 (UX 0.7.2), automation on `qa/NUT-14-automation` e5aaa00 (not run yet) | wt-nut14-qa |
+| 2026-12-06 | orchestrator | NUT-14 consolidated fix list (A1–A5, B1–B14) — 3a0ccc9; Jira In Progress; developer fix pass + QA phase 1 (own worktree) launched | NUT-14 14121, PR #32 |
+| 2026-12-06 | master | C22 closed: §10 matches D-018 byte-for-byte — 01c87df | NUT-1 14120, gate-log |
+| 2026-12-06 | orchestrator | Resumed. PR #36 squash-merged → master f0f33c5 (docs-only, no CI by path filter). Recorded main-session cleanup: NUT-12 branch deleted, wt-c13 + `feat/NUT-11-project-setup-ci-wt` removed | PR #36 |
+| 2026-12-11 | orchestrator | PAUSED on user request: PR #44 round 2 reviews AWC (039721e), QA AC8-13b written not run; NUT-15 ready, not started | PR #44, NUT-14 |
+| 2026-12-11 | housekeeper | After NUT-14: deleted 144 scratch items, removed wt-nut14-qa + 3 branches, pushed 0 — c26ab80 | housekeeping-log |
+| 2026-12-11 | qa-engineer | NUT-14 → Done (master run 48760655660 green) | NUT-14 14684 |
+| 2026-12-11 | orchestrator | C35 (#42) test-only PR → developer | NUT-14 14685 |
+| 2026-12-11 | orchestrator | NUT-14 story gate CONDITIONAL GO attempt 2; PR #32 squash-merged → master 731cac8 | PR #32, NUT-14 |
+| 2026-12-11 | orchestrator | Resumed after session end; QA re-briefed (defects NUT-77/#37, NUT-78/#38 already logged); S1 slip D-020 escalated (NUT-1 14660) | NUT-14, PR #32 |
+| 2026-12-10 | orchestrator | Resumed after machine shutdown; NUT-14 round-2 reviews committed daa2548; QA phase 2 re-briefed; #20 still open | NUT-14 14656, PR #32 |
+| 2026-12-06 | orchestrator | PAUSED on user request; NUT-14 reviews committed 5e354bb; QA paused before starting; Resume point updated | PR #32, PR #31 |
+| 2026-12-05 | solution-architect | Architecture v1.0.5, ADR-007, #33 rulings, C26 done; #25/#33 closed, #35 new — ec1d1ad | NUT-1 14093, NUT-14 14094 |
+| 2026-12-05 | ux-expert | UX spec 0.7.2 toast look + focus ring (QLT-02/11) — ea7beb5 | NUT-14 14091 |
+| 2026-12-05 | reviewers | NUT-14 round 1: standards RC (Major STD-01), quality RC (Crit QLT-01, Major QLT-02/03), performance AWC, security AWC | NUT-14 14086–14089 |
+| 2026-12-05 | orchestrator | NUT-14 G5 PASS at 2d8960d (lint, tsc, unit 578, build; CI 47603703541); review + QA wave started; architect on #33 + C26 | NUT-14 14084, NUT-1 14085 |
+| 2026-12-05 | developer | NUT-14 implemented, PR #32; issues #33 (architecture) and #34 (follow-up) | NUT-14 14083 |
+| 2026-12-05 | orchestrator | PR #28 squash-merged → master 499ed59 (arch v1.0.4, PRD v0.7, governance); ledger continues on `docs/NUT-1-status-sprint-01-c`; NUT-14 → developer | NUT-14 14057 |
 | 2026-12-05 | housekeeper | After NUT-12: 100 scratch items deleted (~1 GB); worktrees moved to `Nutrelia App-worktrees/`; branches kept (NUT-12 branch needs `-D` by a person) — 0435626 | `docs/00-governance/housekeeping-log.md` |
 | 2026-12-05 | qa-engineer | NUT-12 → Done | NUT-12 14056 |
 | 2026-12-05 | orchestrator | M1–M6 done; PR #24 squash-merged → master **a0e600f** (CI 47536368924) | PR #24 |
