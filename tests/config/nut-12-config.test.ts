@@ -236,7 +236,9 @@ describe("AC-1: docker-compose.yml (local database)", () => {
     const database = asString(environment["POSTGRES_DB"]);
     const url = `postgresql://${user}:${password}@localhost:55432/${database}`;
     expect(read("tests/integration/setup.ts")).toContain(url);
-    expect(read("playwright.config.ts")).toContain(url);
+    // One constant for every Playwright helper (NUT-13 STD-04): the config and the specs import it.
+    expect(read("e2e/support/local-database.ts")).toContain(url);
+    expect(read("playwright.config.ts")).toContain('from "./e2e/support/local-database"');
   });
 });
 

@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { LOCAL_DATABASE_URL } from "./local-database";
 
 // Extra `next start` processes for specs that need an environment other than the one in
 // playwright.config.ts (a closed `/dev/outbox`, a refused boot). Needs `npm run build` first. No
@@ -7,8 +8,6 @@ import { spawn, type ChildProcess } from "node:child_process";
 const READY_TIMEOUT_MS = 60_000;
 const EXIT_TIMEOUT_MS = 30_000;
 const POLL_MS = 250;
-// The docker-compose.yml database (npm run db:up); CI passes its own URLs.
-const LOCAL_DATABASE_URL = "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
 
 /** Variables a spec may set; `undefined` removes the variable from the child's environment. */
 export type ServerEnv = Readonly<Record<string, string | undefined>>;

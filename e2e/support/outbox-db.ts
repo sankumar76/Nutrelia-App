@@ -1,10 +1,9 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
+import { LOCAL_DATABASE_URL } from "./local-database";
 
 // Test helper for the `email_outbox` table: specs put rows in directly (no app code sends mail in
 // Sprint 1) and clear them again. Synthetic data only: addresses on `example.test`.
-
-const LOCAL_DATABASE_URL = "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
 
 export interface OutboxSeedRow {
   readonly to: string;
