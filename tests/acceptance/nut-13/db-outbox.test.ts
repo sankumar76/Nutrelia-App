@@ -97,10 +97,12 @@ describe("NUT-13 QA on PostgreSQL", () => {
         Prisma.sql`SELECT count(*)::int AS n FROM information_schema.table_constraints WHERE table_name = 'email_outbox' AND constraint_type = 'PRIMARY KEY'`,
       );
       expect(pk[0]?.n).toBe(1);
-      const indexes = await database.db.$queryRaw<{ indexdef: string }[]>(
-        Prisma.sql`SELECT indexdef FROM pg_indexes WHERE tablename = 'email_outbox' AND indexname <> 'email_outbox_pkey'`,
+      const indexes = await database.db.$queryRaw<{ indexname: string; indexdef: string }[]>(
+        Prisma.sql`SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'email_outbox' AND indexname <> 'email_outbox_pkey'`,
       );
       expect(indexes.map((i) => i.indexdef).join("\n")).toMatch(/created_at DESC/);
+      // Round 2 (STD-01): the index follows the idx_ naming rule of the coding standards.
+      expect(indexes.map((i) => i.indexname)).toEqual(["idx_email_outbox_created_at_id"]);
     });
 
     it("AC1-04 upgrade path: a database at the NUT-12 migration gets only the new one; a second run is a no-op", () => {
@@ -186,7 +188,7 @@ describe("NUT-13 QA on PostgreSQL", () => {
       expect(row?.skew).toBeLessThan(5);
     });
 
-    it("AC1-05 values are stored as given: case, unicode, CRLF, edge spaces, 1 MB", async () => {
+    it("AC1-05 values are stored as given: case, unicode, CRLF, edge spaces, 20,000 characters; 20,001 is refused", async () => {
       const { email } = await load();
       const cases = [
         {
@@ -194,7 +196,8 @@ describe("NUT-13 QA on PostgreSQL", () => {
           subject: "Grüße \u{1F600} \u0627\u0644\u0639\u0631\u0628\u064A\u0629",
           text: "  a\r\nb\r\n  ",
         },
-        { to: "ana@example.test", subject: "s", text: "x".repeat(1_048_576) },
+        // Round 2 (A3): the body limit is 20,000 characters.
+        { to: "ana@example.test", subject: "s", text: "x".repeat(20_000) },
       ];
       for (const message of cases)
         expect((await email.getEmailSender().send(message)).ok).toBe(true);
@@ -205,6 +208,13 @@ describe("NUT-13 QA on PostgreSQL", () => {
       expect(rows[0]?.bodyText).toBe(cases[0]?.text);
       // Observation recorded in the report: the address is stored exactly as given (not lower-cased or trimmed).
       expect(rows[0]?.toAddress).toBe("Ana.K+1@Example.test");
+      // One character over the limit: refused at the port, no row, no database error.
+      const before = await database.db.emailOutbox.count();
+      const refused = await email
+        .getEmailSender()
+        .send({ to: "ana@example.test", subject: "s", text: "x".repeat(20_001) });
+      expect(refused).toMatchObject({ ok: false, error: { code: "VALIDATION" } });
+      expect(await database.db.emailOutbox.count()).toBe(before);
     });
 
     it("AC1-06 hostile characters are data: the table survives and the text is stored literally", async () => {
@@ -529,9 +539,8 @@ describe("NUT-13 QA on PostgreSQL", () => {
       expect((await database.db.emailOutbox.findMany()).map((r) => r.subject)).toEqual(["fresh"]);
     });
 
-    // DEF-015: the cutoff is sent as a zone-less value, so the delete follows the session time zone. The
-    // supported environments (local Docker, CI, Neon) run in UTC and are fine; a database set to another
-    // zone over- or under-deletes by the zone offset. Expected failures (`it.fails`) until it is fixed.
+    // DEF-015 (fixed in round 2): the cutoff used to be sent as a zone-less value, so the delete followed
+    // the session time zone. It is now an explicit UTC instant, so the deleted set is exact in every zone.
     const zoneCheck = async (zone: string): Promise<void> => {
       // The session zone is set through the connection URL (startup option), for the test client and the app alike.
       const zonedUrl = `${database.url}?options=${encodeURIComponent(`-c TimeZone=${zone}`)}`;
@@ -569,37 +578,42 @@ describe("NUT-13 QA on PostgreSQL", () => {
       }
     };
     it("AC8-08 database time zone UTC: the deleted set is exact", () => zoneCheck("UTC"));
-    it.fails("AC8-08 database time zone Asia/Kolkata (DEF-015, expected failure)", () =>
-      zoneCheck("Asia/Kolkata"),
-    );
-    it.fails("AC8-08 database time zone America/Los_Angeles (DEF-015, expected failure)", () =>
-      zoneCheck("America/Los_Angeles"),
-    );
+    it("AC8-08 database time zone Asia/Kolkata (DEF-015 fixed): the deleted set is exact", () =>
+      zoneCheck("Asia/Kolkata"));
+    it("AC8-08 database time zone America/Los_Angeles (DEF-015 fixed): the deleted set is exact", () =>
+      zoneCheck("America/Los_Angeles"));
+    it("AC8-08 database time zone Pacific/Kiritimati (UTC+14, DEF-015 fixed): the deleted set is exact", () =>
+      zoneCheck("Pacific/Kiritimati"));
 
     it("AC8-11 an invalid `now` is rejected and deletes nothing; year 9999 deletes every older row with the exact count", async () => {
       const { repository } = await load();
       await insertAt(new Date(Date.now() - 30 * DAY));
       await insertAt(new Date());
-      const outcomes: string[] = [];
+      // Round 2 (B3): an unusable clock is a typed VALIDATION error with a fixed message, not a driver error.
+      // Years outside 0000..9999 cannot be written as a four-digit ISO instant, so they are refused too.
       for (const [label, now] of [
         ["Invalid Date", new Date(Number.NaN)],
         ["string", "2026-12-11"],
         ["null", null],
         ["object", {}],
         ["number", 5],
+        ["year 10000", new Date("+010000-01-20T00:00:00Z")],
+        ["year before 0000", new Date("0000-01-05T00:00:00Z")],
       ] as const) {
-        try {
-          await repository.deleteOutboxOlderThan(7, now as unknown as Date);
-          outcomes.push(`${label} -> returned`);
-        } catch (error) {
-          outcomes.push(`${label} -> THROWS ${error instanceof Error ? error.name : "?"}`);
-          expect(error instanceof Error ? error.message : "").not.toMatch(
-            /postgres|prisma\.|P\d{4}|relation/i,
+        const error: unknown = await repository
+          .deleteOutboxOlderThan(7, now as unknown as Date)
+          .then(
+            () => undefined,
+            (caught: unknown) => caught,
           );
-        }
-        expect(await rowCount()).toBe(2);
+        // Matched by name: `load()` resets the module registry, so the class is not the one imported here.
+        expect(error, label).toMatchObject({
+          name: "AppError",
+          code: "VALIDATION",
+          message: "The clock must be a valid date.",
+        });
+        expect(await rowCount(), label).toBe(2);
       }
-      console.info(`AC8-11 invalid now: ${outcomes.join(" | ")}`);
       expect(await repository.deleteOutboxOlderThan(7, new Date("9999-01-01T00:00:00Z"))).toBe(2);
     });
   });

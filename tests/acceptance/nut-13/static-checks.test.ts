@@ -21,9 +21,6 @@ const isTest = (path: string): boolean =>
 const emailSources = filesUnder("src/server/email").filter((p) => !isTest(p));
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-// email-policy.ts is pure (a type-only import, two functions); it is imported by the page test and
-// carries no secret, so server-only is not required there (recorded as an observation).
-const PURE = new Set(["src/server/email/email-policy.ts"]);
 
 describe("AC1-03 migration and schema", () => {
   const folders = readdirSync(`${ROOT}/prisma/migrations`, { withFileTypes: true })
@@ -85,7 +82,7 @@ describe("AC1-06 / AC1-12 / X-05 hygiene of the email code", () => {
 
   it("every non-test file in src/server/email, the repository and the services imports server-only first", () => {
     const files = [
-      ...emailSources.filter((p) => !PURE.has(p)),
+      ...emailSources,
       "src/server/repositories/email-outbox.ts",
       "src/server/services/email.ts",
       "src/server/services/outbox.ts",

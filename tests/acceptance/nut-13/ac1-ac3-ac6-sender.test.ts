@@ -131,11 +131,24 @@ describe("decision table D1..D6 (AC1-01, AC2-04, AC3-01, AC5-03)", () => {
     expect(b.rows).toHaveLength(2);
   });
 
-  it("AC3-04 the preview copy equals the message (not redacted or truncated)", async () => {
+  it("AC3-04 the preview copy equals the message (not redacted or truncated), at the 20,000-character limit", async () => {
     const store = recorder();
-    const long = { ...MESSAGE, text: `${BODY}\n${"y".repeat(100_000)}` };
-    await (await sender("resend", "preview", store)).send(long);
+    // Round 2 (A3): the body limit is 20,000 characters, so the longest legal message is the one copied.
+    const long = { ...MESSAGE, text: `${BODY}\n${"y".repeat(20_000 - BODY.length - 1)}` };
+    expect(long.text).toHaveLength(20_000);
+    const result = await (await sender("resend", "preview", store)).send(long);
+    expect(result.ok).toBe(true);
     expect(store.rows[0]).toEqual(long);
+  });
+
+  it("AC3-04 a body of 20,001 characters is refused before the provider and before the copy", async () => {
+    const store = recorder();
+    const result = await (
+      await sender("resend", "preview", store)
+    ).send({ ...MESSAGE, text: "y".repeat(20_001) });
+    expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION" } });
+    expect(sdk.send).not.toHaveBeenCalled();
+    expect(store.attempts).toBe(0);
   });
 
   it("AC3-08 only APP_ENV decides the copy: NODE_ENV, VERCEL_ENV and CI have no effect", async () => {
@@ -553,6 +566,10 @@ describe("AC6 failure handling (negative)", () => {
     ["30", 30],
     ["1", 1],
     ["3600", 3600],
+    // Round 2 (B5): a longer wait is passed on as the one-hour maximum, not replaced by the default.
+    ["3601", 3600],
+    ["7200", 3600],
+    ["86400", 3600],
     ["abc", 60],
     ["", 60],
     ["-5", 60],

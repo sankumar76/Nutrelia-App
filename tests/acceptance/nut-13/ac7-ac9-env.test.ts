@@ -61,11 +61,28 @@ describe("AC-7 resend needs its key and sender", () => {
     },
   );
 
-  it("AC7-03 a value with real text and surrounding spaces is accepted (record whether trimmed)", () => {
-    const env = parseEnv({ ...DB, APP_ENV: "ci", ...resendEnv, RESEND_API_KEY: " abc " });
-    expect(env).toMatchObject({ EMAIL_TRANSPORT: "resend" });
-    // Observation for the report: the key is passed through exactly as given (not trimmed).
-    expect(Reflect.get(env, "RESEND_API_KEY")).toBe(" abc ");
+  it("AC7-03 a value with real text and surrounding whitespace is accepted and trimmed (round 2, B1)", () => {
+    for (const padded of [" abc ", "abc\n", "\tabc\r\n", "  abc"]) {
+      const env = parseEnv({ ...DB, APP_ENV: "ci", ...resendEnv, RESEND_API_KEY: padded });
+      expect(env).toMatchObject({ EMAIL_TRANSPORT: "resend" });
+      expect(Reflect.get(env, "RESEND_API_KEY")).toBe("abc");
+    }
+  });
+
+  it("AC7-03 the sender is trimmed too, and an inner CR or LF is still refused (header injection)", () => {
+    const env = parseEnv({
+      ...DB,
+      APP_ENV: "ci",
+      ...resendEnv,
+      EMAIL_FROM: "  Nutrelia <noreply@example.test>\n",
+    });
+    expect(Reflect.get(env, "EMAIL_FROM")).toBe("Nutrelia <noreply@example.test>");
+    for (const bad of [
+      "Nutrelia\r\nBcc: x@example.test <noreply@example.test>",
+      "Nutrelia <noreply@example.test>\r\nBcc: x@example.test",
+      "noreply@example.test\nBcc: x@example.test",
+    ])
+      expect(() => parseEnv({ ...DB, APP_ENV: "ci", ...resendEnv, EMAIL_FROM: bad })).toThrow();
   });
 
   it("AC7-03 with outbox, blank or whitespace Resend values are ignored", () => {
