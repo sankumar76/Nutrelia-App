@@ -48,3 +48,11 @@ Notes 2026-12-11 (after C35 merge, PR #44 squash d6727c9):
 - Also kept: `docs/NUT-1-sprint-01-start` (remote gone, not merged by ancestry), `tmp/NUT-11-ac4-violations` (remote gone), older `docs/NUT-1-status-sprint-01`, `-b`, `docs/NUT-1-inception`.
 - Issues (2): uncommitted user changes in the main checkout (not ours to commit); `docs/NUT-1-sprint-01-start` gone on GitHub but not merged.
 - The script again appended a row to the master checkout's log; that stray line was restored away and this entry replaces it.
+
+Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
+
+- Main checkout switched from `feat/NUT-15-app-shell-diary` to `master` and fast-forwarded to c979b6c. User files (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`) untouched.
+- Removed worktree `wt-perf-nut13` (detached a1ae841, clean, commit is on pushed `feat/NUT-13-email-transport`; only ignored build output). Kept `wt-nut15-qa`: it now holds `qa/NUT-91-def-018` with a commit made minutes earlier, so it is in active use.
+- Scratch in `.claude/tmp/` NOT deleted (0 files): `scripts/housekeeping.sh --apply` has no exclude option and would also delete the protected `locked3.sh`, `build-lock-3/` and files from the last 6 hours used by running agents. Preview only was run. About 94 older top-level entries (NUT-15/NUT-12 scratch, patch*.mjs, f2f4* logs) are eligible once agents finish.
+- Branch sync skipped on purpose (other agents active): `feat/NUT-17-register` is 6 ahead of origin; `feat/NUT-18-login-logout` tracks `origin/feat/NUT-17-register` by mistake; `qa/NUT-15-automation` is 7 ahead (not an agent prefix, script ignores it).
+- For Santhosh (`git branch -D` / remote delete, outside agent role): `feat/NUT-15-app-shell-diary`, `qa/NUT-15-automation`, `qa/NUT-15-test-design` (all squash-merged via PR #46), plus the earlier `fix/NUT-14-c35-e2e-networkidle`.
