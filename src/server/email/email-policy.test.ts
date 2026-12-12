@@ -12,6 +12,18 @@ const TABLE = [
 ] as const;
 
 describe("email policy", () => {
+  // SEC-01: the gate needs an allow-listed APP_ENV, so a future `production` stays closed whatever
+  // the transport says. The cast stands in for a value the schema does not allow yet.
+  it.each(["outbox", "resend"] as const)(
+    "SEC-01 keeps the mailbox closed for an APP_ENV outside the allow-list (%s)",
+    (transport) => {
+      // cast: the enum has no production value yet; the case proves the gate does not rely on that.
+      const appEnv = "production" as never;
+      expect(isMailboxOpen({ EMAIL_TRANSPORT: transport, APP_ENV: appEnv })).toBe(false);
+      expect(copiesToOutbox({ EMAIL_TRANSPORT: transport, APP_ENV: appEnv })).toBe(false);
+    },
+  );
+
   it.each(TABLE)(
     "AC-3/4/5 $transport on $appEnv: copy=$copy, mailbox open=$open",
     ({ transport, appEnv, copy, open }) => {

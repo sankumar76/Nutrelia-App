@@ -9,20 +9,26 @@ export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
-/** Longest mailbox the SMTP standards allow (RFC 5321), also the cap for `EMAIL_FROM`. */
+/**
+ * Longest `EMAIL_FROM` value: the 254-character address limit of RFC 5321 plus room for a display
+ * name and the angle brackets (`Name <address>`). Not an SMTP limit itself; the address-only cap
+ * for recipients is in `server/email/email-sender.ts`.
+ */
 const MAX_MAILBOX_LENGTH = 320;
 /** Either a bare address or `Display Name <address>`; no angle brackets or CR/LF in the name. */
 const SENDER_PATTERN = /^(?:[^<>\r\n]+<([^<>\s]+)>|([^<>\s]+))$/;
 
 /**
- * `From` header value for the Resend adapter. The shape check also keeps CR/LF out of the header
- * (header injection). It deliberately says nothing about the provider's own rules.
+ * `From` header value for the Resend adapter. The value is trimmed first, so the checked text is
+ * the text that is used, and the shape check keeps CR/LF out of the header (header injection). It
+ * deliberately says nothing about the provider's own rules.
  */
 const senderAddress = z
   .string()
+  .trim()
   .max(MAX_MAILBOX_LENGTH)
   .refine((value) => {
-    const match = SENDER_PATTERN.exec(value.trim());
+    const match = SENDER_PATTERN.exec(value);
     return z.email().safeParse(match?.[1] ?? match?.[2]).success;
   });
 
@@ -41,10 +47,11 @@ const envSchema = z.object({
 
 /**
  * Required only when `EMAIL_TRANSPORT=resend` (NUT-13 AC-7). No provider-specific prefix is
- * checked on the key: it is a secret, and only the provider can say whether it is valid.
+ * checked on the key: it is a secret, and only the provider can say whether it is valid. It is
+ * trimmed, because a pasted trailing newline would otherwise reach the Authorization header.
  */
 const resendSchema = z.object({
-  RESEND_API_KEY: z.string(),
+  RESEND_API_KEY: z.string().trim().min(1),
   EMAIL_FROM: senderAddress,
 });
 

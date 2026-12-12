@@ -115,6 +115,24 @@ describe("email transport settings (NUT-13 AC-7)", () => {
     );
   });
 
+  // QLT-01 / SEC-02: the value that is checked is the value that is used.
+  it.each([" ", "\t", "\n", "\r\n"])(
+    "AC-7 trims surrounding whitespace %j from both settings",
+    (pad) => {
+      const env = parseEnv({
+        ...resend,
+        RESEND_API_KEY: `${pad}${resendSettings.RESEND_API_KEY}${pad}`,
+        EMAIL_FROM: `${pad}${resendSettings.EMAIL_FROM}${pad}`,
+      });
+      expect(env).toEqual(resend);
+    },
+  );
+
+  it("AC-7 returns a sender with a trailing CR/LF without the line break", () => {
+    const env = parseEnv({ ...resend, EMAIL_FROM: "noreply@example.test\r\n" });
+    expect(env).toMatchObject({ EMAIL_FROM: "noreply@example.test" });
+  });
+
   it("AC-7 checks no provider prefix on the key", () => {
     expect(parseEnv({ ...resend, RESEND_API_KEY: "x" }).EMAIL_TRANSPORT).toBe("resend");
   });
