@@ -198,3 +198,43 @@ No new Blocker, Critical, Major or Minor findings. The new code follows the rule
 - Open questions: none
 - Risks raised: none new
 - Recommended next agent: orchestrator — standards verdict is APPROVE WITH COMMENTS (Blocker 0, Critical 0, Major 0, Minor 0, Info 4); fold into the story gate with the other reviewers and QA, and take B12 / DEF-016 to master
+
+---
+
+# P2 delta (2026-12-12): P1 commit, merge resolution, developer fix
+
+Reviewer: reviewer-standards · Scope: `ee941f2` (P1), the conflict resolution in `b016d92` (merge of `c979b6c`), and `d56f324`. Rule book: `docs/standards/coding-standards.md`.
+
+**Tooling gates (run on the changed files, read-only):** `eslint` on the 7 changed code files: clean. `prettier --check` on the same files plus `docs/07-qa/test-plan.md`: clean. `tsc --noEmit --incremental false` on the whole project: no errors. No conflict markers remain anywhere in `docs/`, `e2e/`, `tests/`, `src/` or `playwright.config.ts`.
+
+## Prior findings
+None open. STD-13 to STD-16 (Info) from round 2 are unchanged and not touched by this delta.
+
+## (a) P1 commit `ee941f2`: DEF-016 `test.fail` reason
+`e2e/nut-13-qa-gate.spec.ts:183-186` now reads `test.fail(true, "DEF-016 / NUT-87: ...; deferred with #49 and DEF-011 to STORY-01.08 (C40)")`. Same form as `e2e/nut-14-qa-toast.spec.ts:339` (`test.fail(true, "DEF-005: ...")`). The reason names the defect, the Jira key, the deferral and the decision, and the test title and the comment above it still carry `DEF-016`. Matches the test-plan rule "pinned with the defect ID, never `skip`" (§11). Coding Standards §6 satisfied. No finding.
+
+## (b) Merge resolution `b016d92`
+- **`docs/07-qa/test-plan.md`**: union of both sides, no text lost. NUT-15 stays §10 (it landed on master first), NUT-13 becomes §11; the version row now reads "NUT-15 and NUT-13 additions". The NUT-13 text is unchanged apart from the heading number. No other document refers to a test-plan section number (searched `docs/`), so the renumbering breaks no link. Coding Standards §8 satisfied.
+- **`playwright.config.ts:2,7-9`**: one copy of the literal, in `e2e/support/local-database.ts`; the config imports it and uses it at `:39-40`. Searched `*.ts`: the only other definition is gone, so the single-source goal of the earlier STD finding holds. `tests/config/nut-12-config.test.ts:241` still passes (`from "./e2e/support/local-database"` is present). The re-export itself is raised as STD-17.
+- **`tests/acceptance/nut-14/ac3-components.test.ts:92-95`**: `table` and `sidebar` both in the allow-list, each with a comment that names the story that added it. Union is correct; the test title ("base components and the shell components") still fits.
+
+## (c) Developer fix `d56f324`
+- `src/app/dev/outbox/page.tsx:3,23-25`: a closed gate now returns `getNotFoundMetadata()` (`src/components/app-shell/not-found-content.tsx:9`), the same helper the unknown-URL page uses, so the title cannot drift from the real not-found page. Reuse of the shared helper is the right call (§3, §1 DRY). The import goes `app` to `components`, which is the allowed direction. The comment was updated and states the reason; the second `notFound()` is still avoided, as the comment says. Named export and async signature unchanged.
+- `src/app/dev/outbox/page.test.tsx:70-71`: expectation updated with a comment that matches the code. See STD-18 for the hard-coded string.
+- `e2e/nut-13-dev-outbox.spec.ts:93-94`: `page.getByRole("table").getByRole("link")` with a comment that gives the reason (the shell has its own links). Role-based locator, as the e2e conventions ask; still asserts count 2 and the `rel` and `href` of both links, so the check is not weakened.
+
+## New findings
+
+| ID | Severity | File:line | Rule | What is wrong / why it matters | Suggested fix |
+|----|----------|-----------|------|--------------------------------|---------------|
+| STD-17 | Minor | `playwright.config.ts:7-9`; `e2e/nut-15-app-shell-preview.spec.ts:3` | Coding Standards §3 (dependency direction; no indirection to keep an old import alive) | The config re-exports `LOCAL_DATABASE_URL` only so the NUT-15 spec can keep `import { LOCAL_DATABASE_URL } from "../playwright.config"`. A spec importing the config module makes the config load inside the test worker, and the re-export is a second public path to the one constant. The three other consumers (`next-server.ts`, `outbox-db.ts`, the config itself) import from `e2e/support/local-database.ts`. | One-line change in the spec: `import { LOCAL_DATABASE_URL } from "./support/local-database";`, then delete the `export { LOCAL_DATABASE_URL };` and its comment from the config. `tests/config/nut-12-config.test.ts:241` is unaffected. Fine as a follow-up if the NUT-15 file should stay untouched in this PR. |
+| STD-18 | Minor | `src/app/dev/outbox/page.test.tsx:71` | Coding Standards §6 / §10 Frontend (user-facing strings come from the resource file; tests follow the source of truth) | The expected title is the literal `"Page not found"`. The same file already imports `messages` from `@/messages/en.json` and builds its translator from it, and `src/app/error.test.tsx:63-67` compares against the message file. If the copy changes, this test fails for a reason unrelated to the gate. | `await expect(generateMetadata()).resolves.toEqual({ title: messages.NotFound.documentTitle });` |
+| STD-19 | Info | merge commit `b016d92` subject | Coding Standards §9 (Conventional Commits with story ID) | "Merge origin/master (NUT-15, c979b6c) into ..." has no type prefix. It carries `[NUT-13]` and the body lists each conflict and how it was resolved, which is good. The PR is squash-merged, so the subject never reaches `master`. | None. |
+
+## Good practice noted (P2 delta)
+- The merge body states each conflict and its resolution, which made this review a direct comparison instead of a hunt.
+- Comments at every changed spot state the reason (shell links, same title as an unknown URL, which story added each shadcn file).
+- The fix reuses the existing not-found helper instead of copying the title string.
+
+## Verdict (P2 delta): APPROVE WITH COMMENTS
+Blocker 0 · Critical 0 · Major 0 · Minor 2 (STD-17, STD-18) · Info 1 (STD-19). No standards finding blocks merge.
