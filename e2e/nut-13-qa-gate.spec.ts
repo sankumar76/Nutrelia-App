@@ -180,7 +180,10 @@ for (const [name, env] of CLOSED) {
     test("AC5-02 the RSC form answers with the same status as an unknown URL (DEF-016)", async ({
       request,
     }) => {
-      test.fail();
+      test.fail(
+        true,
+        "DEF-016 / NUT-87: closed-gate RSC request answers 200; deferred with #49 and DEF-011 to STORY-01.08 (C40)",
+      );
       const headers = { RSC: "1" };
       const rsc = await request.get(`${server.baseURL}/dev/outbox`, { headers });
       const unknown = await request.get(`${server.baseURL}/qa-no-such-page`, { headers });
