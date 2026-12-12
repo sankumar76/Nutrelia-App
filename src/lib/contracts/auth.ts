@@ -1,6 +1,6 @@
 import { z } from "@/lib/zod-config";
 
-// The register form's contract, shared by the browser (zodResolver) and the Server Action
+// The register form's contract, shared by the browser (`zodFormResolver`) and the Server Action
 // (architecture section 10, UI rule 1). It holds the format rules only. The common-password list
 // needs a file read, so the server checks it after this schema passes (AC-3).
 //

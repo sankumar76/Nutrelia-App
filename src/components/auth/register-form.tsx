@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
@@ -14,6 +13,7 @@ import {
   type RegisterInput,
 } from "@/lib/contracts/auth";
 import type { Result } from "@/lib/result";
+import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { PasswordField } from "./password-field";
 import type { RegisterFormLabels } from "./register-labels";
 import { RegisterTextField } from "./register-text-field";
@@ -45,7 +45,7 @@ function listMessages(errors: FieldErrors<RegisterInput>, labels: RegisterFormLa
  */
 export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
   const form = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodFormResolver(registerSchema),
     defaultValues: { username: "", email: "", password: "" },
     mode: "onBlur",
   });
