@@ -8,6 +8,7 @@ import {
   ONE_YEAR_SECONDS,
 } from "../tests/acceptance/nut-15/ux-shell";
 import { waitForAppReady } from "./support/app-ready";
+import { leftDay } from "./support/qa-shell";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 
 // NUT-15 QA: the test-version banner on a preview server (AC8-01..06), its fit with the shell
@@ -329,7 +330,7 @@ test.describe("AC9 the remembered menu state", () => {
     await toggle(page).click();
     await expect.poll(() => width(page)).toBe(MENU_RAIL_PX);
     await page.getByRole("link", { name: "Diary" }).first().click();
-    await page.waitForURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await page.waitForURL(leftDay("2026-11-01"));
     expect(await width(page)).toBe(MENU_RAIL_PX);
     await page.goBack();
     await page.waitForURL("**/diary/2026-11-01");

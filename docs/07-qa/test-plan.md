@@ -66,3 +66,13 @@ reviewers vs by QA), CI duration per job (RISK-014).
 - **Dormant checks:** conditions for a ruling that has not landed yet are `it.todo` and switch on by themselves when the feature exists (file or script content), so re-verification needs no edit. They are listed in the report as pending.
 - **Clean-checkout rule (DEF-002):** CI hides missing install-time steps because its jobs generate files first. Any story that touches build, install or deploy scripts is verified once on a clean `git clone` plus `npm ci` outside the working copy.
 - **Known harness limits:** integration files depend on in-file test order (shuffle files, not tests); the harness host check ignores a `host` query parameter (DEF-003).
+
+## 10. Additions from NUT-15 (UI shell stories)
+- **Three engines, no retries:** the whole e2e suite is run with `E2E_ALL_BROWSERS=true --retries=0`. Under four workers a loaded machine causes 30 s timeouts on Firefox and WebKit, so failures are re-run at `--workers=2` before they are classified. Never raise timeouts to get green.
+- **Known engine limits (documented skips only):** WebKit does not Tab to links by default or focus links on click, and reports a Lax cookie as SameSite=None over http.
+- **Known-defect markers:** an open defect is tied to its test with `test.fail(condition, "DEF-nnn ...")`; the assertion stays live and turns red when the defect is fixed, which forces the marker's removal.
+- **Preview variants:** specs that need `APP_ENV=preview` start their own server through `e2e/support/variant-server.ts`, one port per project and worker (`variantPort`).
+- **Console and CSP:** `watchPage` plus `watchResponses` (`e2e/support/qa-shell.ts`). Chromium logs one "Failed to load resource 404" per 404 document by design; those notes are budgeted per document and every other console line fails.
+- **C32 (performance):** `e2e/perf` (behind `E2E_PERF=true`) gives real-browser CLS, LCP and TTFB medians; the Lighthouse lab figure comes from `.github/lighthouserc.json`. Lighthouse refuses 404 documents (OQ-15), so unknown-URL timing is Playwright-only. Move `.lighthouseci/` out of the repository before `npm run lint` (Prettier scans it).
+- **Needs a database:** `nut-12-ac6-health` and the nut-12 and integration vitest suites need PostgreSQL; locally they are excluded and covered by CI.
+- **Shared build lock:** build, e2e and Lighthouse runs hold the lock directory named by the orchestrator (`mkdir` to acquire, `rmdir` to release).

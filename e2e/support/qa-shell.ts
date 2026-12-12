@@ -42,3 +42,45 @@ export async function noSidewaysScroll(page: Page): Promise<string> {
     return problems.join("; ");
   });
 }
+
+/**
+ * Counts the 404 documents the page loads and the failed sub-resources. Chromium itself logs one
+ * "Failed to load resource ... 404" console error for every 404 document (the unknown URL and the
+ * bad date answer 404 by design); a 404 or 5xx for anything that is not a document is a failure.
+ */
+export function watchResponses(page: Page): {
+  readonly documents404: () => number;
+  readonly subresourceFailures: () => string[];
+} {
+  let documents404 = 0;
+  const failures: string[] = [];
+  page.on("response", (response) => {
+    const status = response.status();
+    if (response.request().resourceType() === "document") {
+      if (status === 404) documents404++;
+    } else if (status >= 400) {
+      failures.push(`${String(status)} ${response.url()}`);
+    }
+  });
+  return { documents404: () => documents404, subresourceFailures: () => failures };
+}
+
+/** The console lines left after removing one browser 404 note per 404 document. */
+export function withoutDocument404Notes(logged: readonly string[], documents404: number): string[] {
+  let budget = documents404;
+  return logged.filter((line) => {
+    if (budget > 0 && /Failed to load resource.*404/.test(line)) {
+      budget--;
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * A waitForURL predicate for "a Diary day other than the one we left". A bare /diary/<date> pattern
+ * is already true on the page the click starts from, so the test raced the navigation (Firefox).
+ */
+export function leftDay(from: string): (url: URL) => boolean {
+  return (url) => /^\/diary\/\d{4}-\d{2}-\d{2}$/.test(url.pathname) && !url.pathname.endsWith(from);
+}

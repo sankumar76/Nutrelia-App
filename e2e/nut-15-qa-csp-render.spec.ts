@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { watchPage } from "../tests/acceptance/nut-14/browser";
 import { COPY } from "../tests/acceptance/nut-15/ux-shell";
 import { waitForAppReady } from "./support/app-ready";
+import { watchResponses, withoutDocument404Notes } from "./support/qa-shell";
 
 // NUT-15 QA: CSP behaviour in a real browser (G-02, G-03, G-05, G-11 equivalent), network (X-06),
 // the deterministic render guard (G-12) and the JS first-load check (G-06, browser half).
@@ -27,6 +28,7 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
       page,
     }) => {
       const watch = await watchPage(page);
+      const responses = watchResponses(page);
       for (const path of [
         DIARY,
         "/diary/not-a-date",
@@ -54,7 +56,8 @@ test.describe("G-02 zero CSP violations, console errors or warnings", () => {
       await page.getByRole("button", { name: /toast/i }).first().click();
       await page.waitForTimeout(600);
       expect(await watch.violations()).toEqual([]);
-      expect(watch.logged).toEqual([]);
+      expect(responses.subresourceFailures()).toEqual([]);
+      expect(withoutDocument404Notes(watch.logged, responses.documents404())).toEqual([]);
     });
   }
 });

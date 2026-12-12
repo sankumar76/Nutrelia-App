@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { colourDiff, ringDiff, ringOf, token } from "../tests/acceptance/nut-14/browser";
 import { COPY, FOUR_WIDTHS } from "../tests/acceptance/nut-15/ux-shell";
 import { waitForAppReady } from "./support/app-ready";
+import { leftDay } from "./support/qa-shell";
 
 // NUT-15 QA: keyboard, landmarks, route focus and axe (AC7-01..12, AC5-05, AC9-10, AC2-03).
 
@@ -167,7 +168,7 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
     await open(page, 1440, "/diary/2026-11-01");
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
     await page.getByRole("link", { name: "Diary" }).first().click();
-    await page.waitForURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await page.waitForURL(leftDay("2026-11-01"));
     await expect(page.locator("h1")).toBeFocused();
     await expect(page.locator("h1")).toHaveCount(1);
     expect(await page.title()).toMatch(/^Diary: \d{1,2} [A-Z][a-z]{2} \d{4} \| Nutrelia$/);
@@ -180,14 +181,14 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
   }) => {
     await open(page, 1440, "/diary/not-a-date");
     await page.locator("main").getByRole("link").click();
-    await page.waitForURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await page.waitForURL(leftDay("not-a-date"));
     await expect(page.locator("h1")).toBeFocused();
   });
 
   test("Back and Forward move focus to the H1 of the page they land on", async ({ page }) => {
     await open(page, 1440, "/diary/2026-11-01");
     await page.getByRole("link", { name: "Diary" }).first().click();
-    await page.waitForURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await page.waitForURL(leftDay("2026-11-01"));
     await page.goBack();
     await page.waitForURL("**/diary/2026-11-01");
     await expect(page.locator("h1")).toBeFocused();
@@ -208,7 +209,7 @@ test.describe("AC7-06 focus moves to the new H1 after a client navigation (QLT-0
     // so the helper must leave focus on the link the user used.
     const diaryLink = page.getByRole("link", { name: "Diary" }).first();
     await diaryLink.click();
-    await page.waitForURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await page.waitForURL(leftDay("2026-11-18"));
     await expect(page.locator("h1")).toBeFocused();
     await diaryLink.click();
     await page.waitForTimeout(500);

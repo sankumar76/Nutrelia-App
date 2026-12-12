@@ -5,7 +5,16 @@ import {
   FOUR_WIDTHS,
   MENU_EXPANDED_PX,
 } from "../tests/acceptance/nut-15/ux-shell";
-import { box, DIARY, noSidewaysScroll, open, sideMenu, THEMES } from "./support/qa-shell";
+import {
+  box,
+  DIARY,
+  noSidewaysScroll,
+  open,
+  sideMenu,
+  THEMES,
+  watchResponses,
+  withoutDocument404Notes,
+} from "./support/qa-shell";
 
 // NUT-15 QA: AC10, no sideways scroll at any width (split from nut-15-qa-shell-layout.spec.ts to
 // stay under the file-size limit, STD-19).
@@ -114,15 +123,14 @@ test.describe("AC10 no sideways scroll, ever", () => {
     page,
   }) => {
     const watch = await watchPage(page);
+    const responses = watchResponses(page);
     for (const width of FOUR_WIDTHS) {
       for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
         await open(page, width, 800, path);
       }
     }
-    // A 404 document makes the browser itself log "Failed to load resource ... 404" once per load
-    // (the unknown URL and the bad date answer 404 by design); anything else is a failure.
-    const browserNotes = watch.logged.filter((line) => !/Failed to load resource.*404/.test(line));
-    expect(browserNotes).toEqual([]);
+    expect(responses.subresourceFailures()).toEqual([]);
+    expect(withoutDocument404Notes(watch.logged, responses.documents404())).toEqual([]);
     expect(await watch.violations()).toEqual([]);
   });
 });
