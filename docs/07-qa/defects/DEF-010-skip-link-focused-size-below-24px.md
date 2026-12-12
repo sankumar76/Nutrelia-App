@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate |
 | Priority | P2 |
 | Type | Product (introduced by NUT-15; master has no skip link) |
-| Status | Open (Jira NUT-83, GitHub #51) |
+| Status | Verified (Jira NUT-83, GitHub #51) |
 | Found by / date | qa-engineer, 2026-12-12 |
 | Build / commit | `9ea6128` |
 | Environment | production build, Chromium and Firefox |
@@ -33,5 +33,5 @@ Use `focus:px-4 focus:py-2` so the focus-state rules compete at equal specificit
 ## Fix & Verification
 | Step | By | Date | Ref |
 |------|----|------|-----|
-| Fixed | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-12 | `5a160ec`: `focus:px-4 focus:py-2` in `skip-link.tsx`, plus a unit assertion in `skip-link.test.tsx` |
+| Verified | qa-engineer | 2026-12-12 | Head `b758187`: "the focused skip link is at least 24 px high and wide (AC7-09, WCAG 2.5.8)" passes as a plain test (the `test.fail` marker was removed in `9c2e2fa`) on Chromium and Firefox (WebKit skips by design); axe zero serious/critical. PR CI run 48972778241 green |

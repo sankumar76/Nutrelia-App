@@ -6,7 +6,7 @@
 | Build / commit | developer code head `16cb9f3` (docs head `c12adb6`) on `feat/NUT-15-app-shell-diary`, merged into `qa/NUT-15-automation` (`9ea6128` plus the spec fixes committed with this report) |
 | Environment | local Windows 11, Node 24, production build (`npm run build`) served by `next start --port 3100`; Chromium 1255, Firefox 1572, WebKit 2388 (Playwright); Chrome 158 for Lighthouse; no database (see Environment issues) |
 | Date | 2026-12-12 |
-| **Recommendation** | **ACCEPT with conditions**: no open Sev-1 or Sev-2. Five open Sev-3/Sev-4 defects (DEF-009 to DEF-013) need master's explicit decision to defer or fix; DEF-013 is an NFR figure master must rule on (see Residual risks) |
+| **Recommendation** | **Round 1: ACCEPT with conditions. Round 2 (see the addendum at the end): ACCEPT with conditions on `b758187`.** Round 1 text follows: no open Sev-1 or Sev-2. Five open Sev-3/Sev-4 defects (DEF-009 to DEF-013) need master's explicit decision to defer or fix; DEF-013 is an NFR figure master must rule on (see Residual risks) |
 
 ## Summary
 All ten acceptance criteria are verified by automated tests on Chromium, Firefox and WebKit, with the engine-specific skips listed below. Five defects were found, all introduced by NUT-15 (master has no `/diary`, no shell, no skip link): a 500 on malformed percent-encoding under `/diary/` (DEF-009), a skip link that is 21 px high when focused (DEF-010), an empty server body on bad-date 404s (DEF-011), a latent sideways-scroll with unbroken text (DEF-012) and a Lighthouse mobile LCP of 2.6 s for `/` against the 2.0 s limit (DEF-013). The CSP is clean in a real browser in both themes. A full 3-browser regression was run once on the final code; the leftover failures were load timeouts and my own test defects, then re-run green (details below).
@@ -139,3 +139,65 @@ Existing and not new: DEF-005 (NUT-77, toast timer not paused by keyboard focus)
 - Follow-up for the developer's NUT-14 spec: `e2e/nut-14-toast.spec.ts:129` could pause the toast before tabbing to the close button; do it only if it does not hide DEF-005.
 - My tooling gaps: the `rm` command is denied in my shell, so stray scratch files in `.claude/tmp/` (`probe1.cjs` to `probe4.cjs`) could not be removed (gitignored; housekeeper please clear). The playwright and chrome-devtools MCP servers failed to connect; I used the Playwright test runner and a local Chrome with the Lighthouse CLI instead.
 - When a defect is fixed: remove the matching `test.fail` marker (Playwright flags a stale marker), then DEF status goes to Verified.
+
+---
+
+## Round 2 addendum (F5, gate-log D-024)
+
+| Field | Value |
+|-------|-------|
+| Tester | qa-engineer |
+| Date | 2026-12-12 |
+| Code head verified | `b758187` (feature branch, also contains QA automation `a79f2ec`). Commits since round 1: fixes `5a160ec` (DEF-009, DEF-010), `812c186` (SEC-08, SEC-09/QLT-13); QA tests `9c2e2fa`, `73b2f78`, `a79f2ec`; delta reviews `b758187`. This addendum changes docs only |
+| Environment | local Windows 11, Node 24, `npm run build` then `next start --port 3100`, PostgreSQL 17 container on port 55432 (up), Playwright Chromium, Firefox, WebKit; run under build-lock-3 with 2 workers while other agents' jobs ran on the same machine (CPU at 100% during the run) |
+| **Recommendation** | **ACCEPT with conditions**: every AC passes except the deferred parts of AC5-02/03 (DEF-011, C36) and AC10-04 (DEF-012, C37); no open Sev-1 or Sev-2; no unexpected failure; PR CI green on the final code head. Carried conditions: C36, C37, C38 (DEF-013), C29 (DEF-005) |
+
+### Fix verification
+| Defect | Jira / GitHub | Fixed in | Result on `b758187` |
+|--------|---------------|----------|---------------------|
+| DEF-009 `/diary/<malformed %>` 500 | NUT-82 / #50 | `5a160ec`, `812c186` | **Verified.** The two `test.fail` markers are gone; AC5-06 now asserts exactly 404 (not just "never 5xx") for `/diary/%`, bad UTF-8, `/%`, `/qa-missing%` and another route, each with no extra header, `Next-Router-Prefetch: 1` and `Purpose: prefetch`, headers intact, nothing echoed. `nut-15-qa-routes`: 66 passed plus the one DEF-011 expected failure |
+| DEF-010 focused skip link 21 px | NUT-83 / #51 | `5a160ec` | **Verified.** AC7-09 "focused skip link at least 24 px high and wide" passes without a marker on Chromium and Firefox (WebKit skips link Tab order by design); axe zero serious/critical |
+| DEF-014 `nfr.yml` breaks NUT-12 AC8-04 | NUT-89 / #59 | QA, F1 | **Verified.** PR CI `quality` job: 74 files, 1120 passed, 1 skipped on `b758187` (also green on `73b2f78`). Local full Vitest agrees |
+| DEF-011 empty server body on bad-date 404 | NUT-84 / #52 | not fixed (F4 did not resolve it) | Still reproduces: the AC5-02 `test.fail` for `/diary/not-a-date` holds. Deferred, C36 (STORY-01.08 gate, blocks G8) |
+| DEF-012 unbroken text widens the page | NUT-85 / #53 | not fixed | Still reproduces on `b758187`: the AC10-04 `test.fail` holds on Chromium, Firefox and WebKit. Deferred, C37. See "#53 and PR #54" below |
+| DEF-013 Lighthouse LCP for `/` | NUT-88 / #57 | not fixed | Unchanged. C38: architect amends section 7 by Thu 17 Dec; I dispatch `nfr.yml` on a GitHub runner within one working day of the merge. The local figures remain non-authoritative |
+| DEF-005 toast timer not paused by focus | NUT-77 | not fixed | Unchanged, `test.fail` holds on Chromium and Firefox (C29) |
+
+The `test.fail` markers still in the e2e specs are exactly DEF-005, DEF-011 and DEF-012, each naming DEF ID, Jira key and condition (D-024 (b)). None was added or removed in this round. No test was skipped, weakened or deleted; the only count change is the removal of the DEF-009 and DEF-010 markers, which became plain passing tests.
+
+### Regression on `b758187`
+| Suite | Command | Result |
+|-------|---------|--------|
+| Build | `npm run build` | pass (same pre-existing edge-runtime `process.exit` warning) |
+| Unit, acceptance, integration, with coverage | `npx vitest run --coverage --maxWorkers=2` (includes `tests/acceptance/nut-12/**` and `tests/integration/**`, database up) | 74 files, 1121 tests: 1120 passed, 1 failed on the first run. The failure was nut-12 AC3-04 timing out at 68 s while the machine was saturated; the file re-run alone passed 47 of 47. Not a product or test defect |
+| Full e2e, 3 browsers | `E2E_ALL_BROWSERS=true npx playwright test --retries=0 --workers=2` | 1407 tests, 54.7 min: 1175 passed, 12 failed, 220 skipped. All 12 failures were re-run (below) and passed, so the result is **1187 passed, 0 failed, 220 skipped** |
+| Re-run of the 12 (plus their sibling cases), `--workers=1` | the same spec lines, Firefox and WebKit | 21 of 22 passed; the one miss (WebKit AC9-03, locator wait for the side menu in a new context) passed 3 of 3 with `--repeat-each=3` |
+
+Per browser, after the re-runs:
+
+| Browser | Total | Passed | Failed | Skipped |
+|---------|-------|--------|--------|---------|
+| Chromium | 469 | 462 | 0 | 7 |
+| Firefox | 469 | 373 | 0 | 96 |
+| WebKit | 469 | 352 | 0 | 117 |
+
+"Passed" includes the expected failures held by the markers above (Chromium 3, Firefox 2, WebKit 2). Skips are by design (variant-server cases and the WebKit exclusions listed in the AC matrix; request-level specs run on Chromium only).
+
+**The 12 first-run failures (D-023/D-024 (3) classification: environment, load).** Firefox 3 (`nut-15-qa-no-sideways-scroll` light, dark, console) and WebKit 9 (`nut-14-qa-components` AC3-12 and AC3-15, `nut-14-toast` ring light and dark, `nut-15-qa-banner-cookie` AC9-03 and AC9-07, `nut-15-qa-csp-render` dark, `nut-15-qa-no-sideways-scroll` light and dark). Every one was a 30 s test timeout or a 5 s predicate timeout (`page.goto`, `locator.click`, `boundingBox`) while other agents' jobs saturated the CPU; the specs are the same ones that showed the same pattern in round 1 (`--workers=4`) and passed at lower load. All passed on re-run with no code change. Two are known to be load-sensitive: `nut-14-toast.spec.ts:129` on WebKit (the A6/X-2 item, DEF-005 under load, not NUT-15) and `nut-15-qa-banner-cookie` AC9-03. I treat none as a product defect. Expected-failure markers were not involved.
+
+### CI on the final head
+| Run | Head | Result |
+|-----|------|--------|
+| 48971915186 | `73b2f78` | success (quality, security, e2e) |
+| 48972778241 | `b758187` | **success**: `security`, `quality` (1120 passed, 1 skipped), `e2e` (Chromium, 462 passed in 2.1 min). https://github.com/sankumar76/Nutrelia-App/actions/runs/48972778241 |
+| 48972722411 | `a79f2ec` | cancelled (superseded by the next push) |
+
+`b758187` is byte-identical to the recommended code; the commit that carries this addendum changes only `docs/07-qa/**`. Its CI run is cited in the Jira and PR hand-off.
+
+### #53 and PR #54
+GitHub issue #53 is our own DEF-012 (NUT-85). On `b758187` it **still reproduces**: the AC10-04 test (400 unbroken characters appended to `main` at 1440 px widen the page) is an expected failure on all three browsers, so the page does scroll sideways with such text. It stays deferred under C37 and blocks G8; the fix (`min-w-0` on the main flex child, `overflow-wrap: anywhere` on user text) belongs to the first story that renders user-entered text in `main`. An outside contributor's PR #54 claims to fix it. I did not check it out, read its code or run it; it is untrusted, and any change to the app shell for this issue goes through the normal story and review path.
+
+### Residual risks (unchanged by this round)
+- DEF-013 and RISK-019: NFR-01 is measured only by a manual `nfr.yml` dispatch (C38). A Diary median LCP above 2,000 ms or server response above 600 ms on the runner is a Sev-2 against NUT-15 and blocks the next story merge.
+- Local e2e is load-sensitive on Firefox and WebKit at 2 workers when the machine is shared; CI (Chromium on PRs, all browsers on `master` pushes) is the authoritative signal. RISK-018 stands: watch the first `master` push run (M4).
+- The section 15 human checks (wireframe comparison, screen-reader pass, Vercel preview) remain with Santhosh.

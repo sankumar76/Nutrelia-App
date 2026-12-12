@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor (latent: no user text exists in the shell yet) |
 | Priority | P3 |
 | Type | Product (introduced by NUT-15) |
-| Status | Open (Jira NUT-85, GitHub #53) |
+| Status | Open, deferred under C37 (Jira NUT-85, GitHub #53); re-checked on `b758187`: still reproduces (the AC10-04 `test.fail` marker holds on Chromium, Firefox and WebKit) |
 | Found by / date | qa-engineer, 2026-12-12 |
 | Build / commit | `9ea6128` |
 | Environment | production build, Chromium 1440 px |

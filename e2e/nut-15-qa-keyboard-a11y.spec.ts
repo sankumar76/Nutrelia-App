@@ -58,12 +58,11 @@ test.describe("AC7-01 / AC7-02 / AC7-03 the skip link", () => {
     }
   }
 
-  // DEF-010 (NUT-83, #51): the focused skip link is 21 px high because focus:not-sr-only drops its
-  // padding. Remove the marker when fixed.
+  // DEF-010 (NUT-83, #51) was fixed in 5a160ec: focus:px-4 focus:py-2 restore the padding that
+  // focus:not-sr-only drops.
   test("the focused skip link is at least 24 px high and wide (AC7-09, WCAG 2.5.8)", async ({
     page,
   }) => {
-    test.fail(true, "DEF-010: focused skip link is 21 px high");
     await openPage(page, 1440);
     await page.keyboard.press("Tab");
     const rect = await page.getByRole("link", { name: COPY.skipLink }).boundingBox();
@@ -216,7 +215,7 @@ test.describe("AC7-08 / AC9-10 no hidden shortcut", () => {
         [800, undefined],
         [360, undefined],
       ] as const) {
-        await context.clearCookies();
+        await context.clearCookies({ name: "sidebar_state" });
         if (cookie !== undefined) {
           await context.addCookies([
             { name: "sidebar_state", value: cookie, url: baseURL ?? "http://localhost:3100" },

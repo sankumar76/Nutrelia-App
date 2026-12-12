@@ -8,6 +8,7 @@ import {
   ONE_YEAR_SECONDS,
 } from "../tests/acceptance/nut-15/ux-shell";
 import { waitForAppReady } from "./support/app-ready";
+import { withoutSession } from "./support/auth";
 import { DIARY, THEMES, leftDay, sideMenu, toggle } from "./support/qa-shell";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 
@@ -183,14 +184,15 @@ test.describe("AC9 the remembered menu state", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(DIARY);
     await waitForAppReady(page);
-    expect(await context.cookies()).toEqual([]);
+    // The shared session (NUT-17) is the only cookie before the first click.
+    expect(withoutSession(await context.cookies())).toEqual([]);
     await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
     await expect(toggle(page)).toHaveAccessibleName("Collapse menu");
     await toggle(page).click();
     await expect.poll(() => width(page)).toBe(MENU_RAIL_PX);
     await expect(toggle(page)).toHaveAccessibleName("Expand menu");
     await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
-    const cookies = await context.cookies();
+    const cookies = withoutSession(await context.cookies());
     expect(cookies.map((c) => c.name)).toEqual([COOKIE_NAME]);
     const [cookie] = cookies;
     expect(cookie?.value).toBe("false");
@@ -267,7 +269,7 @@ test.describe("AC9 the remembered menu state", () => {
     expect(samples.length).toBeGreaterThanOrEqual(2);
     expect(new Set(samples)).toEqual(new Set([MENU_RAIL_PX]));
     // Sensitivity: without the cookie the same sampler reads the expanded width.
-    await context.clearCookies();
+    await context.clearCookies({ name: COOKIE_NAME });
     await page.goto(DIARY, { waitUntil: "load" });
     const control = await page.evaluate(() => window.__w ?? []);
     expect(new Set(control)).toEqual(new Set([MENU_EXPANDED_PX]));

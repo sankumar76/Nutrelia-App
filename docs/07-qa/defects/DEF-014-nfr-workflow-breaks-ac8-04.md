@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate |
 | Priority | P1 (blocks merge: PR CI red) |
 | Type | Test (QA-owned; introduced by the QA delta) |
-| Status | Fixed, awaiting CI evidence (Jira NUT-89, GitHub #59) |
+| Status | Verified (Jira NUT-89, GitHub #59) |
 | Found by / date | CI run 48957310410 and reviewer-standards (STD-22), 2026-12-12; master G7-3 |
 | Build / commit | `679b6c1` |
 | Environment | GitHub Actions, job `quality`, step `npm test` |
@@ -31,4 +31,4 @@ QA process: a suite was excluded locally without checking whether it needed the 
 | Step | By | Date | Ref |
 |------|----|------|-----|
 | Fixed | qa-engineer | 2026-12-12 | `".github/workflows/nfr.yml": "migration"` added to `UNPOOLED_ALLOWED` and `POOLED_ALLOWED` (same scope as `ci.yml`); test plan section 10 says AC8-04 always runs locally |
-| Verified | qa-engineer | | PR CI `quality` green on the fix head (see the test report addendum) |
+| Verified | qa-engineer | 2026-12-12 | PR CI run 48971915186 (head `73b2f78`) and run 48972778241 (head `b758187`, the final code head): `quality` green, 74 files, 1120 passed, 1 skipped, which includes the nut-12 AC8-04 cases. Local full Vitest on `b758187` agrees (1120 passed; one load timeout re-run green, see the addendum) |

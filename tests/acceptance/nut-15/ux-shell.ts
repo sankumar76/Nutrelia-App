@@ -42,6 +42,8 @@ export const HOSTILE_PATHS: readonly { readonly label: string; readonly path: st
   { label: "traversal", path: "/diary/..%2F..%2Fetc%2Fpasswd" },
   { label: "lone percent", path: "/diary/%" },
   { label: "bad utf-8", path: "/diary/%E0%A4%A" },
+  { label: "root lone percent", path: "/%" },
+  { label: "other route bad utf-8", path: "/qa-missing/%E0%A4%A" },
   { label: "header injection", path: "/diary/%0d%0aSet-Cookie:x=1" },
   { label: "emoji", path: "/diary/%F0%9F%A5%97%F0%9F%8D%8E" },
   { label: "digit run", path: `/diary/${"9".repeat(300)}` },

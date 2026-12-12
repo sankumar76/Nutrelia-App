@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate |
 | Priority | P3 |
 | Type | Product (introduced by NUT-15) |
-| Status | Open (Jira NUT-84, GitHub #52) |
+| Status | Open, deferred under C36 (Jira NUT-84, GitHub #52); re-checked on `b758187`: still reproduces (the `test.fail` marker holds, Chromium) |
 | Found by / date | qa-engineer, 2026-12-12 |
 | Build / commit | `9ea6128` |
 | Environment | production build |

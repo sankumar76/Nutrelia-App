@@ -8,11 +8,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   isRegisterErrorKey,
-  registerSchema,
   REGISTER_FIELDS,
   type RegisterField,
-  type RegisterInput,
-} from "@/lib/contracts/auth";
+} from "@/lib/contracts/auth-fields";
+import type { RegisterInput } from "@/lib/contracts/auth";
 import type { Result } from "@/lib/result";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { AuthTextField } from "./auth-text-field";
@@ -46,13 +45,19 @@ function listMessages(errors: FieldErrors<RegisterInput>, labels: RegisterFormLa
  */
 export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
   // The contract's messages are keys; the page hands the browser their texts (`labels.errors`).
+  // The schema is a deferred chunk (architecture section 7, "Form routes"): the form asks for it
+  // on mount, so it has normally arrived before the first blur.
   const resolver = useMemo(
     () =>
-      zodFormResolver(registerSchema, (key) =>
-        isRegisterErrorKey(key) ? labels.errors[key] : key,
+      zodFormResolver<RegisterInput>(
+        () => import("@/lib/contracts/auth").then((module) => module.registerSchema),
+        (key) => (isRegisterErrorKey(key) ? labels.errors[key] : key),
       ),
     [labels.errors],
   );
+  useEffect(() => {
+    resolver.preload();
+  }, [resolver]);
   const form = useForm<RegisterInput>({
     resolver,
     defaultValues: { username: "", email: "", password: "" },

@@ -1,5 +1,6 @@
 import { expect, test, type APIResponse } from "@playwright/test";
 import { COOKIE_NAME, COPY, HOSTILE_PATHS } from "../tests/acceptance/nut-15/ux-shell";
+import { cookieWithSession } from "./support/auth";
 
 // NUT-15 QA: routes, redirects, not-found and hostile input (AC4-10..19, AC5-01..07, AC9-05, X-08),
 // answered by the production build over HTTP. Request-level checks: one engine is enough, so they
@@ -179,15 +180,20 @@ test.describe("AC5-02 the not-found content is in the server HTML", () => {
   }
 });
 
+// Paths whose percent-encoding cannot be decoded, on /diary and on other routes; the route-agnostic
+// proxy guard rewrites them to the normal 404.
+const MALFORMED_ENCODING: ReadonlySet<string> = new Set([
+  "lone percent",
+  "bad utf-8",
+  "root lone percent",
+  "other route bad utf-8",
+]);
+
 test.describe("AC5-06 hostile paths (SEC-05)", () => {
   for (const { label, path } of HOSTILE_PATHS) {
     test(`${label}: never 5xx, never echoed, headers intact, fast`, async ({ request }) => {
-      // DEF-009 (NUT-82, #50): a malformed percent-encoding in /diary/[date] answers 500. Remove
-      // this marker when it is fixed; the test then passes and Playwright flags the stale marker.
-      test.fail(
-        label === "lone percent" || label === "bad utf-8",
-        "DEF-009: malformed percent-encoding answers 500",
-      );
+      // DEF-009 (NUT-82, #50) is fixed (5a160ec): the proxy rewrites a malformed percent-encoding
+      // under /diary to the normal 404, so "lone percent" and "bad utf-8" are plain tests.
       const started = Date.now();
       const response = await request
         .get(path, { maxRedirects: 0, failOnStatusCode: false })
@@ -199,9 +205,11 @@ test.describe("AC5-06 hostile paths (SEC-05)", () => {
       if (response === null) return;
       const elapsed = Date.now() - started;
       const status = response.status();
-      // A 404 is the target. Node or Next may refuse a malformed or oversized request line first
-      // (400, 414, 431); any of those is acceptable. A 5xx or a 200 is not.
-      expect([400, 404, 414, 431], `${label}: status ${String(status)}`).toContain(status);
+      // A 404 is the target. Node or Next may refuse an oversized request line first (414, 431),
+      // so those and 400 are acceptable for the other paths. A 5xx or a 200 is not. A malformed
+      // percent-encoding is answered by the proxy (DEF-009 fix), so it must be exactly 404 (QLT-15).
+      const accepted = MALFORMED_ENCODING.has(label) ? [404] : [400, 404, 414, 431];
+      expect(accepted, `${label}: status ${String(status)}`).toContain(status);
       const body = await response.text();
       // Next.js repeats the path segment in its router state, inside a nonce-carrying script and
       // JSON-escaped; nothing may reach the page as markup or as visible text.
@@ -213,6 +221,39 @@ test.describe("AC5-06 hostile paths (SEC-05)", () => {
       if (status === 404) expectSecurityHeaders(response, label);
       expect(elapsed, `${label}: ${String(elapsed)} ms`).toBeLessThan(1000);
     });
+  }
+});
+
+// SEC-08, SEC-09: a prefetch request must not skip the guard for a malformed percent-encoding, and
+// the guard covers every route, not only /diary. Next.js treats `Next-Router-Prefetch: 1` and
+// `Purpose: prefetch` as prefetches, and a proxy matcher that excluded them would leave the DEF-009
+// 500 reachable.
+test.describe("AC5-06 malformed percent-encoding: prefetch headers, any route (SEC-08, SEC-09)", () => {
+  const REQUEST_HEADERS: readonly {
+    readonly label: string;
+    readonly headers: Record<string, string>;
+  }[] = [
+    { label: "no extra header", headers: {} },
+    { label: "Next-Router-Prefetch: 1", headers: { "Next-Router-Prefetch": "1" } },
+    { label: "Purpose: prefetch", headers: { Purpose: "prefetch" } },
+  ];
+  const MALFORMED_PATHS = HOSTILE_PATHS.filter(({ label }) => MALFORMED_ENCODING.has(label));
+  for (const { label: pathLabel, path } of MALFORMED_PATHS) {
+    for (const { label, headers } of REQUEST_HEADERS) {
+      test(`${pathLabel} with ${label}: exactly 404, headers intact, nothing echoed`, async ({
+        request,
+      }) => {
+        const response = await request.get(path, {
+          headers,
+          maxRedirects: 0,
+          failOnStatusCode: false,
+        });
+        expect(response.status(), `${pathLabel} / ${label}`).toBe(404);
+        expectSecurityHeaders(response, `${pathLabel} / ${label}`);
+        expect(response.headers()["set-cookie"]).toBeUndefined();
+        expect(visibleText(await response.text())).not.toMatch(/at \S+ \(|stack|ENOENT/i);
+      });
+    }
   }
 });
 
@@ -274,7 +315,7 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
       request,
     }) => {
       const response = await request.get("/diary/2026-11-18", {
-        headers: { Cookie: `${COOKIE_NAME}=${value}` },
+        headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=${value}`) },
         failOnStatusCode: false,
       });
       // An 8 KB header may be refused by Node before the app sees it; never a 5xx.
@@ -290,7 +331,9 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
 
   test("only the exact string 'false' collapses the menu", async ({ request }) => {
     const html = await (
-      await request.get("/diary/2026-11-18", { headers: { Cookie: `${COOKIE_NAME}=false` } })
+      await request.get("/diary/2026-11-18", {
+        headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=false`) },
+      })
     ).text();
     expect(html).toContain('data-nav-desktop="collapsed"');
     const noCookie = await (await request.get("/diary/2026-11-18")).text();
