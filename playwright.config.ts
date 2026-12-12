@@ -4,6 +4,10 @@ import { LOCAL_DATABASE_URL } from "./e2e/support/local-database";
 const PORT = process.env["E2E_PORT"] ?? "3100";
 const allBrowsers = process.env["E2E_ALL_BROWSERS"] === "true";
 
+// Re-exported so e2e/nut-15-app-shell-preview.spec.ts keeps importing it from here; the one copy of the
+// URL lives in e2e/support/local-database.ts.
+export { LOCAL_DATABASE_URL };
+
 /**
  * Runs against a production build (`npm run build` first), as CI does. Chromium only unless
  * E2E_ALL_BROWSERS=true (pushes to master).

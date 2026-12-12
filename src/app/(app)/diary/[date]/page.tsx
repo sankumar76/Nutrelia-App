@@ -1,0 +1,46 @@
+import { NotebookPenIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { getNotFoundMetadata } from "@/components/app-shell/not-found-content";
+import { PageContainer } from "@/components/app-shell/page-container";
+import { PageHeading } from "@/components/app-shell/page-heading";
+import { formatDiaryDate, isValidDateParam } from "@/lib/dates";
+
+interface DiaryPageProps {
+  readonly params: Promise<{ date: string }>;
+}
+
+/**
+ * "Diary: 18 Nov 2026 | Nutrelia". A bad date gets the not-found title and never its own text:
+ * Next.js does not read `generateMetadata` from a nested `not-found.tsx`, so the page that triggers
+ * `notFound()` supplies it.
+ */
+export async function generateMetadata({ params }: DiaryPageProps): Promise<Metadata> {
+  const { date } = await params;
+  if (!isValidDateParam(date)) return getNotFoundMetadata();
+  const t = await getTranslations("Diary");
+  return { title: t("title", { date: formatDiaryDate(date) }) };
+}
+
+/**
+ * The empty Diary for one day (NUT-15 AC-4, AC-5). The meal cards arrive with LOG-01 (Sprint 2), so
+ * the page has a heading, one sentence and no controls. A date that is not a real calendar date
+ * is a not-found page, never an error.
+ */
+export default async function DiaryDayPage({ params }: DiaryPageProps) {
+  const { date } = await params;
+  if (!isValidDateParam(date)) notFound();
+
+  const t = await getTranslations("Diary");
+
+  return (
+    <PageContainer>
+      <PageHeading>{formatDiaryDate(date)}</PageHeading>
+      <div className="text-muted-foreground flex items-center gap-3">
+        <NotebookPenIcon aria-hidden="true" className="size-5 shrink-0" />
+        <p>{t("empty")}</p>
+      </div>
+    </PageContainer>
+  );
+}

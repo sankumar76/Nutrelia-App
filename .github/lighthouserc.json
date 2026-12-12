@@ -1,0 +1,23 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["http://localhost:3100/", "http://localhost:3100/diary/2026-11-18"],
+      "numberOfRuns": 3,
+      "settings": { "preset": "perf", "formFactor": "mobile" }
+    },
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": [
+          "error",
+          { "maxNumericValue": 2000, "aggregationMethod": "median" }
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          { "maxNumericValue": 0.1, "aggregationMethod": "median" }
+        ],
+        "server-response-time": ["error", { "maxNumericValue": 600, "aggregationMethod": "median" }]
+      }
+    },
+    "upload": { "target": "filesystem", "outputDir": "lhci-reports" }
+  }
+}

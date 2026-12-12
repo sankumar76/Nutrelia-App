@@ -19,9 +19,9 @@ function TooltipProvider({
 
 /**
  * Radix Tooltip root. It needs a `TooltipProvider` ancestor and throws without one. The provider is
- * deliberately not in the root layout (about 30 KB gzipped on every route): the `(app)` layout adds
- * it in NUT-15 (architecture section 10, UI rule 4); until then wrap the tooltip yourself, as the
- * component gallery does.
+ * deliberately in no layout (about 30 KiB gzipped on every route). The app shell's labels use
+ * `LabelTooltip` (`components/common`), which loads this file on demand from 768 px; elsewhere wrap
+ * the tooltip yourself, as the component gallery does.
  */
 function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;

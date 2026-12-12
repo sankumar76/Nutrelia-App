@@ -167,11 +167,11 @@ describe("AC-4: theme provider, root layout and the CSP builder", () => {
     expect(csp["connect-src"]).toEqual(["'self'"]);
   });
 
-  it("AC4-06 until NUT-15 lands ADR-007 the production CSP has no style-src-attr (this assertion flips there)", () => {
-    // ADR-007: NUT-15's first commit adds exactly `style-src-attr 'unsafe-inline'` and updates the
-    // CSP-pinning tests, this one included. Never a nonce or hash on that directive.
+  it("AC4-06 ADR-007 the production CSP has exactly style-src-attr 'unsafe-inline', and no style-src-elem", () => {
+    // ADR-007 (landed by NUT-15): attributes only. Never a nonce or hash on that directive, because
+    // the browser would then ignore 'unsafe-inline'. `<style>` elements stay nonce-only.
     const csp = directives(buildContentSecurityPolicy({ nonce: NONCE, isDevelopment: false }));
-    expect(Object.keys(csp)).not.toContain("style-src-attr");
+    expect(csp["style-src-attr"]).toEqual(["'unsafe-inline'"]);
     expect(Object.keys(csp)).not.toContain("style-src-elem");
   });
 
