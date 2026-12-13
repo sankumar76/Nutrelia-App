@@ -8,11 +8,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { isLoginErrorKey, LOGIN_FIELDS, type LoginField } from "@/lib/contracts/login-fields";
 import type { LoginFormValues } from "@/lib/contracts/login";
-import type { Result } from "@/lib/result";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { AuthTextField } from "./auth-text-field";
 import type { LoginFormLabels } from "./login-labels";
 import { PasswordField } from "./password-field";
+// The redirect-is-success rule is the register form's (QLT-01): one copy of it for both forms.
+import { isNavigationError, settle } from "./register-outcome";
 
 /** What the error summary is saying: field messages, or one form-level message. */
 type Summary = "fields" | "credentials" | "internal";
@@ -69,6 +70,8 @@ export function LoginForm({
   });
   const { control, formState, handleSubmit, setError, setFocus, setValue } = form;
   const [summary, setSummary] = useState<Summary | null>(null);
+  // A successful log-in redirects: the button stays busy until the Diary arrives (QLT-01).
+  const [leaving, setLeaving] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
 
   // A server fault leaves focus on the button (UX 4.4). The button is disabled while the request is
@@ -79,22 +82,20 @@ export function LoginForm({
 
   async function onValid(values: LoginFormValues): Promise<void> {
     setSummary(null);
-    let result: Result<never> | undefined;
-    try {
-      result = await loginAction(next === undefined ? values : { ...values, next });
-    } catch {
-      result = undefined;
+    const settled = await settle(loginAction(next === undefined ? values : { ...values, next }));
+    // On success the action redirects, and the client sees the action's promise reject with the
+    // navigation error while the router navigates: that is success, not a fault.
+    if ("thrown" in settled ? isNavigationError(settled.thrown) : settled.result.ok) {
+      setLeaving(true);
+      return;
     }
-    // A successful log-in redirects, so a result only arrives for a refusal.
-    if (result?.ok === true) return;
-
-    if (result === undefined || result.error.code === "INTERNAL") {
-      // A server fault: say so and keep the values.
+    if ("thrown" in settled || settled.result.ok || settled.result.error.code === "INTERNAL") {
+      // A server fault (or a network failure): say so and keep the values.
       setSummary("internal");
       return;
     }
 
-    const { code, fieldErrors } = result.error;
+    const { code, fieldErrors } = settled.result.error;
     if (code === "VALIDATION" && fieldErrors !== undefined) {
       let first: LoginField | undefined;
       for (const [name, messages] of Object.entries(fieldErrors)) {
@@ -124,6 +125,7 @@ export function LoginForm({
         : undefined;
   const listVisible = summary === "fields" && messages.length > 0;
   const summaryVisible = formMessage !== undefined || listVisible;
+  const busy = formState.isSubmitting || leaving;
 
   return (
     <form
@@ -175,13 +177,8 @@ export function LoginForm({
         announceError={!summaryVisible}
       />
 
-      <Button
-        ref={submitRef}
-        type="submit"
-        disabled={formState.isSubmitting}
-        aria-busy={formState.isSubmitting}
-      >
-        {formState.isSubmitting ? (
+      <Button ref={submitRef} type="submit" disabled={busy} aria-busy={busy}>
+        {busy ? (
           <>
             <LoaderCircleIcon
               aria-hidden="true"

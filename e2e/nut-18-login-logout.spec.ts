@@ -97,6 +97,25 @@ test.describe("AC-1 log in by User ID or email, in any case", () => {
     expect(lifetime).toBeLessThan(24 * 3600 + 120);
   });
 
+  test("a successful log-in never shows an alert while the Diary loads", async ({ page }) => {
+    // The action redirects, and the browser sees that as a rejected call: it must not read as a fault.
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        if (document.querySelector('[role="alert"]') !== null) {
+          localStorage.setItem("alertSeen", "yes");
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await openLogin(page);
+    await page.evaluate(() => {
+      localStorage.removeItem("alertSeen");
+    });
+    await fillLoginForm(page, user.username, user.password);
+    await submit(page);
+    await expect(page).toHaveURL(DIARY_URL);
+    expect(await page.evaluate(() => localStorage.getItem("alertSeen"))).toBeNull();
+  });
+
   test("a signed-in visitor on /login is sent on before any form shows", async ({ page }) => {
     await loginThroughForm(page, user.username, user.password);
     await page.goto("/login");
