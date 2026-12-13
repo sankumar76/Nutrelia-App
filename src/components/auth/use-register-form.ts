@@ -9,6 +9,7 @@ import { zodFormResolver } from "@/lib/zod-form-resolver";
 import type { SummaryItem } from "./register-error-summary";
 import type { RegisterFormLabels } from "./register-labels";
 import {
+  focusTargetFor,
   isSummaryVisible,
   outcomeOf,
   settle,
@@ -53,8 +54,8 @@ function useRegisterResolver(errors: RegisterFormLabels["errors"]) {
 }
 
 /**
- * UX 4.4: a conflict moves focus to the summary; a server failure moves it to the submit button, but
- * only once submitting has ended, because a disabled button cannot take focus (QLT-02).
+ * UX 4.4: a conflict moves focus to the summary; a server failure moves it to the submit button.
+ * Both only once submitting has ended (QLT-02, QLT-11): see `focusTargetFor`.
  */
 function useFocusAfterRefusal(
   summary: Summary | null,
@@ -63,8 +64,9 @@ function useFocusAfterRefusal(
 ): void {
   const { summary: summaryRef, submit: submitRef } = refs;
   useEffect(() => {
-    if (summary === "conflict") summaryRef.current?.focus();
-    if (summary === "internal" && !submitting) submitRef.current?.focus();
+    const target = focusTargetFor(summary, submitting);
+    if (target === "summary") summaryRef.current?.focus();
+    if (target === "submit") submitRef.current?.focus();
   }, [summary, submitting, summaryRef, submitRef]);
 }
 
