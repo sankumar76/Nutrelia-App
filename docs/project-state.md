@@ -149,6 +149,7 @@
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
 | 2026-12-12 | housekeeper | deleted 0 · pushed 0 · issues 3 (worktree wt-perf-nut13 removed; main on master c979b6c; scratch kept, script cannot exclude protected files) | `docs/00-governance/housekeeping-log.md` |
+| 2026-12-12 | developer | NUT-17 round 1 fix pass done at 399f9e6 (A1–A3, B1–B13; unit 1424; e2e 1274 passed, 19 failed on preview after B12, fixed by addPreviewSession, re-run 56/0; /register 201,415 B; WebKit skips 3 Secure-cookie checks → master). PR #63 CONFLICTING after NUT-13 merge → developer merges master. NUT-18 developer stalled since 15:48 → resumed | NUT-17 14896, PR #63 |
 | 2026-12-12 | qa-engineer | NUT-13 → Done (14894); DEF-018 third occurrence (master 49034022774 attempt 1) | NUT-13, NUT-91 |
 | 2026-12-12 | orchestrator | NUT-13 P1–P3 met (standards P2 AWC 8b90261; QA ACCEPT, CI 49033339854 green on bcb3362); M1–M3 done, PR #48 squash-merged c58c952; master run 49034022774 watched (M4). NUT-19 paused at 57f4e0e (T1, T2, T3 spike: single-transaction route works) | NUT-13 14893, PR #48, NUT-19 14860 |
 | 2026-12-12 | orchestrator | NUT-17 round 1: STD RC (Major STD-01), QLT RC (Major QLT-01/02), PRF AWC, SEC AWC if master accepts SEC-01 (Major, no sign-up throttle); consolidated + reports 956d2db; PR #63 comment + labels; Jira In Progress; developer fix pass A1–A3, B1–B13. NUT-19 paused at a clean point (2-developer limit) | NUT-17 14856–59, PR #63 |
