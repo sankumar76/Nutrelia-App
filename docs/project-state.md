@@ -24,7 +24,7 @@
 
 ## ▶ Resume point (updated 2026-12-13 ~01:30, PAUSED on the delivery lead's request)
 
-- **RESUMED 2026-12-13** (delivery lead: "resume"). Wave 1 running: NUT-17 QA round 2, NUT-18 dev, NUT-19 dev. The notes below are the pause snapshot until the next update.
+- **RESUMED 2026-12-13** (delivery lead: "resume"). Running: NUT-17 QA round 2; NUT-18 review + QA wave on 5dccd71 (diff ac9c5b4..5dccd71; reports go to wt-nut18-dev docs/06-reviews/NUT-18/, uncommitted until consolidated); NUT-19 dev; NUT-16 dev (wt-nut16-dev, feat/NUT-16-four-width-a11y). NUT-18 follow-up before its PR: `Auth*` rename after #63 merges. The notes below are the pause snapshot until the next update.
 - **Delivery lead answers 2026-12-13 (D-027..D-030, master):** (1) Preview protection: interim D-027 superseded by **D-031** (see "Pending security-scan items"). (2) PR #54 closed with a note, not merged. #53 is our DEF-012 (already reproduced at the NUT-15 gate) and is fixed in-house under C37. (3) Merged branches deleted locally and on origin (docs/NUT-1-inception, docs/NUT-1-status-sprint-01, -01-b, feat/NUT-15-app-shell-diary, feat/NUT-13-email-transport); wt-nut13-dev removed. The housekeeper is told at its next run. (4) **OQ-ARCH-13 YES:** on the preview, sign-up accepts only test email domains (C45 predicate) and shows a clear message for any other address; production is unaffected. product-manager places it in NUT-17 or in a follow-up before any sign-up reaches the preview. The solution-architect still has to close OQ-ARCH-13 and A-ARCH-12 in architecture §16; this is batched with its next task (C38/C41, due Thu 17 Dec). Decision-log commit d7adfa4. **PM placement (PRD v0.8, f2ca303):** the check is not built in NUT-17. It becomes an AC of the EPIC-02 "Preview outbox hardening" enabler (or a small follow-up beside it), before STORY-02.03, and no sign-up code is synced to the preview without it. Interim: the Sprint 1 review package tells Santhosh to use `example.test` addresses only (product-owner). The scrum-master adds the AC when it writes the enabler (batched with C8).
 - **State at pause:** every subagent stopped and confirmed. No build or e2e is running. `build-lock-3` is free. All worktrees are clean: everything is committed and pushed, and nothing is uncommitted.
 - **Branch heads (all pushed, no force):** master **c58c952** · feat/NUT-17-register **ac9c5b4** (PR #63, CI green) · qa/NUT-17-automation **2351c7e** (contains ac9c5b4; top commit is `WIP:`) · feat/NUT-18-login-logout **191a377** (top commit is `WIP:`) · feat/NUT-19-age-gate **59a7868** (top commit is `WIP:`) · ledger docs/NUT-1-status-sprint-01-c (PR #31).
@@ -95,7 +95,7 @@
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Done (merged c979b6c) | — | ✅ E1 at 4527b22 (lint 0, tsc 0; build + unit QA) | ✅ CONDITIONAL GO, converted 2026-12-12 (E1–E6, gate-log 4cdcbdb) | ✅ QA ACCEPT w/ conditions (1187/0 all browsers; DEF-009/010/014 verified; DEF-011/012/013 deferred C36–C38) | PR #46 squash c979b6c; master run 48999081055 green on retry (Firefox chunk-load warning on attempt 1 → QA logs) |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Changes Requested (round 1 fix pass; QA running) | developer | | | | Heaviest |
-| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | In Progress (stacked on NUT-17) | developer | | | | |
+| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | In Review (stacked on NUT-17) | reviewers + QA | ✅ 5dccd71 | | | |
 | STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | In Progress (stacked on NUT-17) | developer | | | | |
 
 ## Open Questions
@@ -175,6 +175,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-13 | developer | NUT-18 G5 evidence at 5dccd71: tsc 0, lint 0, unit 2393 green (3 load flakes pass alone), e2e 1680/366 skip/3 WebKit flakes pass on rerun; /login 202,147 B (budget 204,800). Review + QA wave launched (4 reviewers, QA, UX ruling on 2 Log out buttons). NUT-16 dev started (wt-nut16-dev) | NUT-18 14919, NUT-16 14920 |
 | 2026-12-13 | master | D-031: preview protection confirmed (OQ-SEC-PM-1 closed); mail code may reach the preview after C45 + C42 purge, C46 still by 13 Jan; new HS-4 (no Production or custom domain before G8); RISK-020 → 8 (2c89c91) | NUT-1 14917, 14918 |
 | 2026-12-13 | master + product-manager | Delivery lead answers recorded as D-027..D-030 (d7adfa4); OQ-ARCH-13 YES placed in the preview-outbox-hardening enabler, not NUT-17 (PRD v0.8, f2ca303) | NUT-1 14913-14916, NUT-17 14915 |
 | 2026-12-13 | orchestrator | RESUMED on the delivery lead's request. Wave 1 launched in parallel: qa-engineer (NUT-17 QA round 2), developer (NUT-18 finish), developer (NUT-19 advance); heavy commands under build-lock-3, max 2 e2e workers | NUT-17 14910, NUT-18 14911, NUT-19 14912 |
