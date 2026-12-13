@@ -180,6 +180,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-13 | qa-engineer | NUT-18 QA REJECT at 5dccd71: 9/10 ACs; DEF-022 Sev-2 open redirect (= SEC-02, NUT-95/#73) with it.fails/test.fail markers; DEF-023 Sev-4 test-infra (NUT-96/#75); NUT-18 specs 365/0 on re-run; /login 202,144 B; qa head ae4cfbf. Developer merges QA branch into the fix pass | NUT-18 14957 |
 | 2026-12-13 | reviewers + orchestrator | NUT-16 round 1 at 574836f (PR #71): standards RC (STD-01), quality RC (QLT-01 same bug, QLT-02 focus-ring false pass), performance RC (PRF-01 CI e2e 20 min limit, master push already 18:49), security AWC. Consolidated; developer fix pass + /register rows. NUT-18 developer adds CI timeout 35 min stopgap | NUT-16 14951-14956 |
 | 2026-12-13 | orchestrator | NUT-18 round 1 consolidated (3 code Majors SEC-02, QLT-01, STD-01; SEC-01 accepted C48); developer fix pass started (merge master 8ff71a3, Auth* rename, open PR). NUT-18 QA still testing 5dccd71 | NUT-18 14948 |
 | 2026-12-13 | housekeeper | Preview only, nothing deleted: script cannot exclude live lock/scratch (#20). For Santhosh: remove wt-nut17-dev, wt-nut17-qa, wt-nut13-qa; delete feat/NUT-17-register, qa/NUT-17-automation, qa/NUT-17-test-design, qa/NUT-13-test-design, qa/NUT-15-automation, qa/NUT-15-test-design after confirming; rule on qa/NUT-91-def-018 (c7b5035) | housekeeping-log |
