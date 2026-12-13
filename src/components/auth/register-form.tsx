@@ -1,13 +1,18 @@
 "use client";
 
 import { LoaderCircleIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "./password-field";
 import type { RegisterFormLabels } from "./register-labels";
 import { RegisterErrorSummary } from "./register-error-summary";
 import { RegisterTextField } from "./register-text-field";
 import { useRegisterForm } from "./use-register-form";
+
+/** Stops a mouse or touch press from moving focus (and so from blurring the field being edited). */
+function keepFocusOnPress(event: MouseEvent<HTMLButtonElement>): void {
+  event.preventDefault();
+}
 
 /**
  * The register form (SCR-02, AC-1 to AC-5, AC-10). Behaviour is in `useRegisterForm`; the refusals
@@ -49,7 +54,17 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
       />
       <PasswordField control={form.control} labels={labels} announceError={announceError} />
 
-      <Button ref={submitRef} type="submit" disabled={form.busy} aria-busy={form.busy}>
+      <Button
+        ref={submitRef}
+        type="submit"
+        disabled={form.busy}
+        aria-busy={form.busy}
+        // DEF-019: pressing the button used to blur the last field first. Its message then appeared,
+        // the button moved, and the release landed beside it: the first click was lost. Cancelling
+        // the press keeps focus where it is, so nothing moves; the click still submits, and a
+        // failed submit moves focus to the first invalid field (AC-2). Keyboard use is unchanged.
+        onMouseDown={keepFocusOnPress}
+      >
         {form.busy ? (
           <>
             <LoaderCircleIcon
