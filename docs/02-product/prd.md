@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.7 (NFR-08 measurement restated to architecture v1.0.4, no target change; builds on 0.6: G2 condition C10: NFR-12 / A-06 / NFR-08 / RISK-P3 aligned to architecture §9.4 and §15; no scope or date change; builds on 0.5: D-011, S9, G8-ready Tue 19 Jan 2027) |
+| Version | 0.8 (OQ-ARCH-13 answered YES, placed in the "Preview outbox hardening" enabler, not NUT-17; no FR, NFR, scope or date change; builds on 0.7: NFR-08 measurement restated to architecture v1.0.4, no target change; builds on 0.6: G2 condition C10: NFR-12 / A-06 / NFR-08 / RISK-P3 aligned to architecture §9.4 and §15; no scope or date change; builds on 0.5: D-011, S9, G8-ready Tue 19 Jan 2027) |
 | Owner | product-manager |
 | Date | 2026-12-03 |
 | Status | In Review (gates decided by `master`, D-003) |
@@ -450,6 +450,7 @@ Owner Santhosh unless stated. None blocks work (D-003): the team proceeds on the
 | OQ-08 | Confirm D-004 trade-off: v1.0 on 19 Jan has no activity/net calories, no friend sharing, no MFP import, no admin console | Accept / swap one in (each swap displaces equal-size scope) | Accept; sharing is the first v1.1 item if a swap is wanted | 2026-12-10 (before S3) |
 | OQ-09 | Provide INDB and IFCT 2017 data files | Santhosh supplies / team finds public copies | Santhosh supplies by 22 Dec (A-13) | 2026-12-22 |
 | OQ-10 | Absorbing D-006..D-010 (+4.5 stories) | - | **Closed: D-011** (SP-08 rejected; four FRs kept; G8-ready Tue 19 Jan; S9 added) | closed |
+| OQ-ARCH-13 | On the preview, may the sign-up form refuse a real-looking email? | - | **Answered YES by Santhosh, 2026-12-13 (D-027..D-030).** Preview only: AUTH-01 accepts test domains only (example.com, example.org, `*.test`; same synthetic-recipient predicate as architecture v1.0.9 C45) and shows a clear message for any other address. Production is unaffected. Copy intent (exact text in `en.json` by UX): say this is the test version and that an address such as name@example.com is needed; never imply the address is invalid in general. **Placement:** an AC of the EPIC-02 "Preview outbox hardening" enabler (or a small follow-up story beside it), reusing the C45 predicate. **Not NUT-17:** it is in QA round 2, the predicate does not exist in code until C45 is built, and NUT-17 sends no mail and writes no outbox row, so D-026 HS-1..HS-3 do not bind it. **Required before** the enabler's gate and STORY-02.03; no later sign-up code is synced to the preview fork without it. Until it lands, the S1 review package tells Santhosh to use `example.test` addresses only. | closed (answered 2026-12-13) |
 
 ## 13. Issues for other roles
 
@@ -473,3 +474,4 @@ Owner Santhosh unless stated. None blocks work (D-003): the team proceeds on the
 | 0.5 | 2026-12-03 | SP-08 rejected (D-011): LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 back in v1.0 (59 FRs, 80.5 stories); short S9 added (Sat 16 - Tue 19 Jan, 3 stories); G8-ready moves from 15 Jan to Tue 19 Jan 2027; OQ-10 closed; RISK-P1, re-forecast wording, D-008 deadline and §6 updated; 72 FRs deferred to v1.1 (35 Must, 34 Should, 3 Could) | Santhosh decision on OQ-10 | D-011 |
 | 0.6 | 2026-12-03 | G2 condition C10: NFR-12 and A-06 restated to Neon Free 1 GB with compute (100 CU-h) as the binding limit, about 30 to 50 DAU and the architecture §9.4 triggers; NFR-08 accepts the free 3 to 5 min uptime monitor interval; RISK-P3 updated; release plan S2 text fixed. No FR, scope or date change (59 v1.0 / 69 v1.1 / 3 Later) | G2 attempt 3, condition C10 | none (alignment) |
 | 0.7 | 2026-12-04 | NFR-08 measurement column restated to architecture v1.0.4 (NUT-12 ruling PRF-01): uptime monitor targets DB-free `/api/live` (app and platform availability); database availability via Sentry 5xx alerts and backup runs; `/api/health` never polled on a schedule. Target (99.5%, 3 to 5 min interval) unchanged. No FR, scope or date change | Architecture v1.0.4 alignment | none (alignment) |
+| 0.8 | 2026-12-13 | OQ-ARCH-13 answered YES (preview sign-up accepts test email domains only); placed in the "Preview outbox hardening" enabler, not NUT-17 | Santhosh answer; architecture v1.0.9 A-ARCH-12 accepted | D-027..D-030 (master) |
