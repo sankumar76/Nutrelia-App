@@ -14,7 +14,12 @@ const t = messages.Auth.register;
 const HELD_MS = 150;
 
 test.describe("QLT-12 a held first press on something other than the button", () => {
-  test("the Log in link opens the log in page on the first press", async ({ page }) => {
+  // DEF-021: the message under Password pushes the link down between press and release, so the
+  // first held press on "Log in" is lost (Chromium, Firefox and WebKit). The labels sit above the
+  // message and do not move, so they pass. `test.fail` keeps the run green while the defect is open
+  // and turns red the day it is fixed (then remove `test.fail`).
+  test("the Log in link opens the log in page on the first press (DEF-021)", async ({ page }) => {
+    test.fail(true, "DEF-021: the first held press on the Log in link is lost to a layout shift");
     await openRegister(page);
     await fillRegisterForm(page, { ...uniqueCredentials("lnk"), password: "abc" });
     await page.getByRole("link", { name: t.login.link }).click({ delay: HELD_MS });

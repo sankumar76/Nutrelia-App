@@ -20,7 +20,13 @@ import {
 test.use({ storageState: GUEST_STATE });
 
 const t = messages.Auth.register;
-const submitButton = (page: Page) => page.getByRole("button", { name: t.submit });
+// The button's accessible name changes while the request runs ("Creating account..."), so a locator
+// that waits for the busy state has to match both names.
+const escapeForRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const submitButton = (page: Page) =>
+  page.getByRole("button", {
+    name: new RegExp(`^(${escapeForRegExp(t.submit)}|${escapeForRegExp(t.submitting)})$`),
+  });
 const password = (page: Page) => page.getByLabel("Password", { exact: true });
 const INTERNAL = t.errors.internal;
 const SEEN_KEY = "qa17.alertsSeen";
