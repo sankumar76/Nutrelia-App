@@ -1,173 +1,56 @@
 "use client";
 
-import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, type FieldErrors } from "react-hook-form";
-import { registerAction } from "@/actions/auth";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoaderCircleIcon } from "lucide-react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  isRegisterErrorKey,
-  REGISTER_FIELDS,
-  type RegisterField,
-} from "@/lib/contracts/auth-fields";
-import type { RegisterInput } from "@/lib/contracts/auth";
-import type { Result } from "@/lib/result";
-import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { PasswordField } from "./password-field";
 import type { RegisterFormLabels } from "./register-labels";
+import { RegisterErrorSummary } from "./register-error-summary";
 import { RegisterTextField } from "./register-text-field";
-
-/** What the error summary is saying: a list of field messages, or one form-level message. */
-type Summary = "fields" | "conflict" | "internal";
-
-function isRegisterField(name: string): name is RegisterField {
-  return REGISTER_FIELDS.some((field) => field === name);
-}
-
-/** The messages to list in the summary, in tab order, one per invalid field. */
-function listMessages(errors: FieldErrors<RegisterInput>, labels: RegisterFormLabels) {
-  const fieldLabels: Readonly<Record<RegisterField, string>> = {
-    username: labels.username.label,
-    email: labels.email.label,
-    password: labels.password.label,
-  };
-  return REGISTER_FIELDS.flatMap((field) => {
-    const message = errors[field]?.message;
-    return message === undefined ? [] : [{ field, label: fieldLabels[field], message }];
-  });
-}
+import { useRegisterForm } from "./use-register-form";
 
 /**
- * The register form (SCR-02, AC-1 to AC-5, AC-10). react-hook-form with the same Zod schema the
- * action uses; field errors from the server go back with `setError`. Validation runs on blur and
- * on submit. The action redirects to the Diary on success, so this component only handles refusals.
+ * The register form (SCR-02, AC-1 to AC-5, AC-10). Behaviour is in `useRegisterForm`; the refusals
+ * of the server are mapped in `register-outcome.ts`.
  */
 export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
-  // The contract's messages are keys; the page hands the browser their texts (`labels.errors`).
-  // The schema is a deferred chunk (architecture section 7, "Form routes"): the form asks for it
-  // on mount, so it has normally arrived before the first blur.
-  const resolver = useMemo(
-    () =>
-      zodFormResolver<RegisterInput>(
-        () => import("@/lib/contracts/auth").then((module) => module.registerSchema),
-        (key) => (isRegisterErrorKey(key) ? labels.errors[key] : key),
-      ),
-    [labels.errors],
-  );
-  useEffect(() => {
-    resolver.preload();
-  }, [resolver]);
-  const form = useForm<RegisterInput>({
-    resolver,
-    defaultValues: { username: "", email: "", password: "" },
-    mode: "onBlur",
-  });
-  const { control, formState, handleSubmit, setError, setFocus } = form;
-  const [summary, setSummary] = useState<Summary | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-
-  // A conflict moves focus to the summary (UX 4.4); a server failure leaves it on the button.
-  useEffect(() => {
-    if (summary === "conflict") summaryRef.current?.focus();
-  }, [summary]);
-
-  async function onValid(values: RegisterInput): Promise<void> {
-    setSummary(null);
-    let result: Result<never> | undefined;
-    try {
-      result = await registerAction(values);
-    } catch {
-      result = undefined;
-      setSummary("internal");
-    }
-    // A successful sign-up redirects to the Diary, so a result only arrives for a refusal.
-    if (result === undefined || result.ok) return;
-
-    const { code, fieldErrors } = result.error;
-    if (code === "VALIDATION" && fieldErrors !== undefined) {
-      let first: RegisterField | undefined;
-      for (const [name, messages] of Object.entries(fieldErrors)) {
-        const message = messages[0];
-        if (!isRegisterField(name) || message === undefined) continue;
-        setError(name, { type: "server", message });
-        first ??= name;
-      }
-      setSummary("fields");
-      const firstInOrder = REGISTER_FIELDS.find((field) => fieldErrors[field] !== undefined);
-      setFocus(firstInOrder ?? first ?? "username");
-      return;
-    }
-    setSummary(code === "CONFLICT" ? "conflict" : "internal");
-    if (code !== "CONFLICT") submitRef.current?.focus();
-  }
-
-  const messages = listMessages(formState.errors, labels);
-  const formMessage =
-    summary === "conflict" ? labels.conflict : summary === "internal" ? labels.internal : undefined;
-  const listVisible = summary === "fields" && messages.length > 0;
-  const summaryVisible = formMessage !== undefined || listVisible;
+  const form = useRegisterForm(labels, { summary: summaryRef, submit: submitRef });
+  const announceError = !form.summaryVisible;
 
   return (
-    <form
-      method="post"
-      noValidate
-      onSubmit={(event) => {
-        void handleSubmit(onValid, () => {
-          setSummary("fields");
-        })(event);
-      }}
-      className="flex flex-col gap-4"
-    >
-      {summaryVisible ? (
-        <Alert variant="destructive" ref={summaryRef} tabIndex={-1}>
-          <CircleAlertIcon aria-hidden="true" />
-          {formMessage === undefined ? (
-            <>
-              <AlertTitle>{labels.summaryTitle}</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc pl-4">
-                  {messages.map(({ field, label, message }) => (
-                    <li key={field}>
-                      {label}: {message}
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </>
-          ) : (
-            <AlertDescription>{formMessage}</AlertDescription>
-          )}
-        </Alert>
+    <form method="post" noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+      {form.summary !== null && form.summaryVisible ? (
+        <RegisterErrorSummary
+          ref={summaryRef}
+          summary={form.summary}
+          items={form.items}
+          labels={labels}
+        />
       ) : null}
 
       <RegisterTextField
-        control={control}
+        control={form.control}
         name="username"
         label={labels.username.label}
         hint={labels.username.hint}
         type="text"
         autoComplete="username"
-        announceError={!summaryVisible}
+        announceError={announceError}
       />
       <RegisterTextField
-        control={control}
+        control={form.control}
         name="email"
         label={labels.email.label}
         type="email"
         autoComplete="email"
-        announceError={!summaryVisible}
+        announceError={announceError}
       />
-      <PasswordField control={control} labels={labels} announceError={!summaryVisible} />
+      <PasswordField control={form.control} labels={labels} announceError={announceError} />
 
-      <Button
-        ref={submitRef}
-        type="submit"
-        disabled={formState.isSubmitting}
-        aria-busy={formState.isSubmitting}
-      >
-        {formState.isSubmitting ? (
+      <Button ref={submitRef} type="submit" disabled={form.busy} aria-busy={form.busy}>
+        {form.busy ? (
           <>
             <LoaderCircleIcon
               aria-hidden="true"
