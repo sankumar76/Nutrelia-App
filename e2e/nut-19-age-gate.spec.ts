@@ -133,20 +133,21 @@ test.describe("AC-2, AC-8 a minor is blocked, politely, with nothing stored", ()
     ).toBe(0);
   });
 
-  test("the block comes alone even when other fields are invalid (PO 14730)", async ({ page }) => {
+  test("a minor with a field the browser rejects fixes that first; the block follows when the form is sent", async ({
+    page,
+  }) => {
+    // The age rule lives on the server (it needs the clock of India, AS-SM-03); the server-side rule
+    // that the block comes alone is covered in src/actions/auth.test.ts (PO 14730).
     await openRegister(page);
-    await fillRegisterForm(page, {
-      username: "a",
-      email: "nope",
-      dateOfBirth: minorByADay(),
-      password: "x",
-    });
+    const credentials = { ...uniqueCredentials("both"), dateOfBirth: minorByADay() };
+    await fillRegisterForm(page, { ...credentials, email: "nope" });
+    await submit(page);
+    await expect(formAlert(page)).toContainText(t.errors.emailInvalid);
+    await expect(formAlert(page)).not.toContainText(BLOCK);
+    await page.getByLabel("Email").fill(credentials.email);
     await submit(page);
     await expect(formAlert(page)).toHaveText(BLOCK);
     await expect(formAlert(page).locator("li")).toHaveCount(0);
-    await expect(page.getByText(t.errors.usernameInvalid)).toHaveCount(1); // the hint, not an error
-    await expect(page.getByText(t.errors.emailInvalid)).toHaveCount(0);
-    await expect(page.getByText(t.errors.passwordRules)).toHaveCount(1); // the hint, not an error
   });
 
   test("a minor with a taken User ID and email still sees only the block (AC-6)", async ({

@@ -60,19 +60,21 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
   }) => {
     test.skip(browserName === "webkit", "WebKit does not Tab to links by default");
     await openRegister(page);
+    // A native date field is one control with a tab stop per part (month, day, year; Firefox adds
+    // its calendar button), so the stops are collected until the Log in link and the parts of the
+    // one control are counted as one.
     const names: string[] = [];
-    for (let step = 0; step < 8; step += 1) {
+    for (let step = 0; step < 14 && names.at(-1) !== t.login.link; step += 1) {
       await page.keyboard.press("Tab");
-      names.push(
-        await page.evaluate(() => {
-          const element = document.activeElement;
-          if (!(element instanceof HTMLElement)) return "";
-          const label = element.getAttribute("aria-label");
-          const labelled =
-            element instanceof HTMLInputElement ? element.labels?.[0]?.textContent : null;
-          return (label ?? labelled ?? element.textContent).trim();
-        }),
-      );
+      const name = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!(element instanceof HTMLElement)) return "";
+        const label = element.getAttribute("aria-label");
+        const labelled =
+          element instanceof HTMLInputElement ? element.labels?.[0]?.textContent : null;
+        return (label ?? labelled ?? element.textContent).trim();
+      });
+      if (name !== names.at(-1)) names.push(name);
     }
     expect(names.slice(1)).toEqual([
       "User ID",
@@ -85,7 +87,10 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     ]);
   });
 
-  test("a keyboard-only person can register: type, Enter, land on the Diary", async ({ page }) => {
+  test("a keyboard-only person can register: type, Enter, land on the Diary", async ({
+    page,
+    browserName,
+  }) => {
     await openRegister(page);
     await page.getByLabel("User ID").focus();
     const credentials = uniqueCredentials("kbd");
@@ -93,6 +98,26 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type(credentials.email);
     await page.keyboard.press("Tab");
+    // The date field takes the digits in the order of the browser's locale (en-US: month, day,
+    // year), each part moving on by itself.
+    const [year = "", month = "", day = ""] = credentials.dateOfBirth.split("-");
+    // Playwright's WebKit build has no date parts (the field takes the digits as plain text), so
+    // there the value is set directly; the Tab order and the submit are still by keyboard.
+    if (browserName === "webkit")
+      await page.getByLabel("Date of birth").fill(credentials.dateOfBirth);
+    else await page.keyboard.type(`${month}${day}${year}`);
+    await expect(page.getByLabel("Date of birth")).toHaveValue(credentials.dateOfBirth);
+    // Tab leaves the date field for the password (Firefox has its calendar button in between).
+    for (let step = 0; step < 3; step += 1) {
+      await page.keyboard.press("Tab");
+      if (
+        await page
+          .getByLabel("Password", { exact: true })
+          .evaluate((el) => el === document.activeElement)
+      )
+        break;
+    }
+    await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
     await page.keyboard.type(credentials.password);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(DIARY_URL);

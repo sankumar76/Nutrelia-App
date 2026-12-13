@@ -94,6 +94,7 @@ test.describe("AC2-03 AC2-05 AC2-06 when messages show and where focus goes", ()
     expect(lines).toEqual([
       `User ID: ${MESSAGES.usernameInvalid}`,
       `Email: ${MESSAGES.emailInvalid}`,
+      `Date of birth: ${t.errors.dateOfBirthInvalid}`,
       `Password: ${MESSAGES.passwordRules}`,
     ]);
     await expect(username(page)).toBeFocused();
