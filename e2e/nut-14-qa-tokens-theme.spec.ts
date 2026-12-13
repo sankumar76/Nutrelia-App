@@ -18,6 +18,7 @@ import {
   DARK,
   LIGHT,
 } from "../tests/acceptance/nut-14/ux-tokens";
+import { waitForAppReady } from "./support/app-ready";
 
 // NUT-14 QA: tokens resolved in the browser (AC-1), Inter and the scales (AC-2), theme, no flash,
 // CSP and console (AC-4). Test cases AC1-07, AC1-08, AC1-09, AC2-01..AC2-06, AC4-01..AC4-10.
@@ -253,6 +254,8 @@ test.describe("theme switch at runtime", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(GALLERY);
+    // The class is toggled by hand: wait until React has hydrated, or the theme provider can reset it.
+    await waitForAppReady(page);
     expect(await bodyBackground(page)).toBe(LIGHT_BG);
     const stopsOf = () =>
       page
@@ -277,6 +280,8 @@ test.describe("theme switch at runtime", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(GALLERY);
+    // The class is toggled by hand: wait until React has hydrated, or the theme provider can reset it.
+    await waitForAppReady(page);
     const scheme = (): Promise<string> =>
       page.locator("html").evaluate((element) => getComputedStyle(element).colorScheme);
     const stop = (): Promise<string> =>
