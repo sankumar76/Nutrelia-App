@@ -167,3 +167,24 @@ Residual risks: no sign-up throttle until AUTH-06 (S2); `/register` has 3.61 KiB
 
 ## Hand-off notes
 Artefacts: `docs/07-qa/NUT-17-test-report.md`, `docs/07-qa/NUT-17-test-cases.md` (design), `docs/07-qa/test-plan.md` (section 11 added), `docs/07-qa/defects/DEF-019-*.md`, `DEF-020-*.md`. Tests: `tests/acceptance/nut-17/*`, `e2e/nut-17-qa-*.spec.ts`; changed: `e2e/nut-15-qa-no-sideways-scroll.spec.ts`, `e2e/nut-14-qa-tokens-theme.spec.ts`.
+
+---
+
+## Round 2 re-verification (PAUSED, incomplete)
+
+Paused at the delivery lead's request before any build or e2e run. Nothing below is a pass claim except where marked "run".
+
+**Heads.** QA branch merged the developer's `origin/feat/NUT-17-register` up to `ac9c5b4` (fast-forward plus merge commits; no rebase). CI on `8dcf9e3` was green (run 49068745004: quality, security, e2e). CI on `ac9c5b4` was not checked before the pause.
+
+**Run (at 8dcf9e3 plus docs only, before the developer's final three commits):** `npm test -- --maxWorkers=2` 109 files, 2,120 tests passed; `npx tsc --noEmit` exit 0; `npm run lint` clean (ESLint + Prettier). The re-pointed source scans (`source-scans.test.ts`: `auth-fields.ts`, `use-register-form.ts`) were read and still assert the same patterns at the same strength (the rules are now asserted in `auth-fields.ts` and in the Better Auth configuration that reads them; the shared-schema check reads the hook instead of the form). They passed in that run.
+
+**Not run at ac9c5b4:** the unit run was started and stopped at the pause (no result), so unit, tsc and lint are NOT verified at `ac9c5b4`. The full 3-browser e2e (build plus e2e in one locked hold) was never started.
+
+**Written, not yet executed (committed as WIP):**
+- `e2e/nut-17-qa-round2.spec.ts`: QLT-01 (MutationObserver from first paint, plus a held click), QLT-02 (500 and aborted request: message, enabled button, focus on button, no field flagged; second failure in a row; retry then succeeds), QLT-11 (focus does not return to the conflict alert while a held retry runs).
+- `e2e/nut-17-qa-pointer-shift-links.spec.ts`: QLT-12 (held first press on the Log in link and the User ID / Email labels with an invalid password left in the field). Result unknown; if red it is a new Sev-4 defect (the DEF-019 fix covers only the button).
+- `e2e/nut-17-qa-pointer-shift.spec.ts` (DEF-019 EXP-2) is expected to pass now; not yet confirmed.
+
+**Source reading (not a test result):** the DEF-019 fix is `onMouseDown preventDefault` on the Create account button (now in `register-submit-button.tsx`); keyboard use unchanged. The three WebKit skips in `nut-15-qa-banner-cookie.spec.ts` sit behind `addPreviewSession`, which adds the `__Secure-` cookie that the preview server sets; the same assertions run on Chromium and Firefox, and WebKit's refusal to keep a Secure cookie on `http://localhost` is a known engine limit. Provisional judgement: a fair test limit, to be confirmed after e2e on all three engines.
+
+**Remaining:** merge any later developer commit; unit, tsc, lint at the final head; one locked hold (build plus 3-browser e2e, tag `qa-NUT-17`); complete the DEF-019 Fix table and verification; decide QLT-12; cite CI at the final head; Jira and PR comments; verdict. Verdict is not yet given.
