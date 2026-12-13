@@ -6,18 +6,8 @@ import { z } from "@/lib/zod-config";
 // shape is decided by the service, so a wrong shape gets the same answer as a wrong password
 // (AC-3). The messages are KEYS of `Auth.login.errors` in `en.json` (NFR-10).
 
-/** Longest identifier accepted: an email address at the RFC 5321 limit. */
-export const IDENTIFIER_MAX_LENGTH = 254;
-/** Longest password accepted; the same cap as sign-up (`PASSWORD_MAX_LENGTH`). */
-export const LOGIN_PASSWORD_MAX_LENGTH = 128;
-
-/** Every message key the log-in contract can produce. */
-export const LOGIN_ERROR_KEYS = ["identifierRequired", "passwordRequired"] as const;
-export type LoginErrorKey = (typeof LOGIN_ERROR_KEYS)[number];
-
-/** The form's fields, in tab order. */
-export const LOGIN_FIELDS = ["identifier", "password"] as const;
-export type LoginField = (typeof LOGIN_FIELDS)[number];
+// Re-exported so the server side keeps one import path for the whole contract.
+export * from "./login-fields";
 
 // The identifier is trimmed (a pasted address often carries a space). The password never is: a
 // leading or trailing space is part of it (WCAG 3.3.8). There is deliberately no maximum here: an
@@ -45,8 +35,3 @@ export type LoginInput = z.infer<typeof loginSchema>;
 /** The values the form itself holds; `next` is carried by the form component, not typed. */
 export const loginFormSchema = loginSchema.omit({ next: true });
 export type LoginFormValues = z.infer<typeof loginFormSchema>;
-
-/** The UI-facing view of a log-in error key: is it one the contract knows? */
-export function isLoginErrorKey(value: unknown): value is LoginErrorKey {
-  return LOGIN_ERROR_KEYS.some((key) => key === value);
-}

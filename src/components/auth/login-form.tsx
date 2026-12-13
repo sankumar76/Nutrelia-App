@@ -6,13 +6,8 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { loginAction } from "@/actions/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  isLoginErrorKey,
-  LOGIN_FIELDS,
-  loginFormSchema,
-  type LoginField,
-  type LoginFormValues,
-} from "@/lib/contracts/login";
+import { isLoginErrorKey, LOGIN_FIELDS, type LoginField } from "@/lib/contracts/login-fields";
+import type { LoginFormValues } from "@/lib/contracts/login";
 import type { Result } from "@/lib/result";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { AuthTextField } from "./auth-text-field";
@@ -54,11 +49,19 @@ export function LoginForm({
   readonly next?: string;
 }) {
   // The contract's messages are keys; the page hands the browser their texts (`labels.errors`).
+  // The schema is a deferred chunk (architecture section 7, "Form routes"): the form asks for it
+  // on mount, so it has normally arrived before the first blur.
   const resolver = useMemo(
     () =>
-      zodFormResolver(loginFormSchema, (key) => (isLoginErrorKey(key) ? labels.errors[key] : key)),
+      zodFormResolver<LoginFormValues>(
+        () => import("@/lib/contracts/login").then((module) => module.loginFormSchema),
+        (key) => (isLoginErrorKey(key) ? labels.errors[key] : key),
+      ),
     [labels.errors],
   );
+  useEffect(() => {
+    resolver.preload();
+  }, [resolver]);
   const form = useForm<LoginFormValues>({
     resolver,
     defaultValues: { identifier: "", password: "" },
