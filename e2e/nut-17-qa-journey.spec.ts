@@ -8,6 +8,7 @@ import { waitForAppReady, waitForRequestQuiet } from "./support/app-ready";
 import {
   GUEST_STATE,
   STRONG_PASSWORD,
+  ADULT_DATE_OF_BIRTH,
   fillRegisterForm,
   formAlert,
   openRegister,
@@ -531,6 +532,7 @@ test.describe("SEC-09 SEC-04 hostile input and a planted cookie", () => {
     await fillRegisterForm(page, {
       username: hostile,
       email: `"><script>alert(2)</script>@example.test`,
+      dateOfBirth: ADULT_DATE_OF_BIRTH(),
       password: `'; DROP TABLE app_user; --`,
     });
     await password(page).press("Enter");

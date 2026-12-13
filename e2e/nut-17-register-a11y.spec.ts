@@ -54,14 +54,14 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     await expect(spinner).toHaveCSS("animation-name", "none");
   });
 
-  test("the tab order is skip link, User ID, Email, Password, Show password, Create account, Log in", async ({
+  test("the tab order is skip link, User ID, Email, Date of birth, Password, Show password, Create account, Log in", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName === "webkit", "WebKit does not Tab to links by default");
     await openRegister(page);
     const names: string[] = [];
-    for (let step = 0; step < 7; step += 1) {
+    for (let step = 0; step < 8; step += 1) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(() => {
@@ -77,6 +77,7 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     expect(names.slice(1)).toEqual([
       "User ID",
       "Email",
+      "Date of birth",
       "Password",
       t.fields.password.show,
       t.submit,
