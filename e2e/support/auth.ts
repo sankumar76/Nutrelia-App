@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
 
 // Shared by the signed-in specs. The session of every spec except the guest ones comes from
@@ -48,6 +48,28 @@ export function cookieWithSession(extra: string): string {
   const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
   if (session === undefined) throw new Error("The saved state has no session cookie.");
   return `${session.name}=${session.value}; ${extra}`;
+}
+
+/**
+ * Lets a context be signed in on a server run with APP_ENV=preview. A preview always sets its
+ * session cookie `Secure` with the `__Secure-` prefix (SEC-02), even when the e2e server listens on
+ * plain http://localhost, so the shared (unprefixed) session needs a prefixed twin. Chromium and
+ * Firefox accept a Secure cookie on localhost. The main server ignores the twin.
+ */
+export async function addPreviewSession(context: BrowserContext): Promise<void> {
+  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
+  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  await context.addCookies([
+    {
+      name: `__Secure-${SESSION_COOKIE}`,
+      value: session.value,
+      domain: "localhost",
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
 }
 
 /** Cookies other than the shared session (specs that count or inspect the app's own cookies). */
