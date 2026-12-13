@@ -19,7 +19,10 @@ test.describe("QLT-12 a held first press on something other than the button", ()
   // message and do not move, so they pass. `test.fail` keeps the run green while the defect is open
   // and turns red the day it is fixed (then remove `test.fail`).
   test("the Log in link opens the log in page on the first press (DEF-021)", async ({ page }) => {
-    test.fail(true, "DEF-021: the first held press on the Log in link is lost to a layout shift");
+    test.fail(
+      true,
+      "DEF-021 (condition C50, deferred to NUT-19): the first held press on the Log in link is lost to a layout shift",
+    );
     await openRegister(page);
     await fillRegisterForm(page, { ...uniqueCredentials("lnk"), password: "abc" });
     await page.getByRole("link", { name: t.login.link }).click({ delay: HELD_MS });
