@@ -5,6 +5,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   checkTraces,
   findTraceFile,
+  isTraceFile,
+  readTraceFile,
   strayEntries,
   traceIncludes,
   type TraceFile,
@@ -27,6 +29,33 @@ function fakeBuild(entries: readonly string[] | null, group = "(auth)"): string 
 
 afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+describe("isTraceFile and readTraceFile (STD-05)", () => {
+  it("accepts the shape Next.js writes", () => {
+    expect(isTraceFile({ version: 1, files: ["../a.js"] })).toBe(true);
+    expect(isTraceFile({ version: 1, files: [] })).toBe(true);
+  });
+
+  it.each([
+    null,
+    "x",
+    3,
+    [],
+    {},
+    { version: "1", files: [] },
+    { version: 1, files: "a" },
+    { version: 1, files: [1] },
+  ])("rejects %j", (value) => {
+    expect(isTraceFile(value)).toBe(false);
+  });
+
+  it("fails with a message that names the file when the content has another shape", () => {
+    const root = fakeBuild(null);
+    const path = join(root, "odd.nft.json");
+    writeFileSync(path, JSON.stringify({ version: 2, entries: [] }));
+    expect(() => readTraceFile(path)).toThrow(/odd\.nft\.json is not a Next\.js trace file/);
+  });
 });
 
 describe("findTraceFile", () => {
