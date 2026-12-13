@@ -227,6 +227,24 @@ test.describe("AC-4 empty fields", () => {
     expect(posts).toEqual([]);
   });
 
+  test("pressing the mouse on Log in keeps focus in the field being edited, so the first click is not lost (DEF-019)", async ({
+    page,
+  }) => {
+    await openLogin(page);
+    await page.getByLabel("User ID or email").fill(user.username);
+    const password = page.getByLabel("Password", { exact: true });
+    await password.focus();
+    const box = await page.getByRole("button", { name: t.submit }).boundingBox();
+    if (box === null) throw new Error("the Log in button has no box");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    // Without the fix, the press blurs the empty password field first and its message moves the button.
+    await expect(password).toBeFocused();
+    await page.mouse.up();
+    await expect(formAlert(page)).toContainText(t.errors.passwordRequired);
+    await expect(password).toBeFocused();
+  });
+
   test("only the password empty: its message and focus on it", async ({ page }) => {
     await openLogin(page);
     await page.getByLabel("User ID or email").fill(user.username);
