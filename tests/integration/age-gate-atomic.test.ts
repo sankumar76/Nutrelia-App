@@ -108,20 +108,18 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
 
   it("a failure of the profile insert rolls the user, account and session back (0 rows, no orphan)", async () => {
     const before = await counts();
-    await database.db.$executeRawUnsafe(
-      `CREATE FUNCTION fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`,
-    );
-    await database.db.$executeRawUnsafe(
-      `CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`,
-    );
+    await database.db
+      .$executeRaw`CREATE FUNCTION fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`;
+    await database.db
+      .$executeRaw`CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`;
     try {
       await expect(
         runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: body() })),
       ).rejects.toThrow();
       expect(await counts()).toEqual(before);
     } finally {
-      await database.db.$executeRawUnsafe(`DROP TRIGGER fail_profile ON profile`);
-      await database.db.$executeRawUnsafe(`DROP FUNCTION fail_profile()`);
+      await database.db.$executeRaw`DROP TRIGGER fail_profile ON profile`;
+      await database.db.$executeRaw`DROP FUNCTION fail_profile()`;
     }
     // No half state is left behind: the same registration works afterwards.
     await runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: body() }));
@@ -130,30 +128,26 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
 
   it("a failure after the profile (the session insert) rolls the profile back too", async () => {
     const before = await counts();
-    await database.db.$executeRawUnsafe(
-      `CREATE FUNCTION fail_session() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`,
-    );
-    await database.db.$executeRawUnsafe(
-      `CREATE TRIGGER fail_session BEFORE INSERT ON auth_session FOR EACH ROW EXECUTE FUNCTION fail_session()`,
-    );
+    await database.db
+      .$executeRaw`CREATE FUNCTION fail_session() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`;
+    await database.db
+      .$executeRaw`CREATE TRIGGER fail_session BEFORE INSERT ON auth_session FOR EACH ROW EXECUTE FUNCTION fail_session()`;
     try {
       await expect(
         runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: body() })),
       ).rejects.toThrow();
       expect(await counts()).toEqual(before);
     } finally {
-      await database.db.$executeRawUnsafe(`DROP TRIGGER fail_session ON auth_session`);
-      await database.db.$executeRawUnsafe(`DROP FUNCTION fail_session()`);
+      await database.db.$executeRaw`DROP TRIGGER fail_session ON auth_session`;
+      await database.db.$executeRaw`DROP FUNCTION fail_session()`;
     }
   });
 
   it("the error of a failed profile insert carries no date of birth", async () => {
-    await database.db.$executeRawUnsafe(
-      `CREATE FUNCTION fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`,
-    );
-    await database.db.$executeRawUnsafe(
-      `CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`,
-    );
+    await database.db
+      .$executeRaw`CREATE FUNCTION fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`;
+    await database.db
+      .$executeRaw`CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`;
     try {
       const failure: unknown = await runAsAdultRegistration("1987-06-05", TODAY, () =>
         auth.api.signUpEmail({ body: body() }),
@@ -161,8 +155,8 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
       expect(JSON.stringify(failure, Object.getOwnPropertyNames(failure))).not.toMatch(/1987/);
       expect(String(failure)).not.toMatch(/1987/);
     } finally {
-      await database.db.$executeRawUnsafe(`DROP TRIGGER fail_profile ON profile`);
-      await database.db.$executeRawUnsafe(`DROP FUNCTION fail_profile()`);
+      await database.db.$executeRaw`DROP TRIGGER fail_profile ON profile`;
+      await database.db.$executeRaw`DROP FUNCTION fail_profile()`;
     }
   });
 });

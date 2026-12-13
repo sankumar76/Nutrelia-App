@@ -148,12 +148,10 @@ describe("AC-1: an adult gets the account and the profile together", () => {
 
   it("a failure of the profile insert leaves 0 rows and is reported without the date (failure injection)", async () => {
     const before = await counts();
-    await database.db.$executeRawUnsafe(
-      `CREATE FUNCTION fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`,
-    );
-    await database.db.$executeRawUnsafe(
-      `CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`,
-    );
+    await database.db
+      .$executeRaw`CREATE FUNCTION fail_profile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`;
+    await database.db
+      .$executeRaw`CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`;
     const canary = "1987-06-05";
     try {
       await expect(service.registerUser(input({ dateOfBirth: canary }), TODAY)).resolves.toEqual({
@@ -162,8 +160,8 @@ describe("AC-1: an adult gets the account and the profile together", () => {
       });
       expect(await counts()).toEqual(before);
     } finally {
-      await database.db.$executeRawUnsafe(`DROP TRIGGER fail_profile ON profile`);
-      await database.db.$executeRawUnsafe(`DROP FUNCTION fail_profile()`);
+      await database.db.$executeRaw`DROP TRIGGER fail_profile ON profile`;
+      await database.db.$executeRaw`DROP FUNCTION fail_profile()`;
     }
     expect(output.join("\n")).not.toContain(canary);
     // No half state: the same kind of registration works once the fault is gone.
@@ -236,9 +234,7 @@ describe("AC-6: the age check comes before any lookup or write", () => {
     });
     const locked = holder.$transaction(
       async (tx) => {
-        await tx.$executeRawUnsafe(
-          "LOCK TABLE app_user, profile, auth_account, auth_session, auth_verification IN ACCESS EXCLUSIVE MODE",
-        );
+        await tx.$executeRaw`LOCK TABLE app_user, profile, auth_account, auth_session, auth_verification IN ACCESS EXCLUSIVE MODE`;
         await held;
       },
       { timeout: 60_000, maxWait: 10_000 },
