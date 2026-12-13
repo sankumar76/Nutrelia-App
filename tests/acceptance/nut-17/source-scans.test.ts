@@ -239,7 +239,14 @@ describe("AC9-09 secrets and configuration", () => {
     )) {
       // The NUT-11 env test lists the name as a variable owned by a later story; no value is involved.
       if (/nut-17\/source-scans|seed-scan|nut-11\/ac6-env|nut-12/.test(file)) continue;
-      expect(readText(file), file).not.toMatch(/PREVIEW_DEMO_PASSWORD/);
+      const text = readText(file);
+      // NUT-18 owns the seed: its three integration tests run it as a child process and so must name
+      // the variable. They still never give it a value written in the code (a generated one only).
+      if (/tests\/integration\/(seed-demo|seed-guard|auth-login)\.test\.ts$/.test(file)) {
+        expect(text, file).not.toMatch(/PREVIEW_DEMO_PASSWORD["'`]?\s*[:=]\s*["'`]/);
+        continue;
+      }
+      expect(text, file).not.toMatch(/PREVIEW_DEMO_PASSWORD/);
     }
   });
 });
@@ -326,7 +333,8 @@ describe("AC7-06 / AC10-16 Zod and the form are built the approved way", () => {
     const form =
       code("src/components/auth/register-form.tsx") +
       code("src/components/auth/use-register-form.ts") +
-      code("src/components/auth/register-text-field.tsx") +
+      // NUT-18 renamed the shared field to auth-text-field.tsx: both forms use it.
+      code("src/components/auth/auth-text-field.tsx") +
       code("src/components/auth/password-field.tsx");
     expect(form).toMatch(/useForm</);
     expect(form).toMatch(/contracts\/auth/);
