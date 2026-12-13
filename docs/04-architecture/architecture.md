@@ -2,8 +2,12 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.5 (2026-12-05: rulings on GitHub #33 and the NUT-14 review wave, plus gate condition C26. **New ADR-007:** production CSP gains `style-src-attr 'unsafe-inline'` (attributes only; `style-src`, `script-src` unchanged), landing in NUT-15 (§8). Approved: shadcn `field` replaces the empty `form` item, with the forms convention in §10. The `cn` package replaces `clsx` + `tailwind-merge`, configured once in `src/lib/utils.ts` (QLT-03). `shadcn` is a devDependency, `radix-ui` is the unified package, and `baseColor` is `neutral` (ADR-005 amended). The Sonner style-nonce bridge, `get-nonce` for Radix style singletons, Zod jitless and Inter `preload: false` are covered in §8 and §11. JS budget measurement is in §7 (PRF-01). C26: §10 tree (STD-09), §5.3 migration wording (QLT-07, closes #25), `pg-connection-string` approved (STD-18), npm `allow-scripts` watch item (QLT-10), production refusal names its variable (SEC-12, §9.2 rule 1). No FR, NFR target or date change) |
-| Previous | 1.0.4 (2026-12-04: rulings on the NUT-12 reviews. PRF-01: uptime monitors target a new DB-free `GET /api/live`; `/api/health` stays the deep check (AC-6 unchanged) and must never be polled on a schedule (§6, §7 NFR-08, §9.3, §9.4, §9.5 8b, §10). PRF-02: `postinstall: prisma generate`, CI drops its explicit generate step so every run proves a clean checkout builds (§9.2 rule 3). SEC-01: `vercel-build` guard also refuses `VERCEL=1` with empty `VERCEL_ENV` and a non-preview `VERCEL_TARGET_ENV` (§9.2 rule 1). SEC-02: seed environment guard due with STORY-02.02 (§9.2 rule 4). No FR or date change; NFR-08 measurement wording to product-manager (§16)) |
+| Version | 1.0.9 (2026-12-13: closes the architecture follow-ups of the NUT-13 post-merge ruling (D-026) and the NUT-17 reviews. **C45:** on the preview only synthetic recipients are stored, shown or sent, for both transports. A real-looking recipient is dropped (no send, no row) with a typed `VALIDATION` result and one fixed log line; it is never redacted and kept. Reserved-domain mail goes to the outbox only, never to Resend. Read path filters too (§4 C14, §5.1, §8 "Preview outbox"). **C46:** `DEV_PAGES_KEY` HTTP Basic gate on `/dev/*` in `proxy.ts`, required by the env schema on the preview, SHA-256 + `timingSafeEqual`; **OQ-ARCH-12 closed** (§8 "Developer pages", §9.5, §16). **C42 amended:** purge on write plus a 7-day read filter plus backup table-data exclusion; no scheduler (§4 C16, §9.7). **NUT-17 SEC-03:** §8 no longer says session tokens are stored hashed; `verification.storeIdentifier: "hashed"` binds STORY-02.03 (§8, §5.2). **NUT-17 SEC-01:** sign-up throttle designed next to AUTH-06: per IP, per email and per User ID, plus a hosted global cap, in `auth_attempt` with a new `action` column (§8 "Sign-up throttle", §5.1, §6). **STD-07:** §10 tree carries the NUT-13 and NUT-17 files. **PRF-01:** `nfr.yml` measures the Diary with a signed-in session in a second Lighthouse pass; `/` at warn level with a 2,600 ms entry-point budget (closes the D-024 (3) architect ruling) (§7). Carries v1.0.8 unchanged. No FR, NFR target, scope or date change; one product question (OQ-ARCH-13)) |
+| Previous | 1.0.8 (2026-12-12: JS budget ruling for NUT-17 `/register` (225.35 KiB) and NUT-18 `/login`. No budget exception and react-hook-form stays: the browser loads the form's Zod schema lazily inside the resolver, so Zod (about 29 KiB of the route's own 55 KiB) leaves the first-load JS; zod-free `*-fields.ts` contract files; a lint guard keeps Zod out of `src/components`; a failed schema load falls back to server validation; deferred-chunk rule and gate treatment for reviewer-performance (§7 "Form routes", §10 UI rule 1, §15, §16). Projected `/register` about 197 KiB, from analysis of the chunks; the developer's PR figure is the verification. #47 (compiled `cn`, −19 KiB floor) is the pre-decided fallback, and its generation point is ruled: a committed tables file with a staleness guard test (§10 UI rule 2). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.7 (2026-12-11: rulings on the NUT-15 reviews and the NUT-17 / NUT-19 prep questions. STD-01: `src/messages/error-page.en.json` is the one recorded exception to the single message file, for root error boundaries only, pinned by a guard test (§10, §4 C13, §7 NFR-10, §8 error surfaces). STD-05: §10 tree updated. SEC-03: the `get-nonce` duty belongs to the first story that mounts a `react-remove-scroll` component (§8, §16). PRF-01: the JS budget unit is KiB, 200 KiB = 204,800 bytes (§7). NUT-19 OQ-2 and NUT-17/18 QA questions: no Better Auth HTTP handler is mounted by default (a later one forwards an explicit allow-list), so `POST /api/auth/sign-up/email` answers 404 (NUT-17); every user insert is refused without a server-verified adult date of birth (NUT-19); `input: false` privileged fields, `username` limits 3-20, Better Auth limiter off, one-Argon2id login timing rule, common-password file traced into the bundle (§8 sign-up surface; ADR-002 amended); Prisma adapter `transaction: true`, no FK on `auth_verification`, no IP or user agent on sessions (§5.1). OQ-3: atomic outcome is the rule; one transaction first, compensating delete only as a tested fallback (§5.1). OQ-10: no backfill of `profile`; a missing row is tolerated (§5.1). NUT-17 prep: session cookie introduced by NUT-17, consent rule is for the first checkbox story (S2), Zod import wording for Node-run files (§8; ADR-007 wording amended). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.6 (2026-12-11: rulings on the NUT-15 QA open questions routed by product-owner. OQ-2: `/dev/fail` and `src/app/global-error.tsx` are owned by STORY-01.08 Observability (S2), gated like `/dev/components` (`local`, `ci`, `preview`), GitHub [#45](https://github.com/sankumar76/Nutrelia-App/issues/45) (§4 C15, §7 NFR-13, §8 error surfaces, §10). OQ-10: new §8 cookie inventory; `sidebar_state` is a functional preference cookie that needs no consent (feeds STORY-13.01, NFR-04, NFR-14). OQ-11: `nfr.yml` Lighthouse assertions fixed; LCP render delay is a diagnostic (300 ms target, warn only), not an assertion, because Lighthouse's simulated throttling does not compute it (§7). Carries v1.0.5 from PR #31 unchanged. No FR, NFR, scope or date change) |
+| Earlier | 1.0.5 (2026-12-05: rulings on GitHub #33 and the NUT-14 review wave, plus gate condition C26. **New ADR-007:** production CSP gains `style-src-attr 'unsafe-inline'` (attributes only; `style-src`, `script-src` unchanged), landing in NUT-15 (§8). Approved: shadcn `field` replaces the empty `form` item, with the forms convention in §10. The `cn` package replaces `clsx` + `tailwind-merge`, configured once in `src/lib/utils.ts` (QLT-03). `shadcn` is a devDependency, `radix-ui` is the unified package, and `baseColor` is `neutral` (ADR-005 amended). The Sonner style-nonce bridge, `get-nonce` for Radix style singletons, Zod jitless and Inter `preload: false` are covered in §8 and §11. JS budget measurement is in §7 (PRF-01). C26: §10 tree (STD-09), §5.3 migration wording (QLT-07, closes #25), `pg-connection-string` approved (STD-18), npm `allow-scripts` watch item (QLT-10), production refusal names its variable (SEC-12, §9.2 rule 1). No FR, NFR target or date change) |
+| Earlier | 1.0.4 (2026-12-04: rulings on the NUT-12 reviews. PRF-01: uptime monitors target a new DB-free `GET /api/live`; `/api/health` stays the deep check (AC-6 unchanged) and must never be polled on a schedule (§6, §7 NFR-08, §9.3, §9.4, §9.5 8b, §10). PRF-02: `postinstall: prisma generate`, CI drops its explicit generate step so every run proves a clean checkout builds (§9.2 rule 3). SEC-01: `vercel-build` guard also refuses `VERCEL=1` with empty `VERCEL_ENV` and a non-preview `VERCEL_TARGET_ENV` (§9.2 rule 1). SEC-02: seed environment guard due with STORY-02.02 (§9.2 rule 4). No FR or date change; NFR-08 measurement wording to product-manager (§16)) |
 | Earlier | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
 | Earlier | 1.0.2 (2026-12-04: rulings from the NUT-11 reviews, consolidated list section C. §7 rendering trade-off of the per-request CSP nonce (PRF-04); §8 `style-src-attr` rule; §9.2 `vercel-build` env check fails the deploy (QLT-11), one `VERCEL_ENV` rule for NUT-12 OQ-1 (ADR-001 amended), single gate job when branch protection lands (PRF-08); §10 next-intl message rule (PRF-07); §11 ESLint 9.x and the `effect` override (STD-02); §13 e2e secret-free rule (SEC-09); §15 public repository note. No FR, NFR or date change) |
 | Earlier | 1.0.1 (2026-12-03: closes PO consistency finding F-04. New §9.7 specifies the backup job: twice-daily `pg_dump` in GitHub Actions, `age`-encrypted, switched on by repository settings only. It proposes a 0.5-story enabler in S6, splits H6 so the backup credentials are due by Wed 6 Jan, and adds a one-command restore drill. Also records three §4 rulings on UX spec v0.7 §6.T: Gain gets maintenance targets (A-29), the refusal code is `CALORIES_BELOW_MAINTENANCE` (A-31), and a natively disabled Lose option is kept. Touches §3, §4, §7 NFR-08, §8, §9.2, §9.4, §9.5, §9.6, §10, §13, §14, §15, §16. No FR, NFR or date change) |
@@ -94,10 +98,10 @@ Layering (enforced, §10): `app` (routes, pages, components) → `actions` / rou
 | C10 | Matching | `src/server/services/matching`, `src/app/api/log/match/route.ts` | Memory → tiers → classify; unit to grams; remembered choices |
 | C11 | Diary | `src/server/services/diary`, `src/actions/diary.ts`, `src/app/(app)/diary/[date]/**`, `src/components/diary` | Day view, meal tables, add (quick-add, several items, review), edit/move/delete with Undo, copy yesterday, day summary, source badges, meal chooser, date picker |
 | C12 | Nutrition math | `src/lib/nutrition` | Scaling, unit conversion, rounding for display (LOG-12, FDB-03) |
-| C13 | Text and strings | `src/lib/text`, `src/messages/en.json` | `toTitleCase()` (UI-CAP), normalisation for search keys, all UI strings (NFR-10) |
-| C14 | Email | `src/server/email` | `EmailSender` port; `resend` and `outbox` adapters (`EMAIL_TRANSPORT`); when `APP_ENV=preview` every message is also copied to the outbox so testers can open links from made-up addresses; templates from `en.json` |
-| C15 | Platform services | `src/proxy.ts`, `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit` | Request ID, CSP nonce and security headers, Zod-validated env, structured redacting logger, Sentry init, `auth_attempt` throttle |
-| C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days |
+| C13 | Text and strings | `src/lib/text`, `src/messages/en.json` | `toTitleCase()` (UI-CAP), normalisation for search keys, all UI strings (NFR-10; one recorded exception for root error boundaries, §10) |
+| C14 | Email | `src/server/email` | `EmailSender` port; `resend` and `outbox` adapters (`EMAIL_TRANSPORT`); when `APP_ENV=preview` a message is copied to the outbox **only when its recipient is synthetic**, and a real-looking recipient is refused for both transports (v1.0.9, C45; §8 "Preview outbox"); templates from `en.json` |
+| C15 | Platform services | `src/proxy.ts`, `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit` | Request ID, CSP nonce and security headers, the `/dev/*` key gate (v1.0.9, C46; §8 "Developer pages"), Zod-validated env, structured redacting logger, Sentry init (`instrumentation.ts` `onRequestError`), `global-error.tsx` and the `/dev/fail` probe (STORY-01.08, v1.0.6), `auth_attempt` throttle |
+| C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days. Because this job never runs on the preview, the outbox and `auth_attempt` also purge **on write** (v1.0.9, C42; §8) |
 
 **TGT-07 safety rule (D-007, BR-014; S3).** One pure function in C05, `evaluateTargetSafety(profile)` in
 `src/lib/targets/safety.ts`, returns `{ applies, reasons: ('PREGNANCY' | 'BREASTFEEDING' | 'LOW_BMI')[] }`. The rule applies when
@@ -160,9 +164,9 @@ erDiagram
 
 | Entity | Key attributes (beyond id, timestamps) | Notes |
 |--------|----------------------------------------|-------|
-| `app_user` | email (lowercase, unique), username (lowercase, unique, CHECK = lower), display_username, email_verified, role USER/ADMIN, status ACTIVE/DELETION_SCHEDULED/DEACTIVATED, deletion_requested_at, deletion_scheduled_for, consent_version, consent_at, disclaimer_at | Better Auth user table (ADR-002). Date of birth is written in the same transaction as the user, only after the 18+ check (PROF-04) |
-| `auth_session`, `auth_account`, `auth_verification` | Better Auth fields; password hash (Argon2id) lives in `auth_account` | Sessions 24 h; tokens 24 h (verify) / 30 min (reset) |
-| `auth_attempt` | key_type ACCOUNT/IP, key_hash (HMAC), success, attempted_at | AUTH-06; purged after 24 h |
+| `app_user` | email (lowercase, unique), username (lowercase, unique, CHECK = lower), display_username, email_verified, role USER/ADMIN, status ACTIVE/DELETION_SCHEDULED/DEACTIVATED, deletion_requested_at, deletion_scheduled_for, consent_version, consent_at, disclaimer_at | Better Auth user table (ADR-002). Date of birth is written in the same transaction as the user, only after the 18+ check (PROF-04; v1.0.7 rule below the table) |
+| `auth_session`, `auth_account`, `auth_verification` | Better Auth fields; password hash (Argon2id) lives in `auth_account`; `auth_session.token` is the raw random token (the cookie carries it HMAC-signed); `auth_verification.identifier` is stored hashed from STORY-02.03 (v1.0.9, §8) | Sessions 24 h; tokens 24 h (verify) / 30 min (reset) |
+| `auth_attempt` | **action LOGIN/SIGNUP/RESET_REQUEST/VERIFY_RESEND** (v1.0.9), key_type ACCOUNT/EMAIL/USERNAME/IP/GLOBAL, key_hash (HMAC), success, attempted_at; index (action, key_type, key_hash, attempted_at DESC) | AUTH-06 and the sign-up throttle (§8); created by the first S2 throttle story, so no migration of existing rows; purged after 24 h on write and by the daily job |
 | `profile` | first/last name (Title Case), date_of_birth, sex, country, guideline ICMR_NIN/GENERAL, height_cm, current_weight_kg, goal_weight_kg, goal, weekly_rate_kg, activity_level, diet_preference, allergies text[], conditions text[], units, time_zone, onboarding_step, onboarding_completed_at | PROF-05; photo deferred (§12 row 9) |
 | `weight_entry` | entry_date, weight_kg; unique (user, date) | Onboarding writes the starting weight; PROF-02 chart is v1.1 |
 | `target` | effective_from, calories, carbs_g, fat_g, protein_g, fiber_g, sugar_g, sat_fat_g, sodium_mg, cholesterol_mg, water_ml, is_custom, input_mode GRAMS/PERCENT, guideline, formula_version | History kept; the day's target = latest `effective_from` ≤ day. TGT-03/04 (v1.1) add rows, no schema change |
@@ -173,7 +177,45 @@ erDiagram
 | `match_memory` | user, normalized_text, food, unit_key; unique (user, normalized_text) | LOG-09 |
 | `diary_entry` | id (client-generated UUID), user, entry_date (local date), meal BREAKFAST/LUNCH/SNACKS/DINNER, food_id (nullable), quantity, unit_key, grams, food_name, serving_label, 13 nutrient values for the amount, source_path, origin_record_id, deleted_at | Snapshot (LOG-SRC-04); index (user_id, entry_date) WHERE deleted_at IS NULL |
 | `reference_dataset` | source, version, file_sha256, row_count, attribution, loaded_at | ADR-006 |
-| `email_outbox` | to_address, subject, body_text, created_at | Written when `EMAIL_TRANSPORT=outbox` (local, CI) or `APP_ENV=preview`; never in production; 7-day retention |
+| `email_outbox` | to_address, subject, body_text, created_at | Written when `EMAIL_TRANSPORT=outbox` (local, CI) or `APP_ENV=preview`; never in production. **On the preview only synthetic recipients are written or listed** (v1.0.9, C45, §8). 7-day retention: purged on write, hidden on read after 7 days, table data excluded from backups (C42) |
+
+**Sign-up writes and the auth tables (v1.0.7; NUT-19 OQ-3 and OQ-10, NUT-17 QA OQ-2 and OQ-5c).**
+1. **User and profile are created atomically (NUT-19 AC-1).** After any outcome, including a failure, there is never an
+   `app_user` without its `profile` row or a `profile` without its user. The age check runs before any write.
+   - **First choice: one database transaction.** Configure the Prisma adapter with `transaction: true`. Its default is
+     `false`, and without it Better Auth's own user and account inserts are not atomic either, so this setting is
+     required in NUT-17 whatever NUT-19 decides. Better Auth runs `/sign-up/email` inside that transaction. The spike
+     writes `profile` from a database hook that runs **before** commit. **`databaseHooks.user.create.after` cannot do
+     this:** Better Auth queues `after` hooks until the transaction commits (checked in the Better Auth source,
+     2026-12-11).
+   - **Fallback: a compensating delete.** Use it only if the spike shows that the in-transaction write needs
+     undocumented internals. Conditions: the age check runs first; any failure after the user insert deletes the
+     `app_user`, and the cascade removes its account and session; a failure-injection integration test proves 0 rows
+     in `app_user`, `profile`, `auth_account` and `auth_session`; a failed compensation is logged as an error with the
+     request ID and no date of birth; the PR records the choice and opens a `tech-debt` issue. What is left at risk is
+     a process killed between the two writes. That leaves an adult user without a profile, which rule 2 already
+     tolerates. Whether AC-1's words "one transaction" change if the fallback is used is the product-owner's decision.
+2. **A missing `profile` row is tolerated, never backfilled (NUT-19 OQ-10).** Accounts created before the NUT-19
+   migration are synthetic test accounts (D-005, A-ARCH-07). No migration invents a date of birth, because the 18+
+   check was never made for them. Rules:
+   - Log in, the shell and the Diary never need a `profile` row.
+   - Any later read uses `findUnique` and handles `null`.
+   - A `profile` row is created only with a date of birth that passed `isAdult` on the server. No code defaults one.
+   - The S3 story that first requires a profile gets an AC for the missing-row case. The product-owner chooses the
+     behaviour: ask for the date of birth with the 18+ check, or treat it as not onboarded.
+   - The seed upserts a `profile` for its demo accounts.
+   - The orchestrator does not sync the preview fork between the NUT-17 and NUT-19 merges (already in both stories),
+     so the preview never holds such accounts.
+3. **`auth_verification` has no user foreign key (NUT-17 QA OQ-2).** It is Better Auth's token table, keyed by
+   identifier and value. Do not add a `user_id` column to a Better Auth core table. Rows are short-lived (24 h verify,
+   30 min reset). The daily job deletes expired rows. The S8 deletion purge also deletes the rows that reference the
+   purged user, in whatever identifier and value format the pinned version uses. In S1 no row is written, because
+   verification is S2. NUT-17 AC-1's cascade clause covers `auth_session` and `auth_account`. Dropping
+   `auth_verification` from the clause is for the product-owner.
+4. **No IP address or user agent on `auth_session` (NUT-17 QA OQ-5c; §8 minimisation).** By default Better Auth stores
+   both on every session. Set `advanced.ipAddress.disableIpTracking: true`. Add a `databaseHooks.session.create.before`
+   hook that stores both columns empty. An integration test asserts that a new session row holds neither. v1.0 has no
+   "your devices" view. AUTH-06 keeps IP addresses only as an HMAC in `auth_attempt` (ADR-002).
 
 **v1.1 additive extension points** (new tables or rows, no change to v1.0 tables): `audit_log` (actor, entity, entity_id,
 before/after JSONB, ADM-02); PUBLIC `food` rows + review queue via `status` (FDB-10/17); `recipe_ingredient` (FDB-12);
@@ -188,8 +230,8 @@ columns from config); `import_job` (IMP-06). Deletion "hidden from friends" uses
 | Class | Data | Retention / deletion |
 |-------|------|----------------------|
 | Restricted (health, special category) | profile health fields, DOB, weights, targets, diary entries, personal foods, match memory | Until account purge: deletion request → hidden at once (sessions revoked, status DELETION_SCHEDULED) → hard delete (FK `ON DELETE CASCADE`) by the daily job after 30 days (+1 day tolerance, NFR-17); backups age out ≤ 35 days later (A-08) |
-| Confidential | email, username, password hash, session and token hashes, HMAC'd attempt keys | Sessions 24 h; tokens at expiry; attempts 24 h; soft-deleted diary rows 24 h |
-| Internal | reference foods, config, outbox (preview only) | Reference until replaced; outbox 7 days |
+| Confidential | email, username, password hash, session tokens (raw in the table, HMAC-signed in the cookie), verification identifiers (hashed from S2), HMAC'd attempt keys | Sessions 24 h; tokens at expiry; attempts 24 h; soft-deleted diary rows 24 h |
+| Internal | reference foods, config, outbox (preview, synthetic recipients only) | Reference until replaced; outbox 7 days, never in backups (C42) |
 | Public | landing/legal pages, attribution | n/a |
 
 Owner of all personal data: the user (data principal); Nutrelia (Santhosh) is the data fiduciary/controller.
@@ -260,15 +302,16 @@ units: [{ key, label, grams }], defaultUnitKey }`: everything the three-line row
 **Error codes:** `VALIDATION` 400, `UNAUTHENTICATED` 401, `EMAIL_UNVERIFIED` 403, `FORBIDDEN` 403, `NOT_FOUND` 404
 (also used for another user's resource, never revealing existence), `CONFLICT` 409, `PAYLOAD_TOO_LARGE` 413,
 `RATE_LIMITED` 429 (with `retryAfter`), `INTERNAL` 500 (generic message + request ID). Messages come from `en.json`.
-**Rate limits (v1.0):** login per AUTH-06; verification resend 60 s cooldown; password reset 5 per hour per email key
-and per IP key (same `auth_attempt` table). Search and match: no app limit in v1.0 (session required); Vercel WAF
+**Rate limits (v1.0):** login per AUTH-06; **sign-up per §8 "Sign-up throttle" (v1.0.9)**; verification resend 60 s
+cooldown; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
+separately through its `action` column). Search and match: no app limit in v1.0 (session required); Vercel WAF
 custom rule available if abused. **Pagination:** search page size 20 with "Show more" (offset; ≤ 20,000 rows).
 
 ## 7. NFR tactics
 
 | NFR | Target (PRD §5) | Tactic(s) | Component(s) | Verification |
 |-----|-----------------|-----------|--------------|--------------|
-| NFR-01 | Diary LCP p75 ≤ 2.0 s (4G); local search p95 ≤ 300 ms @ 20k rows / 20 users; external ≤ 3 s (v1.1) | Diary is an RSC page: one indexed query (`user_id, entry_date`) + current target, no client fetch waterfall; app and DB co-located (ADR-001); self-hosted Inter; JS budget 200 KB/route (measured as defined below the table, v1.0.5); skeletons only after 300 ms. Search: GIN trigram + prefix, one query for rows + one grouped count, 20 rows, TanStack Query with abort and `keepPreviousData`, 300 ms debounce. External adapters (v1.1) behind 3 s timeout, partial results via `sources[].status` | C08, C11, C01 | CI `nfr.yml` (QA dispatches once per sprint) on a local production build: Lighthouse mobile with simulated 4G throttling, k6 on `/api/foods/search` with 20,000 synthetic rows / 20 VUs; Vitest bench. The hosted preview is not measured automatically (§15) |
+| NFR-01 | Diary LCP p75 ≤ 2.0 s (4G); local search p95 ≤ 300 ms @ 20k rows / 20 users; external ≤ 3 s (v1.1) | Diary is an RSC page: one indexed query (`user_id, entry_date`) + current target, no client fetch waterfall; app and DB co-located (ADR-001); self-hosted Inter; JS budget 200 KB/route (measured as defined below the table, v1.0.5); skeletons only after 300 ms. Search: GIN trigram + prefix, one query for rows + one grouped count, 20 rows, TanStack Query with abort and `keepPreviousData`, 300 ms debounce. External adapters (v1.1) behind 3 s timeout, partial results via `sources[].status` | C08, C11, C01 | CI `nfr.yml` (QA dispatches once per sprint) on a local production build: Lighthouse mobile with simulated 4G throttling on the **signed-in** Diary (v1.0.9, below), k6 on `/api/foods/search` with 20,000 synthetic rows / 20 VUs; Vitest bench. The hosted preview is not measured automatically (§15) |
 | NFR-02 | External failure → local results + notice; 3 s timeout; 24 h cache (v1.1) | v1.0: response already carries per-source status and the UI notice component; v1.1: `ExternalSource` adapter with `AbortSignal.timeout(3000)` + `external_cache` table | C08 | v1.1 fault-injection e2e; v1.0 unit test of the status contract |
 | NFR-03 | OWASP Top 10, Argon2id, cookies, CSRF, Zod 100%, parameterised, cross-user tests, 0 High/Critical | ADR-002; Zod on every action/route (lint rule: actions must call `parse`); Prisma only, `Prisma.sql` for trigram; repositories take `userId` from the session, never from input; CSP with nonce, HSTS, `frame-ancestors 'none'`, `nosniff`, strict referrer; Server Action and Better Auth origin checks; npm audit, Semgrep, Gitleaks, Dependabot | C02, C15, all repositories | Cross-user test per repository function (0 failures); CI scans; ZAP baseline in `nfr.yml` against the local production build before G8 (0 High); reviewer-security per story |
 | NFR-04 | No trackers before consent; 0 secrets; TLS 1.2+; 0 PII in logs; 0 real personal data in preview/test | No analytics in v1.0; Sentry server-side only, `sendDefaultPii: false`, `beforeSend` strips request bodies/cookies/headers; logger accepts an allow-list of fields only (IDs, codes, durations); Vercel HTTPS-only + HSTS, Neon `sslmode=require`; synthetic seed + outbox email on preview | C14, C15, seed | Gitleaks on every push; seed-data scan test (only `example.test` and `resend.dev` test addresses, no real names); Playwright check: no third-party network requests; log sample review per sprint |
@@ -277,26 +320,162 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 | NFR-07 | Latest 2 Chrome, Edge, Safari/iOS, Firefox | Baseline-2024 features only; no browser-specific APIs | all UI | Playwright Chromium/Firefox/WebKit on pushes to `master`; manual Edge + iOS Safari (Santhosh's phone on the preview) before G8 |
 | NFR-08 | Daily backup, RPO ≤ 24 h, RTO ≤ 8 h, restore drill, ≥ 99.5%, Prisma only, 0 drift | `backup.yml` (§9.7): `pg_dump` twice a day (12 h apart, so one dropped or late scheduled run still keeps RPO ≤ 24 h), checked with `pg_restore --list`, encrypted with `age`, 35-day artifact retention; GitHub's failure email goes to Santhosh; Neon 6 h restore window covers recent mistakes; `restore.sh` runbook (RTO estimate < 1 h hands-on); drift check in CI; uptime monitor on the DB-free `/api/live` (§6 probe rule, v1.0.4), so the monitor does not keep Neon awake; database outages surface through Sentry 5xx alerts (§9.3) | DB, CI | Backup round-trip self-test in CI on every change to the backup files (S6 enabler); restore drill record from Santhosh's one-command drill (H6c, S8); CI drift job; monitor report on `/api/live` (3 to 5 min interval accepted, PRD v0.6; it measures app and platform availability, not database availability, see §16) |
 | NFR-09 | ≥ 80% lines on `lib/`; named parser tests; journey in CI | Vitest coverage threshold on `src/lib/**`; one test per REQ §6.2 form; v1.0 journey per PRD v0.5: register → onboarding → log food by free text → edit or delete with Undo → export (Copy yesterday, S9, has its own e2e; copy-from-date and share journeys apply from v1.1) | tests | CI coverage gate; Playwright journey |
-| NFR-10 | 100% strings in one file | `next-intl` (single locale `en`, no locale routing) with `src/messages/en.json`; `eslint-plugin-i18next` `no-literal-string` on `src/app` and `src/components` | C13 | ESLint in CI; review |
+| NFR-10 | 100% strings in one file | `next-intl` (single locale `en`, no locale routing) with `src/messages/en.json`; `eslint-plugin-i18next` `no-literal-string` on `src/app` and `src/components`; one recorded exception, `src/messages/error-page.en.json`, for root error boundaries only (§10, v1.0.7) | C13 | ESLint in CI; guard test `tests/config/message-files.test.ts` (§10); review |
 | NFR-11 | Parser p95 ≤ 20 ms; parse + match p95 ≤ 500 ms (5 items) / 1.5 s (30); ≥ 95% of typed meals parsed correctly, median ≤ 20 s to log a meal (D-006) | ADR-004: pure parser; one batched `LATERAL` trigram query for all items; memory first; thresholds in `config/matching.ts`, tuned in S6 (LOG-07 tuning story) against the phrase set; aliases (FDB-11, S5) lift recall | C09, C10 | Vitest bench; `Server-Timing` header asserted in e2e (warm DB); phrase suite ≥ 100 synthetic meals / ≥ 300 items from foods in the v1.0 data, scored per meal (PRD NFR-11 definition); timed walkthrough for the 20 s median |
 | NFR-12 | 1,000 registered / 100 DAU / 50 concurrent; storage alert at 70% (PRD text still says 0.5 GB; restatement pending as C10 (a), see §9.4) | §9.4 capacity model and triggers; Neon pooled connections; `connection_limit` 5 per function instance | DB, ADR-001 | Neon usage page read by Santhosh at each review (agents have no hosting access); k6 at 50 VUs in `nfr.yml` before v1.0 |
-| NFR-13 | 100% server errors logged with request ID, no PII; 5xx alert; no usage analytics or per-user search tracking (D-009); no-match counting waits for v1.1 | `proxy.ts` assigns `x-request-id` (from `x-vercel-id`); every route/action wrapped by `withErrorBoundary` that logs + reports to Sentry with the ID; Sentry alert rule; search terms are never logged (the logger allow-list excludes `q`) | C15, C08 | Logging and Sentry reporting tested in CI with a stub transport; one alert test before G8 by Santhosh opening `/dev/fail` on the preview (route exists only when `APP_ENV=preview`); log review |
+| NFR-13 | 100% server errors logged with request ID, no PII; 5xx alert; no usage analytics or per-user search tracking (D-009); no-match counting waits for v1.1 | `proxy.ts` assigns `x-request-id` (from `x-vercel-id`); every route/action wrapped by `withErrorBoundary` that logs + reports to Sentry with the ID; Sentry alert rule; search terms are never logged (the logger allow-list excludes `q`) | C15, C08 | Logging and Sentry reporting tested in CI with a stub transport; one alert test before G8 by Santhosh opening `/dev/fail` on the preview (H6b; built by STORY-01.08, §8 error surfaces); a permanent CI e2e check of `/dev/fail` (v1.0.6); log review |
 | NFR-14 | Consent + privacy policy at sign-up; export/erasure; attribution page (INDB, IFCT 2017); licence terms recorded before launch; legal review before any public launch (D-010) | Versioned consent stored on `app_user`; consent notice and privacy policy draft (S2 enabler); licence and attribution record (S3 enabler, issue #4, H4); attributions and final privacy/terms pages (S8 enabler); source badges (LOG-SRC-01, S8) | C02, C03, C07 | G8 checklist; e2e on pages and consent capture; licence evidence reference in `data/reference/README.md` |
 | NFR-15 | Targets 100% golden; scaling ≤ 0.5 kcal; MET exact (v1.1); constants validated in writing by a dietitian before G8 (D-008) | Pure functions in `lib/targets`, `lib/nutrition`; full precision stored, rounding only for display; every constant, including the TGT-07 BMI threshold, in `config/nutrition-guidelines.ts` so the dietitian reviews one file (S2 constants summary) | C05, C12 | Golden-value unit tests (reference profiles from config, incl. TGT-07 cases); dietitian sign-off record (H5, human action) |
-| NFR-16 | Email p95 ≤ 60 s to provider acceptance; link expiry | Send synchronously in the action (provider call ~0.3 s), failures logged and retriable via "Send the link again" | C14 | Resend log check from S2 (sends to Resend test recipients `delivered+<label>@resend.dev`, A-ARCH-08); every preview mail is also copied to `/dev/outbox` |
+| NFR-16 | Email p95 ≤ 60 s to provider acceptance; link expiry | Send synchronously in the action (provider call ~0.3 s), failures logged and retriable via "Send the link again" | C14 | Resend log check from S2 (sends to Resend test recipients `delivered+<label>@resend.dev`, A-ARCH-08); every preview mail to a synthetic recipient is also copied to `/dev/outbox` (C45) |
 | NFR-17 | Export 12 months ≤ 60 s; hide at once; purge ≤ 30 d (+1); backups ≤ 35 d | Streamed export (cursor reads, `fflate` zip for CSV), well under 300 s function limit; deletion = status + session revoke; daily purge job; backup retention 35 days | C03, C16 | e2e with date manipulation of `deletion_scheduled_for`; DB check; export timing test with 12 months of synthetic data |
 | NFR-18 | Constants in one config; ESLint + tsc 0 errors | `src/config/nutrition-guidelines.ts` only; grep test fails if a constant appears elsewhere | C05 | Unit grep test; CI |
 | NFR-19 | Usable screens every sprint | Vertical-slice source tree (feature folders); stories merge to `master` after their story gate, and the fork sync turns `master` into the preview (§9.5) | all | Review package checklist (names the `master` commit) |
-| NFR-20 | Preview per sprint, separate DB, 0 real personal data, owner-run setup | ADR-001 topology; §9.5 setup actions; synthetic seed (`prisma/seed/preview.ts`) with demo accounts; outbox copy of all preview mail; "test version" banner | DB, C14 | QA verifies the review steps on a local build of the named `master` commit; Santhosh confirms the synced preview opens (review step 3); seed-data scan in CI |
+| NFR-20 | Preview per sprint, separate DB, 0 real personal data, owner-run setup | ADR-001 topology; §9.5 setup actions; synthetic seed (`prisma/seed/preview.ts`) with demo accounts; preview mail only to synthetic recipients, enforced in code (C45, v1.0.9); "test version" banner | DB, C14 | QA verifies the review steps on a local build of the named `master` commit; Santhosh confirms the synced preview opens (review step 3); seed-data scan in CI |
 
 **JS budget measurement (v1.0.5, NUT-14 PRF-01).** "Initial JS per route" means the sum of the gzip sizes (level 9)
 of every JavaScript file in that route's first-load list from the production `next build`. Use the build's per-route
 bundle manifest, not the terminal summary. The `nomodule` polyfill chunk is excluded, because NFR-07 browsers never
 load it. Shared chunks count for every route that loads them. Budget: ≤ 200 KB per route for every v1.0 route
 except `/dev/*` (developer pages). Measured this way, `/` was 150.3 KB at NUT-14 head 2d8960d (reviewer-performance).
+**Unit (v1.0.7, NUT-15 PRF-01):** "KB" in this budget, in NFR-01 and in coding standards §7 means **KiB (1,024
+bytes)**. The budget is **204,800 bytes** of gzip level 9, compared in bytes with no rounding. Every figure recorded so
+far used KiB (`/` 150.3, `/diary/[date]` 199.03 = 203,804 bytes at NUT-15 a6b14bf), so no past verdict changes. Reports
+give bytes and KiB. **Headroom is not spare capacity.** A Diary route above 190 KiB at the start of a story that adds
+client code to it is a planning risk. The scrum-master records the starting figure in that story's Dev Context.
 **Enforcement:** a small script, `scripts/check-js-budget.ts`, runs after `npm run build` in the CI `quality` job.
-It fails above 200 KB and prints the per-route table. Built as a follow-up ([#35](https://github.com/sankumar76/Nutrelia-App/issues/35)); until then,
-each PR that adds client code states the figure using this method. A route over budget is a Major finding.
+It fails above 204,800 bytes and prints the per-route table. Built as a follow-up ([#35](https://github.com/sankumar76/Nutrelia-App/issues/35)); until then,
+each PR that adds client code states the figure using this method. A route over budget is a Major finding. Script notes
+(NUT-15 PRF-06):
+- Run it after a clean `next build`. Do not trust file timestamps, and fail if a listed chunk is missing.
+- List the root-segment floor (`error.tsx`, `not-found.tsx` graph) separately.
+- Exclude `/dev/*`.
+- (v1.0.8) Fail if a first-load chunk of any route holds Zod. The marker is the `_zod` property that every Zod 4 schema
+  carries. List each route's deferred (dynamically imported) chunks with their gzip sizes, for information.
+
+**Form routes: the schema loads lazily (v1.0.8, NUT-17 ruling, 2026-12-12; NFR-01).**
+*Measured* (§7 method, Turbopack build of `feat/NUT-17-register` 24202b9):
+
+| Part | KiB gzip |
+|------|----------|
+| `/register` total | 225.35 (230,756 B) |
+| Floor shared by every route (`/`, `/_not-found`) | 170.34 (174,431 B) |
+| `/register` own code | 55.0 |
+
+The 55.0 KiB of own code breaks down as:
+- Zod about 29 KiB. Zod 4 "classic" attaches every method to every schema, `toJSONSchema` included, so the named
+  `zod-surface.ts` list cannot shake it further. A rolldown build of the same four calls gives 22.3 KiB for classic
+  and 5.2 KiB for `zod/mini`.
+- react-hook-form about 13 KiB.
+- Field, label, separator, alert, button, icons and the form's own code about 13 KiB.
+
+The strength meter is our own code in `src/lib/password-strength.ts`, not zxcvbn, and costs about 1 KiB. Dropping
+react-hook-form alone gives about 212 KiB. It only gets under 190 KiB if client-side Zod goes too.
+
+*Options weighed:*
+- (a) **Drop react-hook-form on auth forms.** This means two form patterns, and client validation either disappears or
+  becomes a hand copy of the server rules, which breaks the one-schema rule (§10 UI rule 1). Rejected.
+- (b) **Budget exception with an expiry.** It defers the problem. The S2 consent checkbox lands on this route and adds
+  more. Rejected.
+- (c) **Lazy-load the strength meter.** It saves about 1 KiB. Not required.
+- (d) **`zod/mini` for browser contracts.** It saves about 24 KiB but changes how every contract is written. Kept in
+  reserve.
+- (e) **Load the schema lazily inside the resolver.** **Chosen.** react-hook-form resolvers may be async. Zod is not
+  needed for the first render (the H1 and the form are server-rendered) or for hydration, only at the first
+  validation, which is on blur or submit. So Zod leaves the first-load list and the one-schema rule stands.
+- (f) **Compiled `cn` tables** ([#47](https://github.com/sankumar76/Nutrelia-App/issues/47), −19 KiB on every
+  route). This is the floor lever. It stays due before the first S2 story that adds client code to
+  `/diary/[date]`. NUT-17 and NUT-18 need it only through the fallback below.
+
+*Projection:* `/register` should come to about **197 KiB** (about 202,000 B).
+- The Zod span in `/register`'s own chunk is 28.1 KiB. Without it the chunk goes from 45.28 to 17.21 KiB, cut at the
+  first `_zod` helper.
+- The async resolver adds a few hundred bytes.
+- This is analysis, not a build. The architect's spike build did not run: `npm ci` in the spike worktree failed under
+  machine load, and build-lock-3 was held. The developer's measurement in the PR is the verification.
+
+`/login` has no strength meter and no email schema, so it should be at or below `/register`.
+**Fallback, pre-decided:** if a route still measures above 204,800 B with rules 1 to 5 in place, the story pulls in
+[#47](https://github.com/sankumar76/Nutrelia-App/issues/47) (generation point ruled in §10 UI rule 2). That brings
+the floor down by about 19 KiB. It does not take a budget exception and does not drop react-hook-form.
+
+*Rules (binding for every form route):*
+1. A Client Component never imports a Zod value at runtime. It imports the zod-free `src/lib/contracts/<x>-fields.ts`
+   (field names, message keys, length constants, key guards) and `import type` from `<x>.ts`. The schema module is
+   reached only through `zodFormResolver(() => import("@/lib/contracts/<x>").then((m) => m.<x>Schema))`.
+2. `zodFormResolver` caches the import promise. A form preloads the schema once it mounts (an effect), so it has
+   normally arrived before the first blur.
+3. If the import fails (offline, deploy skew), the resolver returns the raw values with no errors, so client
+   validation is skipped. The Server Action parses with the same schema and stays authoritative, and its `fieldErrors`
+   reach the form through `setError` (§10 UI rule 1). A failed import is not cached, so the next validation retries.
+4. **Deferred chunks do not count toward the 204,800-byte first-load budget.** They must not be needed for the first
+   render, LCP or hydration. The PR lists them with their gzip size.
+5. Guard: ESLint `no-restricted-imports` in `src/components/**` bans `@/lib/zod-config`, `zod`, `zod/*` and
+   `@/lib/contracts/*` (except `*-fields` and `field-errors`), with `allowTypeImports: true`. `@hookform/resolvers`
+   is banned outside `src/components/dev/**`, where only the `/dev/components` gallery uses it. The rule excludes
+   `src/components/dev/**`, because `/dev/*` is outside the budget and its gallery schema imports `z`. A probe in
+   `tests/lint/` proves the rule. The #35 script adds the CI check (the `_zod` note above).
+
+*Gate treatment (reviewer-performance):*
+- The budget and its severities are unchanged. Over 204,800 bytes is **Major**.
+- For `/register` (NUT-17) and `/login` (NUT-18) this ruling **is** the architect referral that the 190 KiB control
+  asks for. Between 190 and 200 KiB, report the figure as **Info**, with no new referral, if rules 1 to 5 are met.
+- A Zod marker in a first-load chunk, or a static schema import in a client module, is a **Major** finding (it breaks
+  rule 1), whatever the total.
+- The next story that adds client code to `/register` or `/login` (the S2 consent checkbox) re-measures and is
+  referred again above 190 KiB.
+
+**`nfr.yml` Lighthouse assertions (v1.0.6, NUT-15 OQ-11, C32).** QA creates `nfr.yml` (`workflow_dispatch` only) with
+NUT-15. URLs on the local production build: `/` (follows the 307 to today's Diary), a fixed `/diary/<date>`, an unknown
+URL, and Log in once STORY-02.02 exists. Lighthouse mobile defaults (simulated throttling, 4x CPU slowdown), 3 runs per
+URL, judged on the median run. **Error-level assertions (fail the job):** `largest-contentful-paint` ≤ 2,000 ms
+(NFR-01), `cumulative-layout-shift` ≤ 0.1 (C32), `server-response-time` ≤ 600 ms (PRF-04, above).
+**LCP render delay is a diagnostic, not an assertion.** Under simulated throttling Lighthouse does not compute the
+render-delay part of its LCP breakdown (`core/computed/metrics/lcp-breakdown.js`, checked 2026-12-11), and the
+breakdown insight takes its figure from the unthrottled trace, so asserting it against a throttled budget would test
+nothing. QA's local G-08 run with DevTools throttling (Fast 4G, 4x CPU, median of 5) reports render delay as LCP minus
+TTFB for the text LCP element (its resource parts are 0). Target ≤ 300 ms, as QA proposed. It is reported and never
+fails a build; above 300 ms is a Minor finding for reviewer-performance with the trace attached; LCP above 2.0 s is Major
+(NFR-01 miss). The risk the threshold watches (the H1 waiting for JavaScript, a streamed chunk or a client-only layout
+switch) is asserted deterministically in e2e instead: the H1 is in the server HTML and visible with the JS chunks delayed.
+**Tooling:** `@lhci/cli` (Apache-2.0), run with `npx` at a pinned exact version inside `nfr.yml`, not a devDependency.
+Reports go to a workflow artifact with 7-day retention (§9.4); never the `temporary-public-storage` upload target, which
+publishes reports at a public URL. **Timing assertions never run in the default CI run:** only in `nfr.yml` and in
+`e2e/perf/` behind `E2E_PERF=true` (D-022, D-023), so they cannot turn `master` red.
+
+**`nfr.yml` measures the signed-in Diary (v1.0.9, NUT-17 PRF-01; closes the architect part of D-024 (3)).** Since
+NUT-17 every `(app)` page runs `requireUser()` before its first byte, so an unauthenticated Lighthouse run of `/` or
+`/diary/<date>` measures a 307 to `/login` (a 404 until NUT-18), not the Diary. The job also lacks
+`BETTER_AUTH_SECRET` and a database, so on the NUT-17 code it does not boot. Owner: **qa-engineer** (owns `nfr.yml`).
+Due before the next `nfr.yml` dispatch, and at the latest before the Sprint 1 review evidence is filed. Until then QA
+records the Diary LCP and server-response medians as "not measured since NUT-17".
+1. **Boot like the CI `e2e` job.** Add a Postgres 17 service container and generate a throwaway `BETTER_AUTH_SECRET`
+   in the job (`openssl rand -hex 32`, `::add-mask::`, written to `$GITHUB_ENV`), exactly as `ci.yml` does. Then run
+   migrate, the synthetic seed and `next build`, and start the server on port 3100. No repository secret and no hosted
+   credential (§13 SEC-09 rule). Fix the stale comment "the Diary touches no database".
+2. **One signed-in session, made through the real form.** A step installs Playwright Chromium (already a
+   devDependency) and runs a small QA script, for example `e2e/nfr/session.ts`. It reuses `registerThroughForm` and
+   `uniqueCredentials("nfr")` from `e2e/support/auth.ts`, the same path `e2e/global-setup.ts` uses. From NUT-18 on it
+   may log in a seeded demo account instead. It writes the `Cookie` header value (`better-auth.session_token=…`,
+   unprefixed because `APP_ENV=ci` is plain http) to a masked job variable. Rejected: forging a cookie or inserting a
+   session row by hand, because that re-implements Better Auth's cookie signing in a test and breaks on upgrade;
+   LHCI `puppeteerScript`, because it needs `puppeteer` as a new dependency.
+3. **Two Lighthouse passes, because `extraHeaders` applies to every URL in a run.**
+   - **Guest pass** (`.github/lighthouserc.json`): `/register`, an unknown URL (PRF-04 server response), and `/login`
+     once NUT-18 is merged.
+   - **Signed-in pass** (new `.github/lighthouserc.signed-in.json`, run with
+     `--collect.settings.extraHeaders='{"Cookie":"…"}'` from the masked variable): the fixed `/diary/2026-11-18`, which
+     is the **binding NFR-01 URL** (D-024 (3)), and `/`.
+   - Reports go to separate artifact folders, each kept 7 days.
+4. **Proof that the session works,** so the job can never silently measure the login page again. Before the
+   signed-in pass, `curl` with the cookie must get `200` from `/diary/2026-11-18` and a 307 from `/` whose `Location`
+   is `/diary/<date>` and not `/login`. Otherwise the step fails. The guest pass checks that `/register` answers `200`.
+5. **Assertions.** The Diary keeps the §7 error-level set: LCP ≤ 2,000 ms, CLS ≤ 0.1, server response ≤ 600 ms. The
+   signed-in server response now includes one indexed session read (NUT-17 PRF-01, about 10–40 ms warm). A miss is
+   the NFR-01 Major, as before. **`/` is asserted at warn level with an entry-point budget of LCP ≤ 2,600 ms**
+   (the Diary budget plus one redirect at the 600 ms server-response budget). This is option (ii) of D-024 (3).
+   Option (i), serving the Diary at `/` through a rewrite, is taken only if a runner measures `/` above about
+   3,000 ms. Companion rule: the post-sign-in redirect and any start URL target `/diary/<today>` directly, never
+   `/diary` (which costs a second hop). `/register` and `/login` keep the error-level set.
 
 **Rendering trade-off: every page is dynamic (PRF-04, NUT-11, accepted 2026-12-04).** The CSP nonce (NFR-03) is new on
 every request, and a nonce cannot go into prerendered HTML, so `await connection()` in the root layout renders every
@@ -322,7 +501,14 @@ diary writes call `requireVerifiedUser()`; repositories receive `userId` from th
 `where`. Role `ADMIN` exists but grants nothing in v1.0 (no admin routes ship). **Secrets:** environment variables
 only (Vercel env, GitHub secrets), validated at boot by `env.ts` (Zod); `.env.example` lists names; Gitleaks in CI.
 **Encryption:** TLS everywhere (HSTS); Neon encrypts at rest; backups encrypted with `age` before upload (private key
-held offline by Santhosh); Argon2id for passwords; tokens stored hashed by Better Auth. **Input validation:** Zod at
+held offline by Santhosh); Argon2id for passwords. **Tokens (corrected in v1.0.9, NUT-17 SEC-03):** session tokens
+are random values stored **in plain text** in `auth_session.token`. The cookie carries the token HMAC-signed with
+`BETTER_AUTH_SECRET`, so a database or backup read alone cannot forge a cookie; this is accepted. Verification and
+reset identifiers are stored **hashed**. Better Auth's default is plain, so **STORY-02.03 (binding, the first story that
+issues a token) sets `verification: { storeIdentifier: "hashed" }`**, and so does any later story that changes the
+Better Auth config. An integration test asserts that no `auth_verification` row contains the token from the emailed
+link in plain text. Without this, a database or backup read gives a working reset link, which means account takeover
+within 30 minutes. **Input validation:** Zod at
 every boundary (actions, routes, env, CSV seed); output encoding by React; no `dangerouslySetInnerHTML`. **Audit
 logging:** security events (login success/failure, lockout, password change/reset, deletion scheduled/cancelled/purged,
 export) logged as structured events with user ID and request ID, no PII; `audit_log` table for public-DB changes in
@@ -359,19 +545,238 @@ page nonce or is switched off, as follows:
 
   CSP hashes were rejected: they are brittle on every Sonner release, and they would change the `style-src` that
   NUT-11 pins.
-- **Radix Dialog, Sheet, Popover, Select and Dropdown** inject `<style>` through `react-style-singleton`, which reads
-  `get-nonce` (NUT-14 SEC-07). The first story that renders one calls `setNonce(readPageNonce(document))` once on the
-  client, in `src/components/common/style-nonce/`, before those components mount, reusing `readPageNonce`. That story
-  adds `get-nonce` (1.0.1, MIT, already in the lockfile) as a direct dependency. This is pre-approved here.
+- **Radix components that lock scrolling** inject `<style>` through `react-remove-scroll` / `react-style-singleton`,
+  which reads `get-nonce` (NUT-14 SEC-07). **Trigger (v1.0.7, NUT-15 SEC-03):** the first story that **mounts** a
+  component whose Radix source imports `react-remove-scroll`. Examples: Dialog, AlertDialog, Sheet, modal Popover,
+  DropdownMenu, ContextMenu, Menubar, Select, and the Radix Toast viewport if it is ever used. Tooltip, non-modal
+  HoverCard and the Sonner Toaster do not trigger it; the NUT-15 shell tooltips inject no `<style>`. That story:
+  - calls `setNonce(readPageNonce(document))` once on the client, in `src/components/common/style-nonce/`, before those
+    components mount, reusing `readPageNonce`;
+  - adds `get-nonce` (1.0.1, MIT, already in the lockfile) as a direct dependency (pre-approved here);
+  - re-checks NUT-14 SEC-06 (a nonce attribute readable by CSS selectors) against how `react-style-singleton` sets it;
+  - extends the NUT-15 SEC-01 e2e check to open the new component: zero CSP violations and no `<style>` without a nonce.
+  Recommended: a Vitest source guard that fails if `src/` imports one of these components while `setNonce` is not wired.
 - **Zod 4** probes `new Function` on first use. `src/lib/zod-config.ts` sets `z.config({ jitless: true })` (approved;
   form-sized and seed parsing does not notice the speed difference). **From NUT-17**, `zod-config.ts` also re-exports
-  `z`, and every module that builds a schema, in the client and the server, imports `z` from `@/lib/zod-config`.
-  `no-restricted-imports` blocks `zod` everywhere else. That rule replaces "import it first", which is easy to forget.
+  `z`, and every module that builds a schema, in the client and the server, imports `z` from `zod-config.ts`.
+  `no-restricted-imports` blocks `zod` and its subpaths (`zod/*`) everywhere except `src/lib/zod-config.ts`. That rule
+  replaces "import it first", which is easy to forget. **Import path (v1.0.7, NUT-17 prep):** modules bundled by Next.js
+  use `@/lib/zod-config`. Files that plain Node runs use a relative path with the `.ts` extension, because the `@/`
+  alias does not resolve under Node. That covers `scripts/**`, `prisma/seed/**` and everything they import, such as
+  `src/server/config/env-schema.ts` (imported by `scripts/vercel-build.ts`). Example:
+  `import { z } from "../../lib/zod-config.ts"`. This is the same convention as the seed's imports. The lint rule needs
+  no override, because it bans the `zod` package and not a path. `zod-config.ts` itself imports only `zod`. The comment
+  in `zod-config.ts` that says not to import it from server schema modules is replaced in NUT-17 (QA OQ-5d).
 - **Fonts:** Inter uses `preload: false` (see §11).
 
-**Consent integrity (NUT-14 SEC-02, for NUT-17).** The server never trusts client UI state for consent. The register
-action's schema uses `z.literal(true)` for disclaimer and privacy consent, and it stores `consent_version` /
-`consent_at` only after that parse succeeds (§5.1).
+**Error surfaces (v1.0.6, NUT-15 OQ-2, [#45](https://github.com/sankumar76/Nutrelia-App/issues/45)).**
+- `error.tsx` per route segment (NUT-15, SCR-24) handles faults below a layout. No error page shows a stack, the error
+  message or request data.
+- `src/app/global-error.tsx` (**STORY-01.08**, S2) handles faults in the root layout. It is a Client Component with its
+  own `<html lang="en">` and `<body>`, no providers and no client Sentry SDK. Sentry stays server-side (NFR-04): server
+  render faults reach it through `instrumentation.ts` `onRequestError`, which forwards no request headers or cookies.
+  Its strings come from `src/messages/error-page.en.json`, the root error-boundary exception in §10 (v1.0.7), not
+  from `en.json`. The developer states its first-load JS (§7 budget).
+- `/dev/fail` (**STORY-01.08**): `src/app/dev/fail/page.tsx`, a Server Component that throws a fixed
+  `Error("DEV_FAIL_PROBE")` while rendering. `notFound()` unless `APP_ENV` is `local`, `ci` or `preview` (the
+  `/dev/components` gate); never in production. The nearest `error.tsx` renders; the log line has the request ID; Sentry
+  receives the event. A permanent CI e2e check asserts the status (500 expected), the error page and that neither the
+  stack nor `DEV_FAIL_PROBE` is in the body; a stub-transport test proves the report. Santhosh's H6b alert test uses it.
+- Until STORY-01.08 merges, a root-layout fault shows Next.js's default error page (generic text, no stack). Accepted for
+  the synthetic S1 preview (product-owner, NUT-15).
+
+**Cookie inventory (v1.0.6, NUT-15 OQ-10; input to STORY-13.01 privacy page, NFR-04, NFR-14).** v1.0 sets first-party
+cookies only: no analytics, advertising or third-party cookies.
+
+| Cookie | Introduced by | Set when | Contents | Attributes | Life | Category | Consent |
+|--------|---------------|----------|----------|------------|------|----------|---------|
+| `sidebar_state` | NUT-15 | Client JS, only when the user toggles the side menu at ≥ 1024 px (never on page load, never below 1024 px) | `true` or `false`; no identifier, no personal data | `Path=/`, `SameSite=Lax`, `Secure` on HTTPS (every hosted environment; omitted on plain-http localhost); not `HttpOnly` because client JS writes it | `Max-Age` 1 year | Functional preference (layout state) | Not needed: set only by the user's own action, read only by Nutrelia's server to render the chosen layout, never used to identify or track |
+| Better Auth session cookie(s) | NUT-17 (STORY-02.01; corrected in v1.0.7) | Register (NUT-17) and Log in (STORY-02.02) | Opaque session token | `HttpOnly`, `Secure`, `SameSite=Lax` (B1 below); exact names and attributes recorded in the NUT-17 PR | Session life per ADR-002 | Strictly necessary | Not needed |
+
+Rules: the server reads `sidebar_state` against an exact allow-list (`true`, `false`; anything else means the default,
+expanded) and never reflects the value into HTML. The story that introduces a cookie adds it to this table, and
+reviewer-security checks it. A cookie that is neither strictly necessary nor a functional preference needs a
+decision-log entry and prior consent (NFR-04). STORY-13.01 lists this table on the privacy page; the legal review before
+any public launch (D-010) confirms the classification.
+
+**Consent integrity (NUT-14 SEC-02; v1.0.7 wording).** This rule binds the **first story that adds a consent or
+disclaimer checkbox**: S2 PROF-03 and the consent notice enabler (AS-SM-05), or an earlier story if one adds it. It is
+not a NUT-17 requirement, because NUT-17 has no checkbox and its schema has no consent field. The server never trusts
+client UI state for consent. The action's schema in `src/lib/contracts/auth.ts` uses `z.literal(true)` for the
+disclaimer and for privacy consent. It stores `consent_version` / `consent_at` / `disclaimer_at` only after that parse
+succeeds (§5.1). A crafted request that omits the field or sends `false` is tested.
+
+**Sign-up and sign-in surface (v1.0.7; NUT-19 QA OQ-2, NUT-17 QA OQ-1 and OQ-5a, NUT-18 QA OQ-1 and OQ-2).** Every
+account rule lives in one place, our Server Actions, and no HTTP route reaches Better Auth around them:
+1. **No Better Auth HTTP handler in v1.0 by default.** `registerAction`, the login action and the logout action call
+   `auth.api.*` on the server, with `nextCookies()` as the last plugin so the session cookie is set. NUT-17 therefore
+   does **not** create `src/app/api/auth/[...all]/route.ts`, and `POST /api/auth/sign-up/email`,
+   `/sign-in/email`, `/sign-in/username`, `/update-user` and the rest answer 404. If a later story needs a Better Auth
+   HTTP endpoint (for example an email link in S2), it mounts a route handler that forwards an **explicit allow-list**
+   of paths and answers 404 for everything else. That fails closed, unlike `disabledPaths`, which fails open when a
+   library upgrade adds an endpoint. The story records each allowed path and its threat in its PR, and
+   reviewer-security checks it. `emailAndPassword.disableSignUp` is **not** used, because it also blocks the
+   server-side `auth.api.signUpEmail` call.
+2. **The invariants hold whatever the entry point (defence in depth):**
+   - 18+: `databaseHooks.user.create.before` refuses to create any user unless a server-only registration context,
+     set by the register service after `isAdult` passed, is present (an `AsyncLocalStorage` in `src/server/auth`). That
+     context also carries the date of birth to the profile write (§5.1 rule 1). This lands with **NUT-19**. NUT-17
+     lands rule 1. If the seed creates demo users through `auth.api`, it does so inside the same context with a
+     synthetic adult date (D-005).
+   - Privileged fields: `role`, `status`, `consent_*`, `disclaimer_at` and `deletion_*` are `additionalFields` with
+     `input: false`. The action builds the `auth.api` body from the Zod output field by field, never by spreading
+     input. An integration test sends `role: "ADMIN"` and `emailVerified: true` to `registerAction` and asserts that
+     both are ignored.
+   - User ID: the `username` plugin repeats ADR-002, with `minUsernameLength: 3`, `maxUsernameLength: 20` and a
+     validator for `^[A-Za-z0-9_]+$`. Its defaults (30 characters, dots allowed) do not apply.
+   - Common-password list and email enumeration: checked or mapped only in the action. Better Auth error messages are
+     never passed to the browser.
+3. **Rate limiting.** Better Auth's limiter runs only in its HTTP router, never for `auth.api` calls (checked in its
+   docs and source, 2026-12-11). Set `rateLimit: { enabled: false }` so behaviour is the same on local, CI and preview.
+   Throttling is AUTH-06's `auth_attempt` throttle in our actions (S2, ADR-002) **plus the sign-up throttle below
+   (v1.0.9, NUT-17 SEC-01)**. AS-SM-04 (no throttle in S1) stands. The copy shown on a 429 belongs to AUTH-06.
+4. **Timing (NUT-18 AC-3), binding:** every login outcome (unknown identifier, wrong password, correct password, and
+   locked from S2 on) performs exactly **one** Argon2id operation with the production parameters (m = 19 MiB, t = 2,
+   p = 1). The primitive may be `verify` against a fixed dummy hash made at module load, or `hash`; the PR records
+   which. A counting spy on `src/server/auth/argon2.ts` proves it. Zero operations on any path fails.
+5. **The common-password list ships with the function.** The list is read from `data/auth/common-passwords.txt` at
+   run time, so add `outputFileTracingIncludes` in `next.config.ts` for every route that runs a password-setting action
+   (`/register` in NUT-17; the S2 reset and S4 change-password stories add theirs). A local `next start` cannot reveal
+   a missing file, so a CI test after `next build` asserts that each such route's `.nft.json` lists it. Loading fails
+   closed: if the list is missing, registration is refused with the generic `INTERNAL` result and an error log.
+
+**Sign-up throttle (v1.0.9, NUT-17 SEC-01; S2, built next to AUTH-06).** AUTH-06 counts failed logins only, so on its
+own it never limits registration. Each accepted sign-up costs one Argon2id hash (about 19 MiB and 70–140 ms of CPU,
+NUT-17 PRF-06) and three rows, and it can squat a User ID or an email address. ADR-002's decision is unchanged; this
+extends its `auth_attempt` table, so no new ADR is needed.
+- **Storage:** the AUTH-06 table, with the new `action` column (§5.1). Keys are HMAC-SHA256 with
+  `RATE_LIMIT_HMAC_SECRET`. No raw IP address, email or User ID is stored.
+- **Keys and limits** (in `src/config/rate-limits.ts`, next to AUTH-06's 5 failures per 15 min; ASSUMPTION A-ARCH-13
+  on the values):
+
+  | Key (`key_type`) | Input to the HMAC | Counts | Limit |
+  |------------------|-------------------|--------|-------|
+  | `IP` | client IP; IPv6 cut to its /64 prefix, because one host usually holds a whole /64 | every sign-up attempt that passed the schema, success or not | 10 per sliding 60 min |
+  | `EMAIL` | email, trimmed and lower-cased | the same | 5 per sliding 60 min |
+  | `USERNAME` | User ID, lower-cased | the same | 5 per sliding 60 min |
+  | `GLOBAL` | the constant `signup` | successful sign-ups only; **hosted environments only** (`APP_ENV=preview`, and production later) | 30 per sliding 24 h (invite-only v1.0, D-010) |
+
+- **Client IP:** the first value of `x-forwarded-for`. On Vercel the platform overwrites this header and does not
+  forward client-supplied values (Vercel request-headers docs, checked 2026-12-13). On `local` and `ci`, which nobody
+  else can reach, the header is trusted as sent: when it is absent there is no `IP` key, and e2e specs that test the
+  IP limit send their own value. On the preview a missing header falls into one shared `IP` key (fail closed). The
+  `GLOBAL` key is off on `local` and `ci`, so the e2e suite, which registers many unique users, is not throttled. The
+  identifier keys apply everywhere.
+- **Order in `registerUser`:** Zod parse (in the action) → throttle → common-password check → User ID lookup → Better
+  Auth (Argon2id). The throttle comes before every lookup and before the hash. Counting is race-safe:
+  insert-then-count. The attempt row is inserted in its own statement (autocommit), then the rows in the window are
+  counted, including that row. Over the limit means refused. Concurrent requests may over-count, which fails closed. The
+  row's `success` is set after the outcome is known.
+- **Response:** `RATE_LIMITED` (HTTP semantics 429) with `retryAfter` in whole seconds, rounded up to the next minute,
+  and the AUTH-06 copy from `en.json`. The answer is the same whichever key tripped, so it never shows whether an email
+  or User ID was tried before. No user row, no hash, no email. One structured log event, `auth.signup.throttled`, with
+  `key_type` only: no IP address and no identifier.
+- **Purge:** rows older than 24 h are deleted **on write**, by the same helper that AUTH-06 uses. The daily job
+  (C16) never runs on the preview. This uses the query builder once C41 (UTC sessions enforced) is in; before that, a
+  raw `timestamptz` comparison needs a ruling (D-025 (2)).
+- **Tests (QA):** from one IP, N+1 submits within the window; the (N+1)th answers `RATE_LIMITED` and creates no
+  `app_user` row, and the Argon2 spy counts 0 calls for it. The same for one email across different IPs, and for one
+  User ID. The window slides (timestamps are moved, never slept). The same answer whichever key tripped. No raw IP
+  in `auth_attempt`. The `GLOBAL` key is off on `ci`.
+- **Placement:** the product-owner adds it to the S2 backlog, in STORY-02.05 with AUTH-06 (same table, config and
+  copy) or as its own S2 story. The NUT-17 SEC-01 condition lifts only when **both** throttles are on `master`. Until
+  then no deployment that runs this code is reachable without Vercel Authentication (D-013 extended, master).
+
+**Preview outbox: synthetic recipients only (v1.0.9, C45, D-026 (2), #67).** From STORY-02.03 the outbox holds live
+verification and reset links. On the preview, the code, not the testers' discipline, keeps real people out of it.
+- **Predicate** `isSyntheticRecipient(address)` in `src/server/email/email-policy.ts`, a pure function. It
+  lower-cases the address and accepts only these:
+  - a domain that is `example.com`, `example.net` or `example.org`, or a subdomain of one of them;
+  - any domain under the reserved TLDs `.test`, `.example`, `.invalid` or `.localhost` (RFC 2606 / RFC 6761);
+  - the Resend test sinks `delivered`, `bounced`, `complained` or `suppressed`, with an optional `+label`, at
+    `@resend.dev` (A-ARCH-08).
+
+  Never `example.*` as a pattern, because `example.co.uk` is registrable. Anything that does not match is
+  real-looking, a trailing dot included (fail closed).
+- **Routing when `APP_ENV=preview`.** It is applied once, in `createEmailSender`, around both transports, after
+  `validateMessage`:
+
+  | Recipient | `EMAIL_TRANSPORT=outbox` | `EMAIL_TRANSPORT=resend` |
+  |-----------|--------------------------|--------------------------|
+  | Resend test sink | outbox row; `ok` | sent through Resend plus an outbox copy; the result is Resend's |
+  | Reserved domain (`example.test`…) | outbox row; `ok` | **outbox row only**, never sent to Resend; `ok` (the test mailbox is that address's delivery). Sending would only bounce and hurt the sender's reputation |
+  | Anything else | **dropped:** no send, no row | **dropped:** no send, no row |
+
+- **What a real-looking recipient gets (decided with the product-manager view in D-026 (2)):** the message is
+  **dropped**, never redacted and kept. A redacted row would still hold the subject and the body with the live link,
+  which is the takeover vector, and it would be useless to a tester. `send` returns a typed `VALIDATION` failure with
+  `fieldErrors: { to: ["Email.recipientNotAllowed"] }`, never a false `ok` (master's recommendation). It logs one fixed
+  line, `email: preview recipient refused`, with no address, domain or subject. Local and CI are unchanged: they keep
+  every message, and they are not reachable.
+- **The action's answer to the user.** The calling action maps the failure like any send failure, with one
+  exception: flows that must not reveal whether an account exists (reset request, AUTH-04) still give their uniform
+  answer. To keep real addresses out of `app_user` as well (NFR-20), **ASSUMPTION A-ARCH-12:** on the preview the
+  register action applies the same predicate to the email field before anything is written and answers with a field
+  error (copy in `en.json`, wording by UX/PM). The product-manager confirms this under **OQ-ARCH-13**. If PM declines,
+  the outbox rule above still holds alone.
+- **Read path:** `listOutboxMessages` (`src/server/services/outbox.ts`) drops rows older than 7 days and, on the
+  preview, rows whose `to_address` is not synthetic. It filters in code after the newest-100 query, so no new raw
+  `timestamptz` SQL is added. HS-1 keeps any pre-fix rows from existing on the preview; the filter is defence in
+  depth.
+- **Tests (QA, from review §4 (b)):** unit cases. False: `a@gmail.com`, `a@example.co.uk`, `a@testing.com`,
+  `a@resend.dev`, `x@notexample.com`, `a@example.com.evil.io`, `a@example.test.`. True: `a@example.test`,
+  `A@Sub.Example.ORG`, `delivered+t1@resend.dev`. A `preview` integration test for each transport: a send to
+  `a@gmail.com` returns `VALIDATION`, leaves `email_outbox` unchanged and calls no SDK. A send to `a@example.test` with
+  `resend` calls no SDK and writes one row. A row seeded by hand with a real-looking address is never listed by the
+  page.
+
+**Outbox retention without a scheduler (v1.0.9, C42 amended).** Vercel cron never runs on the preview, and a GitHub
+Actions purge would need a database write secret in CI (§9.2 forbids it). So:
+1. **Purge on write:** the `OutboxStore.add` in `src/server/services/email.ts` inserts the row, then calls
+   `deleteOutboxOlderThan(7)` (the D-025 (2) statement). A purge failure logs one fixed line and never fails the send.
+   Mail is sent a few times a day at most, so the indexed delete costs nothing measurable.
+2. **Read filter:** the page never lists a row older than 7 days (above), so a quiet week cannot leave old links on
+   show.
+3. **Backups:** `backup.sh` dumps `email_outbox` structure but no rows (§9.7), so links never reach the 35-day
+   artifacts.
+4. SEC-05: README and `.env.example` carry the line "Never set `RESEND_DEBUG` or `RESEND_BASE_URL`" (§9.5).
+5. SEC-04: the `proxy.ts` bypass-refusal option is **withdrawn** (SEC-PM-02: the app cannot tell how a request passed
+   Vercel's perimeter). SEC-04 is closed by C46 below.
+
+**Developer pages: `DEV_PAGES_KEY` gate (v1.0.9, C46, D-026 (3), #68).** Developer-only routes (`/dev/*`) carry an
+app-level access check on every hosted environment, because a hosting perimeter alone is not enough (D-026). The
+per-request `APP_ENV` gate of each page (C40) stays.
+- **Where:** `src/proxy.ts`, at the start of `proxy()`, for every request whose decoded, case-folded first path segment is
+  `dev`. The proxy matcher already covers every path except static assets, so documents, RSC and prefetch requests
+  and any future `/dev/*` route are covered without per-page code. Next.js 16 runs `proxy.ts` on the Node.js runtime,
+  so `node:crypto` is available.
+- **Env schema** (`env-schema.ts`): `DEV_PAGES_KEY`, a string of at least 43 characters (32 random bytes in base64;
+  generate with `openssl rand -base64 32`). It is **required when `APP_ENV=preview`** and optional on `local` and `ci`.
+  It is checked the same way as the Resend settings, so `vercel-build` (§9.2 rule 2) and boot both refuse a preview
+  without it, naming the variable only. It is never logged or printed.
+- **Behaviour:**
+  - Key set: the request needs `Authorization: Basic <base64(user:password)>`. The user part is ignored, and the
+    password is the key. Missing, malformed or wrong credentials, or a header over 1 KiB, get `401` with
+    `WWW-Authenticate: Basic realm="Nutrelia dev pages", charset="UTF-8"`, `Cache-Control: no-store`, the CSP and the
+    fixed security headers, and an empty body. The page never renders and the database is never touched.
+  - Key unset: on `local` and `ci` the gate is off (today's behaviour), so the developer flow and the existing e2e
+    specs do not change. On the preview this cannot happen past the schema. The proxy still answers `401` if the key
+    is absent while `APP_ENV=preview`, which fails closed.
+  - Once the gate passes, the page's own `APP_ENV` gate decides as today (open, or the unknown-URL 404 of C40).
+- **Comparison:** SHA-256 of the supplied password and of the key (the key's digest computed once per process), then
+  `crypto.timingSafeEqual` on the two 32-byte digests. Hashing first gives equal lengths, so the length of the key does
+  not leak. No throttle is needed: a 256-bit key cannot be guessed.
+- **Santhosh:** keeps the key in his password manager next to `PREVIEW_DEMO_PASSWORD`. He sets it in Vercel Preview
+  **before** the fork sync that brings this code; otherwise that build fails, which is safe, and the previous
+  deployment keeps serving (§9.5 action 3). The browser asks once per session. The H6b alert test on `/dev/fail` uses
+  the same prompt.
+- **Tests:** unit tests of the header parser and comparison. e2e with a throwaway key on a `ci` server: no
+  credentials, a wrong key and the right key, on every `/dev/*` route, plus `/%64ev/outbox` and `/DEV/outbox`. A guard
+  test fails when a directory under `src/app/dev/` is missing from the e2e route list. e2e without the key stays as
+  today.
+- **Order (HS-3, C46):** on `master` and synced before any automation bypass, Shareable Link or Protection Exception
+  exists, at the latest Wed 13 Jan (H6b). Recommended in the EPIC-02 "Preview outbox hardening" enabler, with C45 and
+  C42.
 
 **Redirect rule (C20, D-017, SEC-10; 2026-12-04).** Application redirects come from `src/proxy.ts`
 (`NextResponse.redirect`), a route handler or a server action, never from `redirects()` in `next.config.ts`: Next.js
@@ -387,7 +792,10 @@ Reviewers flag any `redirects()` entry as a Major finding.
 | B1 | Account / email enumeration | I | Uniform register/reset responses; login error does not say which field |
 | B1 | XSS via food names | T, E | React escaping; Zod length/charset limits; CSP |
 | B1 | Abuse of search/match (cost) | D | Session required; 30-item cap; WAF rule fallback; Vercel DDoS mitigation |
+| B1 | Mass registration: Argon2 CPU and memory, Neon storage, User ID or email squatting (v1.0.9, NUT-17 SEC-01) | D, S | Sign-up throttle per IP, per email, per User ID and a hosted global cap, before any lookup or hash (above); Vercel Authentication on the preview until both throttles merge (D-013 extended); a Vercel WAF rule on `POST /register` as an interim fallback |
+| B1 | Reading the preview test mailbox, or other `/dev/*` pages, after passing Vercel's perimeter (bypass secret, Shareable Link, protection off) (v1.0.9, NUT-13 SEC-PM-01) | I, E | `DEV_PAGES_KEY` gate in `proxy.ts` (C46); only synthetic recipients stored or shown (C45); 7-day retention, no rows in backups (C42); owner checklist line in each review package (C47) |
 | B2 app ↔ Neon | Credential leak, SQL injection | I, T | Secrets in Vercel env only; Prisma parameterisation; least-privilege backup role |
+| B2 | Database or backup read yields a working reset link or session (v1.0.9, NUT-17 SEC-03) | I, E | Verification identifiers stored hashed (`storeIdentifier: "hashed"`, STORY-02.03); session cookie HMAC-signed with `BETTER_AUTH_SECRET`, so a stored token alone cannot be replayed; backups `age`-encrypted |
 | B2 | Data loss / bad migration | T, D | Expand → contract; drift check; daily encrypted backup + restore drill |
 | B3 Resend / Sentry | Health data leaving to processors | I | Email contains only link + name; Sentry PII scrubbing, server-only, no request bodies |
 | B4 CI / supply chain | Malicious dependency, secret in repo | T, E | Lockfile, Dependabot, npm audit, Semgrep, Gitleaks; Vercel builds only from Santhosh's fork, which changes only when he syncs it; agents hold no Vercel or Neon credentials |
@@ -403,7 +811,7 @@ Reviewers flag any `redirects()` entry as a Major finding.
 |-----|---------|----------|-------|----------------|
 | Local | Development | Docker Compose Postgres 17 (`docker-compose.yml`) | outbox | developer |
 | CI | Tests, build | Postgres 17 service container | outbox | workflows in repo |
-| Preview (Vercel project `nutrelia` on the fork `sanprojects76/Nutrelia-App`; fork `master` → Preview; Production branch `release`, never built) | Sprint reviews (D-002) | `nutrelia-preview` via the native Neon integration, Neon branch `preview/master`, synthetic only | Resend from S2 + outbox copy (outbox only in S1) | Santhosh |
+| Preview (Vercel project `nutrelia` on the fork `sanprojects76/Nutrelia-App`; fork `master` → Preview; Production branch `release`, never built) | Sprint reviews (D-002) | `nutrelia-preview` via the native Neon integration, Neon branch `preview/master`, synthetic only | Resend from S2 + outbox copy (outbox only in S1); synthetic recipients only (C45) | Santhosh |
 | Production | Not part of v1.0 delivery (v1.0 is invite-only on the preview, D-010). Any public launch needs the legal review and reopens hosting and licence decisions | New Neon project | Resend with verified domain | Santhosh |
 
 Feature flags: plain env-driven booleans in `src/config/features.ts` (e.g. `FEATURE_EXTERNAL_SEARCH=false` until v1.1);
@@ -425,7 +833,8 @@ seeded with synthetic data in the job and discarded afterwards. No Vercel or Neo
 3. **security** (parallel): Gitleaks, `npm audit --audit-level=high`, Semgrep (TypeScript/React/Next rules).
 
 `nfr.yml` (`workflow_dispatch`, run by QA once per sprint and before G8; ~15 min): same local build and service
-container, 20,000 synthetic foods → Lighthouse CI (mobile, simulated 4G throttling) on Log in, Diary, Add food → k6
+container, 20,000 synthetic foods → Lighthouse CI (mobile, simulated 4G throttling): a guest pass on Register and Log in and
+a signed-in pass on Diary and Add food (§7, v1.0.9) → k6
 search and match at 20 and 50 VUs → ZAP baseline. Reports are uploaded as artifacts and linked in the QA report.
 
 `backup.yml` (S6 enabler, full specification in §9.7): a PR self-test of the backup files, plus a twice-daily
@@ -572,7 +981,7 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 | Production Branch = `release` | Same | None. Every build of the fork's `master` is a Preview; no production deploy in v1.0 |
 | Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same | None. The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
 | `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct, migrations) | Same names, injected by the integration | None. Runtime uses `DATABASE_URL`; `prisma migrate deploy` uses `DATABASE_URL_UNPOOLED` |
-| Vercel Authentication on | Same | None. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped** for CI: CI never calls the preview (§9.2). The uptime monitor (action 8b, from Jan) is its only user, on `/api/live` only (OQ-ARCH-12) |
+| Vercel Authentication on | Same | None. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped** for CI: CI never calls the preview (§9.2). The uptime monitor (action 8b, from Jan) is its only user, on `/api/live` only, and it is created only after C46 is synced (OQ-ARCH-12, closed in v1.0.9). **Never create a Shareable Link or a Deployment Protection Exception** (D-026) |
 | Fork `sanprojects76/Nutrelia-App` connected to Vercel, synced by hand | Same | Addition: the sprint increment must be on `sankumar76` `master` before the sync (§9.2 sprint flow) |
 | (not in the guide) Function region | `sin1`, set in the repo's `vercel.json` | Addition, no action needed. Vercel's default region (US East) would add ~200 ms per database query against Singapore and break NFR-01/11. Check that Settings → Functions shows Singapore |
 
@@ -582,19 +991,21 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 |---|--------|-----------|
 | 1 | Fork `sankumar76/Nutrelia-App` to `sanprojects76/Nutrelia-App`. Create the Vercel project `nutrelia` from the fork (Next.js preset, root `./`, Build Command default), and set Production Branch to `release`. Until the S1 setup story is merged, the first build is expected to fail | Tue 8 Dec |
 | 2 | Vercel → Storage → add **Neon** (native integration): database `nutrelia-preview`, region AWS Singapore `ap-southeast-1`, environments **Preview and Development only**, preview branching on. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` | Tue 8 Dec |
-| 3 | Vercel → Settings → Environment Variables, **Preview** environment. Enter names exactly as written; values are never written in docs: `BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD` (keep in your password manager; it opens the seeded demo accounts), `APP_ENV` = `preview`, `EMAIL_TRANSPORT` = `outbox`. For each secret, generate a value with `openssl rand -base64 32` (Git Bash). For `BETTER_AUTH_SECRET`, `npx @better-auth/cli secret` also works. Use a different value for each | Thu 10 Dec |
-| 4 | Email provider **Resend** (free tier, about 3,000 emails/month, 100/day). Create an account and an API key with "sending access", then add to Preview: `RESEND_API_KEY` = the key, `EMAIL_FROM` = `Nutrelia <onboarding@resend.dev>` (until you verify your own domain), and change `EMAIL_TRANSPORT` to `resend`. On the preview every email is also copied to the `/dev/outbox` test mailbox. Register test accounts with Resend test addresses such as `delivered+tester1@resend.dev`, never a real inbox | Tue 15 Dec (S2 has AUTH-03/04; review 17 Dec). Until then: `/dev/outbox` only |
+| 3 | Vercel → Settings → Environment Variables, **Preview** environment. Enter names exactly as written; values are never written in docs: `BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD` (keep in your password manager; it opens the seeded demo accounts), `APP_ENV` = `preview`, `EMAIL_TRANSPORT` = `outbox`. For each secret, generate a value with `openssl rand -base64 32` (Git Bash). For `BETTER_AUTH_SECRET`, `npx @better-auth/cli secret` also works. Use a different value for each. **3b (v1.0.9, C46):** add `DEV_PAGES_KEY` the same way (keep it in your password manager; your browser asks for it on `/dev/*` pages, any user name). Set it **before** the sync that brings the hardening story; without it that build fails and the previous preview keeps running | Thu 10 Dec; 3b before the first sync after the EPIC-02 hardening story merges |
+| 4 | Email provider **Resend** (free tier, about 3,000 emails/month, 100/day). Create an account and an API key with "sending access", then add to Preview: `RESEND_API_KEY` = the key, `EMAIL_FROM` = `Nutrelia <onboarding@resend.dev>` (until you verify your own domain), and change `EMAIL_TRANSPORT` to `resend`. On the preview every email to a test address is also copied to the `/dev/outbox` test mailbox. Register test accounts with Resend test addresses such as `delivered+tester1@resend.dev`, or addresses ending in `example.test`, never a real inbox: the preview refuses any other address (C45). Never set `RESEND_DEBUG` or `RESEND_BASE_URL` (C42, SEC-05) | Tue 15 Dec (S2 has AUTH-03/04; review 17 Dec). Until then: `/dev/outbox` only |
 | 5 | Leave Deployment Protection → Vercel Authentication on. Sign in to Vercel once on your phone | Thu 10 Dec |
 | 6 | **Opening each review package:** 1. Sync the fork (sanprojects76/Nutrelia-App → Sync fork → Update branch). 2. Wait for the Vercel build (Deployments shows "Ready", about 3–5 min; migrations and the synthetic seed run inside the build). 3. Open the preview link on laptop and phone and follow the package's steps. Then glance at the Neon usage figure (compute hours, storage) against §9.4 | Each review: 12, 17, 22, 27 Dec; 1, 6, 11, 15 Jan; S9 / release on Tue 19 Jan |
 | 7 | INDB workbook, IFCT 2017 table and licence evidence (ADR-006). Put the files in `data/reference/incoming/` on this computer (gitignored) | Tue 22 Dec |
 | 8a (H6a) | **Backup switch-on, about 20 min, no code change** (§9.7): 1. Install `age` (`winget install FiloSottile.age`), run `age-keygen -o nutrelia-backup.key`, and keep the key file in your password manager plus one offline copy, never in the repo or chat. 2. In the Neon SQL Editor on branch `preview/master`, run the role script from `ops/backup/README.md`, using your own strong password. 3. GitHub `sankumar76/Nutrelia-App` → Settings → Secrets and variables → Actions: add the secret `BACKUP_DATABASE_URL` (the role's **direct**, non-pooled connection string with `sslmode=require`); add the variables `BACKUP_AGE_RECIPIENT` (the `age1…` public key printed by `age-keygen`) and `BACKUP_ENABLED` = `true`. 4. Actions → backup → Run workflow once, and check it is green | **Wed 6 Jan (S6 review) at the latest. Recommended with the S5 review on Fri 1 Jan.** Steps 1 to 3 can be done any time, even before the S6 story merges |
-| 8b (H6b) | Sentry project (`SENTRY_DSN` in Preview), one alert test via `/dev/fail` on the preview, and an uptime monitor on **`/api/live`** (v1.0.4; never on `/api/health`, which wakes the database, §9.4). The preview is behind Vercel Authentication, so the monitor needs Vercel's Protection Bypass for Automation (sent as the `x-vercel-protection-bypass` header, or query parameter if the monitor cannot send headers); see OQ-ARCH-12. Setting the monitor up earlier gives more availability data for NFR-08 | Wed 13 Jan |
+| 8b (H6b) | Sentry project (`SENTRY_DSN` in Preview), one alert test via `/dev/fail` on the preview, and an uptime monitor on **`/api/live`** (v1.0.4; never on `/api/health`, which wakes the database, §9.4). The preview is behind Vercel Authentication, so the monitor needs Vercel's Protection Bypass for Automation (sent as the `x-vercel-protection-bypass` header, or query parameter if the monitor cannot send headers); see OQ-ARCH-12 (closed in v1.0.9). **Create the bypass only after the `DEV_PAGES_KEY` gate (C46) is on `master` and synced (HS-3).** The `/dev/fail` alert test asks for `DEV_PAGES_KEY`. Setting the monitor up earlier gives more availability data for NFR-08 | Wed 13 Jan |
 | 9 (H6c) | **Restore drill, one command, about 15 min, in Git Bash with Docker running:** `bash ops/backup/restore-drill.sh --key <path to nutrelia-backup.key>`. Pass the report file it prints (timings and row counts, no personal data) to QA | Tue 12 or Wed 13 Jan (S8), with a retry possible until Fri 15 Jan |
 
 Migrations: yes, they run in the Vercel build (`prisma migrate deploy` over `DATABASE_URL_UNPOOLED`, then the
 idempotent synthetic seed). Never run migrations or SQL by hand. The only exception is the one-off backup role script in H6a (§9.7). No `CRON_SECRET` is needed on the preview, because
 Vercel cron runs only on production deployments; it is set at launch. Rules for the preview: made-up names and test
-addresses only, no real health details (D-005, NFR-20). If the preview is not ready by 12 Dec, the review package
+addresses only, no real health details (D-005, NFR-20); from the hardening story the code refuses real-looking email
+addresses (C45). **Review-package checklist line (C47, every package):** "Vercel Authentication on; no Shareable Links or
+Protection Exceptions; automation bypass only for the monitor, and only after C46". If the preview is not ready by 12 Dec, the review package
 falls back to running the named `master` commit locally (RISK-008).
 
 ### 9.6 Licence and terms constraints (C5 c, input to OQ-04)
@@ -634,7 +1045,9 @@ only: the scheduled job needs no `npm ci`, which keeps it short.
 
 Workflow-wide: `permissions: contents: read`; `concurrency: backup` (no cancel-in-progress); actions pinned to commit
 SHAs; `set -euo pipefail` in every script; no step echoes the connection string. **`backup.sh`:** `pg_dump
---format=custom --no-owner --no-privileges` over the direct (non-pooled) connection → `pg_restore --list` must succeed and
+--format=custom --no-owner --no-privileges --exclude-table-data=email_outbox` over the direct (non-pooled) connection
+(v1.0.9, C42: the table's structure is kept so a restore matches the migrations, but test-mailbox links never reach
+an artifact; the manifest lists it as "data excluded") → `pg_restore --list` must succeed and
 list `_prisma_migrations` (this catches an empty or truncated dump) → plaintext `manifest.txt` with the UTC time,
 `pg_dump --version`, the latest applied migration and the exact row count per table (classification internal, no personal
 data) → `age -r "$BACKUP_AGE_RECIPIENT"` → plaintext dump deleted → warning if the encrypted file is > 5 MB (§9.4 storage
@@ -715,33 +1128,75 @@ Proposed ACs:
 ```
 src/
   app/                       Next.js routes (Server Components by default)
-    (auth)/                  login, register, verify-email, forgot-password, reset-password
+    (auth)/                  layout.tsx (signed-out shell), register (NUT-17); login, verify-email, forgot-password,
+                             reset-password (S2)
     (app)/                   signed-in shell: diary/[date], diary/[date]/add-food, foods, foods/new, foods/[id]/edit,
                              foods/find, onboarding/[step], settings/(profile|targets|security|data)
     (legal)/                 privacy, terms, attributions
-    api/                     auth/[...all], foods/search, log/match, diary/[date]/meals, me/export, cron/daily, health, live
-    dev/outbox/, dev/fail/   test mailbox and alert-test route (404 unless EMAIL_TRANSPORT=outbox or APP_ENV=preview)
+    api/                     foods/search, log/match, diary/[date]/meals, me/export, cron/daily, health, live;
+                             auth/[...all] only when a story mounts an allow-listed Better Auth handler (§8, v1.0.7)
+    dev/                     every /dev/* route sits behind the DEV_PAGES_KEY gate in proxy.ts when the key is set
+                             (required on the preview; v1.0.9, C46, §8)
+    dev/outbox/              test mailbox (NUT-13; 404 unless EMAIL_TRANSPORT=outbox or APP_ENV=preview; on the
+                             preview lists synthetic recipients of the last 7 days only, C45, C42)
+    dev/fail/                alert-test probe (STORY-01.08; 404 unless APP_ENV is local, ci or preview; never production; §8)
+    error.tsx                root error boundary (NUT-15, SCR-24); strings from messages/error-page.en.json (§10 exception)
+    not-found.tsx            404 page (NUT-15)
+    global-error.tsx         root-layout fault page (STORY-01.08; §8 error surfaces; same message file as error.tsx)
     dev/components/          shadcn component gallery (NUT-14; 404 unless APP_ENV is local, ci or preview; never production)
-  actions/                   Server Actions per feature (thin: auth guard → Zod → service → Result)
+  actions/                   Server Actions per feature (thin: auth guard → Zod → service → Result);
+                             auth.ts (registerAction, NUT-17; login and logout from NUT-18)
   components/ui/             shadcn/ui (CLI-generated only; local edits per ADR-005)
   components/<feature>/      app-shell, diary, food, auth, targets, account
+  components/auth/           (NUT-17) register-form.tsx (markup only), use-register-form.ts (form state, submit,
+                             preload of the lazy schema), register-outcome.ts (pure Result → form mapping),
+                             register-error-summary.tsx, register-text-field.tsx, password-field.tsx,
+                             password-strength.tsx (meter view), register-labels.ts; values only from
+                             contracts/*-fields.ts, never a Zod schema (§7 "Form routes" rule 1)
   components/common/         theme-provider, logo, style-nonce/ (CSP nonce bridges, §8)
   components/dev/            parts of the /dev pages only (never imported outside src/app/dev)
   i18n/request.ts            next-intl request config
   lib/                       PURE domain code, no I/O, shared with the browser (≥ 80% coverage):
-                             nutrition, parser, targets, text, dates, contracts (Zod DTOs), result, errors,
-                             security-headers.ts (CSP builder), utils.ts (configured `cn`), zod-config.ts
+                             nutrition, parser, targets, text/ (initials.ts: avatar initials, NUT-15), dates.ts,
+                             contracts/ (Zod DTOs: auth.ts holds the register schema; zod-free auth-fields.ts holds
+                             field names, message keys, length constants and key guards for client modules;
+                             field-errors.ts maps field-error keys; §7 "Form routes"),
+                             zod-form-resolver.ts (lazy-schema resolver), zod-config.ts (jitless `z`, the only zod
+                             import, §8), zod-surface.ts (the named Zod calls the contracts use, NUT-17),
+                             password-strength.ts (meter scoring, NUT-17), safe-next.ts (`next` path guard and the
+                             `x-pathname` header name, NUT-17), request-path.ts (malformed percent-encoding check),
+                             result, errors, security-headers.ts (CSP builder), utils.ts (configured `cn`),
+                             sidebar-state.ts (side-menu cookie, NUT-15; §8 cookie inventory), breakpoints.ts,
+                             route-focus.ts, lazy-module.ts, linkify.ts, format-utc-timestamp.ts
   server/                    server-only (`import "server-only"`): db.ts, health.ts (deep check behind /api/health),
-                             auth/, services/, repositories/, email/, log/, rate-limit/,
-                             config/ (env-schema.ts pure, env.ts server-only)
-  config/                    nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts
+                             config/ (env-schema.ts pure, env.ts server-only), redirect-to-today.ts,
+                             auth/ (NUT-17: auth.ts Better Auth config, argon2.ts, common-passwords.ts (fail-closed
+                             loader), guards.ts (`requireUser`, `getSessionUser`), origins.ts (base URL, trusted
+                             origins, `secureCookies`)),
+                             email/ (NUT-13: index.ts, email-sender.ts (port + `validateMessage`), email-policy.ts
+                             (mailbox gate, `isSyntheticRecipient` C45), create-email-sender.ts (transport choice and
+                             preview routing), outbox-adapter.ts, resend-adapter.ts),
+                             services/ (auth-service.ts, email.ts (`OutboxStore`, purge on write), outbox.ts),
+                             repositories/ (user-repository.ts, email-outbox.ts),
+                             log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17), rate-limit/ (S2)
+  config/                    traced-files.ts (files traced into password-setting routes, §8 rule 5; NUT-17),
+                             rate-limits.ts (S2: AUTH-06 and sign-up limits, §8),
+                             nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts,
+                             app.ts (DEFAULT_TIME_ZONE until profile.time_zone, AS-SM-03),
+                             nav.ts (shell navigation items; the only file that names feature items, NUT-15)
   messages/en.json           every user-visible string (NFR-10)
+  messages/error-page.en.json  root error-boundary strings only (the single §10 exception, v1.0.7)
   generated/                 Prisma client (gitignored, `postinstall`, §9.2 rule 3)
   instrumentation.ts         runtime env check at boot
-  proxy.ts                   request ID, CSP nonce, security headers, auth redirect
+  proxy.ts                   CSP nonce, security headers, malformed-path rewrite, `x-pathname` request header for
+                             the guards (always overwritten), `/dev/*` key gate (C46); request ID (STORY-01.08);
+                             never touches the database
 prisma/                      schema.prisma, migrations/, seed/ (reference.ts, preview.ts, index.ts)
 data/reference/              canonical CSVs (after H4 licence evidence) + README (attribution, versions); incoming/ gitignored
-scripts/                     reference/convert-*.ts, vercel-build.ts (called by the `vercel-build` npm script)
+data/auth/                   common-passwords.txt + README.md (source and licence; NUT-17, §8 rule 5)
+scripts/                     reference/convert-*.ts, vercel-build.ts (called by the `vercel-build` npm script),
+                             check-build-trace.ts (asserts the traced files after `next build`, NUT-17);
+                             check-js-budget.ts (#35, not built yet)
 docker/postgres-init/        local and CI database init SQL (shadow database for the drift check)
 vercel.json                  function region sin1
 ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh, README.md (bash; §9.7)
@@ -752,12 +1207,22 @@ tests/                       tests that have no single source file to sit next t
   scripts/                   unit tests for scripts/** (Vitest `include` covers src and tests only)
   design/                    token, contrast and hex-scan checks for globals.css (NUT-14)
   lint/                      ESLint rule probes and guards
-  support/                   shared test helpers (no tests), e.g. files.ts, seed-scan.ts
+  support/                   shared test helpers (no tests): files.ts, seed-scan.ts, intl.ts (en.json translator
+                             for unit tests), render.tsx (renders async Server Components in Vitest),
+                             auth-secret.ts (labelled test-only Vitest signing key, NUT-17)
   stubs/                     module stubs for Vitest (e.g. server-only)
   fixtures/, factories/      synthetic data only (D-005)
   seed-scan.test.ts          repository-wide synthetic-data scan (NFR-04)
 e2e/                         Playwright specs + axe (qa-engineer)
-.github/workflows/           ci.yml, backup.yml; dependabot.yml
+  global-setup.ts            registers one throwaway user through the real form and saves its cookies (NUT-17)
+  support/                   e2e helpers (no specs): auth.ts (credentials, register helper, saved-session cookie),
+                             db.ts (direct test-database access for state no page can change), next-server.ts and
+                             variant-server.ts (extra servers with other env values, spawned with no shell),
+                             local-database.ts, app-ready.ts, outbox-db.ts, shell.ts, gallery.ts, QA helpers
+  nfr/                       (v1.0.9) session.ts: signed-in cookie for the `nfr.yml` Lighthouse pass (§7)
+playwright/.auth/            saved e2e browser state (gitignored)
+.github/workflows/           ci.yml, nfr.yml (`workflow_dispatch`, §7), backup.yml; dependabot.yml
+.github/lighthouserc*.json   Lighthouse CI configs: guest pass and signed-in pass (§7, v1.0.9)
 ```
 
 Rules: unit tests sit next to the code (`*.test.ts`, `*.test.tsx`). Tests go under `tests/` only when there is no
@@ -778,14 +1243,41 @@ needs more gets a provider at the **nearest route-group layout or server parent*
 `en.json` follow features (`Auth`, `Diary`, `Foods`, `Settings`, `Common`) so the pick stays short. Reviewers check this
 under coding standards §7.
 
+**The one exception to the single message file (v1.0.7, NUT-15 STD-01; NFR-10, PRF-02).** Root error boundaries are
+Client Components in the root segment, so everything they import loads on every route. Next.js gives them only
+`error` and `reset`, so a parent cannot pass strings in as props. Importing `en.json` there shipped every string of the
+app to every page (NUT-15 measured `/diary/[date]` at 199.03 KiB with the split, §7). Rejected alternatives:
+- `en.json` in `error.tsx`: over budget.
+- A root-layout provider with a picked namespace: it breaks rule (2) and adds the next-intl client runtime to every route.
+- A build step that generates the file from an `en.json` namespace: one more moving part for four strings.
+
+**Exact scope:**
+1. Exactly one extra file, `src/messages/error-page.en.json`. It holds a flat set of strings used only by
+   `src/app/error.tsx` and, from STORY-01.08, `src/app/global-error.tsx`. No other file imports it, and no other
+   string goes into it.
+2. Its brand text must not drift from `en.json`. `documentTitle` must equal `App.titleTemplate` with `title` in place
+   of `%s`, asserted in `error.test.tsx` (STD-02).
+3. **Guard:** `tests/config/message-files.test.ts`, added in NUT-15, fails when:
+   - `src/messages/` holds any file other than `en.json` and `error-page.en.json`;
+   - any file other than the two boundaries imports `error-page.en.json`;
+   - the file holds anything but string values.
+
+A new message file needs a new architecture ruling and an edit to that test's allow-list. Copy editors and
+translators are pointed to the error-page strings by this section and by the §10 tree. This is easy to reverse (move
+four strings back), so it is recorded here, not in an ADR.
+
 **UI conventions (v1.0.5, #33 and the NUT-14 reviews).**
 1. **Forms.** The shadcn CLI 4.24.1 `form` item is an empty stub, and shadcn's own form guide now uses `field`. So a
-   form is react-hook-form `useForm` with `zodResolver` (the same schema as the server action, from
+   form is react-hook-form `useForm` with a Zod resolver (`zodFormResolver` from v1.0.8, last bullet; the same schema as the server action, from
    `src/lib/contracts`), with `Controller` around each control and `Field` / `FieldLabel` / `FieldDescription` /
    `FieldError` from `ui/field`.
    - Each control gets `aria-invalid` and `Field` gets `data-invalid`.
    - Server `fieldErrors` from a `Result` go back into the form with `setError`.
    - The `separator` component is a dependency of `field`.
+   - (v1.0.8, NUT-17) The resolver is the project's own `zodFormResolver` (`src/lib/zod-form-resolver.ts`), not
+     `@hookform/resolvers`, which bundles Zod 3 and Zod 4 support together (about 85 KiB). It takes a loader, and the
+     browser gets the schema lazily. Client modules import only `contracts/<x>-fields.ts` values and types. The rules
+     and the fallback are in §7 "Form routes".
 2. **`cn`: one configured helper (QLT-03, STD-01).** `src/lib/utils.ts` builds `cn` with `createCn` from `cn/config`.
    It extends the class groups with every custom theme utility that could conflict:
    - `font-size`: `text-h1`, `text-h2`, `text-body`, `text-small`;
@@ -796,6 +1288,23 @@ under coding standards §7.
    `no-restricted-imports` allows `cn` / `cn/config` only in `utils.ts`. After each `shadcn add`, re-point the
    generated `cn` import; this counts as a lint-only edit (ADR-005). `utils.test.ts` asserts that a custom size never
    removes a colour, for example `cn("text-foreground", "text-h2")` keeps both.
+
+   **Compiled tables, generation point ruled (v1.0.8, #47 / NUT-15 PRF-03).** When #47 lands (or earlier, as the
+   §7 "Form routes" fallback), `utils.ts` uses `createCn` from `cn/engine` with tables from `cn build`, and keeps the
+   same `extend`.
+   - The tables are a **committed generated file**, `src/lib/cn-tables.generated.ts`. Its header names the command
+     and the `cn` version.
+   - An npm script `cn:build` regenerates it.
+   - Rejected: generating at install. `postinstall` stays exactly `prisma generate`, pinned by the NUT-12 tests. Also,
+     a gitignored file goes stale between installs, which would let class merges go silently wrong locally.
+   - Rejected: generating with `withCn`. It runs only when Next starts, so `tsc`, ESLint and Vitest would not see the
+     file.
+   - **Staleness guard:** `tests/config/cn-tables.test.ts` runs `cn build` into a temp file and fails on any
+     difference, with the message "run npm run cn:build". CI therefore catches a class added without regenerating.
+   - `utils.test.ts` is rewritten against classes that are valid in our `@theme`, because `shadow-sm` is not a step
+     in this project.
+   - The ESLint allow-list adds `cn/engine` in `utils.ts` only.
+   - Easy to reverse (one file plus a test), so there is no ADR. ADR-005's `cn` note still holds.
 3. **Toasts.** Import `toast` from `@/components/ui/sonner`, never from `sonner` (§8 bridge).
 4. **Providers.** `TooltipProvider` is not in the root layout (about 30 KB gzipped on every route). The app shell
    (`(app)` layout, NUT-15) adds it only if the shell uses tooltips, and the route budget (§7) is re-measured.
@@ -817,7 +1326,7 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | UI helpers (NUT-14, approved v1.0.5) | `class-variance-authority` 0.7.1; **`cn` 0.5.2** (shadcn-ui/cn, MIT, no dependencies, `sideEffects: false`; replaces `clsx` + `tailwind-merge`, which are **not** used); `tw-animate-css` 1.4.0; `@tailwindcss/postcss` 4.3.5 | Exact-pinned | Installed by CLI 4.24.1. `cn` is pre-1.0, so it is configured and wrapped once in `src/lib/utils.ts` (§10 UI rule 2). If it is ever abandoned, swapping back to `clsx` + `extendTailwindMerge` is a one-file change (STD-01, SEC-04) | MIT | ADR-005 |
 | UI build-time dev dependency (approved v1.0.5) | `shadcn` 4.24.1 (devDependency) | Exact-pinned | `globals.css` imports `shadcn/tailwind.css` (16 KB of custom variants and keyframes that the generated components rely on); nothing else from the package is loaded. Accepted although it adds about 150 packages to CI and Vercel installs (SEC-04). Lockfile check on 2026-12-05: no package in its tree has an install script, and `npm audit --audit-level=high` reports 0. **Revisit trigger:** a high advisory or an install script in its tree. Then copy `tailwind.css` into `src/styles/` with the CLI version in a header comment, and drop the devDependency. Reviewer-security checks `hasInstallScript` in lockfile diffs for this tree | MIT | ADR-005 |
 | Font | Inter via `next/font/google`, weights 400/600/700, `display: swap`, **`preload: false`** | bundled with Next.js | Downloaded at build time and self-hosted from `/_next/static` at runtime: no browser request to Google (NFR-04, §12 row 19). `preload: false` (approved v1.0.5) because Next.js sends the preload as a `Link` response header that repeats the CSP nonce (NUT-11 AC8-11). The font is found through the stylesheet, and swap with the adjusted fallback keeps CLS near zero. If `nfr.yml` Lighthouse shows font-related LCP or CLS misses, revisit. A build needs network access to Google Fonts; fallback if that breaks the build: commit the OFL file and use `next/font/local` | OFL-1.1 | ADR-005 |
-| Forms / validation | react-hook-form, Zod, @hookform/resolvers; shadcn `field` (+ `separator`) instead of the empty `form` item (approved v1.0.5, §10 UI rule 1) | 7.92.0 / 4.6.7 / 7.0.12 | Coding standards. Zod runs jitless (§8) | MIT | — |
+| Forms / validation | react-hook-form, Zod, @hookform/resolvers; shadcn `field` (+ `separator`) instead of the empty `form` item (approved v1.0.5, §10 UI rule 1) | 7.92.0 / 4.6.7 / 7.0.12 | Coding standards. Zod runs jitless (§8). Production forms use the project's `zodFormResolver` with a lazily loaded schema; `@hookform/resolvers` is for the `/dev/components` gallery only (v1.0.8, §7 "Form routes") | MIT | — |
 | Client data | TanStack Query | 5.x | Abortable live search | MIT | — |
 | Strings | next-intl | 4.x | NFR-10 | MIT | — |
 | ORM / DB | Prisma ORM + `@prisma/adapter-pg`, PostgreSQL 17 (Neon) with `pg_trgm` | Prisma 7.10 (8.x is RC only) | Mandated; trigram search | Apache-2.0 / PostgreSQL | ADR-001, ADR-003 |
@@ -915,7 +1424,7 @@ S9 holds LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 (D-011). New: TGT-07 (D-007).
 | Enabler stories (release plan §3) | Component / section |
 |-----------------------------------|---------------------|
 | S1 (3): repo scaffold and CI; Prisma and Neon (`vercel-build`); email config | §9.2 `ci.yml`, §10; §5.3, ADR-001; C14 |
-| S2 (3): observability; consent notice and privacy policy draft; constants summary for the dietitian | C15, §9.3; C02 + `(legal)` routes; C05 config (incl. TGT-07 threshold) |
+| S2 (3): observability (incl. `/dev/fail` and `global-error.tsx`, #45); consent notice and privacy policy draft; constants summary for the dietitian | C15, §9.3, §8 error surfaces; C02 + `(legal)` routes; C05 config (incl. TGT-07 threshold) |
 | S3 (0.5): INDB/IFCT licence and attribution record | C07, ADR-006, `data/reference/README.md`, issue #4 |
 | S6 (+0.5, proposed in v1.0.1, pending product-owner and scrum-master): daily encrypted backup job and restore tooling | `backup.yml`, `ops/backup/` (§9.7), NFR-08, NFR-17 |
 | S8 (2): restore drill record (from the H6c report) and e2e/release package; attribution and privacy pages | §9.7, NFR-08; `(legal)` routes, C07 |
@@ -944,7 +1453,10 @@ the sprint in every cell matches the PRD.
 | Sentry alert is a count threshold, not "5xx > 2%" (A-ARCH-03) | Weaker alert semantics on Hobby | Revisit with Vercel Pro log drains | Before launch |
 | Sonner style-nonce bridge depends on import order (v1.0.5, §8) | If `sonner` is evaluated before `begin.ts` (for example after a direct import elsewhere), its `<style>` is blocked and toasts lose their layout | `no-restricted-imports` allows `sonner` only in `ui/sonner.tsx` (NUT-14); the e2e CSP console check on `/` fails on any violation; remove the bridge when Sonner supports a nonce | developer (NUT-14 lint rule); Dependabot PRs for `sonner` must pass e2e |
 | `style-src-attr 'unsafe-inline'` (ADR-007) | Style attributes are no longer a second line of defence after an HTML-injection bug. The residual is UI redressing only: no script, no cross-origin `url()` | React escaping, no `dangerouslySetInnerHTML`, `img-src` / `font-src` / `connect-src` stay `'self'`; `style` props never carry user or database text (Major finding) | reviewer-security per story |
-| JS budget creep (NUT-14 PRF-01) | `/` uses 150.3 KB of the 200 KB budget before the shell, forms and search land | Measurement defined in §7; CI check | [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (developer; placement by product-owner) |
+| JS budget creep (NUT-14 PRF-01; updated v1.0.8) | The floor shared by every route is 170.34 KiB of 200 (NUT-17 head 24202b9), so a route has about 30 KiB for its own code. `/register` was 225.35 KiB before the lazy-schema rule | Measurement in §7; lazy form schemas (§7 "Form routes"); compiled `cn` tables cut the floor by about 19 KiB; CI check with the Zod-in-first-load assertion | [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (first S2 enabler); [#47](https://github.com/sankumar76/Nutrelia-App/issues/47) (before the first S2 Diary client-code story) |
+| Preview test mailbox readable after Vercel's perimeter is passed (NUT-13 SEC-PM-01, Major from STORY-02.03; RISK-020) | Takeover of preview accounts through live reset links; real addresses exposed | C45 synthetic recipients only, C46 `DEV_PAGES_KEY` gate, C42 retention and backup exclusion, C47 checklist line; HS-1 to HS-3 (§8, v1.0.9) | EPIC-02 "Preview outbox hardening" enabler before STORY-02.03; [#67](https://github.com/sankumar76/Nutrelia-App/issues/67), [#68](https://github.com/sankumar76/Nutrelia-App/issues/68), [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
+| Registration not throttled until S2 (NUT-17 SEC-01, Major accepted under D-013) | Argon2 CPU and memory exhaustion, Neon storage fill, User ID or email squatting | Sign-up throttle (§8, v1.0.9) with AUTH-06; preview behind Vercel Authentication until both merge | product-owner places it in S2 (STORY-02.05 or its own story) |
+| Throttle and outbox rows on the preview are never purged by the daily job (Vercel cron runs on production only) | `auth_attempt` and `email_outbox` grow; old links linger | Purge on write for both tables; read filter on the outbox (§8, v1.0.9) | The S2 throttle story and the hardening story |
 | Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
 
 ## 16. Open questions, assumptions, issues for other roles
@@ -958,11 +1470,31 @@ accepts its `delivered+<label>@resend.dev` test recipients from the shared `onbo
 domain; if not, NFR-16 is measured once Santhosh verifies a domain, and the preview keeps using `/dev/outbox` ·
 A-ARCH-09 while TGT-07 applies, custom calories (TGT-02) cannot go below maintenance (§4) · A-ARCH-10 Santhosh's machine has
 Docker Desktop (already used for local development) and an authenticated `gh` CLI for the H6c drill (§9.7); if not, QA
-gives him the two install commands.
+gives him the two install commands · **A-ARCH-12 (v1.0.9)** on the preview the register action refuses a real-looking
+email with a field error before anything is written (same predicate as C45), pending OQ-ARCH-13 · **A-ARCH-13
+(v1.0.9)** sign-up limits: 10 per hour per IP, 5 per hour per email and per User ID, 30 successful per 24 h on hosted
+environments (§8); tuneable in `src/config/rate-limits.ts` without an architecture change.
 
 **Open questions:** OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
-formats are as in ADR-006 (by 22 Dec). **OQ-ARCH-12 (v1.0.4; owner solution-architect with Santhosh; needed by H6b,
-Wed 13 Jan):** which free monitor Santhosh uses and whether it can send the `x-vercel-protection-bypass` header. Vercel
+formats are as in ADR-006 (by 22 Dec).
+**OQ-ARCH-13 (v1.0.9; owner product-manager; needed by Thu 17 Dec, the D-026 decision date):** on the preview, may the
+register form refuse a real-looking email address with a field error, for example "On the test version, use an
+address ending in example.test or a Resend test address" (A-ARCH-12)? The architecture's outbox rule (C45: drop, typed
+`VALIDATION`, fixed log line) does not depend on the answer; only the register-time check does.
+**OQ-ARCH-12: CLOSED in v1.0.9 (C46, D-026).** The ruling:
+1. The monitor is any free monitor that can send a custom request header. It sends `x-vercel-protection-bypass` and
+   calls `/api/live` only. The query-parameter form is acceptable only if no header option exists, and then only on
+   `/api/live`, because the secret then sits in the monitor's URL.
+2. The bypass is created only after C46 is on `master` and synced (HS-3). With C46 the bypass no longer opens `/dev/*`,
+   and with C45 the mailbox holds no real address.
+3. Until the sign-up throttle and AUTH-06 are both merged, the bypass stays only in the monitor. If it leaks, the
+   preview counts as reachable (D-013, NUT-17 SEC-01): Santhosh rotates it in Vercel.
+4. No Shareable Link or Protection Exception is created in v1.0.
+5. A-ARCH-11 stands: if no free monitor sends a header or parameter, NFR-08 availability comes from Vercel deployment
+   status and Sentry until launch.
+
+History: *(v1.0.4; owner solution-architect with Santhosh; needed by H6b,
+Wed 13 Jan):* which free monitor Santhosh uses and whether it can send the `x-vercel-protection-bypass` header. Vercel
 Authentication blocks unauthenticated requests before any function runs, so a monitor without the bypass sees only
 401. The bypass secret then lives in the monitor's settings; it skips Deployment Protection only, not app sign-in, and
 Santhosh rotates it in Vercel if the monitor account is closed. ASSUMPTION A-ARCH-11: the chosen free monitor accepts a
@@ -970,6 +1502,85 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.9 rulings (2026-12-13; Jira NUT-1, NUT-13, NUT-17; GitHub #61, #67, #68):**
+  - **scrum-master:** the EPIC-02 "Preview outbox hardening" enabler (D-026 (7)) quotes §8 "Preview outbox", "Outbox
+    retention without a scheduler" and "Developer pages", plus §9.5 action 3b and §9.7. It is Ready only after
+    OQ-ARCH-13 is answered or A-ARCH-12 is accepted. STORY-02.03's Dev Context quotes the §8 token rule
+    (`storeIdentifier: "hashed"` and its test) and NUT-17 SEC-05: with `requireEmailVerification: true`, a duplicate
+    email gets a synthetic success with `token: null`, and both cases get one answer.
+  - **product-owner:** add the §8 sign-up throttle to the **S2 backlog** (in STORY-02.05 with AUTH-06, or as its own
+    S2 story). It is the exit criterion of the NUT-17 SEC-01 condition. The architect does not write the story.
+  - **product-manager:** OQ-ARCH-13 by Thu 17 Dec. Confirm or change A-ARCH-13 (sign-up limits).
+  - **qa-engineer:** `nfr.yml` per §7 "`nfr.yml` measures the signed-in Diary" (PRF-01), before the next dispatch.
+    Test conditions for C45, C46 and the sign-up throttle are listed in §8.
+  - **developer, NUT-17 or NUT-18 (one line):** the post-sign-in redirect targets `/diary/<today>`, not `/diary`
+    (§7 item 5). Take it in whichever PR touches the action next.
+  - **developer (hardening story):** C45 in `email-policy.ts`, `create-email-sender.ts` and `services/outbox.ts`;
+    C42 purge on write in `services/email.ts`; C46 in `proxy.ts`, `env-schema.ts` and `.env.example`; SEC-05 lines in
+    README and `.env.example`. **(S6 backup enabler):** `--exclude-table-data=email_outbox` (§9.7).
+  - **master:** C42, C45 and C46 have their architecture decisions (D-026 asked for them by Thu 17 Dec). OQ-ARCH-12 is
+    closed. Recommend the D-013 extension for NUT-17 SEC-01 with the exit criterion "sign-up throttle **and** AUTH-06
+    on `master`".
+  - **orchestrator → Santhosh:** §9.5 action 3b (`DEV_PAGES_KEY`) before the first sync after the hardening story.
+    The C47 checklist line goes in every review package.
+- **v1.0.8 JS budget ruling (2026-12-12; Jira NUT-17, NUT-18; §7 "Form routes"):**
+  - **developer, NUT-17:**
+    - Move the zod-free parts of `contracts/auth.ts` to `contracts/auth-fields.ts`: field names, message keys,
+      `isRegisterErrorKey` and the length constants. `auth.ts` keeps the schema and re-exports them.
+    - `zodFormResolver` takes a loader and caches the promise. A failed load passes the values through and is retried
+      (rule 3).
+    - `RegisterForm` preloads the schema on mount.
+    - Add the lint guard and its probe (rule 5).
+    - Tests: the resolver with a loader (success, failure falls through, a single import), and the existing form and
+      e2e on-blur cases unchanged.
+    - The PR states `/register`, `/login` (if present), `/diary/[date]` and `/` in bytes and KiB, plus the deferred
+      schema chunk.
+    - Only if `/register` is still above 204,800 B after this: implement #47 in this story, as ruled in §10 UI rule 2.
+  - **developer, NUT-18:** build `/login` the same way from the first commit: `contracts/login.ts` (schema) plus
+    `login-fields.ts` if the form needs constants. Same resolver, preload and PR figures.
+  - **reviewer-performance:** gate treatment in §7 "Form routes". Check that no first-load chunk of `/register` or
+    `/login` holds `_zod` (grep the chunk files listed in `.next/diagnostics/route-bundle-stats.json`).
+  - **developer, #35:** add the Zod-in-first-load assertion and the deferred-chunk listing (§7 script notes).
+  - **developer, #47:** the generation point is ruled (§10 UI rule 2): a committed `cn-tables.generated.ts`,
+    `npm run cn:build`, and the staleness guard test. Due before the first S2 story that adds client code to
+    `/diary/[date]`, or earlier through the NUT-17/18 fallback.
+  - **scrum-master:** the S2 story that adds the consent checkbox to `/register` quotes the §7 re-measure rule.
+- **v1.0.7 rulings (2026-12-11; Jira NUT-15, NUT-17, NUT-18, NUT-19):**
+  - **developer, NUT-15:** add `tests/config/message-files.test.ts` and the STD-02 drift assertion (§10 exception). No
+    other code change for STD-01.
+  - **developer, NUT-17:**
+    - §8 "Sign-up and sign-in surface" rules 1-3 and 5. Do not create `api/auth/[...all]`. Use `nextCookies()`.
+    - Prisma adapter `transaction: true` (§5.1 rule 1).
+    - `input: false` fields, `username` plugin limits, `rateLimit.enabled: false`.
+    - No IP address or user agent on sessions (§5.1 rule 4).
+    - The common-password file in `outputFileTracingIncludes`, with the `.nft.json` test.
+    - Zod imports per §8 (relative `.ts` path in Node-run files).
+    - Exact session cookie attributes in the PR (§8 inventory).
+  - **developer, NUT-18:** login and logout through actions only (§8 rule 1); the one-Argon2id timing rule (§8 rule 4).
+  - **developer, NUT-19:** the registration context and `user.create.before` guard (§8 rule 2). The atomic
+    user-and-profile write: transaction first, the conditioned fallback only if the spike requires it (§5.1 rule 1).
+    No backfill (§5.1 rule 2).
+  - **qa-engineer:** NUT-17 AC-9 and NUT-19 AC-5: direct `/api/auth/*` requests now get 404, so assert 404 and 0 rows
+    there. Test origin rejection on the Server Action. NUT-17 QA OQ-1 / NUT-19 OQ-2: a bypass stays a defect at the
+    QA-proposed severity. NUT-18 OQ-1 default (one Argon2 operation per path) is the binding rule. NUT-19 OQ-7: the
+    Sentry half of AC-7 stays a dormant check, carried into STORY-01.08.
+  - **product-owner:** NUT-19 AC-1 wording only if the compensating-delete fallback is used (§5.1 rule 1). NUT-17 AC-1:
+    drop `auth_verification` from the cascade clause (§5.1 rule 3).
+  - **scrum-master:** the S3 story that first reads `profile` gets a missing-row AC (§5.1 rule 2). The first
+    `react-remove-scroll` story quotes the §8 trigger.
+  - **orchestrator:** coding standards §7 says "initial JS ≤ 200 KB gzipped". It needs the KiB wording from §7, through
+    the owner of `docs/standards/` (NUT-15 PRF-01). Record the STD-01 exception in the decision log (master). Not ruled
+    in this pass: PRF-03 (`cn` compiled-mode spike) and where the Toaster goes on the Diary. Both are due before the first
+    S2 story that adds client code to `/diary/[date]`.
+- **NUT-15 rulings (v1.0.6, 2026-12-11; Jira NUT-15):**
+  - **scrum-master (S2 wave):** add `/dev/fail` and `global-error.tsx` to STORY-01.08's ACs as §8 error surfaces
+    describes ([#45](https://github.com/sankumar76/Nutrelia-App/issues/45)). H6b (13 Jan) depends on STORY-01.08 being
+    merged and synced.
+  - **developer, NUT-15:** `sidebar_state` as in the §8 cookie inventory (`Secure` on HTTPS, allow-list read). No
+    `/dev/fail` or `global-error.tsx` in NUT-15.
+  - **qa-engineer, NUT-15:** `nfr.yml` with the §7 assertions; render delay ≤ 300 ms reported as a diagnostic only.
+    AC9-02 expects `Max-Age` 1 year.
+  - **developer / product-owner, STORY-13.01:** the privacy page lists the §8 cookie inventory.
 - **NUT-14 / #33 rulings (v1.0.5, 2026-12-05):**
   - **developer, NUT-14 change required** (the consolidated fix pass):
     - (1) QLT-03: configure `cn` in `src/lib/utils.ts` with `createCn` from `cn/config`, extending `font-size`
@@ -985,9 +1596,11 @@ status and Sentry until launch, and product-manager is told.
     budget (§7).
   - **developer, NUT-17:**
     - `zod-config.ts` re-exports `z`, with `no-restricted-imports` on `zod` (§8);
-    - consent uses `z.literal(true)` on the server (§8);
+    - consent uses `z.literal(true)` on the server (§8); v1.0.7: this binds the first story with a consent checkbox
+      (S2), not NUT-17;
     - the form follows §10 UI rule 1.
-  - **developer, the first story with Dialog, Sheet, Popover or Select:** `setNonce` through `get-nonce` (§8).
+  - **developer, the first story that mounts a `react-remove-scroll` component** (v1.0.7 trigger, NUT-15 SEC-03;
+    list in §8): `setNonce` through `get-nonce` (§8).
   - **developer, #30:** add the SEC-12 message and `VERCEL` changes (§9.2 rule 1).
   - **qa-engineer:** update the NUT-11 and NUT-14 CSP assertions in the PR that lands ADR-007. Add the in-form hidden
     input check (computed `opacity: 0`) from ADR-007 Verification. Keep confirming `Generated Prisma Client` in the
