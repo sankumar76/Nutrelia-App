@@ -29,7 +29,7 @@ Node's WHATWG parser confirms the normalisation (probe by QA): `/.//evil.example
 
 ## Evidence
 - Vitest (`ac5-safe-redirect.test.ts`): AC5-02 (50,000 random strings, origin oracle) passes because the origin never changes; the stricter AC5-08 oracle (pathname after normalisation must not start with `//`) fails for all eight values (written as `it.fails`: 8 expected failures).
-- First full e2e run (all three engines): the case "same-site look-alikes that are real paths stay on the origin" failed with the aborted `evil.example` request (Chromium `net::ERR_FAILED`, Firefox `NS_ERROR_FAILURE`, WebKit "Blocked by Web Inspector"). The case was then split per value (see the e2e log in the report).
+- First full e2e run (all three engines): the case "same-site look-alikes that are real paths stay on the origin" failed with the aborted `evil.example` request (Chromium `net::ERR_FAILED`, Firefox `NS_ERROR_FAILURE`, WebKit "Blocked by Web Inspector"). The case was then split per value: `/.//evil.example`, `/%2e//evil.example`, `/..//evil.example` and `/a/..//evil.example` each leave the site in Chromium, Firefox and WebKit (12 of 12 expected failures fired; re-run of 2026-12-13); `/%2Fevil.example` and `/diary?x=1#a` stay on the site in all three.
 - Reviewer-security report `docs/06-reviews/NUT-18/security.md`, SEC-02 (CWE-601), reached the same finding from the Next.js source (`location.assign` on the hard-navigation branch).
 
 ## Suspected Area
