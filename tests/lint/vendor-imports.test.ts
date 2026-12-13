@@ -6,8 +6,9 @@ import {
   type LintProbe,
 } from "./eslint-probe";
 
-// Guard for the single-entry-point imports (also zod, below) (architecture sections 8 and 10, NUT-14 QLT-05 and
-// SEC-01): `sonner` only through `ui/sonner.tsx`, `cn` and `cn/config` only through `lib/utils.ts`.
+// Guard for the single-entry-point imports: `sonner` only through `ui/sonner.tsx`, `cn` and
+// `cn/config` only through `lib/utils.ts`, `zod` only through `lib/zod-config.ts` (architecture
+// sections 8 and 10; NUT-14 QLT-05, SEC-01; NUT-17).
 
 const RESTRICTED = "no-restricted-imports";
 

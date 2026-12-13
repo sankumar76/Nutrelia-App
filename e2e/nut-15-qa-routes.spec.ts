@@ -317,9 +317,14 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
       const response = await request.get("/diary/2026-11-18", {
         headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=${value}`) },
         failOnStatusCode: false,
+        maxRedirects: 0,
       });
-      // An 8 KB header may be refused by Node before the app sees it; never a 5xx.
+      // An 8 KB header may be refused by Node before the app sees it: never a 5xx, and never a
+      // redirect to /login, which would mean the hostile value cost the session. Every other value
+      // must reach the page and pass the content checks below (none may be skipped silently).
       expect(response.status()).toBeLessThan(500);
+      if (value.length < 8_000) expect(response.status()).toBe(200);
+      else expect(response.headers()["location"] ?? "").not.toContain("/login");
       if (response.status() === 200) {
         const html = await response.text();
         expect(html).not.toContain("<script>qa");

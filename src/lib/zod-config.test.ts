@@ -21,7 +21,17 @@ describe("zod-config (NUT-14 AC-4: no CSP violation from Zod)", () => {
 
 describe("zod surface (NFR-01: the bundler must be able to drop the rest of Zod)", () => {
   it("exposes only the names the app uses, not the whole library", () => {
-    expect(Object.keys(z).sort()).toEqual(["config", "email", "enum", "object", "string", "url"]);
+    expect(Object.keys(z).sort()).toEqual([
+      "config",
+      "email",
+      "enum",
+      "looseObject",
+      "object",
+      "record",
+      "string",
+      "unknown",
+      "url",
+    ]);
   });
 
   it("builds the schemas the app uses", () => {

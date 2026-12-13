@@ -30,6 +30,9 @@ EMAIL_TRANSPORT=outbox
 DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 DATABASE_URL_UNPOOLED=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 SHADOW_DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia_shadow
+# Fill in at least 32 random characters, one per environment (openssl rand -hex 32). Left empty,
+# the server refuses to start. Never commit a real value.
+BETTER_AUTH_SECRET=
 ```
 
 | Command              | What it does                                                                                  |
@@ -46,6 +49,25 @@ expand then contract, and a merged migration is never edited. The runtime uses t
 `@prisma/adapter-pg`; migrations and the seed use `DATABASE_URL_UNPOOLED`. Seeds, fixtures and factories are synthetic and
 use `example.test` addresses; a test fails on any other email domain. If the shadow database is missing (an older volume),
 create it once with `docker exec nutrelia-db createdb -U nutrelia nutrelia_shadow`.
+
+## Email
+
+`EMAIL_TRANSPORT` picks how the app sends email (`src/server/email`, architecture section 4 C14):
+
+- `outbox` (the default for local, CI and the preview until Resend is set up): each message is stored in the
+  `email_outbox` table and nothing leaves the app. Open `http://localhost:3000/dev/outbox` to read the messages and
+  click their links. The page lists the newest 100.
+- `resend`: sends through Resend and needs `RESEND_API_KEY` and `EMAIL_FROM` (`Nutrelia <onboarding@resend.dev>` until a
+  domain is verified). The app refuses to start without them. `/dev/outbox` is closed (404) unless `APP_ENV=preview`,
+  where every message is also copied to the outbox so testers can open links sent to made-up addresses.
+
+Messages are checked before any transport sees them: one plain recipient address, a one-line subject, and a body of
+at most 20,000 characters. A caller may add an `idempotencyKey` (one value per logical message) so that Resend delivers a message it receives
+twice only once. It must be an opaque, non-secret id such as `verify/<token row id>`, never the token value, an email
+address or other personal data.
+
+`deleteOutboxOlderThan(days)` in `src/server/repositories/email-outbox.ts` purges old rows (7-day retention); the daily
+job that calls it arrives with EPIC-02/13.
 
 Two probe routes (architecture section 6), both public and uncached:
 

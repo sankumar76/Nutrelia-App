@@ -43,24 +43,26 @@ function errorCode(error: unknown): string | undefined {
 }
 
 /**
- * Decides what a failed `signUpEmail` call means. A write failure is ambiguous: a concurrent sign-up
- * that took the User ID or the email a moment earlier violates a unique index, which Better Auth
- * reports the same way as a database fault. The tables are asked what happened.
+ * A write failure is ambiguous: a concurrent sign-up that took the User ID or the email a moment
+ * earlier violates a unique index, which Better Auth reports the same way as a database fault. The
+ * tables are asked what happened; a failure of that question is a real failure.
  */
+async function resolveWriteFailure(input: RegisterInput): Promise<RegisterFailure> {
+  try {
+    if (await usernameExists(input.username)) return "username_taken";
+    if (await emailExists(input.email)) return "account_conflict";
+  } catch {
+    return "internal";
+  }
+  return "internal";
+}
+
+/** Decides what a failed `signUpEmail` call means. */
 async function classifyFailure(error: unknown, input: RegisterInput): Promise<RegisterFailure> {
   const code = errorCode(error);
   if (code === USERNAME_TAKEN_CODE) return "username_taken";
   if (code !== undefined && EMAIL_EXISTS_CODES.has(code)) return "account_conflict";
-
-  if (code !== undefined && WRITE_FAILED_CODES.has(code)) {
-    try {
-      if (await usernameExists(input.username)) return "username_taken";
-      if (await emailExists(input.email)) return "account_conflict";
-    } catch {
-      return "internal";
-    }
-    return "internal";
-  }
+  if (code !== undefined && WRITE_FAILED_CODES.has(code)) return resolveWriteFailure(input);
   // A rejection with an HTTP status below 500 that belongs to no field (INVALID_EMAIL after our own
   // check passed, an unknown code): the generic conflict answer. Anything else is a real failure.
   if (isAPIError(error) && error.statusCode < 500) return "account_conflict";

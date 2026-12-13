@@ -15,7 +15,11 @@ export interface AuthOrigins {
   readonly baseURL: string;
   /** Exact origins, never a wildcard (ADR-002). */
   readonly trustedOrigins: readonly string[];
-  /** Cookies get `Secure` (and the `__Secure-` prefix) only when the origin is HTTPS. */
+  /**
+   * Cookies get `Secure` (and the `__Secure-` prefix) when the origin is HTTPS, and always on a
+   * preview, which is served over HTTPS whatever the host fallback says (SEC-02: a missing Vercel
+   * host must not turn the flag off).
+   */
   readonly secureCookies: boolean;
 }
 
@@ -44,5 +48,6 @@ export function buildAuthOrigins(input: OriginInput): AuthOrigins {
 
   // The first hosted origin wins: the production alias, else the branch alias, else the deployment.
   const baseURL = hosted[0] ?? LOCAL_ORIGINS[0];
-  return { baseURL, trustedOrigins, secureCookies: baseURL.startsWith("https://") };
+  const secureCookies = input.appEnv === "preview" || baseURL.startsWith("https://");
+  return { baseURL, trustedOrigins, secureCookies };
 }
