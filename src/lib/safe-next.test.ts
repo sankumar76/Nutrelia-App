@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginPath, safeNextPath } from "./safe-next";
+import { loginPath, safeNextPath, signedInTarget } from "./safe-next";
 
 describe("safeNextPath", () => {
   it.each(["/diary", "/diary/2026-11-18", "/diary/2026-11-18/add-food?meal=dinner&q=a%20b", "/"])(
@@ -48,5 +48,30 @@ describe("loginPath", () => {
     expect(loginPath()).toBe("/login");
     expect(loginPath("//evil.example")).toBe("/login");
     expect(loginPath("https://evil.example")).toBe("/login");
+  });
+});
+
+describe("signedInTarget", () => {
+  it("follows a safe next path and falls back to the Diary", () => {
+    expect(signedInTarget("/diary/2026-11-18")).toBe("/diary/2026-11-18");
+    expect(signedInTarget(undefined)).toBe("/diary");
+    expect(signedInTarget("//evil.example")).toBe("/diary");
+  });
+
+  // QLT-03: a next that is an auth page would redirect a signed-in visitor to the page they are on.
+  it.each([
+    "/register",
+    "/register?next=/register",
+    "/login",
+    "/login?next=/diary",
+    "/login/",
+    "/register#x",
+  ])("never sends a signed-in visitor to the auth page %s", (value) => {
+    expect(signedInTarget(value)).toBe("/diary");
+  });
+
+  it("does not mistake a longer path for an auth page", () => {
+    expect(signedInTarget("/registered")).toBe("/registered");
+    expect(signedInTarget("/diary?from=/register")).toBe("/diary?from=/register");
   });
 });

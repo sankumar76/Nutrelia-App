@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeading } from "@/components/app-shell/page-heading";
 import type { RegisterFormLabels } from "@/components/auth/register-labels";
 import { RegisterForm } from "@/components/auth/register-form";
-import { safeNextPath } from "@/lib/safe-next";
+import { signedInTarget } from "@/lib/safe-next";
 import { getSessionUser } from "@/server/auth/guards";
 
 interface RegisterPageProps {
@@ -66,7 +66,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
   if ((await getSessionUser()) !== null) {
     const { next } = await searchParams;
-    redirect(safeNextPath(Array.isArray(next) ? next[0] : next) ?? "/diary");
+    redirect(signedInTarget(Array.isArray(next) ? next[0] : next));
   }
 
   const t = await getTranslations("Auth.register");
