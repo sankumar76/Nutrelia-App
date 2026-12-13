@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.7 (2026-12-11: rulings on the NUT-15 reviews and the NUT-17 / NUT-19 prep questions. STD-01: `src/messages/error-page.en.json` is the one recorded exception to the single message file, for root error boundaries only, pinned by a guard test (§10, §4 C13, §7 NFR-10, §8 error surfaces). STD-05: §10 tree updated. SEC-03: the `get-nonce` duty belongs to the first story that mounts a `react-remove-scroll` component (§8, §16). PRF-01: the JS budget unit is KiB, 200 KiB = 204,800 bytes (§7). NUT-19 OQ-2 and NUT-17/18 QA questions: no Better Auth HTTP handler is mounted by default (a later one forwards an explicit allow-list), so `POST /api/auth/sign-up/email` answers 404 (NUT-17); every user insert is refused without a server-verified adult date of birth (NUT-19); `input: false` privileged fields, `username` limits 3-20, Better Auth limiter off, one-Argon2id login timing rule, common-password file traced into the bundle (§8 sign-up surface; ADR-002 amended); Prisma adapter `transaction: true`, no FK on `auth_verification`, no IP or user agent on sessions (§5.1). OQ-3: atomic outcome is the rule; one transaction first, compensating delete only as a tested fallback (§5.1). OQ-10: no backfill of `profile`; a missing row is tolerated (§5.1). NUT-17 prep: session cookie introduced by NUT-17, consent rule is for the first checkbox story (S2), Zod import wording for Node-run files (§8; ADR-007 wording amended). No FR, NFR target, scope or date change) |
-| Previous | 1.0.6 (2026-12-11: rulings on the NUT-15 QA open questions routed by product-owner. OQ-2: `/dev/fail` and `src/app/global-error.tsx` are owned by STORY-01.08 Observability (S2), gated like `/dev/components` (`local`, `ci`, `preview`), GitHub [#45](https://github.com/sankumar76/Nutrelia-App/issues/45) (§4 C15, §7 NFR-13, §8 error surfaces, §10). OQ-10: new §8 cookie inventory; `sidebar_state` is a functional preference cookie that needs no consent (feeds STORY-13.01, NFR-04, NFR-14). OQ-11: `nfr.yml` Lighthouse assertions fixed; LCP render delay is a diagnostic (300 ms target, warn only), not an assertion, because Lighthouse's simulated throttling does not compute it (§7). Carries v1.0.5 from PR #31 unchanged. No FR, NFR, scope or date change) |
+| Version | 1.0.8 (2026-12-12: JS budget ruling for NUT-17 `/register` (225.35 KiB) and NUT-18 `/login`. No budget exception and react-hook-form stays: the browser loads the form's Zod schema lazily inside the resolver, so Zod (about 29 KiB of the route's own 55 KiB) leaves the first-load JS; zod-free `*-fields.ts` contract files; a lint guard keeps Zod out of `src/components`; a failed schema load falls back to server validation; deferred-chunk rule and gate treatment for reviewer-performance (§7 "Form routes", §10 UI rule 1, §15, §16). Projected `/register` about 197 KiB, from analysis of the chunks; the developer's PR figure is the verification. #47 (compiled `cn`, −19 KiB floor) is the pre-decided fallback, and its generation point is ruled: a committed tables file with a staleness guard test (§10 UI rule 2). No FR, NFR target, scope or date change) |
+| Previous | 1.0.7 (2026-12-11: rulings on the NUT-15 reviews and the NUT-17 / NUT-19 prep questions. STD-01: `src/messages/error-page.en.json` is the one recorded exception to the single message file, for root error boundaries only, pinned by a guard test (§10, §4 C13, §7 NFR-10, §8 error surfaces). STD-05: §10 tree updated. SEC-03: the `get-nonce` duty belongs to the first story that mounts a `react-remove-scroll` component (§8, §16). PRF-01: the JS budget unit is KiB, 200 KiB = 204,800 bytes (§7). NUT-19 OQ-2 and NUT-17/18 QA questions: no Better Auth HTTP handler is mounted by default (a later one forwards an explicit allow-list), so `POST /api/auth/sign-up/email` answers 404 (NUT-17); every user insert is refused without a server-verified adult date of birth (NUT-19); `input: false` privileged fields, `username` limits 3-20, Better Auth limiter off, one-Argon2id login timing rule, common-password file traced into the bundle (§8 sign-up surface; ADR-002 amended); Prisma adapter `transaction: true`, no FK on `auth_verification`, no IP or user agent on sessions (§5.1). OQ-3: atomic outcome is the rule; one transaction first, compensating delete only as a tested fallback (§5.1). OQ-10: no backfill of `profile`; a missing row is tolerated (§5.1). NUT-17 prep: session cookie introduced by NUT-17, consent rule is for the first checkbox story (S2), Zod import wording for Node-run files (§8; ADR-007 wording amended). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.6 (2026-12-11: rulings on the NUT-15 QA open questions routed by product-owner. OQ-2: `/dev/fail` and `src/app/global-error.tsx` are owned by STORY-01.08 Observability (S2), gated like `/dev/components` (`local`, `ci`, `preview`), GitHub [#45](https://github.com/sankumar76/Nutrelia-App/issues/45) (§4 C15, §7 NFR-13, §8 error surfaces, §10). OQ-10: new §8 cookie inventory; `sidebar_state` is a functional preference cookie that needs no consent (feeds STORY-13.01, NFR-04, NFR-14). OQ-11: `nfr.yml` Lighthouse assertions fixed; LCP render delay is a diagnostic (300 ms target, warn only), not an assertion, because Lighthouse's simulated throttling does not compute it (§7). Carries v1.0.5 from PR #31 unchanged. No FR, NFR, scope or date change) |
 | Earlier | 1.0.5 (2026-12-05: rulings on GitHub #33 and the NUT-14 review wave, plus gate condition C26. **New ADR-007:** production CSP gains `style-src-attr 'unsafe-inline'` (attributes only; `style-src`, `script-src` unchanged), landing in NUT-15 (§8). Approved: shadcn `field` replaces the empty `form` item, with the forms convention in §10. The `cn` package replaces `clsx` + `tailwind-merge`, configured once in `src/lib/utils.ts` (QLT-03). `shadcn` is a devDependency, `radix-ui` is the unified package, and `baseColor` is `neutral` (ADR-005 amended). The Sonner style-nonce bridge, `get-nonce` for Radix style singletons, Zod jitless and Inter `preload: false` are covered in §8 and §11. JS budget measurement is in §7 (PRF-01). C26: §10 tree (STD-09), §5.3 migration wording (QLT-07, closes #25), `pg-connection-string` approved (STD-18), npm `allow-scripts` watch item (QLT-10), production refusal names its variable (SEC-12, §9.2 rule 1). No FR, NFR target or date change) |
 | Earlier | 1.0.4 (2026-12-04: rulings on the NUT-12 reviews. PRF-01: uptime monitors target a new DB-free `GET /api/live`; `/api/health` stays the deep check (AC-6 unchanged) and must never be polled on a schedule (§6, §7 NFR-08, §9.3, §9.4, §9.5 8b, §10). PRF-02: `postinstall: prisma generate`, CI drops its explicit generate step so every run proves a clean checkout builds (§9.2 rule 3). SEC-01: `vercel-build` guard also refuses `VERCEL=1` with empty `VERCEL_ENV` and a non-preview `VERCEL_TARGET_ENV` (§9.2 rule 1). SEC-02: seed environment guard due with STORY-02.02 (§9.2 rule 4). No FR or date change; NFR-08 measurement wording to product-manager (§16)) |
 | Earlier | 1.0.3 (2026-12-04: gate condition C20 (D-017, SEC-10) and GitHub #22 (NUT-13/NUT-14). §8 redirect rule and `style-src-attr` position tightened (ADR required); §10 `/dev/components` gallery; §11 Inter via `next/font/google`, shadcn/Tailwind 4 helper packages, `@axe-core/playwright` and `yaml` dev dependencies. No FR, NFR or date change) |
@@ -346,6 +347,80 @@ each PR that adds client code states the figure using this method. A route over 
 - Run it after a clean `next build`. Do not trust file timestamps, and fail if a listed chunk is missing.
 - List the root-segment floor (`error.tsx`, `not-found.tsx` graph) separately.
 - Exclude `/dev/*`.
+- (v1.0.8) Fail if a first-load chunk of any route holds Zod. The marker is the `_zod` property that every Zod 4 schema
+  carries. List each route's deferred (dynamically imported) chunks with their gzip sizes, for information.
+
+**Form routes: the schema loads lazily (v1.0.8, NUT-17 ruling, 2026-12-12; NFR-01).**
+*Measured* (§7 method, Turbopack build of `feat/NUT-17-register` 24202b9):
+
+| Part | KiB gzip |
+|------|----------|
+| `/register` total | 225.35 (230,756 B) |
+| Floor shared by every route (`/`, `/_not-found`) | 170.34 (174,431 B) |
+| `/register` own code | 55.0 |
+
+The 55.0 KiB of own code breaks down as:
+- Zod about 29 KiB. Zod 4 "classic" attaches every method to every schema, `toJSONSchema` included, so the named
+  `zod-surface.ts` list cannot shake it further. A rolldown build of the same four calls gives 22.3 KiB for classic
+  and 5.2 KiB for `zod/mini`.
+- react-hook-form about 13 KiB.
+- Field, label, separator, alert, button, icons and the form's own code about 13 KiB.
+
+The strength meter is our own code in `src/lib/password-strength.ts`, not zxcvbn, and costs about 1 KiB. Dropping
+react-hook-form alone gives about 212 KiB. It only gets under 190 KiB if client-side Zod goes too.
+
+*Options weighed:*
+- (a) **Drop react-hook-form on auth forms.** This means two form patterns, and client validation either disappears or
+  becomes a hand copy of the server rules, which breaks the one-schema rule (§10 UI rule 1). Rejected.
+- (b) **Budget exception with an expiry.** It defers the problem. The S2 consent checkbox lands on this route and adds
+  more. Rejected.
+- (c) **Lazy-load the strength meter.** It saves about 1 KiB. Not required.
+- (d) **`zod/mini` for browser contracts.** It saves about 24 KiB but changes how every contract is written. Kept in
+  reserve.
+- (e) **Load the schema lazily inside the resolver.** **Chosen.** react-hook-form resolvers may be async. Zod is not
+  needed for the first render (the H1 and the form are server-rendered) or for hydration, only at the first
+  validation, which is on blur or submit. So Zod leaves the first-load list and the one-schema rule stands.
+- (f) **Compiled `cn` tables** ([#47](https://github.com/sankumar76/Nutrelia-App/issues/47), −19 KiB on every
+  route). This is the floor lever. It stays due before the first S2 story that adds client code to
+  `/diary/[date]`. NUT-17 and NUT-18 need it only through the fallback below.
+
+*Projection:* `/register` should come to about **197 KiB** (about 202,000 B).
+- The Zod span in `/register`'s own chunk is 28.1 KiB. Without it the chunk goes from 45.28 to 17.21 KiB, cut at the
+  first `_zod` helper.
+- The async resolver adds a few hundred bytes.
+- This is analysis, not a build. The architect's spike build did not run: `npm ci` in the spike worktree failed under
+  machine load, and build-lock-3 was held. The developer's measurement in the PR is the verification.
+
+`/login` has no strength meter and no email schema, so it should be at or below `/register`.
+**Fallback, pre-decided:** if a route still measures above 204,800 B with rules 1 to 5 in place, the story pulls in
+[#47](https://github.com/sankumar76/Nutrelia-App/issues/47) (generation point ruled in §10 UI rule 2). That brings
+the floor down by about 19 KiB. It does not take a budget exception and does not drop react-hook-form.
+
+*Rules (binding for every form route):*
+1. A Client Component never imports a Zod value at runtime. It imports the zod-free `src/lib/contracts/<x>-fields.ts`
+   (field names, message keys, length constants, key guards) and `import type` from `<x>.ts`. The schema module is
+   reached only through `zodFormResolver(() => import("@/lib/contracts/<x>").then((m) => m.<x>Schema))`.
+2. `zodFormResolver` caches the import promise. A form preloads the schema once it mounts (an effect), so it has
+   normally arrived before the first blur.
+3. If the import fails (offline, deploy skew), the resolver returns the raw values with no errors, so client
+   validation is skipped. The Server Action parses with the same schema and stays authoritative, and its `fieldErrors`
+   reach the form through `setError` (§10 UI rule 1). A failed import is not cached, so the next validation retries.
+4. **Deferred chunks do not count toward the 204,800-byte first-load budget.** They must not be needed for the first
+   render, LCP or hydration. The PR lists them with their gzip size.
+5. Guard: ESLint `no-restricted-imports` in `src/components/**` bans `@/lib/zod-config`, `zod`, `zod/*` and
+   `@/lib/contracts/*` (except `*-fields` and `field-errors`), with `allowTypeImports: true`. `@hookform/resolvers`
+   is banned outside `src/components/dev/**`, where only the `/dev/components` gallery uses it. The rule excludes
+   `src/components/dev/**`, because `/dev/*` is outside the budget and its gallery schema imports `z`. A probe in
+   `tests/lint/` proves the rule. The #35 script adds the CI check (the `_zod` note above).
+
+*Gate treatment (reviewer-performance):*
+- The budget and its severities are unchanged. Over 204,800 bytes is **Major**.
+- For `/register` (NUT-17) and `/login` (NUT-18) this ruling **is** the architect referral that the 190 KiB control
+  asks for. Between 190 and 200 KiB, report the figure as **Info**, with no new referral, if rules 1 to 5 are met.
+- A Zod marker in a first-load chunk, or a static schema import in a client module, is a **Major** finding (it breaks
+  rule 1), whatever the total.
+- The next story that adds client code to `/register` or `/login` (the S2 consent checkbox) re-measures and is
+  referred again above 190 KiB.
 
 **`nfr.yml` Lighthouse assertions (v1.0.6, NUT-15 OQ-11, C32).** QA creates `nfr.yml` (`workflow_dispatch` only) with
 NUT-15. URLs on the local production build: `/` (follows the 307 to today's Diary), a fixed `/diary/<date>`, an unknown
@@ -888,7 +963,8 @@ src/
   i18n/request.ts            next-intl request config
   lib/                       PURE domain code, no I/O, shared with the browser (≥ 80% coverage):
                              nutrition, parser, targets, text/ (initials.ts: avatar initials, NUT-15), dates.ts,
-                             contracts (Zod DTOs), result, errors, security-headers.ts (CSP builder),
+                             contracts (Zod DTOs; zod-free `<x>-fields.ts` for client modules, §7 "Form routes"),
+                             zod-form-resolver.ts (lazy-schema resolver), result, errors, security-headers.ts (CSP builder),
                              utils.ts (configured `cn`), zod-config.ts, sidebar-state.ts (side-menu cookie name,
                              life and allow-list parse, NUT-15; §8 cookie inventory)
   server/                    server-only (`import "server-only"`): db.ts, health.ts (deep check behind /api/health),
@@ -967,12 +1043,16 @@ four strings back), so it is recorded here, not in an ADR.
 
 **UI conventions (v1.0.5, #33 and the NUT-14 reviews).**
 1. **Forms.** The shadcn CLI 4.24.1 `form` item is an empty stub, and shadcn's own form guide now uses `field`. So a
-   form is react-hook-form `useForm` with `zodResolver` (the same schema as the server action, from
+   form is react-hook-form `useForm` with a Zod resolver (`zodFormResolver` from v1.0.8, last bullet; the same schema as the server action, from
    `src/lib/contracts`), with `Controller` around each control and `Field` / `FieldLabel` / `FieldDescription` /
    `FieldError` from `ui/field`.
    - Each control gets `aria-invalid` and `Field` gets `data-invalid`.
    - Server `fieldErrors` from a `Result` go back into the form with `setError`.
    - The `separator` component is a dependency of `field`.
+   - (v1.0.8, NUT-17) The resolver is the project's own `zodFormResolver` (`src/lib/zod-form-resolver.ts`), not
+     `@hookform/resolvers`, which bundles Zod 3 and Zod 4 support together (about 85 KiB). It takes a loader, and the
+     browser gets the schema lazily. Client modules import only `contracts/<x>-fields.ts` values and types. The rules
+     and the fallback are in §7 "Form routes".
 2. **`cn`: one configured helper (QLT-03, STD-01).** `src/lib/utils.ts` builds `cn` with `createCn` from `cn/config`.
    It extends the class groups with every custom theme utility that could conflict:
    - `font-size`: `text-h1`, `text-h2`, `text-body`, `text-small`;
@@ -983,6 +1063,23 @@ four strings back), so it is recorded here, not in an ADR.
    `no-restricted-imports` allows `cn` / `cn/config` only in `utils.ts`. After each `shadcn add`, re-point the
    generated `cn` import; this counts as a lint-only edit (ADR-005). `utils.test.ts` asserts that a custom size never
    removes a colour, for example `cn("text-foreground", "text-h2")` keeps both.
+
+   **Compiled tables, generation point ruled (v1.0.8, #47 / NUT-15 PRF-03).** When #47 lands (or earlier, as the
+   §7 "Form routes" fallback), `utils.ts` uses `createCn` from `cn/engine` with tables from `cn build`, and keeps the
+   same `extend`.
+   - The tables are a **committed generated file**, `src/lib/cn-tables.generated.ts`. Its header names the command
+     and the `cn` version.
+   - An npm script `cn:build` regenerates it.
+   - Rejected: generating at install. `postinstall` stays exactly `prisma generate`, pinned by the NUT-12 tests. Also,
+     a gitignored file goes stale between installs, which would let class merges go silently wrong locally.
+   - Rejected: generating with `withCn`. It runs only when Next starts, so `tsc`, ESLint and Vitest would not see the
+     file.
+   - **Staleness guard:** `tests/config/cn-tables.test.ts` runs `cn build` into a temp file and fails on any
+     difference, with the message "run npm run cn:build". CI therefore catches a class added without regenerating.
+   - `utils.test.ts` is rewritten against classes that are valid in our `@theme`, because `shadow-sm` is not a step
+     in this project.
+   - The ESLint allow-list adds `cn/engine` in `utils.ts` only.
+   - Easy to reverse (one file plus a test), so there is no ADR. ADR-005's `cn` note still holds.
 3. **Toasts.** Import `toast` from `@/components/ui/sonner`, never from `sonner` (§8 bridge).
 4. **Providers.** `TooltipProvider` is not in the root layout (about 30 KB gzipped on every route). The app shell
    (`(app)` layout, NUT-15) adds it only if the shell uses tooltips, and the route budget (§7) is re-measured.
@@ -1004,7 +1101,7 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | UI helpers (NUT-14, approved v1.0.5) | `class-variance-authority` 0.7.1; **`cn` 0.5.2** (shadcn-ui/cn, MIT, no dependencies, `sideEffects: false`; replaces `clsx` + `tailwind-merge`, which are **not** used); `tw-animate-css` 1.4.0; `@tailwindcss/postcss` 4.3.5 | Exact-pinned | Installed by CLI 4.24.1. `cn` is pre-1.0, so it is configured and wrapped once in `src/lib/utils.ts` (§10 UI rule 2). If it is ever abandoned, swapping back to `clsx` + `extendTailwindMerge` is a one-file change (STD-01, SEC-04) | MIT | ADR-005 |
 | UI build-time dev dependency (approved v1.0.5) | `shadcn` 4.24.1 (devDependency) | Exact-pinned | `globals.css` imports `shadcn/tailwind.css` (16 KB of custom variants and keyframes that the generated components rely on); nothing else from the package is loaded. Accepted although it adds about 150 packages to CI and Vercel installs (SEC-04). Lockfile check on 2026-12-05: no package in its tree has an install script, and `npm audit --audit-level=high` reports 0. **Revisit trigger:** a high advisory or an install script in its tree. Then copy `tailwind.css` into `src/styles/` with the CLI version in a header comment, and drop the devDependency. Reviewer-security checks `hasInstallScript` in lockfile diffs for this tree | MIT | ADR-005 |
 | Font | Inter via `next/font/google`, weights 400/600/700, `display: swap`, **`preload: false`** | bundled with Next.js | Downloaded at build time and self-hosted from `/_next/static` at runtime: no browser request to Google (NFR-04, §12 row 19). `preload: false` (approved v1.0.5) because Next.js sends the preload as a `Link` response header that repeats the CSP nonce (NUT-11 AC8-11). The font is found through the stylesheet, and swap with the adjusted fallback keeps CLS near zero. If `nfr.yml` Lighthouse shows font-related LCP or CLS misses, revisit. A build needs network access to Google Fonts; fallback if that breaks the build: commit the OFL file and use `next/font/local` | OFL-1.1 | ADR-005 |
-| Forms / validation | react-hook-form, Zod, @hookform/resolvers; shadcn `field` (+ `separator`) instead of the empty `form` item (approved v1.0.5, §10 UI rule 1) | 7.92.0 / 4.6.7 / 7.0.12 | Coding standards. Zod runs jitless (§8) | MIT | — |
+| Forms / validation | react-hook-form, Zod, @hookform/resolvers; shadcn `field` (+ `separator`) instead of the empty `form` item (approved v1.0.5, §10 UI rule 1) | 7.92.0 / 4.6.7 / 7.0.12 | Coding standards. Zod runs jitless (§8). Production forms use the project's `zodFormResolver` with a lazily loaded schema; `@hookform/resolvers` is for the `/dev/components` gallery only (v1.0.8, §7 "Form routes") | MIT | — |
 | Client data | TanStack Query | 5.x | Abortable live search | MIT | — |
 | Strings | next-intl | 4.x | NFR-10 | MIT | — |
 | ORM / DB | Prisma ORM + `@prisma/adapter-pg`, PostgreSQL 17 (Neon) with `pg_trgm` | Prisma 7.10 (8.x is RC only) | Mandated; trigram search | Apache-2.0 / PostgreSQL | ADR-001, ADR-003 |
@@ -1131,7 +1228,7 @@ the sprint in every cell matches the PRD.
 | Sentry alert is a count threshold, not "5xx > 2%" (A-ARCH-03) | Weaker alert semantics on Hobby | Revisit with Vercel Pro log drains | Before launch |
 | Sonner style-nonce bridge depends on import order (v1.0.5, §8) | If `sonner` is evaluated before `begin.ts` (for example after a direct import elsewhere), its `<style>` is blocked and toasts lose their layout | `no-restricted-imports` allows `sonner` only in `ui/sonner.tsx` (NUT-14); the e2e CSP console check on `/` fails on any violation; remove the bridge when Sonner supports a nonce | developer (NUT-14 lint rule); Dependabot PRs for `sonner` must pass e2e |
 | `style-src-attr 'unsafe-inline'` (ADR-007) | Style attributes are no longer a second line of defence after an HTML-injection bug. The residual is UI redressing only: no script, no cross-origin `url()` | React escaping, no `dangerouslySetInnerHTML`, `img-src` / `font-src` / `connect-src` stay `'self'`; `style` props never carry user or database text (Major finding) | reviewer-security per story |
-| JS budget creep (NUT-14 PRF-01) | `/` uses 150.3 KB of the 200 KB budget before the shell, forms and search land | Measurement defined in §7; CI check | [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (developer; placement by product-owner) |
+| JS budget creep (NUT-14 PRF-01; updated v1.0.8) | The floor shared by every route is 170.34 KiB of 200 (NUT-17 head 24202b9), so a route has about 30 KiB for its own code. `/register` was 225.35 KiB before the lazy-schema rule | Measurement in §7; lazy form schemas (§7 "Form routes"); compiled `cn` tables cut the floor by about 19 KiB; CI check with the Zod-in-first-load assertion | [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (first S2 enabler); [#47](https://github.com/sankumar76/Nutrelia-App/issues/47) (before the first S2 Diary client-code story) |
 | Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
 
 ## 16. Open questions, assumptions, issues for other roles
@@ -1157,6 +1254,28 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.8 JS budget ruling (2026-12-12; Jira NUT-17, NUT-18; §7 "Form routes"):**
+  - **developer, NUT-17:**
+    - Move the zod-free parts of `contracts/auth.ts` to `contracts/auth-fields.ts`: field names, message keys,
+      `isRegisterErrorKey` and the length constants. `auth.ts` keeps the schema and re-exports them.
+    - `zodFormResolver` takes a loader and caches the promise. A failed load passes the values through and is retried
+      (rule 3).
+    - `RegisterForm` preloads the schema on mount.
+    - Add the lint guard and its probe (rule 5).
+    - Tests: the resolver with a loader (success, failure falls through, a single import), and the existing form and
+      e2e on-blur cases unchanged.
+    - The PR states `/register`, `/login` (if present), `/diary/[date]` and `/` in bytes and KiB, plus the deferred
+      schema chunk.
+    - Only if `/register` is still above 204,800 B after this: implement #47 in this story, as ruled in §10 UI rule 2.
+  - **developer, NUT-18:** build `/login` the same way from the first commit: `contracts/login.ts` (schema) plus
+    `login-fields.ts` if the form needs constants. Same resolver, preload and PR figures.
+  - **reviewer-performance:** gate treatment in §7 "Form routes". Check that no first-load chunk of `/register` or
+    `/login` holds `_zod` (grep the chunk files listed in `.next/diagnostics/route-bundle-stats.json`).
+  - **developer, #35:** add the Zod-in-first-load assertion and the deferred-chunk listing (§7 script notes).
+  - **developer, #47:** the generation point is ruled (§10 UI rule 2): a committed `cn-tables.generated.ts`,
+    `npm run cn:build`, and the staleness guard test. Due before the first S2 story that adds client code to
+    `/diary/[date]`, or earlier through the NUT-17/18 fallback.
+  - **scrum-master:** the S2 story that adds the consent checkbox to `/register` quotes the §7 re-measure rule.
 - **v1.0.7 rulings (2026-12-11; Jira NUT-15, NUT-17, NUT-18, NUT-19):**
   - **developer, NUT-15:** add `tests/config/message-files.test.ts` and the STD-02 drift assertion (§10 exception). No
     other code change for STD-01.

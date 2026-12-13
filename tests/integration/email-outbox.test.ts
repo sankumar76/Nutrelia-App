@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "../../src/generated/prisma/client";
+import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
 // NUT-13 against a real PostgreSQL 17 (architecture section 13: no database mocks). Every case
@@ -38,6 +39,7 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
     vi.stubEnv("DATABASE_URL", database.url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
+    vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
     return {
       repository: await import("../../src/server/repositories/email-outbox"),

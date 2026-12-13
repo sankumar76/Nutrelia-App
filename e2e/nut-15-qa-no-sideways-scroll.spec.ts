@@ -127,13 +127,40 @@ test.describe("AC10 no sideways scroll, ever", () => {
   }) => {
     const watch = await watchPage(page);
     const responses = watchResponses(page);
+    // GitHub #64 / DEF-018: Firefox logs a warning "Loading failed for the <script> with source
+    // <url>" for a chunk of ours in two cases that QA measured (request log of 8 runs): (a) our own
+    // next `goto` cancelled the download (`requestfailed`, NS_BINDING_ABORTED), (b) the chunk was
+    // delivered whole (200, request finished) and Firefox still reports the script element as failed
+    // (a second element for the same chunk, which it cancels); nothing is missing in either case.
+    // Only a warning that names a same-origin `/_next/static/chunks/` URL in (a) or (b) is tolerated.
+    // A chunk that fails any other way (404, 500, a network error, a blocked request, no answer) has
+    // no such record, and is still reported here and by `subresourceFailures` and the CSP checks.
+    const settled = new Set<string>();
+    page.on("requestfailed", (request) => {
+      if (/abort/i.test(request.failure()?.errorText ?? "")) settled.add(request.url());
+    });
+    page.on("response", (response) => {
+      if (response.status() === 200) settled.add(response.url());
+    });
     for (const width of FOUR_WIDTHS) {
       for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
         await open(page, width, 800, path);
       }
     }
     expect(responses.subresourceFailures()).toEqual([]);
-    expect(withoutDocument404Notes(watch.logged, responses.documents404())).toEqual([]);
+    const notAbortedByUs = withoutDocument404Notes(watch.logged, responses.documents404()).filter(
+      (line) => {
+        // Firefox words it: [warning] [JavaScript Warning: "Loading failed for the <script> with
+        // source “<url>”." {file: ...}] (curly quotes around the URL).
+        const source = /Loading failed for the <script> with source [“"]([^”"]+)[”"]/.exec(
+          line,
+        )?.[1];
+        return (
+          source === undefined || !source.includes("/_next/static/chunks/") || !settled.has(source)
+        );
+      },
+    );
+    expect(notAbortedByUs).toEqual([]);
     expect(await watch.violations()).toEqual([]);
   });
 });

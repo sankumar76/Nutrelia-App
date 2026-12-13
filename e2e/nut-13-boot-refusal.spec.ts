@@ -86,7 +86,8 @@ test("AC-7 outbox boots without the Resend variables", async () => {
     EMAIL_FROM: undefined,
   });
   try {
-    expect((await fetch(`${server.baseURL}/`)).status).toBe(200);
+    // `/register`, not `/`: since NUT-17 a guest on `/` is sent to /login, which is a 404 until NUT-18.
+    expect((await fetch(`${server.baseURL}/register`)).status).toBe(200);
   } finally {
     await server.stop();
   }

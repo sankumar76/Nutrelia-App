@@ -71,7 +71,9 @@ describe("AC4-21 Server Components by default", () => {
         (file) =>
           !file.startsWith("src/components/ui/") &&
           !file.startsWith("src/components/dev/") &&
-          !file.startsWith("src/components/common/"),
+          !file.startsWith("src/components/common/") &&
+          // The register form (NUT-17) is a feature folder of its own, not part of the shell.
+          !file.startsWith("src/components/auth/"),
       );
     // Collapse control, active-link detection, route focus, the tooltip wrapper if any, error page.
     const allowed =
@@ -154,14 +156,11 @@ describe("G-04 / G-06 no Checkbox in a production form, no Toaster in the root l
   });
 });
 
-describe("X-09 the placeholder user is imported only by the shell layout", () => {
-  it("placeholder-user is imported by (app)/layout.tsx and nowhere else in product code", () => {
-    const importers = productCode.filter(
-      (file) =>
-        file !== "src/components/app-shell/placeholder-user.ts" &&
-        /placeholder-user/.test(code(file)),
-    );
-    expect(importers).toEqual(["src/app/(app)/layout.tsx"]);
+describe("X-09 the placeholder user is gone (NUT-17 replaced it with the signed-in user)", () => {
+  it("no product code imports placeholder-user and the file no longer exists", () => {
+    const importers = productCode.filter((file) => /placeholder-user/.test(code(file)));
+    expect(importers).toEqual([]);
+    expect(srcFiles).not.toContain("src/components/app-shell/placeholder-user.ts");
   });
 });
 

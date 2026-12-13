@@ -9,6 +9,7 @@ import {
   snapshotDatabase,
   type TestDatabase,
 } from "../../integration/setup";
+import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import { createScratchProject } from "../nut-12/helpers";
 import { ADDR, BODY, KEY, SUBJECT, captureLogs, type LogCapture } from "./capture";
 
@@ -55,6 +56,7 @@ describe("NUT-13 QA on PostgreSQL", () => {
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
     vi.stubEnv("DATABASE_URL", database.url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
+    vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
     return {
       repository: await import("../../../src/server/repositories/email-outbox"),

@@ -75,6 +75,10 @@ jobs:
         run: npm run db:drift
       - run: npm test
       - run: npm run build
+      # The register route reads the common-password list at run time; the build must ship it
+      # (NUT-17 AC-3, architecture section 8). Fails when the route's trace lacks the file.
+      - name: Check the build trace
+        run: node scripts/check-build-trace.ts
 
   e2e:
     name: e2e
@@ -108,6 +112,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # A throwaway signing key for this job only (BETTER_AUTH_SECRET, 32 characters or more): made
+      # here, masked, and gone with the runner. CI holds no real secret (architecture 9.2).
+      - name: Generate a throwaway auth secret
+        run: |
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       # The real preview chain from a clean checkout (architecture 9.2, OQ-3): guard, environment
       # check, migrate, seed, then next build. VERCEL_ENV is unset in CI, so it runs. The app then
       # boots against a migrated and seeded database, as on the preview.

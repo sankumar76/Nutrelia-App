@@ -33,6 +33,53 @@
     "title": "Diary: {date}",
     "empty": "Nothing is logged for this day yet."
   },
+  "Auth": {
+    "register": {
+      "documentTitle": "Create account",
+      "title": "Create account",
+      "fields": {
+        "username": {
+          "label": "User ID",
+          "hint": "Use 3 to 20 letters, numbers or underscores."
+        },
+        "email": {
+          "label": "Email"
+        },
+        "password": {
+          "label": "Password",
+          "hint": "Use at least 8 characters with a letter and a number.",
+          "show": "Show password"
+        }
+      },
+      "strength": {
+        "label": "Password strength",
+        "prefix": "Strength: {level}",
+        "empty": "Not entered yet",
+        "weak": "Weak",
+        "fair": "Fair",
+        "good": "Good",
+        "strong": "Strong"
+      },
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "login": {
+        "prompt": "Already have an account?",
+        "link": "Log in"
+      },
+      "summaryTitle": "Check these before you continue",
+      "errors": {
+        "usernameInvalid": "Use 3 to 20 letters, numbers or underscores.",
+        "usernameTaken": "That User ID is taken. Try another.",
+        "emailInvalid": "Enter an email like name@example.com.",
+        "passwordRules": "Use at least 8 characters with a letter and a number.",
+        "passwordTooLong": "Use 128 characters or fewer.",
+        "passwordCommon": "That password is too common. Try a longer one that mixes words and numbers.",
+        "validation": "Check the fields below and try again.",
+        "conflict": "We could not create your account. Check your details and try again.",
+        "internal": "Something went wrong on our side. Please try again in a moment."
+      }
+    }
+  },
   "NotFound": {
     "documentTitle": "Page not found",
     "title": "We could not find that page",

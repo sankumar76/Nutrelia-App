@@ -26,7 +26,9 @@ describe("AC-3: the e2e job runs Playwright against the built app", () => {
   });
 
   it("AC3-03 the web server is awaited by URL and an existing server is never reused in CI", () => {
-    expect(config).toMatch(/url:\s*`http:\/\/localhost:\$\{PORT\}`/);
+    // A path on the server is fine (it must answer below 400: NUT-17 uses /api/live because a guest's
+    // "/" ends at /login, a 404 until NUT-18).
+    expect(config).toMatch(/url:\s*`http:\/\/localhost:\$\{PORT\}[^`]*`/);
     expect(config).toContain('reuseExistingServer: !process.env["CI"]');
   });
 
