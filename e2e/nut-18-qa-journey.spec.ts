@@ -86,9 +86,8 @@ test.describe("AC5-03 hostile next values in this engine (R-3)", () => {
     });
   }
 
-  // Values the server-side check accepts because they resolve on this origin (R-3 residual): the
-  // browser must still stay on the site after the redirect. One test each, so a failure names the value.
-  for (const next of ["/%2Fevil.example", "/..//evil.example", "/diary?x=1#a"]) {
+  // Same-site values that are real paths: the browser must stay on the origin.
+  for (const next of ["/%2Fevil.example", "/diary?x=1#a"]) {
     test(`same-site look-alike next=${next} stays on the origin (recorded)`, async ({
       page,
       baseURL,
@@ -97,12 +96,34 @@ test.describe("AC5-03 hostile next values in this engine (R-3)", () => {
       await openLogin(page, next);
       await fillLoginForm(page, user.username, user.password);
       await page.getByRole("button", { name: "Log in" }).click();
-      await page.waitForURL((url) => !url.pathname.startsWith("/login")).catch(() => undefined);
-      await test
-        .info()
-        .attach("landed", { body: page.url() || "(none)", contentType: "text/plain" });
+      await page.waitForURL((url) => !url.pathname.startsWith("/login"));
       expect(strangers, "requests to a foreign host after the log-in").toEqual([]);
       expect(new URL(page.url()).origin).toBe(new URL(baseURL ?? "").origin);
+    });
+  }
+
+  // DEF-022 / SEC-02 (G6 security review): dot segments that collapse to `//host`. The server check
+  // accepts them (same origin once resolved); the redirect then hands `//evil.example` to the browser's
+  // navigation and the person leaves the site. Expected failure until fixed; remove `test.fail` with the fix.
+  for (const next of [
+    "/.//evil.example",
+    "/%2e//evil.example",
+    "/..//evil.example",
+    "/a/..//evil.example",
+  ]) {
+    test(`DEF-022 next=${next} never leaves the site`, async ({ page }) => {
+      test.fail(
+        true,
+        "DEF-022: a path that collapses to //host is followed off-site after log-in (open redirect, AC-5)",
+      );
+      const strangers = await guardEvil(page);
+      await openLogin(page, next);
+      await fillLoginForm(page, user.username, user.password);
+      await page.getByRole("button", { name: "Log in" }).click();
+      await page
+        .waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 15_000 })
+        .catch(() => undefined);
+      expect(strangers, "requests to a foreign host after the log-in").toEqual([]);
     });
   }
 

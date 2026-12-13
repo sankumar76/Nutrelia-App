@@ -160,3 +160,30 @@ describe("AC5-02 property oracle", () => {
     expect(performance.now() - start).toBeLessThan(500);
   });
 });
+
+// DEF-022 / SEC-02 (G6 security review): a path whose dot segments collapse to `//host` is accepted,
+// because the check resolves it against a stand-in origin and the origin does not change. A browser
+// that follows the redirect hands the already-normalised `//host` to a navigation API and leaves the
+// site. The stricter oracle: the pathname after URL normalisation must not start with two slashes.
+// `it.fails` documents the open defect; remove it with the fix (the case then goes green on its own).
+describe("AC5-08 values that normalise to a protocol-relative path (DEF-022)", () => {
+  const COLLAPSING = [
+    "/.//evil.example",
+    "/%2e//evil.example",
+    "/%2E//evil.example",
+    "/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/a/..//evil.example",
+    "/././/evil.example",
+    "/diary/..//evil.example",
+  ] as const;
+  for (const value of COLLAPSING) {
+    it.fails(`${value} is refused or normalised to a single-slash path (DEF-022)`, () => {
+      const out = postLoginPath(value, NOW);
+      expect(new URL(out, ORIGIN).pathname.startsWith("//"), out).toBe(false);
+      expect(
+        safeNextPath(value) === undefined || !new URL(value, ORIGIN).pathname.startsWith("//"),
+      ).toBe(true);
+    });
+  }
+});
