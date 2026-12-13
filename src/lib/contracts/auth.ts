@@ -4,6 +4,9 @@ import {
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  USERNAME_PATTERN,
 } from "./auth-fields";
 
 // The register form's contract, shared by the browser (`zodFormResolver`) and the Server Action
@@ -21,7 +24,9 @@ const hasNumber = (value: string): boolean => /\p{Nd}/u.test(value);
 
 const username = z
   .string({ error: "usernameInvalid" })
-  .regex(/^[A-Za-z0-9_]{3,20}$/, { error: "usernameInvalid" });
+  .min(USERNAME_MIN_LENGTH, { error: "usernameInvalid" })
+  .max(USERNAME_MAX_LENGTH, { error: "usernameInvalid" })
+  .regex(USERNAME_PATTERN, { error: "usernameInvalid" });
 
 const email = z
   .email({ error: "emailInvalid" })
