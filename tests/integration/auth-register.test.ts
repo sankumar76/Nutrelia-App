@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as AuthServiceModule from "../../src/server/services/auth-service";
-import { Prisma } from "../../src/generated/prisma/client";
 import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
@@ -118,16 +117,15 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
     expect(accounts[0]?.providerId).toBe("credential");
     expect(accounts[0]?.password?.startsWith("$argon2id$v=19$m=19456,t=2,p=1$")).toBe(true);
 
-    // The password string is in no column of any table. Raw SQL on purpose (the same exception as
-    // seed.test.ts and migrations.test.ts): `table::text` renders every column, which Prisma cannot.
-    const dump = await database.db.$queryRaw<{ found: boolean }[]>(Prisma.sql`
-      SELECT (
-        (SELECT count(*) FROM app_user u WHERE u::text LIKE ${`%${data.password}%`}) +
-        (SELECT count(*) FROM auth_account a WHERE a::text LIKE ${`%${data.password}%`}) +
-        (SELECT count(*) FROM auth_session s WHERE s::text LIKE ${`%${data.password}%`}) +
-        (SELECT count(*) FROM auth_verification v WHERE v::text LIKE ${`%${data.password}%`})
-      ) > 0 AS found`);
-    expect(dump[0]?.found).toBe(false);
+    // The password string is in no column of any auth table: every row is read back through Prisma
+    // (no raw SQL) and serialised.
+    const rows = await Promise.all([
+      database.db.appUser.findMany(),
+      database.db.authAccount.findMany(),
+      database.db.authSession.findMany(),
+      database.db.authVerification.findMany(),
+    ]);
+    expect(JSON.stringify(rows)).not.toContain(data.password);
   });
 
   it("signs the person in: one session that lasts 24 hours and stores no IP address or user agent", async () => {
