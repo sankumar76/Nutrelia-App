@@ -819,3 +819,34 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - The finding is real but latent. No reachable deployment holds the data class today, so reopening a Done story would cost a gate cycle and buy no protection.
 - The data class arrives with STORY-02.03. Tying (b) to that gate, and HS-1 to the fork sync, means live links for real people never reach a page whose only protection is a perimeter the app cannot observe.
 - (a) is defence in depth. Its deadline follows the event that weakens the perimeter, the creation of a bypass. Until then, Santhosh's confirmation of the perimeter can stand in for (a), and only for (a).
+
+### NUT-13 story gate — post-merge addendum 2 (2026-12-13, OQ-SEC-PM-1 answered; D-026 (6) re-ruled)
+
+- **Decision:** the NUT-13 **CONDITIONAL GO stands** and nothing is reopened. HS-1 (ii) is **met** by the delivery lead's OQ-SEC-PM-1 answer. HS-1 (i), HS-2 and HS-3 are **unchanged**, C47 is **amended** and **HS-4 is new**. D-027 is superseded. Reasons are in D-031.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Evidence:** Santhosh's report of 2026-12-13, relayed by the main session: Vercel Authentication on, scope Standard Protection; no Protection Bypass for Automation secret, no Shareable Links, no Deployment Protection Exceptions. Master did not see the Vercel settings first-hand (D-002a). Vercel's Deployment Protection docs (Context7 `/websites/vercel`) say Standard Protection protects every deployment **except production domains**, and that production domains include the `.vercel.app` domains assigned to Production and any custom domain. Architecture §9.5 records the Production Branch `release` as never built.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| PM-5 | OQ-SEC-PM-1 answered "confirmed" | ✅ as of 2026-12-13 | Delivery lead's report (above). Closes OQ-SEC-PM-1 and meets HS-1 (ii) |
+| PM-6 | Perimeter covers the preview | ✅ | Standard Protection covers preview URLs and generated deployment URLs, which is everything the fork's `master` produces (architecture §9.5: every build is a Preview) |
+| PM-7 | Perimeter covers production | ❌ by design | Production domains stay public under Standard Protection. No Production deployment exists today (`release` never built; `env-schema.ts` has no `production` `APP_ENV`). Hence HS-4 |
+| PM-8 | Answer replaces C45 / C42 purge | ❌ not allowed | D-026 (e): the perimeter does not keep real addresses and live links out of the database and backups |
+
+**Preview hard stop, as it stands now (enforced by Santhosh, who alone syncs the fork; agents never deploy)**
+- **HS-1.** Mail-sending code (any caller of `getEmailSender()` or writer of `email_outbox`: STORY-02.03, and AUTH-04 / STORY-02.05 if it sends mail) is synced to the preview only when (i) **C45 and the C42 purge are on `master`** (unchanged) and (ii) C46 is on `master` **or** the C47 line is re-confirmed for that review package. (ii) is met today by the 2026-12-13 answer.
+- **HS-2 (unchanged).** If a re-confirmation shows any opening, or protection off, mail-sending code is not synced until the perimeter is restored and C45 and C46 are both on `master`.
+- **HS-3 (unchanged).** No automation bypass (the H6b monitor), Shareable Link or Protection Exception is created while the project serves mail-sending code unless C46 is on `master` and synced.
+- **HS-4 (new).** Nothing is deployed to Vercel **Production** (the `release` branch) and no custom domain is added to the project until G8 GO and the delivery lead's approval. Production domains are public under Standard Protection. A Production deployment never runs with a non-production `APP_ENV` such as `preview`. The C40 hard limit and the `production` `APP_ENV` hard stop apply to any Production deployment. Changing the scope to "All Deployments" does not lift HS-4.
+- **D-030 (unchanged):** the preview sign-up accepts only test domains before any sign-up reaches the preview.
+
+**Conditions (C47 amended; C45, C42 and C46 restated without change)**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C47 (amended) | product-owner (line) → **Santhosh** (re-confirmation); orchestrator (restates HS-1..HS-4) | `docs/08-sprint-reviews/sprint-NN-review.md`; `docs/project-state.md` | OQ-SEC-PM-1 is **closed** (answered 2026-12-13). The owner checklist line in every review package becomes: "Vercel Authentication on (Standard Protection or All Deployments); no Shareable Links or Protection Exceptions; automation bypass only for the monitor, and only after C46; nothing deployed to Production and no custom domain (HS-4)". Santhosh ticks it **before each fork sync that contains mail-sending code**. If it is not ticked, HS-1 (ii) needs C46 | Every review package from Sprint 2 on, before the fork sync |
+| C45, C42 purge | as in addendum 1 | as in addendum 1 | No change. Still required before any mail-sending code reaches the preview, and still blocking the STORY-02.03 story gate | STORY-02.03 story gate; HS-1 (i) |
+| C46 | as in addendum 1 | as in addendum 1 | No change to the content. It is **no longer needed before the first mail sync** while C47 is re-confirmed. It is still recommended in the EPIC-02 hardening story | Before any bypass mechanism, at the latest **Wed 13 Jan (H6b)**; HS-3 |
+
+**Risks:** RISK-020 revised to P2 × I4 = 8 🟡 (the perimeter is confirmed with no openings; a new trigger covers Production domains).
+**Decisions recorded:** D-031 (D-027 superseded; D-026 (6) re-ruled).
+**Effect on schedule:** none. The C45 work and the hardening story stay as planned for S2.
