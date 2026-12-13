@@ -3,7 +3,7 @@ import { APP_ENVS, type AppEnv, type EnvSource } from "../../src/server/config/e
 
 // The seed writes demo accounts with a known password, so it must never run where it is not meant
 // to (architecture section 9.2 rule 4, NUT-12 review SEC-02, gate condition C24, NUT-18 AC-10).
-// `prisma db seed` can be started without `vercel-build`, so the seed applies the same guard itself:
+// The seed command can be started without `vercel-build`, so the seed applies the same guard itself:
 // the function `vercel-build` uses (not a copy), plus an `APP_ENV` from the env schema's allow-list.
 
 export type SeedPermission =
