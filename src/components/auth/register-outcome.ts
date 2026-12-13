@@ -93,3 +93,18 @@ export function isSummaryVisible(summary: Summary | null, itemCount: number): bo
   if (summary === null) return false;
   return summary !== "fields" || itemCount > 0;
 }
+
+/** Where focus goes after a refusal (UX 4.4); `null` means leave it where it is. */
+export type FocusTarget = "summary" | "submit" | null;
+
+/**
+ * A conflict or the 18+ block moves focus to the summary and a server failure to the submit button. Both wait until
+ * submitting has ended: the button is disabled while sending (a disabled button cannot take focus,
+ * QLT-02), and `isSubmitting` turns true before `summary` is cleared, so on a retry the old
+ * summary must not take focus back while the new request runs (QLT-11).
+ */
+export function focusTargetFor(summary: Summary | null, submitting: boolean): FocusTarget {
+  if (submitting) return null;
+  if (summary === "conflict" || summary === "underage") return "summary";
+  return summary === "internal" ? "submit" : null;
+}

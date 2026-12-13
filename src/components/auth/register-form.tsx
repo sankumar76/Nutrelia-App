@@ -1,22 +1,19 @@
 "use client";
 
-import { LoaderCircleIcon } from "lucide-react";
-import { useRef, type MouseEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { useRef } from "react";
 import { PasswordField } from "./password-field";
 import type { RegisterFormLabels } from "./register-labels";
 import { RegisterErrorSummary } from "./register-error-summary";
+import { RegisterSubmitButton } from "./register-submit-button";
 import { RegisterTextField } from "./register-text-field";
 import { useRegisterForm } from "./use-register-form";
-
-/** Stops a mouse or touch press from moving focus (and so from blurring the field being edited). */
-function keepFocusOnPress(event: MouseEvent<HTMLButtonElement>): void {
-  event.preventDefault();
-}
 
 /**
  * The register form (SCR-02, AC-1 to AC-5, AC-10; NUT-19 AC-2, AC-4, AC-8). Behaviour is in `useRegisterForm`; the refusals
  * of the server are mapped in `register-outcome.ts`.
+ *
+ * A few lines over the 40-line guideline (coding standards section 1) by design: the body is
+ * declarative markup, one element per field, with no branches. A new field adds one element here.
  */
 export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -70,29 +67,12 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         announceError={announceError}
       />
 
-      <Button
+      <RegisterSubmitButton
         ref={submitRef}
-        type="submit"
-        disabled={form.busy}
-        aria-busy={form.busy}
-        // DEF-019: pressing the button used to blur the last field first. Its message then appeared,
-        // the button moved, and the release landed beside it: the first click was lost. Cancelling
-        // the press keeps focus where it is, so nothing moves; the click still submits, and a
-        // failed submit moves focus to the first invalid field (AC-2). Keyboard use is unchanged.
-        onMouseDown={keepFocusOnPress}
-      >
-        {form.busy ? (
-          <>
-            <LoaderCircleIcon
-              aria-hidden="true"
-              className="animate-spin motion-reduce:animate-none"
-            />
-            {labels.submitting}
-          </>
-        ) : (
-          labels.submit
-        )}
-      </Button>
+        busy={form.busy}
+        label={labels.submit}
+        busyLabel={labels.submitting}
+      />
     </form>
   );
 }

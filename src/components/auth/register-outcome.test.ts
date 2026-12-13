@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { fail, ok } from "@/lib/result";
-import { isNavigationError, isSummaryVisible, outcomeOf, settle } from "./register-outcome";
+import {
+  focusTargetFor,
+  isNavigationError,
+  isSummaryVisible,
+  outcomeOf,
+  settle,
+} from "./register-outcome";
 
 // The register form's reading of the action's answer (AC-1, AC-2, AC-5, AC-6, UX 4.4). The
 // redirect case is QLT-01: a successful sign-up makes Next reject the action's promise with a
@@ -141,4 +147,23 @@ describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
   it("shows the summary for the block with no list items", () => {
     expect(isSummaryVisible("underage", 0)).toBe(true);
   });
+});
+
+describe("focusTargetFor (QLT-02, QLT-11)", () => {
+  it.each([
+    ["conflict", "summary"],
+    ["underage", "summary"],
+    ["internal", "submit"],
+    ["fields", null],
+    [null, null],
+  ] as const)("once submitting has ended, %s moves focus to %s", (summary, target) => {
+    expect(focusTargetFor(summary, false)).toBe(target);
+  });
+
+  it.each(["conflict", "underage", "internal", "fields", null] as const)(
+    "while a request is running, a stale %s summary takes no focus (a retry after a conflict)",
+    (summary) => {
+      expect(focusTargetFor(summary, true)).toBeNull();
+    },
+  );
 });
