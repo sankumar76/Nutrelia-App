@@ -7,5 +7,5 @@
 // Add a name here when a schema needs one, and nothing else. No imports other than `zod`: files that
 // plain Node runs (`env-schema.ts`) load it too.
 
-export { config, email, enum, object, string, url } from "zod";
+export { config, email, enum, looseObject, object, record, string, unknown, url } from "zod";
 export type { ZodError, ZodType, infer } from "zod";

@@ -47,4 +47,13 @@ Full detail is in the four reports in this folder. This list says only what to d
 
 ## D. QA defects
 
-_Pending: QA report `docs/07-qa/NUT-17-test-report.md`._
+QA verdict on `a0380cd`: **ACCEPT with conditions** (report `docs/07-qa/NUT-17-test-report.md` on `qa/NUT-17-automation` 5a65215). All 10 ACs pass in 3 browsers.
+
+| # | ID | Sev | Owner | Action |
+|---|----|-----|-------|--------|
+| D1 | DEF-019 (NUT-92, #65) | 3 | developer | The first mouse click on "Create account" is lost when the blur on the last field shows a message and the button moves. Fix in round 2. |
+| D2 | DEF-020 (NUT-93, #66) | 4 (test) | QA, fixed on the QA branch | The NUT-14 theme spec toggles the dark class before hydration. The fix comes in by merging the QA branch. |
+| D3 | DEF-018 (NUT-91, #62) | 4 (test) | QA, fixed on the QA branch | The Firefox G-02 chunk warning. A same-origin chunk that was aborted or answered 200 is now tolerated. Master notes this widening. |
+| D4 | — | — | developer | Merge `qa/NUT-17-automation` into the story branch and adapt its specs to round 1 and B12 without weakening them. |
+
+Still open from QA: the screen-reader pass and the H-01..H-06 checks on the Vercel preview (needs Santhosh).
