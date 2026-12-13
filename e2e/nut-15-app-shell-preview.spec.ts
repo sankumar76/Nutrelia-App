@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { E2E_AUTH_SECRET, LOCAL_DATABASE_URL } from "../playwright.config";
 import { settleAfterLoad } from "./support/app-ready";
+import { addPreviewSession } from "./support/auth";
 import { DIARY, WIDTHS, openDiary } from "./support/shell";
 
 // NUT-15 AC-8: the test-version banner shows in preview only. The preview checks start a second
@@ -57,6 +58,9 @@ test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
 
   test.afterAll(() => {
     server?.kill();
+  });
+  test.beforeEach(async ({ context }) => {
+    await addPreviewSession(context);
   });
 
   test("the banner is on every page in the shell and outside it, above the header, and static", async ({

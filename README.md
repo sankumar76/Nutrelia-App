@@ -30,6 +30,9 @@ EMAIL_TRANSPORT=outbox
 DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 DATABASE_URL_UNPOOLED=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 SHADOW_DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia_shadow
+# Fill in at least 32 random characters, one per environment (openssl rand -hex 32). Left empty,
+# the server refuses to start. Never commit a real value.
+BETTER_AUTH_SECRET=
 ```
 
 | Command              | What it does                                                                                  |

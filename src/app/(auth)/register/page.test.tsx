@@ -85,6 +85,14 @@ describe("/register as a signed-in visitor (before any form renders)", () => {
     },
   );
 
+  it.each(["/register", "/register?next=/register", "/login", "/login?next=/diary"])(
+    "does not loop: the auth page %s is not a target (QLT-03)",
+    async (next) => {
+      await expect(RegisterPage(search({ next }))).rejects.toThrow("NEXT_REDIRECT");
+      expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    },
+  );
+
   it("uses the first of repeated next values", async () => {
     await expect(
       RegisterPage(search({ next: ["/diary/2026-01-01", "//evil.example"] })),

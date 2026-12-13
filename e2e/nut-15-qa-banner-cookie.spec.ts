@@ -8,6 +8,7 @@ import {
   ONE_YEAR_SECONDS,
 } from "../tests/acceptance/nut-15/ux-shell";
 import { waitForAppReady } from "./support/app-ready";
+import { addPreviewSession } from "./support/auth";
 import { withoutSession } from "./support/auth";
 import { DIARY, THEMES, leftDay, sideMenu, toggle } from "./support/qa-shell";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
@@ -23,6 +24,13 @@ async function width(page: Page): Promise<number> {
   return Math.round((await sideMenu(page).boundingBox())?.width ?? -1);
 }
 
+/**
+ * A preview always sets its session cookie `Secure` (SEC-02), and WebKit does not store a Secure
+ * cookie from http://localhost, so on WebKit the preview server cannot be signed in. The checks that
+ * need the signed-in shell run on Chromium and Firefox; a real preview is HTTPS.
+ */
+const WEBKIT_NO_SECURE_COOKIE = "WebKit does not keep a Secure cookie on http://localhost (SEC-02)";
+
 test.describe("AC8 the banner on a preview server", () => {
   let preview: VariantServer;
 
@@ -33,12 +41,17 @@ test.describe("AC8 the banner on a preview server", () => {
   test.afterAll(() => {
     preview.stop();
   });
+  test.beforeEach(async ({ context }) => {
+    await addPreviewSession(context);
+  });
 
   for (const theme of THEMES) {
     for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/dev/components"]) {
       test(`${theme} ${path}: exact copy, a labelled region, static, not dismissible (AC8-01, 04, 06)`, async ({
         page,
+        browserName,
       }) => {
+        test.skip(browserName === "webkit" && path.startsWith("/diary"), WEBKIT_NO_SECURE_COOKIE);
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`${preview.origin}${path}`);
@@ -92,7 +105,9 @@ test.describe("AC8 the banner on a preview server", () => {
 
   test("at most three lines at 360 and 320, no sideways scroll, last line reachable (AC8-04, AC3-11)", async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName === "webkit", WEBKIT_NO_SECURE_COOKIE);
     for (const w of [320, 360]) {
       await page.setViewportSize({ width: w, height: 700 });
       await page.goto(`${preview.origin}${DIARY}`);
@@ -121,7 +136,9 @@ test.describe("AC8 the banner on a preview server", () => {
 
   test("the banner sits above the shell and leaves the menu and its user card inside the window (AC8-05, QLT-02)", async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName === "webkit", WEBKIT_NO_SECURE_COOKIE);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${preview.origin}${DIARY}`);
     await waitForAppReady(page);

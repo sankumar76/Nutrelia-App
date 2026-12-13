@@ -2,6 +2,8 @@
 // word list and makes no request. It is guidance, not a gate: the rules (8 to 128 characters, a
 // letter and a number) and the common-password list are enforced on the server.
 
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/contracts/auth-fields";
+
 export const STRENGTH_LEVELS = ["empty", "weak", "fair", "good", "strong"] as const;
 export type StrengthLevel = (typeof STRENGTH_LEVELS)[number];
 
@@ -13,7 +15,12 @@ export interface PasswordStrength {
 
 export const STRENGTH_MAX = STRENGTH_LEVELS.length - 1;
 
-const LENGTH_FAIR = 8;
+const LENGTH_FAIR = PASSWORD_MIN_LENGTH;
+/**
+ * Characters the meter reads. Anything longer is refused by the rules (and by the server), so a huge
+ * paste must cost nothing per keystroke (PRF-05): a character is at most two UTF-16 units.
+ */
+const SCORED_CHARACTERS = PASSWORD_MAX_LENGTH + 1;
 const LENGTH_GOOD = 12;
 const LENGTH_STRONG = 16;
 /** A run this long of consecutive characters ("12345", "abcde", "edcba") counts as a pattern. */
@@ -82,7 +89,10 @@ function patternPenalty(characters: readonly string[]): number {
 export function measurePasswordStrength(password: string): PasswordStrength {
   if (password.length === 0) return { level: "empty", score: 0 };
 
-  const characters = Array.from(password);
+  const characters = Array.from(password.slice(0, SCORED_CHARACTERS * 2)).slice(
+    0,
+    SCORED_CHARACTERS,
+  );
   const points =
     lengthPoints(characters.length) +
     classPoints(characterClasses(characters)) -

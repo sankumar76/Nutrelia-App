@@ -10,6 +10,25 @@ import { TRACED_FILES } from "../src/config/traced-files.ts";
 
 export type TraceFile = { readonly version: number; readonly files: readonly string[] };
 
+/** True for the shape Next.js writes: `{ "version": 1, "files": ["../x.js", ...] }`. */
+export function isTraceFile(value: unknown): value is TraceFile {
+  if (typeof value !== "object" || value === null) return false;
+  const version: unknown = Reflect.get(value, "version");
+  const files: unknown = Reflect.get(value, "files");
+  return (
+    typeof version === "number" && Array.isArray(files) && files.every((f) => typeof f === "string")
+  );
+}
+
+/** Reads a trace file and checks its shape, so a changed Next.js format fails with a clear message. */
+export function readTraceFile(path: string): TraceFile {
+  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (!isTraceFile(parsed)) {
+    throw new Error(`${path} is not a Next.js trace file (expected { version, files: string[] })`);
+  }
+  return parsed;
+}
+
 const TRACE_NAME = "page.js.nft.json";
 const ROUTE_GROUP = /^\(.*\)$/;
 
@@ -67,7 +86,7 @@ export function checkTraces(
       problems.push(`${route}: no trace file under .next/server/app (was \`next build\` run?)`);
       continue;
     }
-    const trace = JSON.parse(readFileSync(nft, "utf8")) as TraceFile;
+    const trace = readTraceFile(nft);
     const stray = strayEntries(trace, dirname(nft), root);
     if (stray.length > 0) {
       problems.push(

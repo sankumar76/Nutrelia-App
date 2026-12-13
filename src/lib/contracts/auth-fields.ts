@@ -1,10 +1,14 @@
-// The Zod-free half of the register contract: field names, message keys and length limits. A
+// The Zod-free half of the register contract: field names, message keys and the limits. The one
+// place the User ID and password rules are written: the Zod schema (`./auth`), Better Auth's
+// configuration (`server/auth/auth.ts`) and the strength meter all read them from here. A
 // Client Component imports these values from here and only `import type` from `./auth`, so the
 // browser's first-load JavaScript carries no Zod (architecture section 7, "Form routes", rule 1).
 // The schema itself (`./auth`) reaches the browser lazily, through `zodFormResolver`.
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 20;
+/** The User ID alphabet: letters, digits and underscore. Better Auth's own default also allows dots. */
+export const USERNAME_PATTERN = /^[A-Za-z0-9_]+$/;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 /** RFC 5321 limits: 254 characters for the address, 64 for the part before the `@`. */

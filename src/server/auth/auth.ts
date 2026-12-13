@@ -3,6 +3,13 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  USERNAME_PATTERN,
+} from "@/lib/contracts/auth-fields";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/config/env";
 import { hashPassword, verifyPassword } from "./argon2";
@@ -15,13 +22,10 @@ import { buildAuthOrigins } from "./origins";
 
 /** Session life: 24 hours, fixed (ADR-002). Not extended by use, see `disableSessionRefresh`. */
 const SESSION_SECONDS = 24 * 60 * 60;
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 128;
-export const MIN_USERNAME_LENGTH = 3;
-export const MAX_USERNAME_LENGTH = 20;
-/** The User ID alphabet: letters, digits and underscore only. Better Auth's default also allows dots. */
-export const USERNAME_PATTERN = /^[A-Za-z0-9_]+$/;
 
+// Longer than the 40-line guideline (coding standards section 1) by design: it is one declarative
+// option object, each block commented with its reason, and splitting it would hide the library's
+// inferred types (the extra user fields) behind casts.
 function createAuth() {
   const env = getEnv();
   const origins = buildAuthOrigins({
@@ -77,8 +81,8 @@ function createAuth() {
       // Sign-in is allowed while unverified; food logging is blocked by `requireVerifiedUser()`.
       requireEmailVerification: false,
       autoSignIn: true,
-      minPasswordLength: MIN_PASSWORD_LENGTH,
-      maxPasswordLength: MAX_PASSWORD_LENGTH,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
       password: {
         hash: hashPassword,
         verify: ({ hash, password }) => verifyPassword(hash, password),
@@ -105,8 +109,8 @@ function createAuth() {
 
     plugins: [
       username({
-        minUsernameLength: MIN_USERNAME_LENGTH,
-        maxUsernameLength: MAX_USERNAME_LENGTH,
+        minUsernameLength: USERNAME_MIN_LENGTH,
+        maxUsernameLength: USERNAME_MAX_LENGTH,
         usernameValidator: (value) => USERNAME_PATTERN.test(value),
       }),
       // Must be last: it copies the cookies Better Auth sets into the Next.js response.

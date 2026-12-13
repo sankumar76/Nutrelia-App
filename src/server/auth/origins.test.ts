@@ -51,6 +51,17 @@ describe("buildAuthOrigins", () => {
     expect(origins.trustedOrigins).toEqual([]);
   });
 
+  it("keeps the session cookie Secure on a preview that has no usable host (SEC-02)", () => {
+    for (const input of [
+      { appEnv: "preview" as const },
+      { appEnv: "preview" as const, vercelUrl: "not a host" },
+    ]) {
+      const origins = buildAuthOrigins(input);
+      expect(origins.baseURL).toBe("http://localhost:3000");
+      expect(origins.secureCookies).toBe(true);
+    }
+  });
+
   it("lists each origin once", () => {
     const origins = buildAuthOrigins({
       appEnv: "preview",
