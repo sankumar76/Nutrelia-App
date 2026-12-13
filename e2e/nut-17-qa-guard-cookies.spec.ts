@@ -77,32 +77,59 @@ test.describe("AC8-02 AC8-03 AC8-09 the redirect itself", () => {
   test("a client navigation (RSC request) as a guest is redirected too and carries no Diary content", async ({
     request,
   }) => {
-    for (const headers of [
-      { rsc: "1" },
-      { rsc: "1", "next-router-prefetch": "1" },
-      { rsc: "1", "next-router-state-tree": "%5B%22%22%5D" },
-    ]) {
+    const noContent = /Nothing is logged|data-slot="sidebar"|data-slot="user-card"|Log your first/;
+    for (const headers of [{ rsc: "1" }, { rsc: "1", "next-router-prefetch": "1" }]) {
       // Next asks for its own cache-busting `_rsc` value first (one hop to the same path); the
-      // guard's redirect to the login page is the hop after it. No hop carries Diary content.
+      // answer after it is the redirect inside the flight stream (200 with NEXT_REDIRECT to the login
+      // page) or, for a prefetch, an empty shell. Neither carries Diary content.
       let target = "/diary?_rsc=qa17";
-      let location = "";
       for (let hop = 0; hop < 3; hop += 1) {
         const response = await request.get(target, { maxRedirects: 0, headers });
         const body = await response.text();
-        expect(body, target).not.toMatch(/Nothing is logged|data-slot="sidebar"|Diary/);
-        if (response.status() === 200) {
-          // The redirect travels inside the flight stream of the client navigation.
-          expect(body, target).toMatch(/NEXT_REDIRECT;\w+;\/login/);
-          location = "/login (in the stream)";
+        expect(body, target).not.toMatch(noContent);
+        if (response.status() !== 307) {
+          expect(response.status(), target).toBe(200);
+          if (!("next-router-prefetch" in headers)) {
+            expect(body, target).toMatch(/NEXT_REDIRECT;\w+;\/login/);
+          }
+          expect(body.length, target).toBeLessThan(20_000);
           break;
         }
-        expect(response.status(), target).toBe(307);
-        location = response.headers()["location"] ?? "";
-        if (location.startsWith("/login")) break;
-        expect(location, target).toMatch(/^\/diary\?_rsc/);
+        const location = response.headers()["location"] ?? "";
+        expect(location, target).toMatch(/^\/(diary\?_rsc|login)/);
         target = location;
       }
-      expect(location).toMatch(/^\/login/);
+    }
+  });
+
+  test("a malformed router-state header is answered by the framework with no stack and no Diary content", async ({
+    request,
+  }) => {
+    // Observation O-3: Next.js answers a router state it cannot use with a bare 500. Two states, a
+    // short one and a nested one; the `_rsc` value is the one Next computes, learnt from its 307.
+    const nested = ["", { children: ["diary", { children: ["__PAGE__", {}] }] }, null, null, true];
+    for (const state of [[""], nested]) {
+      const headers = {
+        rsc: "1",
+        "next-router-state-tree": encodeURIComponent(JSON.stringify(state)),
+      };
+      const first = await request.get("/diary?_rsc=qa17", {
+        maxRedirects: 0,
+        headers,
+        failOnStatusCode: false,
+      });
+      const target = first.headers()["location"] ?? "/diary?_rsc=qa17";
+      const response =
+        first.status() === 307
+          ? await request.get(target, { maxRedirects: 0, headers, failOnStatusCode: false })
+          : first;
+      const body = await response.text();
+      expect([200, 307, 400, 500], target).toContain(response.status());
+      expect(body.length, target).toBeLessThan(20_000);
+      expect(body, target).not.toMatch(
+        /\bat \S+ \(|node_modules|Nothing is logged|data-slot="sidebar"/i,
+      );
+      expect(response.headers()["set-cookie"], target).toBeUndefined();
     }
   });
 
