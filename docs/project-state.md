@@ -24,6 +24,7 @@
 
 ## ▶ Resume point (updated 2026-12-13 ~01:30, PAUSED on the delivery lead's request)
 
+- **RESUMED 2026-12-13** (delivery lead: "resume"). Wave 1 running: NUT-17 QA round 2, NUT-18 dev, NUT-19 dev. The notes below are the pause snapshot until the next update.
 - **State at pause:** every subagent stopped and confirmed. No build or e2e is running. `build-lock-3` is free. All worktrees are clean: everything is committed and pushed, and nothing is uncommitted.
 - **Branch heads (all pushed, no force):** master **c58c952** · feat/NUT-17-register **ac9c5b4** (PR #63, CI green) · qa/NUT-17-automation **2351c7e** (contains ac9c5b4; top commit is `WIP:`) · feat/NUT-18-login-logout **191a377** (top commit is `WIP:`) · feat/NUT-19-age-gate **59a7868** (top commit is `WIP:`) · ledger docs/NUT-1-status-sprint-01-c (PR #31).
 - **Done in Sprint 1:** NUT-11, NUT-12, NUT-14, NUT-15, and **NUT-13** (squash c58c952 on 2026-12-12; master run 49034022774 green on retry; QA set Done, 14894).
@@ -173,6 +174,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-13 | orchestrator | RESUMED on the delivery lead's request. Wave 1 launched in parallel: qa-engineer (NUT-17 QA round 2), developer (NUT-18 finish), developer (NUT-19 advance); heavy commands under build-lock-3, max 2 e2e workers | NUT-17 14910, NUT-18 14911, NUT-19 14912 |
 | 2026-12-13 | orchestrator | PAUSED on the delivery lead's request. All agents confirmed; lock free; worktrees clean. Heads: NUT-17 ac9c5b4 (CI green; QA round 2 partial), QA 2351c7e (WIP), NUT-18 191a377 (WIP), NUT-19 59a7868 (WIP), master c58c952. Resume point updated, with security items | NUT-1 |
 | 2026-12-13 | orchestrator | Architect v1.0.9 (f8da4d3): C45 drop real recipients on preview, C46 DEV_PAGES_KEY Basic gate (OQ-ARCH-12 closed), C42 purge on write, SEC-03 §8 corrected + storeIdentifier hashed for 02.03, SEC-01 sign-up throttle design (PO to add to S2), STD-07 tree, PRF-01 NFR signed-in pass → #70 (QA). OQ-ARCH-13 → PM. Redirect to /diary/<today> → NUT-18. Note: v1.0.8 (PR #63) vs v1.0.9 (PR #31) conflict on architecture.md — take v1.0.9 | NUT-1 14907, #67 #68 #61 #70 |
 | 2026-12-13 | orchestrator | NUT-17 round 2 reviews: SEC AWC if master accepts SEC-01 (14902); QLT AWC (14903) with QLT-11 one-line fix sent to the developer, QLT-12 to QA, QLT-13 to #69; STD AWC (14906) with STD-14 and the STD-09 residual to the developer. A small NUT-17 fix pass runs while NUT-18 and NUT-19 develop: 3 developer worktrees briefly, no build. master NUT-13 post-merge addendum: D-026, C42 amended, C45–C47, HS-1..3, #67, #68. Architect v1.0.9 launched | NUT-17, NUT-13, NUT-1 |
