@@ -25,15 +25,27 @@ export function setupUsername(): string {
   return username;
 }
 
+/** The cookies of the saved signed-in state, checked for shape (a corrupt file fails with its path). */
+function savedCookies(): { name: string; value: string }[] {
+  const state: unknown = JSON.parse(readFileSync(AUTH_STATE_PATH, "utf8"));
+  const cookies: unknown =
+    typeof state === "object" && state !== null ? Reflect.get(state, "cookies") : undefined;
+  if (!Array.isArray(cookies)) throw new Error(`${AUTH_STATE_PATH} holds no cookie list`);
+  return cookies.flatMap((cookie: unknown) => {
+    const name: unknown =
+      typeof cookie === "object" && cookie !== null ? Reflect.get(cookie, "name") : undefined;
+    const value: unknown =
+      typeof cookie === "object" && cookie !== null ? Reflect.get(cookie, "value") : undefined;
+    return typeof name === "string" && typeof value === "string" ? [{ name, value }] : [];
+  });
+}
+
 /**
  * A `Cookie` header value with the shared session cookie plus `extra`. A `cookie` header passed to
  * `request.get` replaces the jar's cookies, so a spec that sends its own cookie adds the session.
  */
 export function cookieWithSession(extra: string): string {
-  const state = JSON.parse(readFileSync(AUTH_STATE_PATH, "utf8")) as {
-    cookies: { name: string; value: string }[];
-  };
-  const session = state.cookies.find((cookie) => cookie.name === SESSION_COOKIE);
+  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
   if (session === undefined) throw new Error("The saved state has no session cookie.");
   return `${session.name}=${session.value}; ${extra}`;
 }
