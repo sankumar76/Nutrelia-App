@@ -144,7 +144,9 @@ test.describe("AC10 no sideways scroll, ever", () => {
     expect(responses.subresourceFailures()).toEqual([]);
     const notAbortedByUs = withoutDocument404Notes(watch.logged, responses.documents404()).filter(
       (line) => {
-        const source = /^\[warning\] Loading failed for the <script> with source "([^"]+)"/.exec(
+        // Firefox words it: [warning] [JavaScript Warning: "Loading failed for the <script> with
+        // source “<url>”." {file: ...}] (curly quotes around the URL).
+        const source = /Loading failed for the <script> with source [“"]([^”"]+)[”"]/.exec(
           line,
         )?.[1];
         return source === undefined || !aborted.has(source);

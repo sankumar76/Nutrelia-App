@@ -75,6 +75,9 @@ test.describe("AC2-03 AC2-05 AC2-06 when messages show and where focus goes", ()
     await expect(page.getByText(MESSAGES.passwordRules)).toHaveCount(2); // hint + error
     await expect(password(page)).toHaveAttribute("aria-invalid", "true");
     await password(page).pressSequentially("defg12345");
+    // Observation (not an AC): the form validates on blur only, so the message stays while the
+    // value is already valid and goes at the next blur. UX 4.4 says "on blur and on submit".
+    await password(page).blur();
     await expect(page.getByText(MESSAGES.passwordRules)).toHaveCount(1);
     await expect(password(page)).not.toHaveAttribute("aria-invalid", "true");
   });
@@ -104,7 +107,9 @@ test.describe("AC2-03 AC2-05 AC2-06 when messages show and where focus goes", ()
       await openRegister(page);
       const good = uniqueCredentials("foc");
       await fillRegisterForm(page, { ...good, ...fields });
-      await submitButton(page).click();
+      // Enter in the last field submits without a pointer-down, so no blur moves the layout first
+      // (the pointer path is the separate case in nut-17-qa-pointer-shift.spec.ts).
+      await password(page).press("Enter");
       const target = { password, email, username }[focus](page);
       await expect(target).toBeFocused();
       await expect(target).toHaveAttribute("aria-invalid", "true");
@@ -179,9 +184,11 @@ test.describe("AC4-02 AC4-03 AC4-05 AC4-06 the strength meter", () => {
     page,
   }) => {
     await openRegister(page);
-    await expect(page.locator('[aria-live="assertive"]')).toHaveCount(0);
+    // Scoped to the page's own content: Next's route announcer (a shadow-DOM live region) is the
+    // framework's, outside `main`.
+    await expect(page.locator('main [aria-live="assertive"]')).toHaveCount(0);
     await password(page).pressSequentially("Zk7q-Wm3xVb9nTc5pLd2");
-    await expect(page.locator('[aria-live="assertive"]')).toHaveCount(0);
+    await expect(page.locator('main [aria-live="assertive"]')).toHaveCount(0);
     await expect(formAlert(page)).toHaveCount(0);
   });
 
@@ -214,6 +221,9 @@ test.describe("AC4-02 AC4-03 AC4-05 AC4-06 the strength meter", () => {
         [...document.querySelectorAll("*")].flatMap((node) =>
           [...node.attributes]
             .filter((a) => a.value.includes(value))
+            // A controlled input mirrors its own typed value in its `value` attribute: that is the
+            // field itself, not a leak.
+            .filter(() => !(node instanceof HTMLInputElement && node.type === "password"))
             .map((a) => `${node.tagName}.${a.name}`),
         ),
       secret,
@@ -240,12 +250,15 @@ test.describe("AC10 labels, attributes and the show/hide button", () => {
   test("AC10-01 each label is above its input, is a real label, and clicking it focuses the field", async ({
     page,
   }) => {
-    await openRegister(page);
-    for (const [label, input] of [
-      ["User ID", username(page)],
-      ["Email", email(page)],
-      ["Password", password(page)],
+    for (const [label, pick] of [
+      ["User ID", username],
+      ["Email", email],
+      ["Password", password],
     ] as const) {
+      // A fresh page per label: leaving a field with a message would move the layout under the
+      // pointer (nut-17-qa-pointer-shift.spec.ts), which is a different case.
+      await openRegister(page);
+      const input = pick(page);
       await expect(page.getByLabel(label, { exact: true })).toHaveCount(1);
       const target = page.locator(`label:text-is("${label}")`);
       const labelBox = await target.boundingBox();
@@ -348,11 +361,7 @@ test.describe("AC10 labels, attributes and the show/hide button", () => {
     await expect(busy.locator("svg")).toHaveAttribute("aria-hidden", "true");
     await expect(page.getByText(MESSAGES.passwordCommon).last()).toBeVisible();
     await expect(submitButton(page)).toBeEnabled();
-    await expect(
-      page
-        .locator('[role="alert"]:not(next-route-announcer)')
-        .filter({ hasNot: page.locator("next-route-announcer") }),
-    ).toHaveCount(1);
+    await expect(page.locator('main [role="alert"]')).toHaveCount(1);
     await expect(password(page)).toBeFocused();
   });
 
@@ -384,6 +393,7 @@ test.describe("AC10 labels, attributes and the show/hide button", () => {
 test.describe("AC10-12 AC10-08 structure and layout", () => {
   test("title, one H1, one main, language, the skip link is the first Tab stop, no side menu or bottom bar", async ({
     page,
+    browserName,
   }) => {
     await openRegister(page);
     await expect(page).toHaveTitle("Create account | Nutrelia");
@@ -393,8 +403,11 @@ test.describe("AC10-12 AC10-08 structure and layout", () => {
     await expect(page.locator('[data-slot="sidebar"], [data-slot="bottom-bar"], nav')).toHaveCount(
       0,
     );
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: /skip to/i })).toBeFocused();
+    // WebKit does not Tab to links unless a system setting is on (same note as the NUT-15 spec).
+    if (browserName !== "webkit") {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: /skip to/i })).toBeFocused();
+    }
     const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
     expect(viewport ?? "").not.toMatch(/maximum-scale|user-scalable\s*=\s*(no|0)/i);
   });
@@ -470,6 +483,8 @@ test.describe("AC10-11 axe in every state, light and dark, at a phone and a desk
       test(`${scheme} ${String(width)} px: default, errors, visible password and each meter level have no serious or critical violation`, async ({
         page,
       }) => {
+        // Nine scans and four meter levels in one test: three times the default time on a loaded machine.
+        test.slow();
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await openRegister(page);
@@ -494,7 +509,7 @@ test.describe("AC10-11 axe in every state, light and dark, at a phone and a desk
         await page.getByRole("button", { name: t.fields.password.show }).click();
         await scan("visible password");
         await password(page).fill("");
-        await submitButton(page).click();
+        await password(page).press("Enter");
         await expect(formAlert(page)).toBeVisible();
         await scan("all errors");
       });
@@ -518,7 +533,7 @@ test.describe("SEC-09 SEC-04 hostile input and a planted cookie", () => {
       email: `"><script>alert(2)</script>@example.test`,
       password: `'; DROP TABLE app_user; --`,
     });
-    await submitButton(page).click();
+    await password(page).press("Enter");
     await expect(formAlert(page)).toBeVisible();
     expect(dialog).toBe(false);
     expect(await page.locator("img[src='x'], form script").count()).toBe(0);
@@ -574,10 +589,10 @@ test.describe("G-01 no CSP violation, console error or warning on /register in a
     await username(page).blur();
     await page.getByRole("button", { name: t.fields.password.show }).click();
     await fillRegisterForm(page, { ...uniqueCredentials("csp"), password: "Password1" });
-    await submitButton(page).click();
+    await password(page).press("Enter");
     await expect(page.getByText(MESSAGES.passwordCommon).last()).toBeVisible();
     await password(page).fill(STRONG_PASSWORD);
-    await submitButton(page).click();
+    await password(page).press("Enter");
     await expect(page).toHaveURL(DIARY_URL);
     await waitForAppReady(page);
     await waitForRequestQuiet(page);

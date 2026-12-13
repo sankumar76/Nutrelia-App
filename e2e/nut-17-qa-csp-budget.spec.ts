@@ -14,6 +14,9 @@ import { GUEST_STATE } from "./support/auth";
 test.skip(({ browserName }) => browserName !== "chromium", "build facts, one engine is enough");
 
 const BUDGET_KB = 200;
+
+// Everything here that is not a context of its own looks at the register page as a guest.
+test.use({ storageState: GUEST_STATE });
 const STATIC_DIR = resolve(ROOT, ".next/static");
 
 function filesUnder(directory: string): string[] {
@@ -32,7 +35,7 @@ async function firstLoadKiB(
   const sources = new Set<string>();
   for (const tag of html.matchAll(/<script\b[^>]*>/g)) {
     const src = /\bsrc="([^"]+)"/.exec(tag[0])?.[1];
-    if (src !== undefined && !/\bnomodule\b/.test(tag[0])) sources.add(src);
+    if (src !== undefined && !/\bnomodule\b/i.test(tag[0])) sources.add(src);
   }
   let bytes = 0;
   for (const src of sources) {
@@ -78,9 +81,13 @@ test.describe("G-05 first-load JS of the touched routes stays under 200 KB (PRF-
   });
 
   test("/register ships no NextIntlClientProvider with every message and no sidebar, tooltip or toaster code", async ({
-    request,
+    browser,
+    baseURL,
   }) => {
-    const html = await (await request.get("/register")).text();
+    // A guest: a signed-in visitor is sent to the Diary and would be measured on the wrong page.
+    const guest = await browser.newContext({ baseURL: baseURL ?? "", storageState: GUEST_STATE });
+    const html = await (await guest.request.get("/register")).text();
+    await guest.close();
     // An unrelated namespace of en.json must not be in the HTML or the RSC payload.
     expect(html).not.toContain("Nothing is logged");
     expect(html).not.toMatch(/data-slot="sidebar"|data-sonner-toaster|data-slot="tooltip/);

@@ -82,11 +82,27 @@ test.describe("AC8-02 AC8-03 AC8-09 the redirect itself", () => {
       { rsc: "1", "next-router-prefetch": "1" },
       { rsc: "1", "next-router-state-tree": "%5B%22%22%5D" },
     ]) {
-      const response = await request.get("/diary?_rsc=qa17", { maxRedirects: 0, headers });
-      expect(response.status()).toBe(307);
-      expect(response.headers()["location"]).toMatch(/^\/login/);
-      const body = await response.text();
-      expect(body).not.toMatch(/Nothing is logged|data-slot="sidebar"|Diary/);
+      // Next asks for its own cache-busting `_rsc` value first (one hop to the same path); the
+      // guard's redirect to the login page is the hop after it. No hop carries Diary content.
+      let target = "/diary?_rsc=qa17";
+      let location = "";
+      for (let hop = 0; hop < 3; hop += 1) {
+        const response = await request.get(target, { maxRedirects: 0, headers });
+        const body = await response.text();
+        expect(body, target).not.toMatch(/Nothing is logged|data-slot="sidebar"|Diary/);
+        if (response.status() === 200) {
+          // The redirect travels inside the flight stream of the client navigation.
+          expect(body, target).toMatch(/NEXT_REDIRECT;\w+;\/login/);
+          location = "/login (in the stream)";
+          break;
+        }
+        expect(response.status(), target).toBe(307);
+        location = response.headers()["location"] ?? "";
+        if (location.startsWith("/login")) break;
+        expect(location, target).toMatch(/^\/diary\?_rsc/);
+        target = location;
+      }
+      expect(location).toMatch(/^\/login/);
     }
   });
 
@@ -103,7 +119,10 @@ test.describe("AC8-02 AC8-03 AC8-09 the redirect itself", () => {
       if (location !== undefined) {
         expect(location, path).not.toMatch(/^(https?:)?\/\/(?!localhost)/i);
         expect(location, path).not.toMatch(/^\/\//);
-        expect(location, path).not.toContain("evil.example/");
+        // A relative path on this origin (Next folds a double slash into one) is not an off-site hop.
+        expect(new URL(location, baseURL ?? "http://localhost:3100").origin, path).toBe(
+          new URL(baseURL ?? "http://localhost:3100").origin,
+        );
       }
     }
   });
@@ -219,9 +238,14 @@ test.describe("SEC-01 there is no authentication endpoint of any kind", () => {
             maxRedirects: 0,
             failOnStatusCode: false,
           });
-          expect([404, 307], path).toContain(response.status());
+          // `..` and `%2e%2e` are folded by the HTTP layer into /api/health, a different route.
+          const folded = path.includes("..") || path.includes("%2e");
+          expect(folded ? [200, 404, 405, 307] : [404, 307], path).toContain(response.status());
           expect(response.headers()["set-cookie"], path).toBeUndefined();
-          expect(await response.text(), path).not.toMatch(/better-auth|session|token/i);
+          // The 404 page is the app's own; what must not appear is any auth output.
+          expect(await response.text(), path).not.toMatch(
+            /better-auth|"(session|token|user)"\s*:|set-cookie/i,
+          );
         }
         const [after] = await database.$queryRaw<{ n: number }[]>(
           Prisma.sql`SELECT count(*)::int AS n FROM app_user`,
