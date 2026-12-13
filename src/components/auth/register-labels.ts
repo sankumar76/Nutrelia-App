@@ -1,0 +1,30 @@
+import type { RegisterErrorKey } from "@/lib/contracts/auth";
+import type { StrengthLevel } from "@/lib/password-strength";
+
+/**
+ * Every string the register form shows, as one plain object (NFR-10). The page builds it from
+ * `en.json` on the server and passes it down, because there is no client i18n provider and sending
+ * all of `en.json` to the browser is not allowed (PRF-07).
+ */
+export interface RegisterFormLabels {
+  readonly username: { readonly label: string; readonly hint: string };
+  readonly email: { readonly label: string };
+  readonly password: {
+    readonly label: string;
+    readonly hint: string;
+    readonly show: string;
+  };
+  readonly strength: {
+    readonly label: string;
+    /** "Strength: {level}" with the level word already inserted for each level. */
+    readonly text: Readonly<Record<StrengthLevel, string>>;
+  };
+  readonly submit: string;
+  readonly submitting: string;
+  readonly summaryTitle: string;
+  /** Texts of the contract's message keys, for the browser-side validation. */
+  readonly errors: Readonly<Record<RegisterErrorKey, string>>;
+  readonly validation: string;
+  readonly conflict: string;
+  readonly internal: string;
+}

@@ -215,7 +215,7 @@ test.describe("AC7-08 / AC9-10 no hidden shortcut", () => {
         [800, undefined],
         [360, undefined],
       ] as const) {
-        await context.clearCookies();
+        await context.clearCookies({ name: "sidebar_state" });
         if (cookie !== undefined) {
           await context.addCookies([
             { name: "sidebar_state", value: cookie, url: baseURL ?? "http://localhost:3100" },

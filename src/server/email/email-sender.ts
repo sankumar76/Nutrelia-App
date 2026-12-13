@@ -1,5 +1,5 @@
 import "server-only";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { fail, ok, type Result } from "@/lib/result";
 import messages from "@/messages/en.json";
 

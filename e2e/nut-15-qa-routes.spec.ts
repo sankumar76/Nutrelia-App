@@ -1,5 +1,6 @@
 import { expect, test, type APIResponse } from "@playwright/test";
 import { COOKIE_NAME, COPY, HOSTILE_PATHS } from "../tests/acceptance/nut-15/ux-shell";
+import { cookieWithSession } from "./support/auth";
 
 // NUT-15 QA: routes, redirects, not-found and hostile input (AC4-10..19, AC5-01..07, AC9-05, X-08),
 // answered by the production build over HTTP. Request-level checks: one engine is enough, so they
@@ -314,11 +315,16 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
       request,
     }) => {
       const response = await request.get("/diary/2026-11-18", {
-        headers: { Cookie: `${COOKIE_NAME}=${value}` },
+        headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=${value}`) },
         failOnStatusCode: false,
+        maxRedirects: 0,
       });
-      // An 8 KB header may be refused by Node before the app sees it; never a 5xx.
+      // An 8 KB header may be refused by Node before the app sees it: never a 5xx, and never a
+      // redirect to /login, which would mean the hostile value cost the session. Every other value
+      // must reach the page and pass the content checks below (none may be skipped silently).
       expect(response.status()).toBeLessThan(500);
+      if (value.length < 8_000) expect(response.status()).toBe(200);
+      else expect(response.headers()["location"] ?? "").not.toContain("/login");
       if (response.status() === 200) {
         const html = await response.text();
         expect(html).not.toContain("<script>qa");
@@ -330,7 +336,9 @@ test.describe("AC9-05 hostile cookie values (negative)", () => {
 
   test("only the exact string 'false' collapses the menu", async ({ request }) => {
     const html = await (
-      await request.get("/diary/2026-11-18", { headers: { Cookie: `${COOKIE_NAME}=false` } })
+      await request.get("/diary/2026-11-18", {
+        headers: { Cookie: cookieWithSession(`${COOKIE_NAME}=false`) },
+      })
     ).text();
     expect(html).toContain('data-nav-desktop="collapsed"');
     const noCookie = await (await request.get("/diary/2026-11-18")).text();

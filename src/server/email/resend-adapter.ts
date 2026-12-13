@@ -1,5 +1,5 @@
 import "server-only";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { ok } from "@/lib/result";
 import {
   rateLimited,

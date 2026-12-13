@@ -10,16 +10,29 @@ const { redirect } = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
+const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn(() => Promise.resolve({})) }));
+vi.mock("@/server/auth/guards", () => ({ requireUser }));
 
 const { default: DiaryIndexPage } = await import("./page");
 
 beforeEach(() => {
   vi.useFakeTimers();
   redirect.mockClear();
+  requireUser.mockClear();
+  requireUser.mockResolvedValue({});
 });
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("/diary guard (NUT-17 AC-8)", () => {
+  it("asks for a session before it redirects anywhere", async () => {
+    requireUser.mockRejectedValue(new Error("NEXT_REDIRECT_LOGIN"));
+    await expect(DiaryIndexPage()).rejects.toThrow("NEXT_REDIRECT_LOGIN");
+    expect(requireUser).toHaveBeenCalledOnce();
+    expect(redirect).not.toHaveBeenCalled();
+  });
 });
 
 describe("/diary (AC-4)", () => {
