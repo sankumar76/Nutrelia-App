@@ -21,7 +21,8 @@ happens when the CSP blocks that attribute:
 - outside a form, a native checkbox may show for a moment before hydration and is then removed (the `/dev/components` case);
 - **inside a form, the input stays in the DOM, visible and clickable.** React does not re-apply style values that
   have not changed when it hydrates, so the blocked values are never applied. The registration consent checkbox
-  (NUT-17) sits in a form, so users would see a second native checkbox next to it.
+  (S2 PROF-03 and the consent notice enabler; not NUT-17, which has no checkbox per AS-SM-05; wording corrected
+  2026-12-11, architecture v1.0.7) sits in a form, so users would see a second native checkbox next to it.
 
 This is read from the source and has not been checked in a browser. QA checks it (Verification).
 

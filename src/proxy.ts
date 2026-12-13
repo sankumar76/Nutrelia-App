@@ -1,10 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { hasMalformedPercentEncoding } from "@/lib/request-path";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
+import { PATHNAME_HEADER } from "@/lib/safe-next";
+
+/** A path no route matches: a rewrite to it answers the same 404 page as any unknown URL. */
+export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";
 
 /**
  * Sets a per-request CSP nonce and the Content-Security-Policy on every page response, including
  * 404s (architecture C15, section 8). The fixed security headers come from `next.config.ts`.
- * Request ID and logging are added by a later story.
+ * It also passes the requested path to the page guards. Request ID and logging are added by a
+ * later story.
+ *
+ * A malformed percent-encoding in any path segment would make Next.js answer 500 while it matches
+ * a dynamic route (DEF-009); the request is rewritten to an unknown path and gets the normal 404.
+ * No request header may skip this check (SEC-08), so the matcher below has no `missing` clause.
  */
 export function proxy(request: NextRequest): NextResponse {
   const nonce = createNonce();
@@ -17,20 +27,29 @@ export function proxy(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
+  // The guards (src/server/auth/guards.ts) read it to build `/login?next=<path>`. It is always set
+  // here, so a value sent by a client is overwritten. No database access in the proxy (architecture 6).
+  requestHeaders.set(PATHNAME_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const init = { request: { headers: requestHeaders } };
+  let response: NextResponse;
+  if (hasMalformedPercentEncoding(request.nextUrl.pathname)) {
+    const target = request.nextUrl.clone();
+    target.pathname = NOT_FOUND_REWRITE_PATH;
+    target.search = "";
+    response = NextResponse.rewrite(target, init);
+  } else {
+    response = NextResponse.next(init);
+  }
   response.headers.set("Content-Security-Policy", csp);
   return response;
 }
 
+/**
+ * Every path except static assets. Prefetch requests (`Next-Router-Prefetch`, `Purpose: prefetch`)
+ * are deliberately not excluded: a client controls those headers, so excluding them would let any
+ * request skip the percent-encoding check (SEC-08). They only gain a fresh nonce and the CSP header.
+ */
 export const config = {
-  matcher: [
-    {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

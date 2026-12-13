@@ -1,4 +1,5 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
+import { settleAfterLoad } from "./support/app-ready";
 
 /**
  * QA acceptance checks for AC-8 beyond the developer's `security-headers.spec.ts` (never edited by QA):
@@ -133,6 +134,18 @@ test.describe("AC-8 extended: the nonce", () => {
   });
 });
 
+/** Collects every request URL whose origin is not `origin`; data: and blob: URLs are not network traffic. */
+function trackForeignRequests(page: Page, origin: string): string[] {
+  const foreign: string[] = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (!url.startsWith("data:") && !url.startsWith("blob:") && new URL(url).origin !== origin) {
+      foreign.push(url);
+    }
+  });
+  return foreign;
+}
+
 /** Records every CSP violation event into `window.__qaViolations` before any page script runs. */
 async function recordViolations(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -162,10 +175,11 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    const ready = await settleAfterLoad(page);
 
     expect(consoleViolations).toEqual([]);
     expect(await violationsOf(page)).toEqual([]);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
     // `window.next` is set by Next.js client code: proof the nonce-protected scripts executed.
     const clientBooted = await page.evaluate(
       () => (window as unknown as { next?: { version?: string } }).next?.version !== undefined,
@@ -207,13 +221,14 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     });
     await recordViolations(page);
     await page.goto("/qa-injected");
-    await page.waitForLoadState("networkidle");
+    const ready = await settleAfterLoad(page);
 
     const ran = await page.evaluate(
       () => (window as unknown as { __qaParserRan?: boolean }).__qaParserRan === true,
     );
     expect(ran).toBe(false);
     expect((await violationsOf(page)).some((entry) => entry.startsWith("script-src"))).toBe(true);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
   });
 
   test("AC8-10 observation: with strict-dynamic, a script created by trusted page code runs without a nonce", async ({
@@ -240,16 +255,60 @@ test.describe("AC-8 extended: enforcement in a real browser", () => {
     baseURL,
   }) => {
     const origin = new URL(baseURL ?? "http://localhost").origin;
-    const foreign: string[] = [];
-    page.on("request", (request) => {
-      const url = request.url();
-      if (!url.startsWith("data:") && !url.startsWith("blob:") && new URL(url).origin !== origin) {
-        foreign.push(url);
-      }
-    });
+    const foreign = trackForeignRequests(page, origin);
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    const ready = await settleAfterLoad(page);
     expect(foreign).toEqual([]);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
+  });
+
+  test("AC8-13b negative control: a third-party script added after the app booted is caught by the AC8-13 observation", async ({
+    page,
+    baseURL,
+  }) => {
+    // Proves the AC8-13 observation window reaches past hydration (C35 / D-023): trusted page code
+    // adds a script about 300 ms after the Next.js client boots, which `strict-dynamic` lets load
+    // from any host. The host is a reserved `.invalid` name and every foreign request is aborted
+    // here, so nothing leaves the machine; the `request` event still fires for it.
+    const origin = new URL(baseURL ?? "http://localhost").origin;
+    const lateUrl = "https://qa-late-tracker.invalid/tag.js";
+    await page.route(
+      (url) => /^https?:$/.test(url.protocol) && url.origin !== origin,
+      (route) => route.abort(),
+    );
+    await page.route("**/qa-late-script", async (route) => {
+      // The real page and headers, plus one nonce'd script that waits for the boot and then adds the tag.
+      const response = await route.fetch({ url: `${origin}/` });
+      const injector = `<script nonce="${nonceOf(response)}">
+        window.__qaLate = "pending";
+        const timer = setInterval(() => {
+          if (window.next && window.next.version !== undefined) {
+            clearInterval(timer);
+            setTimeout(() => {
+              const tag = document.createElement("script");
+              tag.src = ${JSON.stringify(lateUrl)};
+              tag.onerror = () => { window.__qaLate = "failed"; };
+              window.__qaLate = "added";
+              document.body.append(tag);
+            }, 300);
+          }
+        }, 5);
+      </script>`;
+      await route.fulfill({
+        response,
+        body: (await response.text()).replace("</body>", `${injector}</body>`),
+      });
+    });
+    const foreign = trackForeignRequests(page, origin);
+    await page.goto("/qa-late-script");
+    const ready = await settleAfterLoad(page);
+
+    expect(foreign).toContain(lateUrl);
+    // Not vacuous: the page added the tag, and the aborted request failed, as designed.
+    expect(
+      await page.evaluate(() => (window as unknown as { __qaLate?: string }).__qaLate),
+    ).toMatch(/^(added|failed)$/);
+    expect(ready, "the Next.js client booted and hydrated").toBe(true);
   });
 });
 

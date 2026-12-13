@@ -76,3 +76,19 @@ Integration tests: case-insensitive register/login (AUTH-10/11), reserved IDs, 6
 keys (AUTH-06), reset link dead at 31 min and on second use (AUTH-04), other sessions rejected after password
 change (AUTH-05), unverified user gets `EMAIL_UNVERIFIED` on diary write (AUTH-03). Playwright checks cookie
 flags. ZAP baseline before G8: 0 High (NFR-03).
+
+## Amendment 2026-12-11 (architecture v1.0.7; NUT-17, NUT-18, NUT-19 QA questions)
+Decision unchanged; it is made precise as follows (full rules in architecture §8 "Sign-up and sign-in surface" and §5.1
+"Sign-up writes"):
+- Register, log in and log out call `auth.api.*` from our Server Actions (`nextCookies()` last plugin). No Better Auth
+  HTTP handler is mounted by default; a later story that needs one forwards an explicit allow-list of paths (fail
+  closed). Better Auth's own `/sign-up/email` is therefore unreachable, so it cannot bypass the 18+ check, the
+  common-password list, the User ID rule or the uniform responses.
+- Defence in depth: `databaseHooks.user.create.before` requires a server-verified adult registration context (NUT-19);
+  privileged user fields are `additionalFields` with `input: false`; the `username` plugin is set to 3-20 characters of
+  `[A-Za-z0-9_]`.
+- Prisma adapter `transaction: true` (its default is `false`).
+- Better Auth's rate limiter is turned off (`rateLimit.enabled: false`); it never applies to `auth.api` calls, and
+  AUTH-06's `auth_attempt` throttle is the only throttle.
+- No IP address or user agent on `auth_session` (`disableIpTracking` plus a `session.create.before` hook).
+- Login timing: exactly one Argon2id operation with the production parameters on every outcome path.

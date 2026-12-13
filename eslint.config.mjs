@@ -43,6 +43,82 @@ const layeringZones = [
   },
 ];
 
+// Vendor packages that may be imported from one file only. `sonner`: the style-nonce bridge
+// brackets its evaluation in `ui/sonner.tsx`, so a direct import elsewhere could load it outside
+// the bracket and bring back CSP violations. `cn`: configured once for the custom theme names.
+// `zod`: `src/lib/zod-config.ts` (with `zod-surface.ts`, the list of what the app uses) switches
+// on jitless mode (no `new Function` probe under the CSP) and re-exports `z`, so no schema can be
+// built before that runs (architecture section 8).
+const SONNER_ONLY = {
+  name: "sonner",
+  message: 'Import `toast` and `Toaster` from "@/components/ui/sonner" (style-nonce bridge).',
+};
+const CN_ONLY = {
+  name: "cn",
+  message: 'Import `cn` from "@/lib/utils" (configured for the custom theme names).',
+};
+const CN_CONFIG_ONLY = {
+  name: "cn/config",
+  message: 'Only "src/lib/utils.ts" builds `cn`; everyone else imports it from "@/lib/utils".',
+};
+const ZOD_ONLY = {
+  name: "zod",
+  message:
+    'Import `z` from "@/lib/zod-config" (Next.js code) or "../../lib/zod-config.ts" (files that plain Node runs).',
+};
+const ZOD_SUBPATHS_ONLY = {
+  group: ["zod/*"],
+  message: 'Import `z` from "@/lib/zod-config"; only that file imports the zod package.',
+};
+
+// Client code stays free of Zod (architecture section 7, "Form routes", rule 5, v1.0.8): a component
+// imports the Zod-free `contracts/<x>-fields` and `import type` from the schema module, and the
+// schema reaches the browser through `zodFormResolver`'s dynamic import (which this rule does not
+// see on purpose). Type imports are fine: they are erased.
+const CLIENT_ZOD_PATHS = [
+  {
+    name: "@/lib/zod-config",
+    allowTypeImports: true,
+    message:
+      'Client code must not import Zod: use "@/lib/contracts/<x>-fields" and "import type" (architecture section 7, Form routes).',
+  },
+];
+const CLIENT_SCHEMA_PATTERN = {
+  group: [
+    "@/lib/contracts/*",
+    "**/lib/contracts/*",
+    "!**/contracts/*-fields",
+    "!**/contracts/field-errors",
+  ],
+  allowTypeImports: true,
+  message:
+    'A component imports "@/lib/contracts/<x>-fields" for values and "import type" for the schema module; zodFormResolver loads the schema lazily.',
+};
+// `@hookform/resolvers` bundles Zod 3 and 4 (about 85 KiB gzipped): only the `/dev/components`
+// gallery (outside the budget, `devGallery` below) may use it.
+const HOOKFORM_RESOLVERS_ONLY_IN_GALLERY = {
+  group: ["@hookform/resolvers", "@hookform/resolvers/*"],
+  message:
+    'Use zodFormResolver from "@/lib/zod-form-resolver": @hookform/resolvers ships Zod 3 and 4 (about 85 KiB gzipped).',
+};
+
+/**
+ * The restriction set for a file: everything except the package that file is the one entry point
+ * for. `clientCode` adds the rules that keep Zod out of the browser's first-load JavaScript;
+ * `devGallery` lifts the `@hookform/resolvers` ban.
+ */
+function restrictedImports(allowed, { clientCode = false, devGallery = false } = {}) {
+  const paths = [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY, ZOD_ONLY].filter(
+    (entry) => !allowed.includes(entry),
+  );
+  const patterns = [
+    ...(allowed.includes(ZOD_ONLY) ? [] : [ZOD_SUBPATHS_ONLY]),
+    ...(clientCode ? [CLIENT_SCHEMA_PATTERN] : []),
+    ...(devGallery ? [] : [HOOKFORM_RESOLVERS_ONLY_IN_GALLERY]),
+  ];
+  return ["error", { paths: clientCode ? [...paths, ...CLIENT_ZOD_PATHS] : paths, patterns }];
+}
+
 export default defineConfig([
   globalIgnores([
     "node_modules/**",
@@ -133,6 +209,43 @@ export default defineConfig([
     },
   },
 
+  // Single entry points for three vendor packages (architecture sections 8 and 10, UI rule 2). A
+  // flat-config rule replaces instead of merging, so each file that may import one package gets
+  // its own override that still restricts the others.
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": restrictedImports([]) },
+  },
+  {
+    files: ["src/components/ui/sonner.tsx"],
+    rules: { "no-restricted-imports": restrictedImports([SONNER_ONLY]) },
+  },
+  {
+    files: ["src/lib/utils.ts"],
+    rules: { "no-restricted-imports": restrictedImports([CN_ONLY, CN_CONFIG_ONLY]) },
+  },
+  {
+    files: ["src/lib/zod-config.ts", "src/lib/zod-surface.ts"],
+    rules: { "no-restricted-imports": restrictedImports([ZOD_ONLY]) },
+  },
+  // Client code: no Zod in the first-load JS. These blocks come after the general one, so they win;
+  // each keeps the single entry points above in force.
+  {
+    files: ["src/components/**/*.{ts,tsx}"],
+    ignores: ["src/components/dev/**", "src/components/ui/sonner.tsx"],
+    rules: { "no-restricted-imports": restrictedImports([], { clientCode: true }) },
+  },
+  {
+    files: ["src/components/ui/sonner.tsx"],
+    rules: { "no-restricted-imports": restrictedImports([SONNER_ONLY], { clientCode: true }) },
+  },
+  // The developer gallery is outside the route budget (architecture section 7): it keeps
+  // `@hookform/resolvers` and its own Zod schema.
+  {
+    files: ["src/components/dev/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": restrictedImports([], { devGallery: true }) },
+  },
+
   // Every user-visible string comes from src/messages/en.json (NFR-10).
   {
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
@@ -162,7 +275,13 @@ export default defineConfig([
               "href",
               "name",
               "role",
-              "data-testid",
+              // Technical, never shown to users: element id references, input autofill tokens
+              // and data-* markers (shadcn's data-slot).
+              "htmlFor",
+              "autoComplete",
+              "aria-describedby",
+              "aria-labelledby",
+              "data-.*",
             ],
           },
         },

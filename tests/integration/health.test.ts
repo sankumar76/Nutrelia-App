@@ -1,5 +1,6 @@
 import { createServer, type Server, type Socket } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
@@ -21,6 +22,7 @@ async function loadRoute(databaseUrl: string): Promise<HealthRoute> {
   vi.stubEnv("EMAIL_TRANSPORT", "outbox");
   vi.stubEnv("DATABASE_URL", databaseUrl);
   vi.stubEnv("DATABASE_URL_UNPOOLED", databaseUrl);
+  vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
   return import("../../src/app/api/health/route");
 }
 

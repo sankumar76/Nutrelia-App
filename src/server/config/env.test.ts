@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { TEST_AUTH_SECRET } from "../../../tests/support/auth-secret";
 import { EnvValidationError, parseEnv } from "./env";
 
 const databaseUrls = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@localhost:5432/app",
 } as const;
-const valid = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox", ...databaseUrls } as const;
+const valid = {
+  APP_ENV: "local",
+  EMAIL_TRANSPORT: "outbox",
+  ...databaseUrls,
+  BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+} as const;
 
 function failureOf(source: Record<string, string | undefined>): EnvValidationError {
   try {
@@ -19,7 +25,9 @@ function failureOf(source: Record<string, string | undefined>): EnvValidationErr
 
 describe("env (AC-6)", () => {
   it("accepts the required variables and ignores later-story variables", () => {
-    expect(parseEnv({ ...valid, BETTER_AUTH_SECRET: "x" })).toEqual(valid);
+    expect(parseEnv({ ...valid, RESEND_API_KEY: "x", EMAIL_FROM: "not-an-address" })).toEqual(
+      valid,
+    );
   });
 
   it("accepts postgres and postgresql database URLs, including Neon-style parameters", () => {
@@ -40,11 +48,31 @@ describe("env (AC-6)", () => {
       "EMAIL_TRANSPORT",
       "DATABASE_URL",
       "DATABASE_URL_UNPOOLED",
+      "BETTER_AUTH_SECRET",
     ]);
     expect(error.message).toContain("APP_ENV (missing)");
     expect(error.message).toContain("EMAIL_TRANSPORT (missing)");
     expect(error.message).toContain("DATABASE_URL (missing)");
     expect(error.message).toContain("DATABASE_URL_UNPOOLED (missing)");
+    expect(error.message).toContain("BETTER_AUTH_SECRET (missing)");
+  });
+
+  it("requires BETTER_AUTH_SECRET to be at least 32 characters, without echoing it (NUT-17 AC-9)", () => {
+    const short = "short-secret-VALUE-123";
+    const error = failureOf({ ...valid, BETTER_AUTH_SECRET: short });
+    expect(error.variables).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(error.message).toContain("BETTER_AUTH_SECRET (invalid)");
+    expect(error.message).not.toContain(short);
+    expect(
+      parseEnv({ ...valid, BETTER_AUTH_SECRET: "a".repeat(32) }).BETTER_AUTH_SECRET,
+    ).toHaveLength(32);
+  });
+
+  it("keeps the Vercel URL variables optional and passes them on when present", () => {
+    expect(parseEnv(valid)).not.toHaveProperty("VERCEL_URL");
+    expect(parseEnv({ ...valid, VERCEL_URL: "app-git-x.vercel.app" }).VERCEL_URL).toBe(
+      "app-git-x.vercel.app",
+    );
   });
 
   it.each(["DATABASE_URL", "DATABASE_URL_UNPOOLED"] as const)(
@@ -72,5 +100,137 @@ describe("env (AC-6)", () => {
     expect(error.variables).toEqual(["DATABASE_URL"]);
     expect(error.message).toContain("DATABASE_URL (invalid)");
     expect(error.message).not.toContain("hunter2");
+  });
+});
+
+const resendSettings = {
+  RESEND_API_KEY: "FAKE_KEY_NOT_REAL_0000",
+  EMAIL_FROM: "Nutrelia <noreply@example.test>",
+} as const;
+const resend = { ...valid, EMAIL_TRANSPORT: "resend", ...resendSettings } as const;
+
+describe("email transport settings (NUT-13 AC-7)", () => {
+  it("AC-7 returns the Resend key and sender when the transport is resend", () => {
+    expect(parseEnv(resend)).toEqual(resend);
+  });
+
+  it.each(Object.keys(resendSettings))("AC-7 names %s when it is missing for resend", (name) => {
+    const error = failureOf({ ...resend, [name]: undefined });
+    expect(error.variables).toEqual([name]);
+    expect(error.message).toContain(`${name} (missing)`);
+  });
+
+  it("AC-7 names both when both are missing, in a fixed order", () => {
+    const error = failureOf({ ...valid, EMAIL_TRANSPORT: "resend" });
+    expect(error.variables).toEqual(["RESEND_API_KEY", "EMAIL_FROM"]);
+  });
+
+  it.each(["", " ", "   ", "\t\n"])("AC-7 counts %j as missing, never as a value", (blank) => {
+    for (const name of Object.keys(resendSettings)) {
+      const error = failureOf({ ...resend, [name]: blank });
+      expect(error.variables).toEqual([name]);
+      expect(error.message).toContain(`${name} (missing)`);
+    }
+  });
+
+  it("AC-7 does not require the key or sender for the outbox transport", () => {
+    expect(parseEnv(valid)).toEqual(valid);
+  });
+
+  it("AC-7 ignores malformed or blank sender settings when the transport is outbox", () => {
+    expect(parseEnv({ ...valid, RESEND_API_KEY: " ", EMAIL_FROM: "not an address" })).toEqual(
+      valid,
+    );
+  });
+
+  // QLT-01 / SEC-02: the value that is checked is the value that is used.
+  it.each([" ", "\t", "\n", "\r\n"])(
+    "AC-7 trims surrounding whitespace %j from both settings",
+    (pad) => {
+      const env = parseEnv({
+        ...resend,
+        RESEND_API_KEY: `${pad}${resendSettings.RESEND_API_KEY}${pad}`,
+        EMAIL_FROM: `${pad}${resendSettings.EMAIL_FROM}${pad}`,
+      });
+      expect(env).toEqual(resend);
+    },
+  );
+
+  it("AC-7 returns a sender with a trailing CR/LF without the line break", () => {
+    const env = parseEnv({ ...resend, EMAIL_FROM: "noreply@example.test\r\n" });
+    expect(env).toMatchObject({ EMAIL_FROM: "noreply@example.test" });
+  });
+
+  it("AC-7 checks no provider prefix on the key", () => {
+    expect(parseEnv({ ...resend, RESEND_API_KEY: "x" }).EMAIL_TRANSPORT).toBe("resend");
+  });
+
+  it.each([
+    "noreply@example.test",
+    "Nutrelia <noreply@example.test>",
+    "Nutrelia <onboarding@resend.dev>",
+  ])("accepts the sender %j", (from) => {
+    expect(parseEnv({ ...resend, EMAIL_FROM: from }).EMAIL_TRANSPORT).toBe("resend");
+  });
+
+  it.each([
+    "Nutrelia",
+    "<>",
+    "Nutrelia <noreply>",
+    "noreply@example.test\r\nBcc: x@example.test",
+    "Nutrelia\n<noreply@example.test>",
+    `${"a".repeat(320)}@example.test`,
+  ])("rejects the sender %j without echoing it", (from) => {
+    const error = failureOf({ ...resend, EMAIL_FROM: from });
+    expect(error.message).toContain("EMAIL_FROM (invalid)");
+    expect(error.message).not.toContain("Bcc");
+  });
+
+  it("never prints a secret value in the error", () => {
+    const error = failureOf({ ...resend, RESEND_API_KEY: "", EMAIL_FROM: "SENTINEL_FROM_91c2" });
+    expect(error.message).not.toContain("SENTINEL_FROM_91c2");
+    expect(JSON.stringify(error.variables)).not.toContain("SENTINEL");
+  });
+});
+
+describe("APP_ENV is required whatever the transport (NUT-13 AC-9)", () => {
+  const withoutAppEnv = (source: Record<string, string>): Record<string, string | undefined> => ({
+    ...source,
+    APP_ENV: undefined,
+  });
+
+  it.each([
+    ["outbox", valid],
+    ["resend", resend],
+  ])("AC-9 refuses to boot without APP_ENV (%s)", (_transport, source) => {
+    const error = failureOf(withoutAppEnv(source));
+    expect(error.variables).toEqual(["APP_ENV"]);
+    expect(error.message).toContain("APP_ENV (missing)");
+  });
+
+  it.each(["", "   ", "production", "prod", "staging", "Preview", " preview", "preview ", "ci2"])(
+    "AC-9 refuses APP_ENV %j for both transports and names APP_ENV only",
+    (value) => {
+      for (const source of [valid, resend]) {
+        const error = failureOf({ ...source, APP_ENV: value });
+        expect(error.variables).toEqual(["APP_ENV"]);
+        expect(error.message).not.toContain(`"${value}"`);
+      }
+    },
+  );
+
+  it.each(["local", "ci", "preview"])("AC-9 accepts APP_ENV %s", (value) => {
+    expect(parseEnv({ ...resend, APP_ENV: value }).APP_ENV).toBe(value);
+  });
+
+  it("AC-9 reports every fault at once, APP_ENV first, with no values", () => {
+    const error = failureOf({
+      APP_ENV: "SENTINEL_APP_ENV_6e1d",
+      EMAIL_TRANSPORT: "resend",
+      ...databaseUrls,
+      BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+    });
+    expect(error.variables).toEqual(["APP_ENV", "RESEND_API_KEY", "EMAIL_FROM"]);
+    expect(error.message).not.toContain("SENTINEL");
   });
 });
