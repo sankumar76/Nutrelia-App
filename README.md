@@ -124,6 +124,46 @@ Layering is enforced by ESLint (`import/no-restricted-paths`): `lib` imports not
 call `server/repositories`. User-visible strings in `src/app` and `src/components` must come from
 `src/messages/en.json` (`i18next/no-literal-string`).
 
+## Adding a screen to the matrix
+
+Every screen is checked at four widths and for accessibility by four Playwright specs that read one list,
+`e2e/routes.ts`. **Adding a row to `ROUTES` is the only change a new screen needs.** The specs, run by the CI
+`e2e` job (Chromium on pull requests, all three browsers on pushes to `master`), then cover it with:
+
+| Spec                      | What it checks for the row                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `viewport-matrix.spec.ts` | no sideways scroll (`scrollWidth <= clientWidth` on `<html>`) at 360, 767, 768, 1023, 1024 and 1440 px                   |
+| `a11y.spec.ts`            | axe finds no serious or critical violation at 360 and 1440 px, in light and dark                                         |
+| `keyboard.spec.ts`        | Tab reaches every control in DOM order with a visible focus ring, the skip link is first, Enter and Esc behave as native |
+| `reduced-motion.spec.ts`  | with `prefers-reduced-motion: reduce` no element computes an animation or a transition, and scrolling is not smooth      |
+
+A row has this shape (all fields are documented in `e2e/routes.ts`):
+
+```ts
+{ name: "Register", path: "/register", auth: false }
+{ name: "Diary", path: "/diary/2026-11-18", auth: true }
+{ name: "Not found", path: "/no-such-page", auth: true, status: 404, mainTabOrder: ["Back to Diary"] }
+```
+
+- `name` and `path` are unique (a Vitest test checks the list). Give a dynamic route a concrete value, such as a fixed date.
+- `auth: true` opens the page signed in (the project's default context); `auth: false` opens it in a clean context with no cookies.
+- Every spec first checks the HTTP status (`status`, default 200) and the path the browser ends on (`finalPath`, default `path`),
+  so a typo, a 404 or a redirect to Log in fails with the row's name instead of being measured as if it were the page.
+- `mainTabOrder` (optional) pins the order of the controls inside `<main>` by accessible name, for a form.
+
+To run the specs locally, build and start the database first, then run them for the row:
+
+```bash
+npm run build
+npx playwright test viewport-matrix a11y keyboard reduced-motion -g "Register"
+```
+
+A failure names the row and width, for example `AC-1 matrix: Register ... Register at 360 px has no sideways scroll`.
+The axe failures list every rule (`button-name (critical): ...`) with the selector and markup of each node; the full axe
+result of each scan is attached to the test report. Helpers live in `e2e/support/` (`registry`, `overflow`, `axe`, `theme`,
+`keyboard`, `motion`, `viewports`); do not copy their code into a spec, and never silence a violation with `disableRules`,
+`exclude` or a test marker.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pull requests and on pushes to `master` (skipped for `docs/**`-only changes;
