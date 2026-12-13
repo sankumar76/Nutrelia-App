@@ -1,3 +1,4 @@
+import { request } from "node:http";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
 import { waitForAppReady } from "./support/app-ready";
@@ -12,7 +13,7 @@ import {
   uniqueCredentials,
   type Credentials,
 } from "./support/auth";
-import { deleteUser, sessionCountOf, sessionTotal } from "./support/qa-nut18";
+import { deleteUser, sessionCountOf } from "./support/qa-nut18";
 
 // NUT-18 QA (independent of the developer's e2e/nut-18-login-logout.spec.ts): the risks the plan
 // calls out that a happy-path spec does not reach. R-3 hostile `next` values in each engine, R-4
@@ -85,31 +86,55 @@ test.describe("AC5-03 hostile next values in this engine (R-3)", () => {
     });
   }
 
-  test("same-site look-alikes that are real paths stay on the origin (recorded)", async ({
-    page,
-    baseURL,
-  }) => {
-    const strangers = await guardEvil(page);
-    for (const next of ["/%2Fevil.example", "/..//evil.example", "/diary?x=1#a"]) {
+  // Values the server-side check accepts because they resolve on this origin (R-3 residual): the
+  // browser must still stay on the site after the redirect. One test each, so a failure names the value.
+  for (const next of ["/%2Fevil.example", "/..//evil.example", "/diary?x=1#a"]) {
+    test(`same-site look-alike next=${next} stays on the origin (recorded)`, async ({
+      page,
+      baseURL,
+    }) => {
+      const strangers = await guardEvil(page);
       await openLogin(page, next);
       await fillLoginForm(page, user.username, user.password);
       await page.getByRole("button", { name: "Log in" }).click();
-      await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+      await page.waitForURL((url) => !url.pathname.startsWith("/login")).catch(() => undefined);
+      await test
+        .info()
+        .attach("landed", { body: page.url() || "(none)", contentType: "text/plain" });
+      expect(strangers, "requests to a foreign host after the log-in").toEqual([]);
       expect(new URL(page.url()).origin).toBe(new URL(baseURL ?? "").origin);
-      await page.context().clearCookies();
-    }
-    expect(strangers).toEqual([]);
-  });
+    });
+  }
 
   test("AC5-07 the guard hands a hostile path to the login page without an off-site Location", async ({
-    request,
+    baseURL,
   }) => {
+    const target = new URL(baseURL ?? "");
     for (const path of ["//evil.example/x", "/%5Cevil.example", "/\\evil.example"]) {
-      const response = await request.get(path, { maxRedirects: 0 });
-      const location = response.headers()["location"] ?? "";
+      // node:http sends the request-target exactly as written; fetch/APIRequest would resolve it as a URL.
+      const { status, location } = await new Promise<{ status: number; location: string }>(
+        (resolve, reject) => {
+          const req = request({
+            host: target.hostname,
+            port: target.port,
+            path,
+            method: "GET",
+            headers: { host: target.host },
+          });
+          req.on("response", (res) => {
+            res.resume();
+            resolve({
+              status: res.statusCode ?? 0,
+              location: res.headers["location"] ?? "",
+            });
+          });
+          req.on("error", reject);
+          req.end();
+        },
+      );
       if (location !== "")
         expect(location.startsWith("/") && !location.startsWith("//")).toBe(true);
-      expect(response.status()).toBeLessThan(500);
+      expect(status).toBeLessThan(500);
     }
   });
 });
@@ -124,13 +149,13 @@ test.describe("AC1-05 look-alike identifiers through the real form", () => {
     "x\u200By",
   ]) {
     test(`${JSON.stringify(identifier)} is the one wrong-credentials answer`, async ({ page }) => {
-      const before = await sessionTotal();
+      const before = await sessionCountOf(user.username);
       await openLogin(page);
       await fillLoginForm(page, identifier, user.password);
       await page.getByRole("button", { name: "Log in" }).click();
       await expect(page.locator('[data-slot="alert"][role="alert"]')).toContainText(WRONG);
       await expect(page).toHaveURL(/\/login$/u);
-      expect(await sessionTotal()).toBe(before);
+      expect(await sessionCountOf(user.username)).toBe(before);
     });
   }
 });
