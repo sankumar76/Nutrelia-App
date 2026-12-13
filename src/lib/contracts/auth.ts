@@ -1,3 +1,4 @@
+import { isDateOfBirthText } from "@/lib/age";
 import { z } from "@/lib/zod-config";
 import {
   EMAIL_LOCAL_MAX_LENGTH,
@@ -35,6 +36,13 @@ const email = z
     error: "emailInvalid",
   });
 
+// Only the part of the 18+ rule that needs no clock: a real date from 1900-01-01 on (AC-4). Whether
+// the person is 18 or older, and whether the date is in the future, is decided on the server with
+// the server's date (`registerAction`, AC-2, AC-3), never in the browser.
+const dateOfBirth = z
+  .string({ error: "dateOfBirthInvalid" })
+  .refine(isDateOfBirthText, { error: "dateOfBirthInvalid" });
+
 // Order matters: the first issue of a field is the one shown, so "too long" comes before the
 // letter and number rules. Passwords are never trimmed or normalised (WCAG 3.3.8).
 const password = z
@@ -48,6 +56,6 @@ const password = z
  * Input of `registerAction`. Unknown keys (`role`, `emailVerified`, ...) are dropped by the object
  * parse, so they can never reach Better Auth (AC-7).
  */
-export const registerSchema = z.object({ username, email, password });
+export const registerSchema = z.object({ username, email, dateOfBirth, password });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

@@ -15,7 +15,7 @@ function keepFocusOnPress(event: MouseEvent<HTMLButtonElement>): void {
 }
 
 /**
- * The register form (SCR-02, AC-1 to AC-5, AC-10). Behaviour is in `useRegisterForm`; the refusals
+ * The register form (SCR-02, AC-1 to AC-5, AC-10; NUT-19 AC-2, AC-4, AC-8). Behaviour is in `useRegisterForm`; the refusals
  * of the server are mapped in `register-outcome.ts`.
  */
 export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
@@ -32,6 +32,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
           summary={form.summary}
           items={form.items}
           labels={labels}
+          id={form.summaryId}
         />
       ) : null}
 
@@ -52,7 +53,22 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         autoComplete="email"
         announceError={announceError}
       />
-      <PasswordField control={form.control} labels={labels} announceError={announceError} />
+      <RegisterTextField
+        control={form.control}
+        name="dateOfBirth"
+        label={labels.dateOfBirth.label}
+        hint={labels.dateOfBirth.hint}
+        type="date"
+        autoComplete="bday"
+        announceError={announceError}
+        blockedBy={form.summary === "underage" ? form.summaryId : undefined}
+      />
+      <PasswordField
+        key={form.blocks}
+        control={form.control}
+        labels={labels}
+        announceError={announceError}
+      />
 
       <Button
         ref={submitRef}

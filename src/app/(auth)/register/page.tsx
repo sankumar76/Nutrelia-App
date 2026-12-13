@@ -26,6 +26,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     usernameInvalid: t("errors.usernameInvalid"),
     usernameTaken: t("errors.usernameTaken"),
     emailInvalid: t("errors.emailInvalid"),
+    dateOfBirthInvalid: t("errors.dateOfBirthInvalid"),
     passwordRules: t("errors.passwordRules"),
     passwordTooLong: t("errors.passwordTooLong"),
     passwordCommon: t("errors.passwordCommon"),
@@ -42,6 +43,10 @@ async function loadLabels(): Promise<RegisterFormLabels> {
   return {
     username: { label: t("fields.username.label"), hint: t("fields.username.hint") },
     email: { label: t("fields.email.label") },
+    dateOfBirth: {
+      label: t("fields.dateOfBirth.label"),
+      hint: t("fields.dateOfBirth.hint"),
+    },
     password: {
       label: t("fields.password.label"),
       hint: t("fields.password.hint"),
@@ -52,6 +57,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     submitting: t("submitting"),
     summaryTitle: t("summaryTitle"),
     errors,
+    underAge: t("errors.underAge"),
     validation: t("errors.validation"),
     conflict: t("errors.conflict"),
     internal: t("errors.internal"),

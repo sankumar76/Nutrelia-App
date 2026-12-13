@@ -7,7 +7,7 @@ import type { Result, ResultError } from "@/lib/result";
 // branch is unit-tested: AC-1 (success), AC-2/AC-5 (field errors), AC-6 (conflict), UX 4.4 (500).
 
 /** What the error summary is saying: a list of field messages, or one form-level message. */
-export type Summary = "fields" | "conflict" | "internal";
+export type Summary = "fields" | "conflict" | "underage" | "internal";
 
 /** One call of the action, settled: its `Result`, or what it threw (a network failure, a redirect). */
 export type Settled = { readonly result: Result<unknown> } | { readonly thrown: unknown };
@@ -28,6 +28,8 @@ export type Outcome =
       readonly focus: RegisterField;
     }
   | { readonly kind: "conflict" }
+  /** The 18+ block (AC-2): one message, no field text, nothing was stored. */
+  | { readonly kind: "underage" }
   | { readonly kind: "internal" };
 
 /** Awaits the action and keeps what it threw: a rejection must not escape the submit handler. */
@@ -61,10 +63,15 @@ function fieldMessages(fieldErrors: FieldErrors): FieldMessage[] {
   });
 }
 
-/** A refusal: the User ID or password rules (fields), the generic conflict (AC-6), or a failure. */
-function refusalOutcome(error: ResultError): Outcome {
+/**
+ * A refusal: the 18+ block (AC-2), the field rules, the generic conflict (AC-6), or a failure. The
+ * block is told apart by its text: the server puts the same sentence on the date field, and the page
+ * hands the form that sentence from the same message file.
+ */
+function refusalOutcome(error: ResultError, underAge: string): Outcome {
   if (error.code === "CONFLICT") return { kind: "conflict" };
   if (error.code !== "VALIDATION" || error.fieldErrors === undefined) return { kind: "internal" };
+  if (error.fieldErrors["dateOfBirth"]?.[0] === underAge) return { kind: "underage" };
   const messages = fieldMessages(error.fieldErrors);
   const [first] = messages;
   return first === undefined
@@ -73,12 +80,12 @@ function refusalOutcome(error: ResultError): Outcome {
 }
 
 /** Maps a settled call to what the form shows. The first field message is the one to focus. */
-export function outcomeOf(settled: Settled): Outcome {
+export function outcomeOf(settled: Settled, underAge: string): Outcome {
   if ("thrown" in settled) {
     return isNavigationError(settled.thrown) ? { kind: "navigating" } : { kind: "internal" };
   }
   const { result } = settled;
-  return result.ok ? { kind: "navigating" } : refusalOutcome(result.error);
+  return result.ok ? { kind: "navigating" } : refusalOutcome(result.error, underAge);
 }
 
 /** Is the error summary on screen: a form-level message, or a list with at least one item? */

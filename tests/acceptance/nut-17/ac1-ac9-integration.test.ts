@@ -7,6 +7,7 @@ import type * as ServiceModule from "../../../src/server/services/auth-service";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { createMigratedDatabase, type TestDatabase } from "../../integration/setup";
 import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { ADULT_TODAY, asAdultRegistration } from "../../support/adult-registration";
 import { count, counts, fingerprint, rowsContaining, userByEmail } from "./helpers";
 import { ARGON2_PREFIX, MESSAGES, SESSION_SECONDS, made } from "./oracle";
 
@@ -126,15 +127,17 @@ async function register(input: unknown) {
 /** The signed session cookie of a fresh account, as a `Cookie` header value. */
 async function signedUp(over: Partial<ReturnType<typeof made>> = {}) {
   const user = { ...made(), ...over };
-  const { headers } = await getAuth().api.signUpEmail({
-    body: {
-      name: user.username,
-      username: user.username,
-      email: user.email,
-      password: user.password,
-    },
-    returnHeaders: true,
-  });
+  const { headers } = await asAdultRegistration(() =>
+    getAuth().api.signUpEmail({
+      body: {
+        name: user.username,
+        username: user.username,
+        email: user.email,
+        password: user.password,
+      },
+      returnHeaders: true,
+    }),
+  );
   const cookie = headers
     .getSetCookie()
     .map((line) => line.split(";")[0] ?? "")
@@ -211,15 +214,17 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
 
   it("SEC-11 no IP address and no user agent are stored, even when the request carries both", async () => {
     const user = made();
-    await getAuth().api.signUpEmail({
-      body: {
-        name: user.username,
-        username: user.username,
-        email: user.email,
-        password: user.password,
-      },
-      headers: new Headers({ "x-forwarded-for": "203.0.113.9", "user-agent": "QA-Agent/1.0" }),
-    });
+    await asAdultRegistration(() =>
+      getAuth().api.signUpEmail({
+        body: {
+          name: user.username,
+          username: user.username,
+          email: user.email,
+          password: user.password,
+        },
+        headers: new Headers({ "x-forwarded-for": "203.0.113.9", "user-agent": "QA-Agent/1.0" }),
+      }),
+    );
     const [row] = await database.db.$queryRaw<
       { ip_address: string | null; user_agent: string | null }[]
     >(Prisma.sql`
@@ -256,7 +261,8 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
       SELECT tablename FROM pg_tables WHERE schemaname = 'public'`);
     const names = tables.map((table) => table.tablename);
     expect(names).not.toContain("auth_attempt");
-    expect(names).not.toContain("profile");
+    // `profile` arrives with NUT-19 (STORY-03.01); later stories' tables are still absent.
+    expect(names).not.toContain("weight_entry");
   });
 
   it("AC1-06 the database refuses an upper-case username or email and duplicates, with the named constraint", async () => {
@@ -762,15 +768,17 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "qa-preview.example.test");
     const { getAuth: httpsAuth } = await import("../../../src/server/auth/auth");
     const user = made();
-    const { headers } = await httpsAuth().api.signUpEmail({
-      body: {
-        name: user.username,
-        username: user.username,
-        email: user.email,
-        password: user.password,
-      },
-      returnHeaders: true,
-    });
+    const { headers } = await asAdultRegistration(() =>
+      httpsAuth().api.signUpEmail({
+        body: {
+          name: user.username,
+          username: user.username,
+          email: user.email,
+          password: user.password,
+        },
+        returnHeaders: true,
+      }),
+    );
     const line = headers.getSetCookie().find((entry) => /session_token/.test(entry)) ?? "";
     expect(line).toMatch(/^__Secure-better-auth\.session_token=/);
     expect(line).toMatch(/;\s*Secure/i);
@@ -789,15 +797,22 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
 
   it("AC9-01 over http the cookie has no Secure flag and no prefix, and sets exactly one session cookie", async () => {
     const user = made();
-    const { headers } = await getAuth().api.signUpEmail({
-      body: {
-        name: user.username,
-        username: user.username,
-        email: user.email,
-        password: user.password,
-      },
-      returnHeaders: true,
-    });
+    // The earlier test left the https instance in the module registry: reset it and load the auth
+    // module again under the http settings, so the registration context and the auth hooks belong
+    // to the same module instance.
+    vi.resetModules();
+    const { getAuth: currentAuth } = await import("../../../src/server/auth/auth");
+    const { headers } = await asAdultRegistration(() =>
+      currentAuth().api.signUpEmail({
+        body: {
+          name: user.username,
+          username: user.username,
+          email: user.email,
+          password: user.password,
+        },
+        returnHeaders: true,
+      }),
+    );
     const cookies = headers.getSetCookie();
     expect(cookies).toHaveLength(1);
     expect(cookies[0]).toMatch(/^better-auth\.session_token=/);
@@ -819,7 +834,7 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
 describe("the registration service in isolation", () => {
   it("AC1-11 a failed registration writes nothing in any table (service level)", async () => {
     const before = await counts(database.db);
-    await service.registerUser({ ...made(), password: "password1" });
+    await service.registerUser({ ...made(), password: "password1" }, ADULT_TODAY);
     expect(await counts(database.db)).toEqual(before);
     expect(await count(database.db, "auth_verification")).toBe(before.verifications);
   });

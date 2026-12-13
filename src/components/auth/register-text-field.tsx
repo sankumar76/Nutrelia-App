@@ -11,14 +11,19 @@ const PLAIN_TEXT_INPUT = { autoCapitalize: "none", autoCorrect: "off", spellChec
 
 interface RegisterTextFieldProps {
   readonly control: Control<RegisterInput>;
-  readonly name: "username" | "email";
+  readonly name: "username" | "email" | "dateOfBirth";
   readonly label: string;
   /** Shown under the input before any error; absent for the email field. */
   readonly hint?: string;
-  readonly type: "text" | "email";
-  readonly autoComplete: "username" | "email";
+  readonly type: "text" | "email" | "date";
+  readonly autoComplete: "username" | "email" | "bday";
   /** `false` while the error summary shows the messages, so a screen reader hears each only once. */
   readonly announceError: boolean;
+  /**
+   * The id of the 18+ block message while it is shown: the field is invalid and points at that
+   * message, and shows no error text of its own, so a screen reader reads the sentence once (AC-8).
+   */
+  readonly blockedBy?: string | undefined;
 }
 
 /**
@@ -33,6 +38,7 @@ export function RegisterTextField({
   type,
   autoComplete,
   announceError,
+  blockedBy,
 }: RegisterTextFieldProps) {
   const inputId = useId();
   const hintId = useId();
@@ -45,7 +51,8 @@ export function RegisterTextField({
       render={({ field, fieldState }) => {
         const describedBy = [
           hint === undefined ? undefined : hintId,
-          fieldState.invalid ? errorId : undefined,
+          blockedBy,
+          fieldState.invalid && blockedBy === undefined ? errorId : undefined,
         ]
           .filter((id): id is string => id !== undefined)
           .join(" ");
@@ -54,7 +61,7 @@ export function RegisterTextField({
             <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
             <Input
               {...field}
-              {...PLAIN_TEXT_INPUT}
+              {...(type === "date" ? undefined : PLAIN_TEXT_INPUT)}
               id={inputId}
               type={type}
               autoComplete={autoComplete}
@@ -62,7 +69,7 @@ export function RegisterTextField({
               aria-describedby={describedBy === "" ? undefined : describedBy}
             />
             {hint === undefined ? null : <FieldDescription id={hintId}>{hint}</FieldDescription>}
-            {fieldState.invalid ? (
+            {fieldState.invalid && blockedBy === undefined ? (
               <FieldError id={errorId} role={announceError ? "alert" : undefined}>
                 {fieldState.error?.message}
               </FieldError>

@@ -138,6 +138,7 @@ describe("AC7-01 User ID and email boundaries are checked by the schema the serv
     const result = registerSchema.safeParse(input);
     expect(result.success).toBe(true);
     expect(Object.keys(result.success ? result.data : {}).sort()).toEqual([
+      "dateOfBirth",
       "email",
       "password",
       "username",

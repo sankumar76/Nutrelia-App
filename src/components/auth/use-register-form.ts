@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type RefObject, type SubmitEvent } from "react";
+import { useEffect, useId, useMemo, useState, type RefObject, type SubmitEvent } from "react";
 import { useForm, type FieldErrors, type UseFormReturn } from "react-hook-form";
 import { registerAction } from "@/actions/auth";
 import { isRegisterErrorKey, REGISTER_FIELDS } from "@/lib/contracts/auth-fields";
@@ -24,6 +24,7 @@ function summaryItems(
   const fieldLabels = {
     username: labels.username.label,
     email: labels.email.label,
+    dateOfBirth: labels.dateOfBirth.label,
     password: labels.password.label,
   } as const;
   return REGISTER_FIELDS.flatMap((field) => {
@@ -53,7 +54,7 @@ function useRegisterResolver(errors: RegisterFormLabels["errors"]) {
 }
 
 /**
- * UX 4.4: a conflict moves focus to the summary; a server failure moves it to the submit button, but
+ * UX 4.4: a conflict or the 18+ block moves focus to the summary (AC-8); a server failure moves it to the submit button, but
  * only once submitting has ended, because a disabled button cannot take focus (QLT-02).
  */
 function useFocusAfterRefusal(
@@ -63,7 +64,7 @@ function useFocusAfterRefusal(
 ): void {
   const { summary: summaryRef, submit: submitRef } = refs;
   useEffect(() => {
-    if (summary === "conflict") summaryRef.current?.focus();
+    if (summary === "conflict" || summary === "underage") summaryRef.current?.focus();
     if (summary === "internal" && !submitting) submitRef.current?.focus();
   }, [summary, submitting, summaryRef, submitRef]);
 }
@@ -78,6 +79,10 @@ function showOutcome(
   if (outcome.kind === "navigating") {
     leave();
     return;
+  }
+  if (outcome.kind === "underage") {
+    // Marks the date field invalid for assistive technology; the sentence itself is only in the summary.
+    form.setError("dateOfBirth", { type: "block" });
   }
   if (outcome.kind === "fields") {
     for (const { field, message } of outcome.messages) {
@@ -102,17 +107,21 @@ export interface RegisterFormRefs {
 export function useRegisterForm(labels: RegisterFormLabels, refs: RegisterFormRefs) {
   const form = useForm<RegisterInput>({
     resolver: useRegisterResolver(labels.errors),
-    defaultValues: { username: "", email: "", password: "" },
+    defaultValues: { username: "", email: "", dateOfBirth: "", password: "" },
     mode: "onBlur",
   });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Each block shows the password hidden again (UX 4.4); the value itself is kept.
+  const [blocks, setBlocks] = useState(0);
+  const summaryId = useId();
   const { isSubmitting, errors } = form.formState;
   useFocusAfterRefusal(summary, isSubmitting, refs);
 
   const onValid = async (values: RegisterInput): Promise<void> => {
     setSummary(null);
-    const outcome = outcomeOf(await settle(registerAction(values)));
+    const outcome = outcomeOf(await settle(registerAction(values)), labels.underAge);
+    if (outcome.kind === "underage") setBlocks((count) => count + 1);
     showOutcome(outcome, form, setSummary, () => {
       setLeaving(true);
     });
@@ -126,6 +135,8 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: RegisterFormRe
     control: form.control,
     summary,
     items,
+    summaryId,
+    blocks,
     summaryVisible: isSummaryVisible(summary, items.length),
     busy: isSubmitting || leaving,
     onSubmit: (event: SubmitEvent<HTMLFormElement>): void => {

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as AuthServiceModule from "../../src/server/services/auth-service";
 import { Prisma } from "../../src/generated/prisma/client";
+import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../support/adult-registration";
 import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
@@ -14,13 +15,26 @@ type GlobalWithDb = typeof globalThis & { nutreliaDb?: { $disconnect(): Promise<
 let database: TestDatabase;
 let service: AuthService;
 
+/** The service with the fixed server date every test in this file uses. */
+function register(data: Parameters<AuthService["registerUser"]>[0]) {
+  return service.registerUser(data, ADULT_TODAY);
+}
+
 const PASSWORD = "Tr0ub4dor&3 horse";
 let counter = 0;
 /** Unique, valid input; the `example.test` domain never receives mail. */
-function input(over: Partial<{ username: string; email: string; password: string }> = {}) {
+function input(
+  over: Partial<{ username: string; email: string; dateOfBirth: string; password: string }> = {},
+) {
   counter += 1;
   const id = `u${String(counter)}${Math.random().toString(36).slice(2, 8)}`;
-  return { username: `User_${id}`, email: `${id}@example.test`, password: PASSWORD, ...over };
+  return {
+    username: `User_${id}`,
+    email: `${id}@example.test`,
+    dateOfBirth: ADULT_DATE_OF_BIRTH,
+    password: PASSWORD,
+    ...over,
+  };
 }
 
 /** The columns the assertions read, listed (no `SELECT *`). */
@@ -87,7 +101,7 @@ afterEach(() => {
 describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
   it("creates one account with the stored shape the story specifies", async () => {
     const data = input({ username: "Sana_01", email: "Sana.Test@Example.Test" });
-    await expect(service.registerUser(data)).resolves.toEqual({ ok: true });
+    await expect(register(data)).resolves.toEqual({ ok: true });
 
     const row = await userByEmail("sana.test@example.test");
     expect(row).toMatchObject({
@@ -108,7 +122,7 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
 
   it("stores an Argon2id hash in auth_account.password and the password nowhere else", async () => {
     const data = input();
-    await service.registerUser(data);
+    await register(data);
     const row = await userByEmail(data.email.toLowerCase());
     const accounts = await database.db.authAccount.findMany({
       where: { userId: row?.id ?? "" },
@@ -133,7 +147,7 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
   it("signs the person in: one session that lasts 24 hours and stores no IP address or user agent", async () => {
     const data = input();
     const before = Date.now();
-    await service.registerUser(data);
+    await register(data);
     const row = await userByEmail(data.email.toLowerCase());
     const sessions = await database.db.authSession.findMany({
       where: { userId: row?.id ?? "" },
@@ -185,7 +199,7 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
 
   it("deleting the user removes its sessions and accounts (ON DELETE CASCADE)", async () => {
     const data = input();
-    await service.registerUser(data);
+    await register(data);
     const row = await userByEmail(data.email.toLowerCase());
     const userId = row?.id ?? "";
     expect(await database.db.authSession.count({ where: { userId } })).toBeGreaterThan(0);
@@ -197,7 +211,7 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
 
   it("writes no log line with the email, User ID or password", async () => {
     const data = input();
-    await service.registerUser(data);
+    await register(data);
     const logged = JSON.stringify([
       ...vi.mocked(console.log).mock.calls,
       ...vi.mocked(console.error).mock.calls,
@@ -210,11 +224,11 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
 describe("AC-3, AC-5: refusals the service decides", () => {
   it("refuses a password on the common list, in any case, and creates nothing", async () => {
     const before = await userCount();
-    await expect(service.registerUser(input({ password: "Password" }))).resolves.toEqual({
+    await expect(register(input({ password: "Password" }))).resolves.toEqual({
       ok: false,
       failure: "password_common",
     });
-    await expect(service.registerUser(input({ password: "12345678" }))).resolves.toEqual({
+    await expect(register(input({ password: "12345678" }))).resolves.toEqual({
       ok: false,
       failure: "password_common",
     });
@@ -223,9 +237,9 @@ describe("AC-3, AC-5: refusals the service decides", () => {
 
   it("refuses a taken User ID, whatever its case, as a field error", async () => {
     const first = input({ username: "Taken_Name" });
-    await service.registerUser(first);
+    await register(first);
     const again = input({ username: "taken_NAME" });
-    await expect(service.registerUser(again)).resolves.toEqual({
+    await expect(register(again)).resolves.toEqual({
       ok: false,
       failure: "username_taken",
     });
@@ -234,12 +248,12 @@ describe("AC-3, AC-5: refusals the service decides", () => {
 
   it("answers a taken User ID the same whether or not the email also has an account (no email oracle)", async () => {
     const first = input({ username: "Oracle_One" });
-    await service.registerUser(first);
-    const sameEmailToo = await service.registerUser({
+    await register(first);
+    const sameEmailToo = await register({
       ...first,
       password: "Another pass 9 phrase",
     });
-    const otherEmail = await service.registerUser(input({ username: "oracle_one" }));
+    const otherEmail = await register(input({ username: "oracle_one" }));
     expect(sameEmailToo).toEqual(otherEmail);
     expect(sameEmailToo).toEqual({ ok: false, failure: "username_taken" });
   });
@@ -248,11 +262,11 @@ describe("AC-3, AC-5: refusals the service decides", () => {
 describe("AC-6: an email that already has an account", () => {
   it("is refused with the generic conflict, and the first account is untouched", async () => {
     const first = input();
-    await service.registerUser(first);
+    await register(first);
     const hashBefore = await passwordHashOf(first.email.toLowerCase());
     expect(hashBefore).toMatch(/^\$argon2id\$/);
     const second = input({ email: first.email.toUpperCase() });
-    await expect(service.registerUser(second)).resolves.toEqual({
+    await expect(register(second)).resolves.toEqual({
       ok: false,
       failure: "account_conflict",
     });
@@ -267,7 +281,7 @@ describe("AC-1, AC-6: simultaneous sign-ups", () => {
   it("with one User ID: exactly one account, and the other request gets a clean refusal", async () => {
     const username = `Race_${Math.random().toString(36).slice(2, 8)}`;
     const results = await Promise.all(
-      Array.from({ length: 5 }, () => service.registerUser(input({ username }))),
+      Array.from({ length: 5 }, () => register(input({ username }))),
     );
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     // PO ruling 14729: a User ID race is AC-5 "User ID taken", whichever way the loser is stopped.
@@ -281,9 +295,7 @@ describe("AC-1, AC-6: simultaneous sign-ups", () => {
 
   it("with one email: exactly one account, and no user without its credential account", async () => {
     const email = `race${Math.random().toString(36).slice(2, 8)}@example.test`;
-    const results = await Promise.all(
-      Array.from({ length: 5 }, () => service.registerUser(input({ email }))),
-    );
+    const results = await Promise.all(Array.from({ length: 5 }, () => register(input({ email }))));
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     // PO ruling 14729 item 1: an email race (the User IDs differ) is the generic conflict (AC-6).
     expect(results.filter((result) => !result.ok)).toEqual(

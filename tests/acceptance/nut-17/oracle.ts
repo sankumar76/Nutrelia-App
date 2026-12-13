@@ -47,12 +47,19 @@ export const SESSION_SECONDS = 24 * 60 * 60;
 
 /** Made-up, throwaway test data (D-005, SEC-09). The `example.test` domain never receives mail. */
 let counter = 0;
-export function made(prefix = "qa"): { username: string; email: string; password: string } {
+export function made(prefix = "qa"): {
+  username: string;
+  email: string;
+  dateOfBirth: string;
+  password: string;
+} {
   counter += 1;
   const id = `${Date.now().toString(36)}${counter.toString(36)}${randomBytes(2).toString("hex")}`;
   return {
     username: `${prefix}_${id}`.slice(0, 20),
     email: `${prefix}.${id}@example.test`,
+    // NUT-19: a constant synthetic adult date (never a real birthday); adult on any real clock.
+    dateOfBirth: "1990-01-01",
     // 16+ characters, letter and number, not on any list.
     password: `Zq${randomBytes(4).toString("hex")}-${id}-Kt9`,
   };

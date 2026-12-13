@@ -27,17 +27,22 @@ describe("isNavigationError (QLT-01)", () => {
   });
 });
 
+const UNDER_AGE =
+  "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.";
+
 describe("outcomeOf", () => {
   it("treats a redirect rejection as success in progress, never as a failure (AC-1, QLT-01)", () => {
-    expect(outcomeOf({ thrown: redirectError() })).toEqual({ kind: "navigating" });
+    expect(outcomeOf({ thrown: redirectError() }, UNDER_AGE)).toEqual({ kind: "navigating" });
   });
 
   it("treats a result that is ok as success in progress", () => {
-    expect(outcomeOf({ result: ok(undefined) })).toEqual({ kind: "navigating" });
+    expect(outcomeOf({ result: ok(undefined) }, UNDER_AGE)).toEqual({ kind: "navigating" });
   });
 
   it("treats any other throw as a server failure (UX 4.4)", () => {
-    expect(outcomeOf({ thrown: new TypeError("Failed to fetch") })).toEqual({ kind: "internal" });
+    expect(outcomeOf({ thrown: new TypeError("Failed to fetch") }, UNDER_AGE)).toEqual({
+      kind: "internal",
+    });
   });
 
   it("maps field errors to messages in tab order and focuses the first (AC-2, AC-5)", () => {
@@ -46,7 +51,7 @@ describe("outcomeOf", () => {
       username: ["That User ID is taken. Try another."],
       unknown: ["ignored"],
     });
-    expect(outcomeOf({ result })).toEqual({
+    expect(outcomeOf({ result }, UNDER_AGE)).toEqual({
       kind: "fields",
       focus: "username",
       messages: [
@@ -58,13 +63,15 @@ describe("outcomeOf", () => {
 
   it("uses the first message of a field", () => {
     const result = fail("VALIDATION", "x", { email: ["first", "second"] });
-    expect(outcomeOf({ result })).toMatchObject({
+    expect(outcomeOf({ result }, UNDER_AGE)).toMatchObject({
       messages: [{ field: "email", message: "first" }],
     });
   });
 
   it("maps the generic conflict to the conflict summary (AC-6)", () => {
-    expect(outcomeOf({ result: fail("CONFLICT", "We could not create your account.") })).toEqual({
+    expect(
+      outcomeOf({ result: fail("CONFLICT", "We could not create your account.") }, UNDER_AGE),
+    ).toEqual({
       kind: "conflict",
     });
   });
@@ -75,7 +82,7 @@ describe("outcomeOf", () => {
     ["a VALIDATION result with only unknown fields", fail("VALIDATION", "x", { other: ["y"] })],
     ["an unauthenticated result", fail("UNAUTHENTICATED", "x")],
   ])("maps %s to the server-failure summary", (_name, result) => {
-    expect(outcomeOf({ result })).toEqual({ kind: "internal" });
+    expect(outcomeOf({ result }, UNDER_AGE)).toEqual({ kind: "internal" });
   });
 });
 
@@ -98,5 +105,40 @@ describe("isSummaryVisible", () => {
     expect(isSummaryVisible("internal", 0)).toBe(true);
     expect(isSummaryVisible("fields", 0)).toBe(false);
     expect(isSummaryVisible("fields", 1)).toBe(true);
+  });
+});
+
+describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
+  it("is the block when the date field carries the block sentence, whatever else came with it", () => {
+    const result = fail("VALIDATION", UNDER_AGE, { dateOfBirth: [UNDER_AGE] });
+    expect(outcomeOf({ result }, UNDER_AGE)).toEqual({ kind: "underage" });
+  });
+
+  it("is an ordinary field error when the date field carries another sentence (AC-4)", () => {
+    const result = fail("VALIDATION", "Check.", { dateOfBirth: ["Enter a valid date of birth."] });
+    expect(outcomeOf({ result }, UNDER_AGE)).toEqual({
+      kind: "fields",
+      focus: "dateOfBirth",
+      messages: [{ field: "dateOfBirth", message: "Enter a valid date of birth." }],
+    });
+  });
+
+  it("lists the date of birth between email and password in tab order", () => {
+    const result = fail("VALIDATION", "Check.", {
+      password: ["p"],
+      dateOfBirth: ["d"],
+      email: ["e"],
+    });
+    expect(outcomeOf({ result }, UNDER_AGE)).toMatchObject({
+      messages: [
+        { field: "email", message: "e" },
+        { field: "dateOfBirth", message: "d" },
+        { field: "password", message: "p" },
+      ],
+    });
+  });
+
+  it("shows the summary for the block with no list items", () => {
+    expect(isSummaryVisible("underage", 0)).toBe(true);
   });
 });
