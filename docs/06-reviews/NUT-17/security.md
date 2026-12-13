@@ -120,3 +120,62 @@ When `requireEmailVerification` is `true` (or `autoSignIn` is `false`), `signUpE
 
 ## Previous Findings (re-review only)
 Not applicable (round 1).
+
+## Round 2 (8dcf9e3)
+
+| Field | Value |
+|-------|-------|
+| Delta reviewed | `git diff a0380cd..8dcf9e3` (17 first-parent commits, including the merges of `origin/master` NUT-13 squash c58c952 and `qa/NUT-17-automation` 5a65215) |
+| Focus | `src/server/auth/**`, `src/actions/**`, `src/lib/contracts/**`, `src/lib/safe-next.ts`, `src/app/(auth)/register/page.tsx`, `src/server/services/auth-service.ts`, `src/server/config/env*`, `e2e/support/{auth,next-server,db}.ts`, `playwright.config.ts`, the merge resolution `git show --cc 23c8a0a` |
+| **Verdict** | **APPROVE WITH COMMENTS, still on the round 1 condition: master explicitly accepts SEC-01 (Major) under D-013 with the condition below.** Without that acceptance the verdict is REQUEST CHANGES. The lean auto-pass rule still does not apply. |
+
+### Status of round 1 findings
+| ID | Severity | Status | Evidence |
+|----|----------|--------|----------|
+| SEC-01 | Major | **Open, for master** (no code change expected in this PR) | Nothing in the delta throttles sign-up: `registerAction` (`src/actions/auth.ts:53`) and `registerUser` are unchanged apart from the STD-03 split, and `rateLimit: { enabled: false }` stays at `auth.ts:49`. Architecture §8 has no sign-up row yet. The condition stands as written in round 1 (see below). |
+| SEC-02 | Minor | **Fixed and tested** | `src/server/auth/origins.ts:51`: `secureCookies = input.appEnv === "preview" \|\| baseURL.startsWith("https://")`, wired to `useSecureCookies` at `auth.ts:97`. `origins.test.ts:54-63` asserts `secureCookies === true` on a preview with no host and with a malformed `VERCEL_URL` (the `baseURL` is still the localhost fallback, so the test proves the flag no longer follows it). `APP_ENVS` is `local \| ci \| preview`, so every hosted environment is covered; `local` and `ci` stay non-Secure, which plain-http localhost needs. |
+| SEC-03 | Minor | Open, routed (solution-architect) | `docs/04-architecture/architecture.md:467` still says "tokens stored hashed by Better Auth". Not a code item for this PR; must be corrected, and `storeIdentifier: "hashed"` made binding, before STORY-02.03. |
+| SEC-04 | Minor | Open, routed (PO / architect) | `data/auth/common-passwords.txt` unchanged (2,087 entries). |
+| SEC-05 | Info | Open, note for STORY-02.03 | Unchanged. QA independently measured the timing side channel (test report O-4: existing email 18-93 ms, new account 72-300 ms), which confirms the note. |
+| SEC-06 | Info | Open (optional) | The action still does not refuse a signed-in caller. Only the page redirects. |
+| SEC-07 | Info | Unchanged | No handler mounted; Next's Server Action origin check remains the CSRF control. |
+| SEC-08 | Info | Unchanged | Forward note for S8. |
+
+### Checks requested by the orchestrator
+1. **SEC-02 fixed and tested.** Yes, see the table.
+2. **`next` open-redirect guard.** Still sound. The refactor in `src/lib/safe-next.ts:19-32` is behaviour-equivalent: `isSingleSlashPath` keeps "starts with one `/`, not `//`, no backslash anywhere" (the old `/\` check is subsumed by the backslash check). The control-character test, the 2,048 limit and the probe-origin resolution are all kept. The new `signedInTarget` (`safe-next.ts:41-50`) only *narrows* `safeNextPath`: it calls it first and then maps auth pages to the fixed `/diary`, so it can never return a value `safeNextPath` refused. The page passes only the first of repeated `next` values (`register/page.tsx:69`); the action still redirects to the fixed `/diary`. Unit tests cover `//evil.example`, the auth-page variants and the look-alikes `/registered` and `/diary?from=/register`. Note: `AUTH_PAGE` matches the raw string, so `/./register` or `/%72egister` slip past it. That gives at most one extra same-origin hop (the browser normalises the path and drops the inner `next`), never an off-site redirect or an unbounded loop. No finding.
+3. **The test-only cookie helper cannot reach production code.** Confirmed. `addPreviewSession` (`e2e/support/auth.ts:59-73`) is imported only by `e2e/nut-15-app-shell-preview.spec.ts` and `e2e/nut-15-qa-banner-cookie.spec.ts`. No file under `src/`, `scripts/` or `next.config.*` imports `e2e/**` or `playwright.config.ts`. `E2E_AUTH_SECRET` and `TEST_AUTH_SECRET` appear in `src/` only inside `*.test.ts`. The helper copies an *already server-signed* value from the saved state of the throwaway e2e database. It does not mint or forge a cookie, and it works only because the two e2e servers share the e2e secret and database. The app reads the session through `auth.api.getSession` (`guards.ts:40`), which reads only the configured cookie name. The app never calls Better Auth's `getSessionCookie`, which would accept either the prefixed or the unprefixed name (`better-auth/dist/cookies/index.mjs:269`), so no prefix fallback exists in production. The JSON parsing is now shape-checked (STD-05).
+4. **NUT-13 merge: no secret or logging regression.**
+   - The merge resolution (`git show --cc 23c8a0a`) touches only `.env.example` (placeholders: the `VERCEL_*` lines added, `BETTER_AUTH_SECRET` kept as a required empty key, `RESEND_*` moved), `playwright.config.ts`, `e2e/support/db.ts` and the consolidated review.
+   - `BETTER_AUTH_SECRET` stays required, with a minimum of 32 characters. `parseEnv` still reports variable names only, never values (`env-schema.ts` `EnvValidationError`).
+   - The new `console.error` calls in `src/` are NUT-13's fixed strings (status number only, no address, subject, body or key), reviewed in `docs/06-reviews/NUT-13/security.md`.
+   - `auth-service.ts` and `auth.ts` gained no logging, and the Better Auth logger is still disabled (`auth.ts:52`).
+   - The only credential-like literals in the added lines are labelled fixtures: `E2E_AUTH_SECRET` ("…not-a-real-secret…"), `TEST_AUTH_SECRET`, and the sentinel `DATABASE_URL`s in the NUT-13 env tests. The local compose URL moved unchanged to `e2e/support/local-database.ts`.
+   - `e2e/support/next-server.ts` passes the environment to `spawn` as an object with no shell, so no secret reaches a command line.
+5. **SEC-01 still stands for master with the round 1 condition**, unchanged:
+   > *Until a sign-up throttle **and** the AUTH-06 login throttle are both merged, no deployment that runs this code may be reachable without Vercel Authentication. The Protection Bypass for Automation secret stays only in the uptime monitor, which calls `/api/live` only. If it leaks, the preview counts as reachable.*
+
+   The exit criterion must name a **sign-up** throttle, because AUTH-06 as scoped counts login failures only. NUT-13 adds a related reason to keep the bypass secret tightly held: on the preview it also opens `/dev/outbox` (NUT-13 SEC-04).
+
+### New findings (round 2 delta)
+| ID | Severity | OWASP / CWE | File:line | Issue | Suggested fix |
+|----|----------|-------------|-----------|-------|---------------|
+| SEC-10 | Info | A05 | `src/server/auth/auth.ts:96` | The comment "`Secure` and the `__Secure-` prefix only on HTTPS" is stale after SEC-02: a preview is now always Secure. `origins.ts:18-22` is correct. | Reword the comment to "on HTTPS and always on a preview (see `buildAuthOrigins`)". It can wait for the next touch of the file. |
+| SEC-11 | Info | — | `e2e/nut-15-qa-banner-cookie.spec.ts:28-32` | The preview-banner specs now skip WebKit, because WebKit drops a Secure cookie on `http://localhost`. This is a consequence of SEC-02 being fixed, not a weakness, but WebKit coverage of the signed-in preview banner moves to the H-checks on the real HTTPS preview. | QA: keep the WebKit case in the H-01..H-06 preview pass. No code change. |
+
+### Checks run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Dependency audit | `npm audit` and `npm audit --omit=dev` on 8dcf9e3 | **0 vulnerabilities** in both. The only new direct dependency is `resend` 6.43.2 (from master, NUT-13), pinned exactly and already reviewed there. |
+| Secret scan | gitleaks, trufflehog and semgrep are not installed locally. Instead I grepped the added lines of the delta (excluding the lockfile and `data/`) for key, token, password, private-key and credentialled-URL patterns. | Labelled test fixtures and documentation text only. No real secret. CI `security` job (Gitleaks, `npm audit --audit-level=high`, Semgrep) **pass** on 8dcf9e3 (run 49068745004). `quality` also passed. `e2e` was still running when this report was written. |
+| Import reachability | grep of `src/`, `scripts/` and `next.config.*` for imports of `e2e/**` or `playwright.config` | None. |
+| Library behaviour | `better-auth/dist/cookies/index.mjs:264-269` (`getSessionCookie` falls back from the prefixed to the unprefixed name); `src/**` usage | The app does not use `getSessionCookie`, so the fallback does not apply. |
+| Builds and e2e | — | Not run (per the brief). |
+
+| Severity (round 2, open) | Count |
+|---|---|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 1 (SEC-01, for master's acceptance) |
+| Minor | 2 (SEC-03, SEC-04, both routed outside this PR) |
+| Info | 6 (SEC-05 to SEC-08, SEC-10, SEC-11; SEC-09 was praise) |
