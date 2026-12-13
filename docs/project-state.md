@@ -94,7 +94,7 @@
 | STORY-01.04 · NUT-14 | Design tokens and base components, DS-01 (5) | Done (merged 731cac8) | — | ✅ 2d8960d; fixes c50c7ec; round 3 c65aa58 | ✅ CONDITIONAL GO 2026-12-11, attempt 2 (round 3: quality, standards, security AWC; 0 B/C/M) | ✅ CONDITIONAL GO (QA ACCEPT 9/9, all 3 browsers; DEF-004/006/007/008 closed; DEF-005 deferred C29) | Merged 731cac8, master run 48760655660 green; D-022, D-023; C29–C35; #41, #42 |
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Done (merged c979b6c) | — | ✅ E1 at 4527b22 (lint 0, tsc 0; build + unit QA) | ✅ CONDITIONAL GO, converted 2026-12-12 (E1–E6, gate-log 4cdcbdb) | ✅ QA ACCEPT w/ conditions (1187/0 all browsers; DEF-009/010/014 verified; DEF-011/012/013 deferred C36–C38) | PR #46 squash c979b6c; master run 48999081055 green on retry (Firefox chunk-load warning on attempt 1 → QA logs) |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Ready (DoR validated) | developer | | | | |
-| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Changes Requested (round 1 fix pass; QA running) | developer | | | | Heaviest |
+| STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | In QA → master story gate (QA ACCEPT round 2; head 32752bb) | master | ✅ ac9c5b4 | round 2 AWC ×3 (+SEC-01 to master) | QA ACCEPT 10/10 | Heaviest |
 | STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | In Review (stacked on NUT-17) | reviewers + QA | ✅ 5dccd71 | | | |
 | STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | In Progress (stacked on NUT-17) | developer | | | | |
 
@@ -175,6 +175,9 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-13 | qa-engineer | NUT-17 QA round 2 ACCEPT at ac9c5b4 (10/10 ACs; 1,556 pass, 11 failures classified); DEF-019 closed; DEF-021 Sev-4 new (NUT-94/#72, test.fail); story head 32752bb (QA fast-forward). Master story gate called | NUT-17 14939, 14940 |
+| 2026-12-13 | reviewers | NUT-18 round 1: performance AWC; security REQUEST CHANGES (SEC-01 throttle to master, SEC-02 open redirect); standards REQUEST CHANGES (STD-01 login form size); quality REQUEST CHANGES (QLT-01 weakened demo-password scan). NUT-18 QA running | NUT-18 14922-14925 |
+| 2026-12-13 | developer | NUT-19 PARTIAL at 1f260a8 (merged NUT-17 ac9c5b4; build OK; 12 e2e failures, 1 fixed, rest load timeouts; --last-failed re-run queued). Orchestrator: locked3.sh v2 with a fair FIFO ticket queue after lock starvation | — |
 | 2026-12-13 | developer | NUT-18 G5 evidence at 5dccd71: tsc 0, lint 0, unit 2393 green (3 load flakes pass alone), e2e 1680/366 skip/3 WebKit flakes pass on rerun; /login 202,147 B (budget 204,800). Review + QA wave launched (4 reviewers, QA, UX ruling on 2 Log out buttons). NUT-16 dev started (wt-nut16-dev) | NUT-18 14919, NUT-16 14920 |
 | 2026-12-13 | master | D-031: preview protection confirmed (OQ-SEC-PM-1 closed); mail code may reach the preview after C45 + C42 purge, C46 still by 13 Jan; new HS-4 (no Production or custom domain before G8); RISK-020 → 8 (2c89c91) | NUT-1 14917, 14918 |
 | 2026-12-13 | master + product-manager | Delivery lead answers recorded as D-027..D-030 (d7adfa4); OQ-ARCH-13 YES placed in the preview-outbox-hardening enabler, not NUT-17 (PRD v0.8, f2ca303) | NUT-1 14913-14916, NUT-17 14915 |
