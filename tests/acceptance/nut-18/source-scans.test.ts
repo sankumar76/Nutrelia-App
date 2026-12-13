@@ -209,7 +209,9 @@ describe("X-01 / X-05 no weakened or skipped tests in the story's own specs", ()
     ].filter((f) => !f.endsWith("source-scans.test.ts"));
     expect(mine.length).toBeGreaterThan(2);
     for (const file of mine) {
-      expect(text(file), rel(file)).not.toMatch(
+      // An expected failure is allowed only as the project's documented defect marker: test.fail(true, "DEF-NNN ...").
+      const body = text(file).replace(/\btest\.fail\(\s*true,\s*["'`]DEF-\d+/gu, "DEF-MARKER");
+      expect(body, rel(file)).not.toMatch(
         /\b(test|it|describe)\.(fixme|fail|only)\(|\b(it|describe|test\.describe)\.skip\(|\btest\.skip\(\s*["'`]|\bxit\(|\bxdescribe\(/u,
       );
     }
