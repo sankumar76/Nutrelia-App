@@ -20,6 +20,8 @@ export interface FocusPlan {
   readonly expected: readonly string[];
   /** Labels of controls with a positive `tabindex`, which would break the order. */
   readonly positiveTabindex: readonly string[];
+  /** How many controls the page has at all, links included even where Tab skips them. */
+  readonly controlCount: number;
   /** Every tabbable control inside `<main>` in DOM order, links included even where Tab skips them. */
   readonly mainControls: readonly string[];
   /** The label of the first link in the document (the skip link must be it). */
@@ -59,7 +61,7 @@ export async function armFocusRecorder(page: Page, linksTabbable: boolean): Prom
           const text = element.labels?.[0]?.textContent.trim();
           if (text !== undefined && text !== "") return text;
         }
-        return (element.textContent ?? "").trim();
+        return element.textContent.trim();
       };
       const visible = (element: Element): boolean =>
         element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
@@ -93,6 +95,7 @@ export async function armFocusRecorder(page: Page, linksTabbable: boolean): Prom
       });
       return {
         expected: tabbable.map(labelOf),
+        controlCount: reachable.length,
         mainControls: reachable.filter((element) => element.closest("main") !== null).map(labelOf),
         positiveTabindex: candidates
           .filter((element) => Number(element.getAttribute("tabindex") ?? 0) > 0)
@@ -106,7 +109,10 @@ export async function armFocusRecorder(page: Page, linksTabbable: boolean): Prom
 
 /** The focus changes recorded since `armFocusRecorder`. */
 export async function recordedStops(page: Page): Promise<Stop[]> {
-  const stops: unknown = await page.evaluate((key) => Reflect.get(window, key), RECORDER_KEY);
+  const stops: unknown = await page.evaluate(
+    (key): unknown => Reflect.get(window, key),
+    RECORDER_KEY,
+  );
   if (!Array.isArray(stops)) throw new Error("the focus recorder is not armed");
   return stops.flatMap((stop: unknown) => {
     if (typeof stop !== "object" || stop === null) return [];

@@ -33,7 +33,8 @@ for (const route of ROUTES) {
 
           expect(plan.positiveTabindex, "no positive tabindex").toEqual([]);
           expect(plan.firstLink, "the skip link is the first link").toBe(SKIP_LINK_NAME);
-          expect(plan.expected.length, "the page has controls to reach").toBeGreaterThan(0);
+          // WebKit skips links, so a page whose controls are all links has nothing for Tab to reach there.
+          expect(plan.controlCount, "the page has controls to reach").toBeGreaterThan(0);
           if (linksTabbable)
             expect(plan.expected[0], "the skip link is first").toBe(SKIP_LINK_NAME);
           if (route.mainTabOrder !== undefined) {
