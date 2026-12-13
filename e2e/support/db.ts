@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
-import { LOCAL_DATABASE_URL } from "../../playwright.config";
+import { LOCAL_DATABASE_URL } from "./local-database";
 
 // A direct connection to the database the e2e server uses (the same DATABASE_URL), for the few
 // specs that must change state no page can: here, revoking a session behind the browser's back.

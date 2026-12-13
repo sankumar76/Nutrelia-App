@@ -118,3 +118,92 @@ n/a (round 1).
 - Open questions: none
 - Risks raised: none new (STD-01 is a maintainability risk on the form NUT-19 and the S2 consent story will extend)
 - Recommended next agent: orchestrator — consolidate the four reports; developer fixes STD-01 and, in the same pass, the cheap Minor items (STD-02, 05, 06, 08)
+
+---
+
+## Round 2 (8dcf9e3)
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-standards |
+| Review round | 2 (delta review) |
+| Range reviewed | `a0380cd..8dcf9e3`: the developer's commits `c13726e`…`ba67c71`, `25553fa` (DEF-019), `e9d1154`, `8dcf9e3`; the NUT-13 merge only where the developer changed it (`env-schema.ts`, `email-sender.ts`, `resend-adapter.ts`, `zod-surface.ts`, `zod-config.test.ts`); QA merge content only for size and convention |
+| Date | 2026-12-13 |
+| **Verdict** | **APPROVE WITH COMMENTS** (0 Blocker, 0 Critical, 0 Major; 4 Minor, 5 Info) |
+
+### Summary
+The Major finding is cleared. `onValid` went from complexity about 14 to a 7-line function, the Result-to-form mapping is a pure, branch-tested module (`register-outcome.ts`), the alert is its own component, and every behaviour sits in `use-register-form.ts`. Of the other eight round 1 findings, six are verified fixed, one is partially fixed (STD-09: one raw `table::text` scan stays and its precedent is not the one cited), and one is the architecture tree (STD-07), routed to the architect as instructed and not held against the verdict. Two new Minor items came from the fixes themselves: `RegisterForm` is still 62 lines against the 40-line limit with no inline justification (and the Dev Record says all functions are under 40), and the merged QA suites are over the 400-line file limit. Lint, Prettier and `tsc` are clean on `8dcf9e3`.
+
+### Checks Run (on `8dcf9e3`)
+| Check | Command | Result |
+|-------|---------|--------|
+| Lint | `npx eslint .` | exit 0, no output |
+| Format | `npx prettier --check .` | "All matched files use Prettier code style!" |
+| Type-check | `npx tsc --noEmit --incremental false` | 0 errors |
+| Size and complexity | read-only TypeScript-AST script over the changed `src`, `scripts`, `e2e/support` files (40 lines, complexity 10; `??`, `\|\|`, `&&`, ternary, `catch`, `case` counted; `describe` callbacks in test files not counted, as in round 1) | `RegisterForm` 62 lines (cc 4); `createAuth` 92 lines (cc 1, justified inline); every other function within both limits. `safeNextPath`, `classifyFailure`, `registerUser`, `onValid`, `useRegisterForm` are now within limits |
+| File size | `wc -l` over `.ts/.tsx/.mjs` changed since `a0380cd` | the two developer specs are 356 and 134 lines; three NUT-17 QA files and six NUT-13/NUT-14 acceptance/e2e files are over 400 (STD-15) |
+| Dead code, debug, TODO, `any`, `eslint-disable`, `@ts-ignore` | grep over the added lines of `a0380cd..399f9e6` | none |
+| Secrets / dependencies | read the diff of `env-schema.ts`, `e2e/support/next-server.ts`, `README.md` | only placeholders (`BETTER_AUTH_SECRET=` empty in the README); no new dependency since round 1. `gitleaks` / Semgrep not run here (CI) |
+
+Not run, by instruction: build, e2e, unit tests.
+
+### Previous Findings
+| ID | Round 1 severity | Round 2 status | Evidence |
+|----|------------------|----------------|----------|
+| STD-01 | Major | **Fixed** (the Major cause); a size residual is tracked as STD-14 | `src/components/auth/use-register-form.ts:113-119` `onValid` is 7 lines with no branches; the mapping lives in `register-outcome.ts:65-82` (`refusalOutcome`, `outcomeOf`, each under 10 branches, pure, no React); the alert is `register-error-summary.tsx:27-50`; `showOutcome` (`use-register-form.ts:72-89`) is the only place that touches react-hook-form. `register-outcome.test.ts` (102 lines) covers every branch. The redundant `first ??=` bookkeeping is gone. The component is still 62 lines: see STD-14 |
+| STD-02 | Minor | **Verified fixed** | One source: `src/lib/contracts/auth-fields.ts:8-13` (lengths, `USERNAME_PATTERN`). Read from it by `contracts/auth.ts:25-45` (`.min().max().regex(USERNAME_PATTERN)`), `server/auth/auth.ts:8-14,113-115` (`minUsernameLength`, `maxUsernameLength`, `usernameValidator`, `minPasswordLength`, `maxPasswordLength`) and `password-strength.ts:18` (`LENGTH_FAIR = PASSWORD_MIN_LENGTH`). The local `MIN_*`/`MAX_*` copies and the unused exports are gone (grep over `src scripts e2e tests`). `password-strength.ts` imports the Zod-free half, so the client-zod-free guard holds |
+| STD-03 | Minor | **Verified fixed** | `auth-service.ts:50-63` `resolveWriteFailure` extracted, `classifyFailure` now within complexity 10; `safe-next.ts:18-21` `isSingleSlashPath` extracted, `safeNextPath` within limits; `server/auth/auth.ts:25-28` carries the inline justification for `createAuth` (one declarative option object; splitting would hide the inferred extra-field types behind casts). I accept it as the "justify exceptions inline" case of §1 |
+| STD-04 | Minor | **Verified fixed** | `e2e/nut-17-register.spec.ts` 356 lines, new `e2e/nut-17-register-a11y.spec.ts` 134 lines, both under 400. Leftovers from the split are Info (STD-16) |
+| STD-05 | Minor | **Verified fixed** | `scripts/check-build-trace.ts:13-30` `isTraceFile` type guard and `readTraceFile` that names the file in its error, used at `:89`; `e2e/support/auth.ts:28-40` `savedCookies()` checks the shape with `Reflect.get` and names `AUTH_STATE_PATH` in its error; both `as` casts are gone. `tests/scripts/check-build-trace.test.ts` (+29 lines) covers it |
+| STD-06 | Minor | **Verified fixed** | `README.md:33-35` has `BETTER_AUTH_SECRET=` (empty, with "at least 32 random characters ... `openssl rand -hex 32` ... Never commit a real value") in the `.env.local` block |
+| STD-07 | Minor | **Not fixed, routed to solution-architect (not held against the verdict)** | `docs/04-architecture/architecture.md` is unchanged since v1.0.8 (`5d404a7`). The §10 tree still lacks `src/lib/safe-next.ts`, `password-strength.ts`, `zod-surface.ts`, `src/config/traced-files.ts`, `scripts/check-build-trace.ts` and the `x-pathname` header; the round 1 refactor adds `components/auth/use-register-form.ts`, `register-outcome.ts`, `register-error-summary.tsx`. The NUT-13 files in `src/server/email/` should be checked in the same pass |
+| STD-08 | Minor | **Verified fixed** | `tests/lint/vendor-imports.test.ts:9-11` header now lists all three single-entry points; `eslint.config.mjs:49-52` zod paragraph wrapped at 100 columns; the PR Dev Record now says "Added a zod probe ... and moved its `@/lib/zod-config` alias case from `src/components` to `src/server`". Against `origin/master` the whole zod `describe` is new (a `git diff c979b6c` shows it as an addition), so "moved" is branch-history wording, not a misstatement of the final diff |
+| STD-09 | Minor | **Partially fixed** | `SELECT *` and the four raw state reads are gone: `tests/integration/auth-register.test.ts:26-59` reads through Prisma with a listed `USER_COLUMNS` (`findUnique`, `findFirst`, `findMany`, `count`). One raw query remains at `:123-129` (a `table::text LIKE` scan of four tables), now with a comment citing `seed.test.ts` and `migrations.test.ts` as precedent. Those two files use raw SQL for DDL and catalogue queries (§10 SQL case (c)); a row-content scan is not that case, so the cited precedent does not apply. Still `Prisma.sql`-parameterised, so safe. Residual Minor, cheap: see the fix below |
+| STD-10 | Info | Unchanged | `e2e/support/next-server.ts:3,35` now reuses `E2E_AUTH_SECRET` from `playwright.config.ts`, so e2e has one constant; the Vitest `TEST_AUTH_SECRET` is a second. Both are labelled test-only. Confirm Gitleaks in CI |
+| STD-11 | Info | Unchanged | Not in the scope of this fix list |
+| STD-12 | Info | Unchanged, good | New developer commits are `type(scope): ... [NUT-17]`; merge commits keep the `merge:` prefix; squash title governs |
+| STD-13 | Info (praise) | Still holds | See also the praise under "New findings" |
+
+### New findings
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-14 | Minor | `src/components/auth/register-form.tsx:21-82` (`RegisterForm`, 62 lines, complexity 4); PR #63 Dev Record "Round 1 review fixes", A3 row | Coding Standards §1 (functions ≤ 40 lines, "justify exceptions inline"); §9 (the record must be accurate) | The refactor removed the complexity (the cause of STD-01), but `RegisterForm` is still 22 lines over the limit with no justification, and DEF-019 added the 19-line press handler comment inside it. The Dev Record says "`RegisterForm` is now 67 lines ... all functions under 40 lines"; the measured size is 62 lines, and the claim of all functions under 40 does not hold for this one. The body is declarative JSX, so the risk is low | The next field (date of birth, NUT-19; consent checkbox, S2) lands in this same function and pushes it further over | Extract the submit button with its DEF-019 comment into `RegisterSubmitButton({ busy, labels, buttonRef })` (about 30 lines); `RegisterForm` then drops to about 35 lines. Or add one comment line above it: "declarative form markup, over the 40-line guideline by design". Correct the Dev Record sentence either way |
+| STD-15 | Minor | `e2e/nut-17-qa-journey.spec.ts` (604 lines); `tests/acceptance/nut-17/ac1-ac9-integration.test.ts` (826); `tests/acceptance/nut-17/ac2-ac3-ac4-rules.test.ts` (403). Also over 400 and merged from master: `e2e/nut-13-qa-gate.spec.ts` (449), `e2e/nut-13-qa-page.spec.ts` (469), `e2e/nut-14-qa-tokens-theme.spec.ts` (656), `tests/acceptance/nut-13/ac1-ac3-ac6-sender.test.ts` (614), `.../db-outbox.test.ts` (622), `tests/acceptance/nut-14/ac3-components.test.ts` (423) | §1 (files ≤ 400 lines, justify exceptions inline); precedent: the NUT-15 specs were split at 400 (`a098592`) and the developer split STD-04 for the same reason | QA-authored suites merged into the story branch exceed the file limit. The three NUT-17 files are new in this PR; the six others were already merged on master, so only the NUT-17 ones are in scope here | Convention only, in test code. QA owns the files, so the developer must not split them in this pass | qa-engineer: split by AC group (for example `ac1-ac9-integration` into `ac1-ac2-...` and `ac5-ac9-...`) in the next QA touch, or add a one-line header comment stating the exception. Not a merge condition. Master may record it as accepted |
+| STD-16 | Info | `e2e/nut-17-register.spec.ts:16-18` (a 133-character comment line, ragged wrap left by the split); `:20-25` and `e2e/nut-17-register-a11y.spec.ts:16-23` (`t`, `DIARY_URL`, `submit` written twice) | §8 (comments), §1 (DRY: rule of three not reached) | The header comment of the split spec still names the a11y spec in the middle of a sentence, and runs past the 100-column width Prettier uses for code. Three small helpers are duplicated across the two specs | None | Re-wrap the comment at 100 columns. Optional: move `submit` and `DIARY_URL` into `e2e/support/auth.ts` when a third spec needs them |
+| STD-17 | Info (praise) | `src/components/auth/register-outcome.ts`, `use-register-form.ts`, `register-error-summary.tsx`; `src/server/auth/auth.ts:25-28`; `register-form.tsx:62-66` | §1, §3, §8 | Good practice: a pure `Outcome` union with an exhaustive mapping and `settle()` so a rejection never escapes the submit handler; one hook with three small named helpers (`useRegisterResolver`, `useFocusAfterRefusal`, `showOutcome`) each with a "why" comment citing the UX or QLT reference; the `createAuth` exception justified in one place; the DEF-019 comment says what happened, why the fix works and what stays unchanged. The zod surface grew by exactly the three names (`looseObject`, `record`, `unknown`) that NUT-13's `resend-adapter.ts` uses, `zod-config.test.ts` pins the list, and the three NUT-13 files that imported `zod` directly now go through `@/lib/zod-config` as the lint rule requires | | |
+
+### Suggested fix for STD-09 (residual)
+Replace the raw scan with a Prisma read that serialises the rows, so the test needs no raw SQL and no precedent:
+```ts
+const rows = await Promise.all([
+  database.db.appUser.findMany(),
+  database.db.authAccount.findMany(),
+  database.db.authSession.findMany(),
+  database.db.authVerification.findMany(),
+]);
+expect(JSON.stringify(rows)).not.toContain(data.password);
+```
+(`JSON.stringify` of a `Date` is fine; there is no `BigInt` column.) If the team prefers to keep `table::text`, add one line to §10 SQL naming "test-harness row-content scans" as a fourth allowed case (master/architect decision) and fix the comment so it no longer cites the DDL files.
+
+### Counts after round 2
+| Severity | Open |
+|----------|------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 4 (STD-07 routed, STD-09 residual, STD-14, STD-15 QA-owned) |
+| Info | 5 (STD-10, STD-11, STD-12, STD-16, STD-17 praise; STD-13 praise carried) |
+
+### Issues for other roles
+- **solution-architect:** STD-07, now also the three `components/auth` files from the round 1 refactor and the NUT-13 `src/server/email/` files (confirm they are in the §10 tree).
+- **qa-engineer:** STD-15 (file size of the three NUT-17 QA suites); STD-16 is a developer-owned comment.
+- **master:** STD-15 may be recorded as accepted at the story gate; STD-14 and STD-09 are one-line changes the developer can take with any later push, but neither blocks.
+
+### Hand-off (round 2)
+- Status: COMPLETE
+- Verdict: APPROVE WITH COMMENTS. Blocker 0, Critical 0, Major 0, Minor 4, Info 5
+- Artefacts written/updated: `docs/06-reviews/NUT-17/standards.md` (Round 2 section appended)
+- Jira / GitHub updates: Jira NUT-17 comment with the verdict; no GitHub post (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none new
+- Recommended next agent: orchestrator, to fold this verdict into the round 2 consolidation and the story gate

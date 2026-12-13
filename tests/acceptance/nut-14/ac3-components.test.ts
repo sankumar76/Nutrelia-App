@@ -89,6 +89,8 @@ describe("AC-3: components.json and file set", () => {
       "skeleton",
       "sonner",
       "tooltip",
+      // Added by NUT-13 for /dev/outbox with the shadcn CLI (PO decision 2026-12-04, OQ-5).
+      "table",
       // Added by NUT-15 (app shell): the shadcn sidebar block.
       "sidebar",
     ];

@@ -1,12 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH_STATE_PATH } from "./e2e/support/auth";
+import { LOCAL_DATABASE_URL } from "./e2e/support/local-database";
 
 const PORT = process.env["E2E_PORT"] ?? "3100";
 const allBrowsers = process.env["E2E_ALL_BROWSERS"] === "true";
-// The docker-compose.yml database (npm run db:up). CI passes its own service-container URLs.
-// Exported so the specs that start a second server use this one copy.
-export const LOCAL_DATABASE_URL =
-  "postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia";
+
+// Re-exported so e2e/nut-15-app-shell-preview.spec.ts keeps importing it from here; the one copy of the
+// URL lives in e2e/support/local-database.ts.
+export { LOCAL_DATABASE_URL };
 
 // A value for the server's BETTER_AUTH_SECRET when the shell has none. It is not a secret (it only
 // signs cookies of a throwaway test database, on a port that is not exposed); CI sets its own

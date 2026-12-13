@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | Owner | qa-engineer |
-| Version | 0.2 (NUT-12 additions, 2026-12-04; 0.1 was created with NUT-11) |
+| Version | 0.3 (NUT-15 and NUT-13 additions, 2026-12-12; 0.2 NUT-12 additions, 2026-12-04; 0.1 was created with NUT-11) |
 | Based on | PRD v0.5 (NFRs), architecture.md §13 test strategy and §9.2 CI, `docs/standards/definition-of-done.md` |
 
 ## 1. Objectives and scope
@@ -76,3 +76,20 @@ reviewers vs by QA), CI duration per job (RISK-014).
 - **C32 (performance):** `e2e/perf` (behind `E2E_PERF=true`) gives real-browser CLS, LCP and TTFB medians; the Lighthouse lab figure comes from `.github/lighthouserc.json`. Lighthouse refuses 404 documents (OQ-15), so unknown-URL timing is Playwright-only. `.lighthouseci/` and `lhci-reports/` are git-ignored and Prettier-ignored.
 - **Needs a database:** `nut-12-ac6-health` and the integration vitest suites need PostgreSQL; locally they are excluded and covered by CI, and the report names the CI run. `tests/acceptance/nut-12/ac8-config.test.ts` (AC8-04) is a static file scan and always runs locally: a new workflow or file that names `DATABASE_URL` or `DATABASE_URL_UNPOOLED` must be added to its allow-lists in the same change (DEF-014).
 - **Shared build lock:** build, e2e and Lighthouse runs hold the lock directory named by the orchestrator (`mkdir` to acquire, `rmdir` to release).
+
+## 11. Additions from NUT-13 (email transport, outbox page)
+- **Black-box sender level:** tests drive `createEmailSender` with the real adapters, the Resend SDK replaced by `vi.mock("resend")` and an in-memory outbox recorder. No test calls the live provider or the Resend connector on this machine. Every failure case also proves the log, the `Result` and the stringified error hold no address, subject, body or key (`tests/acceptance/nut-13/capture.ts` spies on console and stdout/stderr).
+- **Environment decision table:** every `EMAIL_TRANSPORT` x `APP_ENV` combination (D1..D7) is covered at three levels: sender (counts of provider calls and rows), page (status and content on a real `next start`), boot (exit code and one-line message).
+- **Own server per browser project:** the page spec starts a scratch database and a `next start` per browser project, so the three engines never share rows; server-process cases (gate variants, boot refusals) run in Chromium only.
+- **Expected failures are visible:** a confirmed product defect is pinned with `it.fails` or `test.fail()` and the defect ID in the title (DEF-015, DEF-016), so the suite stays green, the defect stays named, and the marker is removed with the fix. Never `skip`.
+- **Session time zone:** the database session zone is set through the connection URL (`?options=-c TimeZone=...`), not raw SQL, because the NUT-12 config test forbids `Prisma.raw`.
+- **Engine limits recorded:** WebKit does not Tab to links (same handling as NUT-14: key press, then programmatic focus) and lays out one unbroken run of 300,000+ characters in super-linear time (observation O-7 of the NUT-13 report). Firefox can crash on close under load: re-run that case alone before calling it a failure.
+- **Defect numbers are global:** check `docs/07-qa/defects/` on every branch and the GitHub issue list before taking the next DEF number (two QA runs collided on DEF-013 and DEF-014 in Sprint 1).
+
+## 12. Additions from NUT-17 (authentication stories)
+- **Independent oracle:** `tests/acceptance/nut-17/oracle.ts` holds the typed messages, the password and User ID tables, the Argon2id parameters and the cookie facts; it imports nothing from `src`. Later auth stories (NUT-18 log in, NUT-19 date of birth, AUTH-03 and AUTH-06 in S2) extend it instead of copying values.
+- **Three seams for the server:** (1) `registerAction` called in Vitest with `next/headers` and `next/navigation` mocked, against a real PostgreSQL 17 database per file (no HTTP, no limiter); (2) the real wire in Playwright (captured Server Action requests replayed with changes, raw `fetch` for redirects and headers); (3) a variant `next start` (second server, different env, captured stdout and stderr) for boot failures and log hygiene. Better Auth imports `next/headers.js` dynamically, so a Vitest mock cannot see its cookie writes: cookie flags are asserted from the returned `Set-Cookie` lines (http and https module graphs) and on the wire.
+- **Submit by keyboard in browser tests that are not about the pointer:** a mouse press blurs the last field first; if its message then changes the layout, the click is lost (DEF-019). Specs that test messages, focus or axe press Enter in the last field; one separate spec (`nut-17-qa-pointer-shift.spec.ts`) holds the pointer path with a 150 ms press and stays red until the defect is fixed.
+- **First-load JS is measured two ways:** the architecture section 7 method (manifest chunks, `nomodule` excluded) and the scripts the served HTML actually loads. A `noModule` attribute is rendered by React as `noModule`, so a case-sensitive match counts the 38 KiB polyfill by mistake.
+- **Framework answers:** a Server Action body that Next.js itself cannot parse or that exceeds 1 MB is answered with a bare 500 by the framework (no stack, nothing created). The replay spec requires 4xx or 5xx there, 4xx or 200 for everything our code answers.
+- **Signed-in default:** since NUT-17 the Playwright `request` fixture and `page` are signed in by default. A case about a guest must say so (`storageState: GUEST_STATE`); a fetch of `/register` as the default user measures the Diary.
