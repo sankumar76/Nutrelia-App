@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 
 // AC-1, AC-3 to AC-7 at the action: validation, the mapping of every service outcome to one Result,
@@ -137,10 +137,19 @@ const loginErrors = messages.Auth.login.errors;
 const LOGIN = { identifier: "SanKumar", password: "Tr0ub4dor&3 horse" };
 
 describe("loginAction", () => {
-  it("redirects to the Diary after a successful log-in (AC-1)", async () => {
+  // Today's Diary is read from the clock: 12:00 UTC is 17:30 on the 18th in the app's zone.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("redirects straight to today's Diary after a successful log-in (AC-1)", async () => {
     loginUser.mockResolvedValue({ ok: true });
     await expect(loginAction(LOGIN)).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
     expect(loginUser).toHaveBeenCalledExactlyOnceWith(LOGIN);
   });
 
@@ -175,7 +184,7 @@ describe("loginAction", () => {
   ])("ignores the foreign or unsafe next %j and goes to the Diary (AC-5)", async (next) => {
     loginUser.mockResolvedValue({ ok: true });
     await expect(loginAction({ ...LOGIN, next })).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
   });
 
   it("answers empty fields with the two texts and calls no service (AC-4)", async () => {

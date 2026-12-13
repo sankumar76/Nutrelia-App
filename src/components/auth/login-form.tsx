@@ -1,11 +1,10 @@
 "use client";
 
-import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
+import { CircleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { loginAction } from "@/actions/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { isLoginErrorKey, LOGIN_FIELDS, type LoginField } from "@/lib/contracts/login-fields";
 import type { LoginFormValues } from "@/lib/contracts/login";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
@@ -14,6 +13,7 @@ import type { LoginFormLabels } from "./login-labels";
 import { PasswordField } from "./password-field";
 // The redirect-is-success rule is the register form's (QLT-01): one copy of it for both forms.
 import { isNavigationError, settle } from "./register-outcome";
+import { RegisterSubmitButton } from "./register-submit-button";
 
 /** What the error summary is saying: field messages, or one form-level message. */
 type Summary = "fields" | "credentials" | "internal";
@@ -177,19 +177,12 @@ export function LoginForm({
         announceError={!summaryVisible}
       />
 
-      <Button ref={submitRef} type="submit" disabled={busy} aria-busy={busy}>
-        {busy ? (
-          <>
-            <LoaderCircleIcon
-              aria-hidden="true"
-              className="animate-spin motion-reduce:animate-none"
-            />
-            {labels.submitting}
-          </>
-        ) : (
-          labels.submit
-        )}
-      </Button>
+      <RegisterSubmitButton
+        ref={submitRef}
+        busy={busy}
+        label={labels.submit}
+        busyLabel={labels.submitting}
+      />
     </form>
   );
 }

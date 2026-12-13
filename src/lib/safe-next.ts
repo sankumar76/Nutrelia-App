@@ -2,6 +2,9 @@
 // comes from the address bar, so it is untrusted: only a path on this site is ever followed (an open
 // redirect would let a crafted link send a signed-in person to another site).
 
+import { DEFAULT_TIME_ZONE } from "@/config/app";
+import { todayDiaryPath } from "@/lib/dates";
+
 /** Request header set by `src/proxy.ts` with the path and query being requested (read by the guards). */
 export const PATHNAME_HEADER = "x-pathname";
 
@@ -60,11 +63,14 @@ export function loginPath(next?: string): string {
 const API_PATH = /^\/api(?:[?#/]|$)/u;
 
 /**
- * The page to open after signing in (AC-1, AC-5): the `next` path when it is a same-site page that
- * makes sense to land on, otherwise the Diary. `signedInTarget` already refuses the auth pages;
+ * The page to open after logging in (AC-1, AC-5): the `next` path when it is a same-site page that
+ * makes sense to land on, otherwise today's Diary, straight to `/diary/<today>` so the browser
+ * does not make the extra hop through `/diary`. `signedInTarget` already refuses the auth pages;
  * this adds the API. Total: any input, never throws, never leaves the site.
  */
-export function postLoginPath(value: unknown): string {
+export function postLoginPath(value: unknown, now: Date = new Date()): string {
   const target = signedInTarget(value);
-  return API_PATH.test(target) ? DIARY_PATH : target;
+  return target === DIARY_PATH || API_PATH.test(target)
+    ? todayDiaryPath(DEFAULT_TIME_ZONE, now)
+    : target;
 }

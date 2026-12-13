@@ -52,13 +52,24 @@ describe("loginPath", () => {
 });
 
 // AC-5 (no open redirect): where a person lands after signing in.
+// The default is today's Diary in the app's zone (Asia/Kolkata): at 12:00 UTC it is 17:30 on the 18th.
+const NOW = new Date("2026-11-18T12:00:00Z");
+const TODAY = "/diary/2026-11-18";
+
 describe("postLoginPath", () => {
-  it.each(["/diary", "/diary/2026-11-18", "/more", "/diary?x=1", "/diary#a", "/"])(
+  it.each(["/diary/2026-11-18", "/diary/2025-01-01", "/more", "/diary?x=1", "/diary#a", "/"])(
     "follows the same-site target %j",
     (value) => {
-      expect(postLoginPath(value)).toBe(value);
+      expect(postLoginPath(value, NOW)).toBe(value);
     },
   );
+
+  it("goes straight to today's day instead of through /diary, which would only redirect (AC-1)", () => {
+    expect(postLoginPath("/diary", NOW)).toBe(TODAY);
+    expect(postLoginPath(undefined, NOW)).toBe(TODAY);
+    // Today is the day in the app's zone, not in UTC: 20:00 UTC on the 18th is already the 19th there.
+    expect(postLoginPath(undefined, new Date("2026-11-18T20:00:00Z"))).toBe("/diary/2026-11-19");
+  });
 
   it.each([
     "https://evil.example",
@@ -85,13 +96,13 @@ describe("postLoginPath", () => {
     "",
     "evil.example",
   ])("answers the Diary for the unsafe target %j", (value) => {
-    expect(postLoginPath(value)).toBe("/diary");
+    expect(postLoginPath(value, NOW)).toBe(TODAY);
   });
 
   it.each(["/login", "/login?next=/diary", "/register", "/register/x", "/api/anything", "/api"])(
     "does not send a person back to the sign-in pages or the API: %j",
     (value) => {
-      expect(postLoginPath(value)).toBe("/diary");
+      expect(postLoginPath(value, NOW)).toBe(TODAY);
     },
   );
 
@@ -102,14 +113,14 @@ describe("postLoginPath", () => {
 
   it("answers the Diary for anything that is not a string", () => {
     for (const value of [undefined, null, 42, ["/diary"], ["a", "b"], {}]) {
-      expect(postLoginPath(value)).toBe("/diary");
+      expect(postLoginPath(value, NOW)).toBe(TODAY);
     }
   });
 
   it("is total and fast on a huge value", () => {
     const started = performance.now();
-    expect(postLoginPath(`/${"a".repeat(100_000)}`)).toBe("/diary");
-    expect(postLoginPath("/".repeat(100_000))).toBe("/diary");
+    expect(postLoginPath(`/${"a".repeat(100_000)}`, NOW)).toBe(TODAY);
+    expect(postLoginPath("/".repeat(100_000), NOW)).toBe(TODAY);
     expect(performance.now() - started).toBeLessThan(500);
   });
 

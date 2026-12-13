@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderServerToHtml } from "../../../../tests/support/render";
 
 // SCR-04 Log in (UX section 4.4): title, one H1, the sign-up link, and the signed-in redirect that
@@ -77,11 +77,17 @@ describe("/login as a guest", () => {
 describe("/login as a signed-in visitor (before any form renders)", () => {
   beforeEach(() => {
     getSessionUser.mockResolvedValue({ id: "u1" });
+    // Today's Diary is read from the clock: 12:00 UTC is 17:30 on the 18th in the app's zone.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it("goes to the Diary by default", async () => {
+  it("goes straight to today's Diary by default", async () => {
     await expect(LoginPage(search())).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
   });
 
   it("goes to a safe next path", async () => {
@@ -98,7 +104,7 @@ describe("/login as a signed-in visitor (before any form renders)", () => {
     "ignores the unsafe next %j",
     async (next) => {
       await expect(LoginPage(search({ next }))).rejects.toThrow("NEXT_REDIRECT");
-      expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+      expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
     },
   );
 });
