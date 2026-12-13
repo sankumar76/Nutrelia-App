@@ -23,35 +23,38 @@ function input(over: Partial<{ username: string; email: string; password: string
   return { username: `User_${id}`, email: `${id}@example.test`, password: PASSWORD, ...over };
 }
 
-interface UserRow {
-  id: string;
-  name: string;
-  email: string;
-  email_verified: boolean;
-  username: string;
-  display_username: string;
-  role: string;
-  status: string;
-  consent_version: string | null;
-  consent_at: Date | null;
-  disclaimer_at: Date | null;
-  deletion_requested_at: Date | null;
-  deletion_scheduled_for: Date | null;
-  image: string | null;
+/** The columns the assertions read, listed (no `SELECT *`). */
+const USER_COLUMNS = {
+  id: true,
+  name: true,
+  email: true,
+  emailVerified: true,
+  username: true,
+  displayUsername: true,
+  role: true,
+  status: true,
+  consentVersion: true,
+  consentAt: true,
+  disclaimerAt: true,
+  deletionRequestedAt: true,
+  deletionScheduledFor: true,
+} as const;
+
+function userByEmail(email: string) {
+  return database.db.appUser.findUnique({ where: { email }, select: USER_COLUMNS });
 }
 
-async function userByEmail(email: string): Promise<UserRow | undefined> {
-  const rows = await database.db.$queryRaw<UserRow[]>(
-    Prisma.sql`SELECT * FROM app_user WHERE email = ${email}`,
-  );
-  return rows[0];
+function userCount(): Promise<number> {
+  return database.db.appUser.count();
 }
 
-async function userCount(): Promise<number> {
-  const [row] = await database.db.$queryRaw<{ n: number }[]>(
-    Prisma.sql`SELECT count(*)::int AS n FROM app_user`,
-  );
-  return row?.n ?? 0;
+/** The Argon2 hash of the account that belongs to this email. */
+async function passwordHashOf(email: string): Promise<string | null | undefined> {
+  const account = await database.db.authAccount.findFirst({
+    where: { user: { email } },
+    select: { password: true },
+  });
+  return account?.password;
 }
 
 beforeAll(async () => {
@@ -90,16 +93,16 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
     expect(row).toMatchObject({
       name: "Sana_01",
       email: "sana.test@example.test",
-      email_verified: false,
+      emailVerified: false,
       username: "sana_01",
-      display_username: "Sana_01",
+      displayUsername: "Sana_01",
       role: "USER",
       status: "ACTIVE",
-      consent_version: null,
-      consent_at: null,
-      disclaimer_at: null,
-      deletion_requested_at: null,
-      deletion_scheduled_for: null,
+      consentVersion: null,
+      consentAt: null,
+      disclaimerAt: null,
+      deletionRequestedAt: null,
+      deletionScheduledFor: null,
     });
   });
 
@@ -107,14 +110,16 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
     const data = input();
     await service.registerUser(data);
     const row = await userByEmail(data.email.toLowerCase());
-    const accounts = await database.db.$queryRaw<
-      { provider_id: string; password: string | null }[]
-    >(Prisma.sql`SELECT provider_id, password FROM auth_account WHERE user_id = ${row?.id}`);
+    const accounts = await database.db.authAccount.findMany({
+      where: { userId: row?.id ?? "" },
+      select: { providerId: true, password: true },
+    });
     expect(accounts).toHaveLength(1);
-    expect(accounts[0]?.provider_id).toBe("credential");
+    expect(accounts[0]?.providerId).toBe("credential");
     expect(accounts[0]?.password?.startsWith("$argon2id$v=19$m=19456,t=2,p=1$")).toBe(true);
 
-    // The password string is in no column of any table.
+    // The password string is in no column of any table. Raw SQL on purpose (the same exception as
+    // seed.test.ts and migrations.test.ts): `table::text` renders every column, which Prisma cannot.
     const dump = await database.db.$queryRaw<{ found: boolean }[]>(Prisma.sql`
       SELECT (
         (SELECT count(*) FROM app_user u WHERE u::text LIKE ${`%${data.password}%`}) +
@@ -130,17 +135,16 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
     const before = Date.now();
     await service.registerUser(data);
     const row = await userByEmail(data.email.toLowerCase());
-    const sessions = await database.db.$queryRaw<
-      { expires_at: Date; ip_address: string | null; user_agent: string | null; token: string }[]
-    >(
-      Prisma.sql`SELECT expires_at, ip_address, user_agent, token FROM auth_session WHERE user_id = ${row?.id}`,
-    );
+    const sessions = await database.db.authSession.findMany({
+      where: { userId: row?.id ?? "" },
+      select: { expiresAt: true, ipAddress: true, userAgent: true, token: true },
+    });
     expect(sessions).toHaveLength(1);
-    const lifetime = (sessions[0]?.expires_at.getTime() ?? 0) - before;
+    const lifetime = (sessions[0]?.expiresAt.getTime() ?? 0) - before;
     expect(lifetime).toBeGreaterThan(24 * 3600 * 1000 - 60_000);
     expect(lifetime).toBeLessThan(24 * 3600 * 1000 + 60_000);
-    expect(sessions[0]?.ip_address).toBeNull();
-    expect(sessions[0]?.user_agent).toBeNull();
+    expect(sessions[0]?.ipAddress).toBeNull();
+    expect(sessions[0]?.userAgent).toBeNull();
     expect(sessions[0]?.token.length).toBeGreaterThanOrEqual(20);
   });
 
@@ -168,13 +172,13 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
       .catch(() => undefined);
     // The library either refused the request (no row) or ignored the extra (a default row).
     const row = await userByEmail(data.email.toLowerCase());
-    if (row !== undefined) {
+    if (row !== null) {
       expect(row).toMatchObject({
         role: "USER",
         status: "ACTIVE",
-        email_verified: false,
-        consent_version: null,
-        deletion_requested_at: null,
+        emailVerified: false,
+        consentVersion: null,
+        deletionRequestedAt: null,
       });
     }
   });
@@ -183,11 +187,12 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
     const data = input();
     await service.registerUser(data);
     const row = await userByEmail(data.email.toLowerCase());
-    await database.db.$executeRaw(Prisma.sql`DELETE FROM app_user WHERE id = ${row?.id}`);
-    const left = await database.db.$queryRaw<{ n: number }[]>(Prisma.sql`
-      SELECT ((SELECT count(*) FROM auth_session WHERE user_id = ${row?.id}) +
-              (SELECT count(*) FROM auth_account WHERE user_id = ${row?.id}))::int AS n`);
-    expect(left[0]?.n).toBe(0);
+    const userId = row?.id ?? "";
+    expect(await database.db.authSession.count({ where: { userId } })).toBeGreaterThan(0);
+    expect(await database.db.authAccount.count({ where: { userId } })).toBeGreaterThan(0);
+    await database.db.appUser.delete({ where: { id: userId } });
+    expect(await database.db.authSession.count({ where: { userId } })).toBe(0);
+    expect(await database.db.authAccount.count({ where: { userId } })).toBe(0);
   });
 
   it("writes no log line with the email, User ID or password", async () => {
@@ -224,7 +229,7 @@ describe("AC-3, AC-5: refusals the service decides", () => {
       ok: false,
       failure: "username_taken",
     });
-    expect(await userByEmail(again.email.toLowerCase())).toBeUndefined();
+    expect(await userByEmail(again.email.toLowerCase())).toBeNull();
   });
 
   it("answers a taken User ID the same whether or not the email also has an account (no email oracle)", async () => {
@@ -244,9 +249,8 @@ describe("AC-6: an email that already has an account", () => {
   it("is refused with the generic conflict, and the first account is untouched", async () => {
     const first = input();
     await service.registerUser(first);
-    const hashBefore = await database.db.$queryRaw<{ password: string }[]>(
-      Prisma.sql`SELECT a.password FROM auth_account a JOIN app_user u ON u.id = a.user_id WHERE u.email = ${first.email.toLowerCase()}`,
-    );
+    const hashBefore = await passwordHashOf(first.email.toLowerCase());
+    expect(hashBefore).toMatch(/^\$argon2id\$/);
     const second = input({ email: first.email.toUpperCase() });
     await expect(service.registerUser(second)).resolves.toEqual({
       ok: false,
@@ -255,10 +259,7 @@ describe("AC-6: an email that already has an account", () => {
     expect(await userByEmail(second.email.toLowerCase())).toMatchObject({
       email: first.email.toLowerCase(),
     });
-    const hashAfter = await database.db.$queryRaw<{ password: string }[]>(
-      Prisma.sql`SELECT a.password FROM auth_account a JOIN app_user u ON u.id = a.user_id WHERE u.email = ${first.email.toLowerCase()}`,
-    );
-    expect(hashAfter).toEqual(hashBefore);
+    expect(await passwordHashOf(first.email.toLowerCase())).toBe(hashBefore);
   });
 });
 
@@ -269,13 +270,13 @@ describe("AC-1, AC-6: simultaneous sign-ups", () => {
       Array.from({ length: 5 }, () => service.registerUser(input({ username }))),
     );
     expect(results.filter((result) => result.ok)).toHaveLength(1);
-    for (const result of results) {
-      if (!result.ok) expect(["username_taken", "account_conflict"]).toContain(result.failure);
-    }
-    const rows = await database.db.$queryRaw<{ n: number }[]>(
-      Prisma.sql`SELECT count(*)::int AS n FROM app_user WHERE username = ${username.toLowerCase()}`,
+    // PO ruling 14729: a User ID race is AC-5 "User ID taken", whichever way the loser is stopped.
+    expect(results.filter((result) => !result.ok)).toEqual(
+      Array.from({ length: 4 }, () => ({ ok: false, failure: "username_taken" })),
     );
-    expect(rows[0]?.n).toBe(1);
+    expect(await database.db.appUser.count({ where: { username: username.toLowerCase() } })).toBe(
+      1,
+    );
   });
 
   it("with one email: exactly one account, and no user without its credential account", async () => {
@@ -284,27 +285,29 @@ describe("AC-1, AC-6: simultaneous sign-ups", () => {
       Array.from({ length: 5 }, () => service.registerUser(input({ email }))),
     );
     expect(results.filter((result) => result.ok)).toHaveLength(1);
-    for (const result of results) {
-      if (!result.ok) expect(["username_taken", "account_conflict"]).toContain(result.failure);
-    }
-    const rows = await database.db.$queryRaw<{ n: number }[]>(
-      Prisma.sql`SELECT count(*)::int AS n FROM app_user WHERE email = ${email}`,
+    // PO ruling 14729 item 1: an email race (the User IDs differ) is the generic conflict (AC-6).
+    expect(results.filter((result) => !result.ok)).toEqual(
+      Array.from({ length: 4 }, () => ({ ok: false, failure: "account_conflict" })),
     );
-    expect(rows[0]?.n).toBe(1);
-
-    const orphans = await database.db.$queryRaw<{ n: number }[]>(Prisma.sql`
-      SELECT count(*)::int AS n FROM app_user u
-      WHERE NOT EXISTS (SELECT 1 FROM auth_account a WHERE a.user_id = u.id)`);
-    expect(orphans[0]?.n).toBe(0);
+    expect(await database.db.appUser.count({ where: { email } })).toBe(1);
+    expect(await database.db.appUser.count({ where: { accounts: { none: {} } } })).toBe(0);
   });
 });
 
 describe("the database itself refuses what the application should never write", () => {
-  const insert = (over: { username?: string; email?: string }) =>
-    database.db.$executeRaw(Prisma.sql`
-    INSERT INTO app_user (id, name, email, email_verified, username, display_username, updated_at)
-    VALUES (${`id-${Math.random().toString(36).slice(2)}`}, 'n', ${over.email ?? `c${Math.random().toString(36).slice(2)}@example.test`}, false,
-            ${over.username ?? `c${Math.random().toString(36).slice(2, 10)}`}, 'x', now())`);
+  // Written through Prisma, which does not lower-case anything: only the database can refuse.
+  const insert = (over: { username?: string; email?: string }) => {
+    const suffix = Math.random().toString(36).slice(2, 10);
+    return database.db.appUser.create({
+      data: {
+        id: `id-${suffix}`,
+        name: "n",
+        email: over.email ?? `c${suffix}@example.test`,
+        username: over.username ?? `c${suffix}`,
+        displayUsername: "x",
+      },
+    });
+  };
 
   it("rejects an upper-case username and an upper-case email (CHECK constraints)", async () => {
     await expect(insert({ username: "Upper" })).rejects.toThrow(
