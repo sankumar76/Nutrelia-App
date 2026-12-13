@@ -49,6 +49,15 @@ describe("measurePasswordStrength (AC-4)", () => {
     expect(STRENGTH_MAX).toBe(4);
   });
 
+  it("reads only the first 129 characters, so a huge paste costs nothing per keystroke (PRF-05)", () => {
+    const huge = "Tr0ub4dor&3xyzabc".repeat(100_000);
+    const started = performance.now();
+    expect(measurePasswordStrength(huge)).toEqual(measurePasswordStrength(huge.slice(0, 129)));
+    expect(performance.now() - started).toBeLessThan(50);
+    // A 128-character password of two-unit characters is read in full.
+    expect(measurePasswordStrength("\u{1F600}".repeat(128)).level).toBe("weak");
+  });
+
   it("is a pure function of the text: the same input gives the same answer", () => {
     expect(measurePasswordStrength("Same1password!")).toEqual(
       measurePasswordStrength("Same1password!"),
