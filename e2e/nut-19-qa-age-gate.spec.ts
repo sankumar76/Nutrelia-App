@@ -359,6 +359,13 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
   });
 });
 
+type DateRoute = "segments" | "separated-segments" | "text";
+
+/** Puts the route that worked in the test report, so a CI run shows what each engine did. */
+function recordRoute(route: DateRoute): void {
+  test.info().annotations.push({ type: "date-route", description: route });
+}
+
 /**
  * Types a date the way a person does, with the keyboard; `fill()` is not used to enter it. Engines take
  * the keys differently, so the routes are tried in turn and each is checked against the value the page
@@ -372,10 +379,10 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
  * The engine is never chosen by name. A failure lists every route and the value it left, so a CI log
  * shows what the engine did.
  */
-async function typeDate(page: Page, iso: string): Promise<string> {
+async function typeDate(page: Page, iso: string): Promise<DateRoute> {
   const field = dateField(page);
   const [y = "", m = "", d = ""] = iso.split("-");
-  const routes: { name: string; select: boolean; keys: string }[] = [
+  const routes: { name: DateRoute; select: boolean; keys: string }[] = [
     { name: "segments", select: false, keys: `${m}${d}${y}` },
     { name: "separated-segments", select: false, keys: `${m}/${d}/${y}` },
     { name: "text", select: true, keys: iso },
@@ -410,7 +417,7 @@ test.describe("QLT-03 the date typed with the keyboard, not set with fill()", ()
     await openRegister(page);
     const credentials = { ...uniqueCredentials("qa19t"), dateOfBirth: "" };
     await fillRegisterForm(page, credentials);
-    await typeDate(page, dob);
+    recordRoute(await typeDate(page, dob));
     await expect(dateField(page)).toHaveValue(dob);
     await submit(page);
     await expect(page).toHaveURL(DIARY_URL);
@@ -420,7 +427,7 @@ test.describe("QLT-03 the date typed with the keyboard, not set with fill()", ()
     const target = addDays(eighteenToday(), 1);
     await openRegister(page);
     await fillRegisterForm(page, { ...uniqueCredentials("qa19t"), dateOfBirth: "" });
-    await typeDate(page, target);
+    recordRoute(await typeDate(page, target));
     await expect(dateField(page)).toHaveValue(target);
     await submit(page);
     await expect(formAlert(page)).toHaveText(BLOCK);
