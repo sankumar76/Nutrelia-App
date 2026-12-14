@@ -169,6 +169,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-14 | developer | NUT-16 step B (pipelined on NUT-19 fcf7545) at 7341bc8: DOB stop in `/register` row + README, PR #71 body updated, still draft; master merge + round 2 after NUT-19 lands | NUT-16 15006, PR #71 |
 | 2026-12-14 | orchestrator | PR #78 (C51) round 2: standards AWC, quality AWC, performance AWC, security APPROVE (`.gitleaksignore` exact fingerprints accepted). Story gate auto-pass (gate-log); squash ea0a44e; #70 closed; C51 closed; Minors → #81; nfr.yml dispatched on master (run 49310211581) for the C38 QA part | PR #78, #81, #79 |
 | 2026-12-14 | developer + orchestrator | NUT-19 G5 at fcf7545 (merge ddf1117, T5 seed d14eadf, AC8-01 update fcf7545): tsc 0, lint clean, build ok, unit 2,827 pass, e2e chromium 271/0, FF+WK 439 pass + 7 WK load timeouts passing at 1 worker; /register 202,626 B (197.9 KiB). PR #80, Jira In Review. Review + QA wave launched (4 reviewers + QA). NUT-16 step B pipelined on the NUT-19 branch (PR #71 stays draft) | NUT-19 14999, 15000, NUT-16 15001, PR #80 |
 | 2026-12-14 | reviewers + architect | PR #78 round 1: standards RC (STD-01 main() size), performance RC (PRF-01 throttled SRT floor, PRF-02 Diary not probed, PRF-03 circular `/` estimate), quality AWC, security AWC (SEC-01 upload fails open). Architect v1.0.11 §7 accepts the 3 deviations with R1–R6, settles C38 (no rewrite of `/`; follow-up #79), RISK-019 triggers to master. Consolidated F1–F10 → qa-engineer fix pass (c7a5d91) | PR #78, #70, #79, NUT-1 14998 |
