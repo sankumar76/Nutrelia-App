@@ -107,30 +107,39 @@ reviewers vs by QA), CI duration per job (RISK-014).
 
 ## 14. Additions from C51 (signed-in Diary Lighthouse pass, GitHub #70, PRF-01, RISK-019)
 
-**Why.** Since NUT-17 every `(app)` page sends a guest to `/login`, so an unauthenticated Lighthouse run of `/` or the Diary measured a redirect and then the login page (a false pass), and `nfr.yml` could not boot on NUT-17 code. Design: architecture v1.0.9 section 7 ("`nfr.yml` measures the signed-in Diary"), widened at the NUT-18 gate (C51: assert the final URL, record the mobile `/login` TTFB).
+Design: architecture v1.0.9 section 7 ("`nfr.yml` measures the signed-in Diary") as ruled by v1.0.11 section 7 ("C51 measurement ruling"). Code: PR #78; `scripts/nfr-lighthouse.ts` (entry) and `scripts/nfr/*.ts`; tests `tests/scripts/nfr/` and the G-09 checks in `tests/acceptance/nut-15/nfr-and-csp.test.ts`. The workflow header says what the job measures; this section keeps the history and the numbers.
 
-**How `nfr.yml` works now** (`workflow_dispatch`, about 5 minutes on the runner; PR #78):
-- **Boot:** Postgres 17 service, throwaway `BETTER_AUTH_SECRET` (`openssl rand -hex 32`, masked), `npm run vercel-build` (migrate, seed, build), `next start` on 3100. No repository secret.
-- **One signed-in session through the real form:** `e2e/nfr/session.ts` (own config `e2e/nfr/playwright.config.ts`; not part of `npm run test:e2e`) registers an `nfr_*` user and saves a `Cookie: name=value` line in a 0600 file in `RUNNER_TEMP`, masked at once. Trace, screenshot and video are off.
-- **Proof the session works, before any timing (curl):** guest `/register` 200; guest Diary 307 to `/login?next=...`; session Diary 200; session `/` 307 to `/diary/<date>`. Anything else fails the job.
-- **Two Lighthouse passes** (`extraHeaders` applies to every URL of a run; mobile, `perf` preset, 3 runs per URL, median). Guest (`.github/lighthouserc.json`, asserted by Lighthouse CI): `/register`, `/login`. Signed-in (`.github/lighthouserc.signed-in.json` plus a runtime `extraHeaders`): the binding NFR-01 URL `/diary/2026-11-18`. Error level: LCP 2,000 ms, CLS 0.1, server response 600 ms.
-- **Final-URL guard (C51):** `scripts/nfr-lighthouse.ts summary` reads every run and fails if ANY run ends outside the expected path (`/diary/...` for the Diary, the page's own path for the guest pages), has a runtime error, lacks a metric, or the run count is not 3. Unit tests: `tests/scripts/nfr-lighthouse.test.ts`.
-- **Secrets:** Lighthouse 13 already writes the Cookie value as `[REDACTED]` in its reports. The job additionally strips every spelling of the session value (raw, JSON-escaped, URL-encoded, decoded) from `lhci-reports/`, re-reads the files and fails if any copy is left. `.lighthouseci/` is deleted, never uploaded. Run 49293152104: no `session_token` string in the log or the artifact.
+**Why.** Since NUT-17 every `(app)` page sends a guest to `/login`, so an unauthenticated Lighthouse run measured a redirect and then the login page (a false pass), and `nfr.yml` could not boot.
 
-**Deviations from architecture section 7 (for solution-architect, v1.0.10).**
-1. **Unknown URL (404):** Lighthouse refuses a 4xx document (OQ-15), so it is timed by `scripts/nfr-lighthouse.ts probe` (median of 10 warm requests, status must be 404, budget 600 ms). `/login` is probed the same way as a cross-check of the Lighthouse figure.
-2. **`/` cannot be a Lighthouse URL.** Run 49291402568 (first dispatch): the Diary passed signed in, but `/` ended on `/login` in all 3 runs. The report's `network-requests` show `/` 307, `/diary/2026-12-14` 307, `/login?next=/diary/2026-12-14` 200: the `extraHeaders` Cookie is sent on the first hop only. The final-URL guard caught it (this is the false pass C51 exists to prevent), and `/` was not a harness-fixable URL without a browser-side cookie jar (a `puppeteerScript`, which section 7 rejected as a new dependency). Replacement: the `entry` step takes the one hop of `/` with the session (must be 307 to `/diary/<date>`, hop time observed) and the summary ESTIMATES the entry LCP as the Diary median LCP plus the Diary median server response (one more hop under the same throttling), warn level, 2,600 ms. It is an estimate, labelled so in the report.
-3. **Signed-in budgets are judged by the summary script, not by a Lighthouse CI `assert` block** (one place for the final-URL guard and the entry-point rule). The guest pass keeps Lighthouse CI's own assertions.
+**What the job does** (`workflow_dispatch`, about 4 minutes, `timeout-minutes: 10`):
+- Boots like the CI e2e job: Postgres 17 service, masked throwaway `BETTER_AUTH_SECRET`, `npm run vercel-build`, `next start` on 3100. No repository secret.
+- Makes one signed-in session through the real form (`e2e/nfr/session.ts`, own Playwright config, trace/screenshot/video off): a `Cookie: name=value` line in a 0600 file in `RUNNER_TEMP`, masked at once.
+- Proves the session with curl before any timing: guest `/register` 200, guest Diary 307 to `/login`, session Diary 200, session `/` 307 to `/diary/<date>`.
+- **Probes** (unthrottled, median of 10 warm requests after 2 warm-ups, 10 s timeout per request): `/register` 200, `/login` 200, unknown URL 404, signed-in Diary 200 (a 307 fails), signed-in `/` 307 to `/diary/<date>`. **Error above 600 ms** or on any other status; **warning above 200 ms**. The Diary probe minus the `/login` probe is the session-read cost NUT-17 added (information).
+- **Two Lighthouse passes** (`extraHeaders` applies to every URL of a run; mobile, `perf` preset, 3 runs per URL): guest (`/register`, `/login`, asserted by Lighthouse CI for LCP and CLS) and signed-in (the binding NFR-01 URL `/diary/2026-11-18`). LCP at most 2,000 ms and CLS at most 0.1 are errors; an LCP median above **1.2 x the runner baseline** is a warning.
+- **Guards on every run (`summary`):** the run ends on the expected path (the Diary run on exactly `/diary/2026-11-18`, never `/login`), no runtime error, 3 runs, LCP and CLS present, and the **throttling method is `devtools` with a request latency** (a preset change fails the run).
+- **Lighthouse `server-response-time` is a diagnostic only**: the `perf` preset applies devtools throttling, which adds 562.5 ms of latency to every request, so it reads 563 ms whatever the server does. Not asserted.
+- **Secrets:** Lighthouse 13 writes the Cookie value as `[REDACTED]`. The job also masks and strips every spelling of the session (whole value and token part; raw, JSON-escaped, URL-encoded, decoded), re-reads the files, and uploads only if that succeeded.
 
-**Finding for solution-architect (measurement design, not a product defect).** Lighthouse CI's `preset: "perf"` runs with applied (`devtools`) throttling, not simulated: 150 ms RTT, 1.6 Mbps, 4x CPU, and **562.5 ms of emulated latency on every request**. `server-response-time` is therefore 563 ms on every page whatever the server does (identical in all 15 runs), leaving 37 ms of headroom under the 600 ms PRF-04 budget: the assertion cannot show a server regression until it is above about 37 ms, and a slow runner could fail it with no product change. The observed, unthrottled server response (probe) is 8 to 12 ms. Section 7 says "simulated"; the LHR says `devtools`. Options: assert the probe figure for PRF-04, or budget 600 + 562.5 ms for the Lighthouse figure. QA changed neither.
+**Entry point `/`** is not a Lighthouse URL: the Cookie sent through `extraHeaders` goes with the first request only (run 49291402568: `/` 307, `/diary/2026-12-14` 307, `/login` 200, in all 3 runs; the final-URL guard caught it). It is guarded by the `entry` probe (307 to a dated Diary, hop judged like every probe). Its LCP is an estimate for information only: Diary LCP median + emulated request latency + hop median. A real-browser measurement is follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79).
 
-### C51 evidence (run 49293152104, branch `test/NUT-17-c51-signed-in-lighthouse`, ubuntu-latest, 2026-12-14)
-| URL | Pass | Final URL (all 3 runs) | LCP median | CLS median | Server response median | Budget | Result |
-|---|---|---|---|---|---|---|---|
-| `/diary/2026-11-18` | signed in | `/diary/2026-11-18` | 1,353 ms | 0.000 | 563 ms | 2,000 / 0.1 / 600, error | PASS |
-| `/` (entry point) | signed in | 307 to `/diary/2026-12-14` (observed hop 12 ms) | 1,916 ms (estimate) | n/a | n/a | 2,600, warn | PASS |
-| `/register` | guest | `/register` | 1,379 ms | 0.000 | 563 ms | 2,000 / 0.1 / 600, error | PASS |
-| `/login` | guest | `/login` | 1,340 ms | 0.001 | 563 ms | 2,000 / 0.1 / 600, error | PASS |
-| unknown URL (404) | probe | 404 | n/a | n/a | 8 ms (observed, median of 10) | 600, error | PASS |
+**Runner baselines** are the LCP medians of run 49293152104 (Diary 1,353 ms, `/register` 1,379 ms, `/login` 1,340 ms), constants in `scripts/nfr/budgets.ts`. QA may lower one with a line here (run ID, reason); raising one needs reviewer-performance acceptance at that story gate.
 
-**Mobile `/login` TTFB on the runner:** Lighthouse mobile median 563 ms (of which 562.5 ms is the emulated request latency); observed unthrottled median 10 ms of 10 warm requests (first dispatch: 9 ms).
+### C51 evidence, run 49302540226 (PR #78 head after the round 1 fix pass; ubuntu-latest, 2026-12-14)
+| URL | Pass | Final URL (all 3 runs) | LCP min / median / max | CLS | Warn above (1.2 x baseline) | Result |
+|---|---|---|---|---|---|---|
+| `/diary/2026-11-18` | signed in | `/diary/2026-11-18` | 1,330 / 1,338 / 1,368 ms | 0.000 | 1,624 ms | PASS (error limit 2,000 ms) |
+| `/register` | guest | `/register` | 1,367 / 1,378 / 1,628 ms | 0.000 | 1,655 ms | PASS |
+| `/login` | guest | `/login` | 1,335 / 1,336 / 1,361 ms | 0.001 | 1,608 ms | PASS |
+
+| Probe | Status | Median | Result (error above 600 ms, warning above 200 ms) |
+|---|---|---|---|
+| `/register` | 200 | 11 ms | PASS |
+| `/login` | 200 | 12 ms | PASS |
+| unknown URL | 404 | 7 ms | PASS |
+| `/diary/2026-11-18` (session) | 200 | 13 ms | PASS |
+| `/` (session) | 307 to `/diary/2026-12-14` | 7 ms | PASS |
+
+Session-read cost (Diary probe minus `/login` probe): 1.2 ms. Entry-point LCP estimate: 1,908 ms (information only). Lighthouse server response: 563 ms on every URL (diagnostic, includes the emulated latency). No Diary miss, so no Sev-2 (C38 rule). The C38 QA part stays open until PR #78 is merged and one dispatch on `master` is green.
+
+**Mobile `/login` TTFB on the runner:** unthrottled probe 12 ms (run 49293152104: 10 ms); Lighthouse mobile figure 563 ms, of which 562.5 ms is the emulated request latency.
