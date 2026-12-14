@@ -174,6 +174,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-14 | orchestrator | NUT-19 M1 green (run 49333365077), M2 PR comment + `gate:g6-pass`, PR #80 squash **4ea7415**; M4 master push run 49335651201 watched. UX C58 ruled (ux-spec 0.9.2 §4.5 R-1 aria-required convention, R-2 DEF-021 fix accepted); architect C55/C56 and scrum-master follow-ups launched; NUT-16 step C (merge master, finish, ready) launched | PR #80, NUT-19 15015, NUT-16 15016 |
 | 2026-12-14 | master | NUT-19 story gate CONDITIONAL GO at 13f852e: 4 × AWC, QA ACCEPT 9/9 (3 engines), 0 defects, DEF-021 verified (C50 met); SEC-01 deferred with tripwire + hard stop (C54, #82); QLT-02 → architect (C55); QLT-01 vs SEC-02 → fail-closed (C56); Minors → #83, C57; OBS-1 → C58; D-033. Merge after M1 (e2e on run 49333365077). Also: C38 closed (nfr.yml 49310211581 on ea0a44e, Diary 1,337 ms), DEF-013 to close, RISK-019 triggers 1,620 ms / 200 ms, P4→3 = 9 | gate-log, NUT-19, PR #80, #82, #83 |
 | 2026-12-14 | developer | NUT-16 step B (pipelined on NUT-19 fcf7545) at 7341bc8: DOB stop in `/register` row + README, PR #71 body updated, still draft; master merge + round 2 after NUT-19 lands | NUT-16 15006, PR #71 |
 | 2026-12-14 | orchestrator | PR #78 (C51) round 2: standards AWC, quality AWC, performance AWC, security APPROVE (`.gitleaksignore` exact fingerprints accepted). Story gate auto-pass (gate-log); squash ea0a44e; #70 closed; C51 closed; Minors → #81; nfr.yml dispatched on master (run 49310211581) for the C38 QA part | PR #78, #81, #79 |
