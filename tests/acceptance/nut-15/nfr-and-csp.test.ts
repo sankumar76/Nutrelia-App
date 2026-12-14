@@ -4,6 +4,8 @@ import { buildContentSecurityPolicy } from "@/lib/security-headers";
 import { asArray, asRecord, asString, readJson, readText } from "../../support/files";
 
 // NUT-15 G-01 (CSP text, ADR-007, C30) and G-09 (the dispatch-only NFR workflow, C32, OQ-11).
+// C51 (GitHub #70, architecture v1.0.9 section 7) changed what the workflow measures: a guest pass
+// (/register, /login), a signed-in pass (the fixed Diary date) and an entry-point step for `/`.
 
 function directive(csp: string, name: string): string[] {
   const entry = csp.split("; ").find((part) => part.startsWith(`${name} `));
@@ -63,8 +65,8 @@ describe("G-09 .github/workflows/nfr.yml", () => {
     expect(raw).not.toContain("temporary-public-storage");
     expect(asString(asRecord(rc["upload"])["target"])).toBe("filesystem");
   });
-  it("builds locally and every third-party action is pinned to a commit SHA", () => {
-    expect(raw).toMatch(/npm run build/);
+  it("builds locally (the vercel-build chain: migrate, seed, build) and every third-party action is pinned to a commit SHA", () => {
+    expect(raw).toMatch(/npm run (vercel-)?build/);
     for (const match of raw.matchAll(/uses: ([^\s]+)/g)) {
       expect(match[1]).toMatch(/@[0-9a-f]{40}$/);
     }
@@ -87,12 +89,19 @@ describe("G-09 .github/workflows/nfr.yml", () => {
   it("asserts nothing about render delay (Lighthouse does not compute it when throttled)", () => {
     expect(raw + JSON.stringify(rc)).not.toMatch(/render-?delay|lcp-breakdown/i);
   });
-  it("uses 3 runs per URL, mobile, and covers / and a fixed Diary date", () => {
-    const collect = asRecord(rc["collect"]);
-    expect(collect["numberOfRuns"]).toBe(3);
-    expect(asRecord(collect["settings"])["formFactor"]).toBe("mobile");
-    const urls = asArray(collect["url"]).map(String);
-    expect(urls.some((url) => url.endsWith("/"))).toBe(true);
-    expect(urls.some((url) => url.endsWith("/diary/2026-11-18"))).toBe(true);
+  it("uses 3 runs per URL, mobile, in both passes, and covers the guest pages and a fixed Diary date", () => {
+    const signedIn = asRecord(readJson(".github/lighthouserc.signed-in.json")["ci"]);
+    for (const config of [rc, signedIn]) {
+      const collect = asRecord(config["collect"]);
+      expect(collect["numberOfRuns"]).toBe(3);
+      expect(asRecord(collect["settings"])["formFactor"]).toBe("mobile");
+    }
+    const guestUrls = asArray(asRecord(rc["collect"])["url"]).map(String);
+    expect(guestUrls.some((url) => url.endsWith("/register"))).toBe(true);
+    expect(guestUrls.some((url) => url.endsWith("/login"))).toBe(true);
+    const diaryUrls = asArray(asRecord(signedIn["collect"])["url"]).map(String);
+    expect(diaryUrls.some((url) => url.endsWith("/diary/2026-11-18"))).toBe(true);
+    // The entry point `/` is checked by its own step (a Cookie header does not survive its redirect).
+    expect(raw).toMatch(/nfr-lighthouse\.ts entry /);
   });
 });
