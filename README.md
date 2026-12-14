@@ -167,6 +167,14 @@ A row has this shape (all fields are documented in `e2e/routes.ts`):
 - Every spec first checks the HTTP status (`status`, default 200) and the path the browser ends on (`finalPath`, default `path`),
   so a typo, a 404 or a redirect to Log in fails with the row's name instead of being measured as if it were the page.
 - `mainTabOrder` pins the order of the controls inside `<main>`, so the keyboard check compares the page with a list written by a person and not only with itself. Each entry is the control's `aria-label`, else the text of its `<label>`, else its visible text (the helper does not compute the full accessible name). Use `[]` for a page with no control of its own. A status of 3xx is rejected: the browser follows redirects, so describe one with `finalPath`.
+- `requiredFields` (and `allFieldsRequired` for a form with no optional field) lists the form's required inputs by label; it feeds the form rule below.
+
+### Rules for every form
+
+These two rules come from UX spec section 4.5 (C58). A new form follows both.
+
+1. **Required fields (R-1).** Each required input exposes `aria-required="true"` (not native `required`: the forms are `noValidate`), and a form whose fields are all required says so once, in a plain visible line "All fields are required." that is not a live region. `required-fields.spec.ts` checks every row that has `requiredFields`, and proves with fixtures that it can fail. **Known gap:** the auth forms do not do this yet (NUT-19 QA OBS-1); the code change is a separate Sev-4 follow-up. Until it lands the convention check is marked `test.fail` through the one flag `R1_GAP_OPEN` in that spec: when the follow-up makes it pass, the run fails until the flag is set to `false`. The row-lookup check beside it always runs.
+2. **Keeping focus on press (R-2).** Use `keepFocusOnPress` (`src/components/auth/keep-focus-on-press.ts`) only on a button or link that sits below a field whose message appears on blur, and only through that helper. Never on an input, select, checkbox, tab or menu item: they need focus to work. A new form first asks whether its messages can move a target; if not, it does not use the helper. The held-press tests are the standing check for any form that shows messages on blur: `nut-17-qa-pointer-shift-links.spec.ts` (DEF-021), `nut-18-login.spec.ts` (DEF-019) and `nut-19-age-gate.spec.ts` (DEF-019, DEF-021). Do not remove or weaken them.
 
 To run the specs locally, build and start the database first, then run them for the row:
 
@@ -178,7 +186,7 @@ npx playwright test viewport-matrix a11y keyboard reduced-motion -g "Register"
 A failure names the row and width, for example `AC-1 matrix: Register ... Register at 360 px has no sideways scroll`.
 The axe failures list every rule (`button-name (critical): ...`) with the selector and markup of each node; the full axe
 result of each scan is attached to the test report. Helpers live in `e2e/support/` (`registry`, `overflow`, `axe`, `theme`,
-`keyboard`, `motion`, `viewports`); do not copy their code into a spec, and never silence a violation with `disableRules`,
+`keyboard`, `motion`, `forms`, `viewports`); do not copy their code into a spec, and never silence a violation with `disableRules`,
 `exclude` or a test marker.
 
 ## Continuous integration

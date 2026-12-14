@@ -69,6 +69,31 @@ describe("e2e/routes.ts (AC-6)", () => {
     ]);
   });
 
+  it("lists the required inputs of every auth form row, so the R-1 rule has something to check", () => {
+    const byPath = (path: string): RouteEntry | undefined =>
+      ROUTES.find((route) => route.path === path);
+    expect(byPath("/register")?.requiredFields).toEqual([
+      "User ID",
+      "Email",
+      "Date of birth",
+      "Password",
+    ]);
+    expect(byPath("/login")?.requiredFields).toEqual(["User ID or email", "Password"]);
+  });
+
+  it("reports duplicate or empty required-field labels and an all-required form without fields", () => {
+    expect(registryProblems([row({ requiredFields: ["Name", "Name"] })])).toEqual([
+      "Sample: requiredFields must be non-empty and unique",
+    ]);
+    expect(registryProblems([row({ requiredFields: [" "] })])).toHaveLength(1);
+    expect(registryProblems([row({ allFieldsRequired: true })])).toEqual([
+      "Sample: allFieldsRequired needs requiredFields",
+    ]);
+    expect(registryProblems([row({ requiredFields: ["Name"], allFieldsRequired: true })])).toEqual(
+      [],
+    );
+  });
+
   it("rejects a 3xx status, which the browser can never show, and points to finalPath", () => {
     for (const status of [301, 302, 307, 399]) {
       const problems = registryProblems([row({ status })]);

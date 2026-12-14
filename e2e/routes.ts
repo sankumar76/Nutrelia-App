@@ -32,6 +32,13 @@ export interface RouteEntry {
    * positive tabindex).
    */
   readonly mainTabOrder?: readonly string[];
+  /**
+   * The labels of the required inputs of the page's form (UX spec 4.5 R-1: each exposes
+   * `aria-required="true"`). Leave it out for a page without a form.
+   */
+  readonly requiredFields?: readonly string[];
+  /** The form has no optional field, so it states "All fields are required." once (UX 4.5 R-1). */
+  readonly allFieldsRequired?: boolean;
 }
 
 /** The Diary at a fixed date, so its content does not change from one run to the next. */
@@ -66,12 +73,16 @@ export const ROUTES: readonly RouteEntry[] = [
       "Create account",
       "Log in",
     ],
+    requiredFields: ["User ID", "Email", "Date of birth", "Password"],
+    allFieldsRequired: true,
   },
   {
     name: "Log in",
     path: "/login",
     auth: false,
     mainTabOrder: ["User ID or email", "Password", "Show password", "Log in", "Create an account"],
+    requiredFields: ["User ID or email", "Password"],
+    allFieldsRequired: true,
   },
   // The phone bottom bar's last tab; it lists Log out only (NUT-18 AC-7) and shows at every width.
   { name: "More", path: "/more", auth: true, mainTabOrder: ["Log out"] },
@@ -102,6 +113,16 @@ export function registryProblems(routes: readonly RouteEntry[]): string[] {
     }
     if (route.finalPath !== undefined && !route.finalPath.startsWith("/")) {
       problems.push(`${route.name}: finalPath must start with "/"`);
+    }
+    const required = route.requiredFields ?? [];
+    if (
+      required.some((label) => label.trim() === "") ||
+      new Set(required).size !== required.length
+    ) {
+      problems.push(`${route.name}: requiredFields must be non-empty and unique`);
+    }
+    if (route.allFieldsRequired === true && required.length === 0) {
+      problems.push(`${route.name}: allFieldsRequired needs requiredFields`);
     }
   }
   return problems;
