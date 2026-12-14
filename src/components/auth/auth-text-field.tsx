@@ -15,10 +15,15 @@ interface AuthTextFieldProps<TValues extends FieldValues> {
   readonly label: string;
   /** Shown under the input before any error; absent when the field needs none. */
   readonly hint?: string;
-  readonly type: "text" | "email";
-  readonly autoComplete: "username" | "email";
+  readonly type: "text" | "email" | "date";
+  readonly autoComplete: "username" | "email" | "bday";
   /** `false` while the error summary shows the messages, so a screen reader hears each only once. */
   readonly announceError: boolean;
+  /**
+   * The id of the 18+ block message while it is shown: the field is invalid and points at that
+   * message, and shows no error text of its own, so a screen reader reads the sentence once (AC-8).
+   */
+  readonly blockedBy?: string | undefined;
 }
 
 /**
@@ -34,6 +39,7 @@ export function AuthTextField<TValues extends FieldValues>({
   type,
   autoComplete,
   announceError,
+  blockedBy,
 }: AuthTextFieldProps<TValues>) {
   const inputId = useId();
   const hintId = useId();
@@ -46,14 +52,15 @@ export function AuthTextField<TValues extends FieldValues>({
       render={({ field, fieldState }) => {
         const describedBy = describedByOf({
           hintId: hint === undefined ? undefined : hintId,
-          errorId: fieldState.invalid ? errorId : undefined,
+          blockedById: blockedBy,
+          errorId: fieldState.invalid && blockedBy === undefined ? errorId : undefined,
         });
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
             <Input
               {...field}
-              {...PLAIN_TEXT_INPUT}
+              {...(type === "date" ? undefined : PLAIN_TEXT_INPUT)}
               id={inputId}
               type={type}
               autoComplete={autoComplete}
@@ -61,7 +68,7 @@ export function AuthTextField<TValues extends FieldValues>({
               aria-describedby={describedBy}
             />
             {hint === undefined ? null : <FieldDescription id={hintId}>{hint}</FieldDescription>}
-            {fieldState.invalid ? (
+            {fieldState.invalid && blockedBy === undefined ? (
               <FieldError id={errorId} role={announceError ? "alert" : undefined}>
                 {fieldState.error?.message}
               </FieldError>

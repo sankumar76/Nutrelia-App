@@ -34,6 +34,7 @@ export const REGISTER_ERROR_KEYS = [
   "usernameInvalid",
   "usernameTaken",
   "emailInvalid",
+  "dateOfBirthInvalid",
   "passwordRules",
   "passwordTooLong",
   "passwordCommon",
@@ -41,7 +42,7 @@ export const REGISTER_ERROR_KEYS = [
 export type RegisterErrorKey = (typeof REGISTER_ERROR_KEYS)[number];
 
 /** The form's fields, in tab order. */
-export const REGISTER_FIELDS = ["username", "email", "password"] as const;
+export const REGISTER_FIELDS = ["username", "email", "dateOfBirth", "password"] as const;
 export type RegisterField = (typeof REGISTER_FIELDS)[number];
 
 /** The UI-facing view of a register-form error key: is it one the contract knows? */

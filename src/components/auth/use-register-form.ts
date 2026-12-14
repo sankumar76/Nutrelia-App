@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type SubmitEvent } from "react";
+import { useEffect, useId, useMemo, useState, type SubmitEvent } from "react";
 import { useForm } from "react-hook-form";
 import { registerAction } from "@/actions/auth";
 import { isRegisterErrorKey, REGISTER_FIELDS } from "@/lib/contracts/auth-fields";
@@ -43,17 +43,30 @@ function useRegisterResolver(errors: RegisterFormLabels["errors"]) {
 export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) {
   const form = useForm<RegisterInput>({
     resolver: useRegisterResolver(labels.errors),
-    defaultValues: { username: "", email: "", password: "" },
+    defaultValues: { username: "", email: "", dateOfBirth: "", password: "" },
     mode: "onBlur",
   });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Each 18+ block shows the password hidden again (UX 4.4); the value itself is kept.
+  const [blocks, setBlocks] = useState(0);
+  const summaryId = useId();
   const { isSubmitting, errors } = form.formState;
   useFocusAfterRefusal(summary, isSubmitting, refs);
 
   const onValid = async (values: RegisterInput): Promise<void> => {
     setSummary(null);
-    const outcome = outcomeOf(await settle(registerAction(values)), REGISTER_FIELDS);
+    const outcome = outcomeOf(
+      await settle(registerAction(values)),
+      REGISTER_FIELDS,
+      undefined,
+      labels.underAge,
+    );
+    if (outcome.kind === "underage") {
+      setBlocks((count) => count + 1);
+      // Marks the date field invalid for assistive technology; the sentence itself is only in the summary.
+      form.setError("dateOfBirth", { type: "block" });
+    }
     showOutcome(outcome, {
       setFieldError: (field, message) => {
         form.setError(field, { type: "server", message });
@@ -70,7 +83,12 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
   });
   const items = summaryItemsFor(
     REGISTER_FIELDS,
-    { username: labels.username.label, email: labels.email.label, password: labels.password.label },
+    {
+      username: labels.username.label,
+      email: labels.email.label,
+      dateOfBirth: labels.dateOfBirth.label,
+      password: labels.password.label,
+    },
     (field) => errors[field]?.message,
   );
 
@@ -78,6 +96,8 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
     control: form.control,
     summary,
     items,
+    summaryId,
+    blocks,
     summaryVisible: isSummaryVisible(summary, items.length),
     busy: isSubmitting || leaving,
     onSubmit: (event: SubmitEvent<HTMLFormElement>): void => {

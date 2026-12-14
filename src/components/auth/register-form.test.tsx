@@ -14,6 +14,7 @@ const t = messages.Auth.register;
 const labels: RegisterFormLabels = {
   username: { label: t.fields.username.label, hint: t.fields.username.hint },
   email: { label: t.fields.email.label },
+  dateOfBirth: { label: t.fields.dateOfBirth.label, hint: t.fields.dateOfBirth.hint },
   password: {
     label: t.fields.password.label,
     hint: t.fields.password.hint,
@@ -36,10 +37,12 @@ const labels: RegisterFormLabels = {
     usernameInvalid: t.errors.usernameInvalid,
     usernameTaken: t.errors.usernameTaken,
     emailInvalid: t.errors.emailInvalid,
+    dateOfBirthInvalid: t.errors.dateOfBirthInvalid,
     passwordRules: t.errors.passwordRules,
     passwordTooLong: t.errors.passwordTooLong,
     passwordCommon: t.errors.passwordCommon,
   },
+  underAge: t.errors.underAge,
   validation: t.errors.validation,
   conflict: t.errors.conflict,
   internal: t.errors.internal,
@@ -53,12 +56,25 @@ describe("RegisterForm, first render", () => {
     expect(html).toMatch(/<form[^>]*noValidate/);
   });
 
-  it("has exactly three inputs, in tab order: User ID, Email, Password", () => {
+  it("has exactly four inputs, in tab order: User ID, Email, Date of birth, Password (NUT-19, UX 4.4)", () => {
     const inputs = [...html.matchAll(/<input[^>]*>/g)].map((match) => match[0]);
-    expect(inputs).toHaveLength(3);
+    expect(inputs).toHaveLength(4);
     expect(inputs[0]).toContain('name="username"');
     expect(inputs[1]).toContain('name="email"');
-    expect(inputs[2]).toContain('name="password"');
+    expect(inputs[2]).toContain('name="dateOfBirth"');
+    expect(inputs[3]).toContain('name="password"');
+  });
+
+  it("has a native date field with the bday token, a visible hint and no min or max (AC-3, AC-8)", () => {
+    const input = [...html.matchAll(/<input[^>]*>/g)].map((match) => match[0])[2] ?? "";
+    expect(input).toContain('type="date"');
+    expect(input).toContain('autoComplete="bday"');
+    expect(input).not.toMatch(/\s(min|max|required)=/);
+    expect(html).toMatch(/<label[^>]*>Date of birth<\/label>/);
+    expect(html).toContain(t.fields.dateOfBirth.hint);
+    const describedBy = /aria-describedby="([^"]+)"/.exec(input)?.[1] ?? "";
+    expect(html).toMatch(new RegExp(`id="${describedBy}"[^>]*>${t.fields.dateOfBirth.hint}`));
+    expect(html).not.toMatch(/18 and over|saved any of your details/);
   });
 
   it("gives each input a label, the right type and an autocomplete token", () => {
@@ -114,5 +130,6 @@ describe("RegisterForm, first render", () => {
   it("keeps the browser from capitalising or correcting the User ID and the email", () => {
     expect(html.match(/autoCapitalize="none"/g)).toHaveLength(2);
     expect(html.match(/spellCheck="false"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<input[^>]*type="date"[^>]*autoCapitalize/);
   });
 });

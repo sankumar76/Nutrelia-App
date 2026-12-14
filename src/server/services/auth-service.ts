@@ -1,13 +1,16 @@
 import "server-only";
 import { isAPIError } from "better-auth/api";
+import { isAdult } from "@/lib/age";
 import type { RegisterInput } from "@/lib/contracts/auth";
 import { getAuth } from "@/server/auth/auth";
 import { isCommonPassword } from "@/server/auth/common-passwords";
+import { runAsAdultRegistration } from "@/server/auth/registration";
 import { logError } from "@/server/log/log-event";
 import { emailExists, usernameExists } from "@/server/repositories/user-repository";
 
 /**
  * Why a sign-up was refused, as far as the person may be told (architecture section 8, AC-5, AC-6):
+ * - `underage`: the date of birth makes the person under 18 (the block message, nothing stored);
  * - `password_common`: the password is on the list (a field error);
  * - `username_taken`: the User ID is in use (a field error, by design);
  * - `account_conflict`: the email already has an account, or the library refused for a reason that
@@ -15,12 +18,13 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
  * - `internal`: a real failure (database down, the list file missing, a bug). Reveals nothing.
  */
 export type RegisterFailure =
-  "password_common" | "username_taken" | "account_conflict" | "internal";
+  "underage" | "password_common" | "username_taken" | "account_conflict" | "internal";
 
 export type RegisterOutcome =
   { readonly ok: true } | { readonly ok: false; readonly failure: RegisterFailure };
 
 const REFUSED: Readonly<Record<RegisterFailure, RegisterOutcome>> = {
+  underage: { ok: false, failure: "underage" },
   password_common: { ok: false, failure: "password_common" },
   username_taken: { ok: false, failure: "username_taken" },
   account_conflict: { ok: false, failure: "account_conflict" },
@@ -74,8 +78,13 @@ async function classifyFailure(error: unknown, input: RegisterInput): Promise<Re
  * `nextCookies()`, so this must run inside a Server Action. The input already passed
  * `registerSchema`; this adds the checks that need the server: the common-password list and the
  * User ID lookup. The body is built field by field, so no privileged field can ride along (AC-7).
+ *
+ * The age check comes first, before any lookup or write (NUT-19 AC-6), with the `today` the action
+ * read once for this request. The account and its `profile` row are then created inside a
+ * registration context, which is what lets the database hooks write them (AC-1, AC-5).
  */
-export async function registerUser(input: RegisterInput): Promise<RegisterOutcome> {
+export async function registerUser(input: RegisterInput, today: string): Promise<RegisterOutcome> {
+  if (!isAdult(input.dateOfBirth, today)) return REFUSED.underage;
   try {
     // Fails closed: when the list cannot be read, nobody registers (architecture section 8, rule 5).
     if (await isCommonPassword(input.password)) return REFUSED.password_common;
@@ -94,15 +103,17 @@ export async function registerUser(input: RegisterInput): Promise<RegisterOutcom
   }
 
   try {
-    await getAuth().api.signUpEmail({
-      body: {
-        // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
-        name: input.username,
-        username: input.username,
-        email: input.email,
-        password: input.password,
-      },
-    });
+    await runAsAdultRegistration(input.dateOfBirth, today, () =>
+      getAuth().api.signUpEmail({
+        body: {
+          // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
+          name: input.username,
+          username: input.username,
+          email: input.email,
+          password: input.password,
+        },
+      }),
+    );
     return { ok: true };
   } catch (error) {
     // Redirects thrown by `nextCookies()` internals are not errors here: signUpEmail returns normally.

@@ -91,8 +91,24 @@ export const STRONG_PASSWORD = "Tr0ub4dor&3 horse";
 export interface Credentials {
   readonly username: string;
   readonly email: string;
+  /** `YYYY-MM-DD`, typed into the native date field. */
+  readonly dateOfBirth: string;
   readonly password: string;
 }
+
+/**
+ * A date of birth `years` years before today, as `YYYY-MM-DD`. Computed from the clock, never a
+ * fixed year, so the cases keep their meaning as time passes (NUT-19). A 29 February clamps to the
+ * 28th so the result is a real date in every year. Synthetic data only.
+ */
+export function dateOfBirthYearsAgo(years: number, extraDays = 0, now: Date = new Date()): string {
+  const day = Math.min(now.getUTCDate(), 28);
+  const date = new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), day + extraDays));
+  return date.toISOString().slice(0, 10);
+}
+
+/** An adult date of birth for the happy path: 30 years ago. */
+export const ADULT_DATE_OF_BIRTH = (): string => dateOfBirthYearsAgo(30);
 
 /** A User ID and email nobody has used. `example.test` never receives mail. */
 export function uniqueCredentials(prefix = "e2e"): Credentials {
@@ -100,6 +116,7 @@ export function uniqueCredentials(prefix = "e2e"): Credentials {
   return {
     username: `${prefix}_${id}`,
     email: `${prefix}.${id}@example.test`,
+    dateOfBirth: ADULT_DATE_OF_BIRTH(),
     password: STRONG_PASSWORD,
   };
 }
@@ -110,10 +127,11 @@ export async function openRegister(page: Page): Promise<void> {
   await waitForAppReady(page);
 }
 
-/** Fills the three fields by their labels, as a person would. */
+/** Fills the four fields by their labels, as a person would. */
 export async function fillRegisterForm(page: Page, credentials: Credentials): Promise<void> {
   await page.getByLabel("User ID").fill(credentials.username);
   await page.getByLabel("Email").fill(credentials.email);
+  await page.getByLabel("Date of birth").fill(credentials.dateOfBirth);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
 }
 

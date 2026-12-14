@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type * as AuthServiceModule from "../../src/server/services/auth-service";
 import type * as LoginServiceModule from "../../src/server/services/login-service";
+import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../support/adult-registration";
 import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
@@ -19,7 +20,10 @@ export const INVALID = { ok: false, failure: "invalid_credentials" } as const;
 
 export interface AuthHarness {
   readonly database: TestDatabase;
-  readonly register: AuthService["registerUser"];
+  /** Registers an adult: the harness adds the date of birth and the fixed server date (NUT-19). */
+  readonly register: (
+    input: Omit<Parameters<AuthService["registerUser"]>[0], "dateOfBirth">,
+  ) => ReturnType<AuthService["registerUser"]>;
   readonly login: LoginService["loginUser"];
   readonly logout: LoginService["logoutUser"];
   /** Disconnects the services' client and drops the database. */
@@ -35,7 +39,9 @@ export async function startAuthHarness(): Promise<AuthHarness> {
   vi.stubEnv("DATABASE_URL", database.url);
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
-  const { registerUser: register } = await import("../../src/server/services/auth-service");
+  const { registerUser } = await import("../../src/server/services/auth-service");
+  const register: AuthHarness["register"] = (input) =>
+    registerUser({ ...input, dateOfBirth: ADULT_DATE_OF_BIRTH }, ADULT_TODAY);
   const { loginUser: login, logoutUser: logout } =
     await import("../../src/server/services/login-service");
 

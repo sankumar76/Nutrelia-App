@@ -9,6 +9,7 @@ import type { StrengthLevel } from "@/lib/password-strength";
 export interface RegisterFormLabels {
   readonly username: { readonly label: string; readonly hint: string };
   readonly email: { readonly label: string };
+  readonly dateOfBirth: { readonly label: string; readonly hint: string };
   readonly password: {
     readonly label: string;
     readonly hint: string;
@@ -24,6 +25,8 @@ export interface RegisterFormLabels {
   readonly summaryTitle: string;
   /** Texts of the contract's message keys, for the browser-side validation. */
   readonly errors: Readonly<Record<RegisterErrorKey, string>>;
+  /** The 18+ block message (AC-2): shown alone in the summary, verbatim from the server. */
+  readonly underAge: string;
   readonly validation: string;
   readonly conflict: string;
   readonly internal: string;

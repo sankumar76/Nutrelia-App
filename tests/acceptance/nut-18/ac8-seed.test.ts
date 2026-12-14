@@ -87,12 +87,14 @@ describe("AC8-01 first run", () => {
         expect(await verify(c.password, `${password}x`)).toBe(false);
       }
       expect(creds[0]?.password).not.toBe(creds[1]?.password); // own salt
-      // Nothing else gained rows: only app_user and auth_account differ from the empty database.
+      // Nothing else gained rows: only app_user and auth_account differ from the empty database,
+      // and since NUT-19 T5 the demo accounts' adult profile rows (one each, nothing else).
       const after = await snapshotDatabase(database.db);
       const changed = Object.keys(after.tables).filter(
         (name) => after.tables[name]?.hash !== before.tables[name]?.hash,
       );
-      expect(changed.sort()).toEqual(["app_user", "auth_account"]);
+      expect(changed.sort()).toEqual(["app_user", "auth_account", "profile"]);
+      expect(after.tables["profile"]?.rows).toBe(2);
       // AC8-07: never the password, never a hash, in either stream.
       expect(output(run)).not.toContain(password);
       expect(output(run)).not.toMatch(/\$argon2/u);

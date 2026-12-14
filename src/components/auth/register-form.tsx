@@ -10,8 +10,8 @@ import type { RegisterFormLabels } from "./register-labels";
 import { useRegisterForm } from "./use-register-form";
 
 /**
- * The register form (SCR-02, AC-1 to AC-5, AC-10). Behaviour is in `useRegisterForm`; the refusals
- * of the server are mapped in `auth-outcome.ts`.
+ * The register form (SCR-02, AC-1 to AC-5, AC-10; NUT-19 AC-2, AC-4, AC-8). Behaviour is in
+ * `useRegisterForm`; the refusals of the server are mapped in `auth-outcome.ts`.
  *
  * A few lines over the 40-line guideline (coding standards section 1) by design: the body is
  * declarative markup, one element per field, with no branches. A new field adds one element here.
@@ -30,6 +30,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
           summary={form.summary}
           items={form.items}
           labels={labels}
+          id={form.summaryId}
         />
       ) : null}
 
@@ -50,7 +51,19 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         autoComplete="email"
         announceError={announceError}
       />
+      <AuthTextField
+        control={form.control}
+        name="dateOfBirth"
+        label={labels.dateOfBirth.label}
+        hint={labels.dateOfBirth.hint}
+        type="date"
+        autoComplete="bday"
+        announceError={announceError}
+        blockedBy={form.summary === "underage" ? form.summaryId : undefined}
+      />
       <PasswordField
+        // A new key after each 18+ block puts show/hide back to hidden (AC-8).
+        key={form.blocks}
         control={form.control}
         name="password"
         label={labels.password.label}
