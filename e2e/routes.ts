@@ -59,6 +59,14 @@ export const ROUTES: readonly RouteEntry[] = [
     auth: false,
     mainTabOrder: ["User ID", "Email", "Password", "Show password", "Create account", "Log in"],
   },
+  {
+    name: "Log in",
+    path: "/login",
+    auth: false,
+    mainTabOrder: ["User ID or email", "Password", "Show password", "Log in", "Create an account"],
+  },
+  // The phone bottom bar's last tab; it lists Log out only (NUT-18 AC-7) and shows at every width.
+  { name: "More", path: "/more", auth: true, mainTabOrder: ["Log out"] },
 ];
 
 /** Problems that would make the registry lie: empty, duplicate or malformed rows. */
