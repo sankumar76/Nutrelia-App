@@ -169,6 +169,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-14 | developer | NUT-19 PARTIAL at ffcd8b9: DEF-021 verified chromium/firefox/webkit (QLT-12 marker removed); targeted e2e 331 pass / 12 fail (load timeouts, DEF-023 family; to re-run after merge) / 80 skip; tsc, lint, unit 892 + 209 green; /register 201,744 B (197.0 KiB). Waits for NUT-18 merge (merge master, T5, loop, PR). NUT-16: unit green (2,029 + reruns, load timeouts), locked e2e queued | NUT-19 14979 |
 | 2026-12-14 | scrum-master | D-030 AC: enabler NUT-98 (STORY-02.11 Preview outbox hardening, EPIC-02, Draft, 8 pts proposed) created with AC-4 test-domain sign-up, C45/C42/C46 scope, sub-tasks NUT-99..106. Open: AC-4 copy (PM/UX), DoR by PO | NUT-1 14978 |
 | 2026-12-14 | product-owner | C49: NUT-97 (STORY-02.05 login lockout AUTH-06 + sign-up throttle) created, 20 ACs, label sprint-02, no sprint; lifts C48/HS-5 when on master. Open: estimate + S2 plan (C8); PO cited OQ-ARCH-13 as open (closed by D-030; limits A-ARCH-13 to confirm with C8) | NUT-1 14975 |
 | 2026-12-14 | orchestrator | RESUMED on the delivery lead's request ("resume"). Lock and queue cleared by Santhosh. Launched: QA NUT-18 round 2 finish (14969), developer NUT-19 DEF-021 verify (14970), developer NUT-16 round 1 completion (14971); product-owner C49 and scrum-master D-030 AC (NUT-1 14972) | NUT-1, NUT-16, NUT-18, NUT-19 |
