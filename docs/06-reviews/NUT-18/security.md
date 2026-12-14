@@ -216,3 +216,61 @@ export async function logoutUser(): Promise<void> {
 Not applicable (round 1).
 
 **Tooling gaps:** gitleaks, trufflehog and semgrep are not installed locally, so I relied on the CI `security` job, which has not yet run on this branch. No browser run was done to confirm SEC-02 dynamically (no build or e2e in this review).
+
+## Round 2 (3e5b53e, PR #76)
+
+| Field | Value |
+|-------|-------|
+| Delta reviewed | Fix commits only: `2e64285` (`next` normalisation), `6e38510` (form refactor), `70381e6` (security events, checked log out, demo password), `e6ab98e` (tests). Merged master and QA content not reviewed. |
+| Date | 2026-12-13 |
+| **Verdict** | **APPROVE WITH COMMENTS.** SEC-02 is fixed. SEC-01 is accepted by master under D-013 with condition C48 / HS-5 (D-032, gate-log `e8d854e`, Jira NUT-18 14942). No Blocker, Critical or Major is open. |
+
+### Checks run (round 2)
+| Check | Result |
+|-------|--------|
+| CI on PR #76, head 3e5b53e (run 49199440686) | `security` **pass** (Gitleaks, Semgrep, `npm audit --audit-level=high`) and `quality` **pass**. `e2e` was still pending when I read it. |
+| Bypass attempts on `safeNextPath` | I ran a verbatim copy of the new function under Node 24 against 35 inputs, then resolved each accepted value against an `https://app.example` base. Script: `scratchpad/fuzz-next.mjs` (session scratchpad, not in the repo). |
+| Source reading | `src/lib/safe-next.ts` at 3e5b53e (all of it); the `login-service.ts`, `log-event.ts`, `session-repository.ts`, `demo-accounts.ts`, `index.ts` and `auth-fields.ts` diffs; new tests in `safe-next.test.ts`, `auth-login.test.ts`, `auth-session.test.ts`, `seed-demo.test.ts`, `source-scans.test.ts` and `e2e/nut-18-login.spec.ts`. |
+
+**Bypass results.** Every value that could reach another site is refused or stays on the same origin.
+- **Refused** (dot segments collapse to `//host`, or raw `\` and control characters):
+  - `/.//evil.example`, `/..//evil.example`
+  - `/%2e//`, `/%2E//`, `/.%2e//`, `/%2e%2E//`, `/%2e%2e/%2e%2e//`
+  - `/a/../..//evil`, `/./../.././/evil`, `/diary/./..//evil`
+  - `/\evil`, `/\\evil`, and a literal tab or newline
+- **Accepted, but resolved on the same origin as a plain path:**
+  - Encoded slash or backslash: `/%2f/…`, `/%2F%2F…`, `/%5c…`, `/%5C%5C…`
+  - Double encoding: `/%252e//…`, `/%252f%252f…`
+  - Encoded control characters: `/%09/…`, `/%0a/…`
+  - Unicode look-alikes, which are percent-encoded by the parser: U+3000, U+FF0E, U+FF0F, U+2215, U+2028
+  - Other: `/x/..%2f/…`, `/@evil.example`, `/#//evil`, `/?//evil`, `/;//evil`, `/..;//evil`, `/ /evil`
+- **Why the accepted values are safe:** normalising is idempotent (a second parse gives the same value), and the function returns the normalised value. So Next.js's `assignLocation` and `createHrefFromUrl` and the server's `getAppRelativeRedirectUrl` all see a path that starts with exactly one `/`.
+
+### Previous findings
+| ID | Severity | Status | Evidence |
+|----|----------|--------|----------|
+| SEC-01 | Major | **Accepted** (master, D-013 / D-032, condition C48 / HS-5) | No code change was expected. `rateLimit: { enabled: false }` is unchanged. The README now tells Santhosh to use a generated 16+ character demo password, and the seed enforces it (SEC-04). The condition binds until AUTH-06 and the sign-up throttle are on `master`. |
+| SEC-02 | Major | **Fixed** | `safe-next.ts:40-46` returns `pathname + search + hash` and checks it again with `isSingleSlashPath`. The `isAuthPage` and `API_ROOT` checks (`:53-62`, `:88`) now run on the normalised value, so `/./login`, `/%2e/register` and `/diary/../api/auth/x` go to the Diary. Unit cases: six dot-segment refusals, four normalised returns, the auth-page and API cases, and the property-test alphabet extended with `2` and `e`. e2e AC-5 table: `/.//evil.example` and `/%2e//evil.example` (`e2e/nut-18-login.spec.ts:253-255`). The QA journey spec adds 15 more hostile values. Bypass results above. |
+| SEC-03 | Minor | **Fixed** | `log-event.ts` adds `logInfo` and `logWarn`, with the same closed `LogFields` type as `logError`. `login-service.ts` writes `auth.login.succeeded` (info) and `auth.login.failed` with reason `malformed` or `invalid_credentials` (warn), plus `auth.logout` (info), `auth.logout.repaired` (warn) and `logout.failed` (error). Every value is a fixed word. There is no identifier, password, user ID or token, so the logs can carry no personal data and cannot be injected into. Tests: `auth-login.test.ts:273-288` asserts the exact event objects, and `auth-session.test.ts:111` covers `auth.logout`. The user ID and request ID come with STORY-01.08, as planned. |
+| SEC-04 | Minor | **Fixed** | `demo-accounts.ts` requires at least 16 characters and `meetsPasswordRules` (8 to 128 characters, a letter, a digit; it is now in `auth-fields.ts` and shared with `registerSchema`). The failure message names the variable and the rule, never the value. The common-password list is not applied. That is acceptable at 16+ characters, and I had offered it only as an alternative. The README is updated to match. |
+| SEC-05 | Minor | **Fixed** | `logoutUser` reads the session first, calls `signOut`, then `ensureSessionEnded(id)` runs `deleteMany` by session ID (`session-repository.ts`). Outcomes: 0 rows means normal; 1 or more means the library left the row, it is deleted now and `auth.logout.repaired` is written; a throw means `logout.failed` is written and the error is rethrown, so the person is never told they are signed out when they are not. Tests: `auth-session.test.ts:122-160` covers both injected faults. |
+| SEC-06 | Info | Open (optional) | `loginAction` still does not refuse a caller who is already signed in. Low impact, as in NUT-17 SEC-06. |
+| SEC-07 | Info | Open (QA idea) | No spec replays the login or logout Server Action from another origin. `e2e/nut-18-logout-more.spec.ts:104` covers `/api/auth/*` only. The CSRF control is Next.js's own Origin/Host check, proven for sign-up in NUT-17. Recommended, not required. |
+| SEC-08 | Info | No change needed | Timing note only. |
+| SEC-09 | Info | **Fixed** | `source-scans.test.ts` restores the strict name rule for every test file: the seed tests now take the name from `DEMO_PASSWORD_VARIABLE`. A second rule refuses any written-out value of 8 or more characters behind `[PASSWORD_VARIABLE]:` or `[DEMO_PASSWORD_VARIABLE]:`. The literals that remain are invalid-length cases or empty strings. |
+| SEC-10 | Info | Still holds | The refactor in `6e38510` keeps `next` coming only from the page's sanitised prop (`use-login-form.ts:62`). Autocomplete is unchanged. There is no `dangerouslySetInnerHTML`. |
+
+### New findings (round 2)
+| ID | Severity | OWASP / CWE | File:line | Issue | Suggested fix |
+|----|----------|-------------|-----------|-------|---------------|
+| SEC-11 | Info | A09; CWE-779 | `src/server/services/login-service.ts` (`refused`) | Each refused login now writes one warn line. With no throttle until AUTH-06, a scripted attacker can produce one line per request. Only fixed words are written, so this costs log volume and nothing else. It does not apply while the preview stays behind Vercel Authentication (C48). | None now. AUTH-06 should log a throttled attempt once per window, not once per request. |
+| SEC-12 | Info | A07 | `src/server/services/login-service.ts` (`logoutUser`) | `getSession` now runs before `signOut`. If the database is down, log out fails with an error page and the cookie stays, where before the cookie was cleared and the row was silently left. The new behaviour is the honest one and I accept it: the person can see they are still signed in, and the server-side row decides access either way. | None. |
+
+### Counts (open after round 2)
+| Severity | Count |
+|----------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 open (SEC-01 accepted by master, condition C48 / HS-5) |
+| Minor | 0 open |
+| Info | 4 open (SEC-06, SEC-07, SEC-11, SEC-12) |

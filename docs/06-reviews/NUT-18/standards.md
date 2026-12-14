@@ -111,3 +111,63 @@ Not applicable (round 1).
 - Status: COMPLETE
 - Verdict: **REQUEST CHANGES** (Blocker 0, Critical 0, Major 1, Minor 5, Info 5)
 - Artefacts written: `docs/06-reviews/NUT-18/standards.md` (not committed)
+
+---
+
+# Round 2 (re-review of the fix commits)
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 |
+| Commits reviewed | `6e38510`, `70381e6`, `e6ab98e`, `3e5b53e`, plus `2e64285` and `81862f5` (head `3e5b53e`, PR #76); merged master and QA content ignored |
+| Date | 2026-12-13 |
+| **Verdict** | **APPROVE WITH COMMENTS** (no open Blocker, Critical or Major) |
+
+## Summary
+`LoginForm` is now 50 lines of markup, with the behaviour in `use-login-form.ts` and `use-auth-form.ts` (focus rule, `showOutcome`, `summaryItemsFor`) shared with the register form; the outcome mapping is one pure module (`auth-outcome.ts`). The `Register*` names are `Auth*`, the specs and integration tests are split under 400 lines and read through Prisma, and the route literals are constants. One new Minor: the log event names added in `70381e6` are inconsistent (STD-12).
+
+| Severity (open after round 2) | Count |
+|----------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 1 (STD-12 new) |
+| Info | 5 (STD-08, STD-09, STD-10 carried; STD-13, STD-14 new) |
+
+## Checks Run
+| Check | Command | Result |
+|-------|---------|--------|
+| Type-check | `npx tsc --noEmit` | exit 0 |
+| Lint + format | `npm run lint` | exit 0: ESLint clean, Prettier clean |
+| Size and complexity | the round 1 AST script over the non-test files changed since `ac9c5b4` | over a threshold: `main` in `prisma/seed/index.ts` (42 lines, complexity 11, justified inline), `PasswordField` render callback (41 lines, complexity 9), and JSX-dominated components `LoginForm` 50, `RegisterForm` 60, `PasswordField` 63, `useLoginForm` 54, `useRegisterForm` 45 (complexity 2 to 3 each; the same shape accepted in NUT-17 round 2) |
+| File size | `wc -l` over the changed `.ts/.tsx` | developer files all ≤ 400 (largest `e2e/nut-18-login.spec.ts` 296, `seed-demo.test.ts` 370). Two QA-owned files are over: STD-14 |
+| Raw SQL / `SELECT *` in the NUT-18 tests | grep | none in `auth-login`, `seed-demo`, `auth-harness`; two catalogue queries (`pg_indexes`, `pg_constraint`) in `auth-session.test.ts:219,223`, the allowed class |
+
+Not run, by instruction: build, e2e, the unit suite.
+
+## Previous Findings
+| ID | Prior severity | Status | Note |
+|----|----------------|--------|------|
+| STD-01 | Major | **Fixed** | `login-form.tsx` is markup only (`useLoginForm` + shared `use-auth-form.ts`, `auth-outcome.ts`, `auth-error-summary.tsx`). `onValid` in `use-login-form.ts:60-77` is 18 lines, complexity about 3; the branching moved into `outcomeOf` / `showOutcome`, with branch tests in `auth-outcome.test.ts`. `summaryItems` and the focus effect are no longer duplicated. |
+| STD-02 | Minor | **Fixed** | `auth-outcome.ts`, `auth-submit-button.tsx`, `auth-error-summary.tsx`, `AuthSubmitButton`, `AuthErrorSummary` (renamed in `2e64285`, used from `6e38510`). The only `Register*` names left are `RegisterOutcome` / `RegisterFailure` in `auth-service.ts`, which are register-only types. |
+| STD-03 | Minor | **Fixed** (one rebuttal accepted) | `loginUser` (now about 30 lines, complexity under 10, `isOverLimit` and `refused` extracted), `seedAccount` (`createDemoAccount`, `refreshDemoPassword`) and the `describedBy` copy (`described-by.ts`) are split. `main` in `seed/index.ts` stays 42 lines with a comment stating why (`3e5b53e`: the order of the stop conditions is the AC-10 contract and two source scans pin it in the function text). **Rebuttal accepted**: the standard allows a justified exception and the justification is specific. The `PasswordField` render callback is 41 lines, one over, JSX only; accepted. |
+| STD-04 | Minor | **Fixed** | `e2e/nut-18-login.spec.ts` 296, `nut-18-login-a11y.spec.ts` 161, `nut-18-logout-more.spec.ts` 215; `auth-login.test.ts` 295, `auth-session.test.ts` 265, shared `auth-harness.ts`. |
+| STD-05 | Minor | **Fixed** | Reads go through `database.db.*` with a listed column set; no `SELECT *`; only catalogue queries stay raw. |
+| STD-06 | Minor | **Fixed** | `safe-next.ts` uses `DIARY_ROOT`; `LOGIN_PATH` and `REGISTER_PATH` are exported and used by the action, both pages, `loginPath` and `isAuthPage`. Residual, not a finding: `registerAction` still has `redirect("/diary")` (`src/actions/auth.ts:74`, NUT-17 code); use `DIARY_ROOT` if the file is touched again. |
+| STD-07 | Info | **Fixed** | The quiet-window comment is in `nut-18-login-a11y.spec.ts:157`. |
+| STD-08 | Info | Not changed (no action needed) | The new fix commits are Conventional Commits with `[NUT-18]`, except `2e64285` (`fix(auth): next is normalised ...`) which carries no story key in the subject. Squash merge makes this moot. |
+| STD-09 | Info | Not fixed (architect-owned) | Source-tree rows are still missing; now also `auth-outcome.ts`, `use-auth-form.ts`, `use-login-form.ts`, `described-by.ts`, `session-repository.ts`, `auth-harness.ts`. |
+| STD-10 | Info | Not verifiable here | `.env.example` still unreadable for this role (deny rule); `70381e6` does not touch it. Security / CI Gitleaks to confirm. |
+| STD-11 | Info (praise) | n/a | Still true; the refactor keeps the thin-action and closed-set-logger shape. |
+
+## New Findings
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| STD-12 | Minor | `src/server/services/login-service.ts:22-24,46,89,97,111,114,130` | §1 (no magic strings, one name for one thing), §4 (levels and consistent events) | The event names added for SEC-03 are not consistent. `auth.login.failed` (warn, credential refusal) is a constant, while its neighbours are literals: `"auth.login.succeeded"`, `"auth.logout"`, `"auth.logout.repaired"`. The fault events keep the older register style without the prefix: `"login.failed"` (error, `:97`) and `"logout.failed"` (error, `:114`). So `auth.login.failed` and `login.failed` differ only by the prefix and by level, which an operator filtering the log will mix up. The constants block also interleaves `INVALID`, `LOGIN_REFUSED_EVENT`, `INTERNAL`. | Alerting and log queries on a security event depend on exact names; two near-identical names for different things invite a wrong filter. | One `AUTH_EVENTS` const object in `log-event.ts` or the service (`loginSucceeded`, `loginRefused`, `loginFault`, `logout`, `logoutRepaired`, `logoutFault`), all prefixed `auth.`, `loginFault` named `auth.login.error` so it differs by more than the prefix. Register's `register.failed` stays as is or follows in its own story. |
+| STD-13 | Info | `src/server/repositories/session-repository.ts:9-11` | §10 SQL (queries that touch user data filter by `user_id` from the session) | `deleteSessionById` deletes by session id only. The id comes from the caller's own session (`current.session.id`) and `auth-session.test.ts:103` proves one user's cookie cannot end another's sessions, so there is no leak today. A repository function that can be called with any id is one step from a cross-user delete. | Defence in depth only. | Take `{ id, userId }` and use `where: { id, userId }`; add a repository-level test with a second user's row. |
+| STD-14 | Info | `e2e/nut-18-qa-journey.spec.ts` (421 lines), `tests/acceptance/nut-18/ac1-ac6-login-logout.test.ts` (595 lines) | §1 (files ≤ 400) | Two QA-authored files are over the limit (same as NUT-17 STD-15, QA-owned). | Convention only. | QA to split by AC group in the next QA pass; not a developer fix. |
+
+## Hand-off (round 2)
+- Status: COMPLETE
+- Verdict: **APPROVE WITH COMMENTS** (Blocker 0, Critical 0, Major 0, Minor 1, Info 5 open)
+- Artefacts updated: `docs/06-reviews/NUT-18/standards.md` (Round 2 section appended; not committed)

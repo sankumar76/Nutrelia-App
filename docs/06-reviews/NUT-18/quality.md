@@ -7,7 +7,7 @@
 | Base…branch | `ac9c5b4...feat/NUT-18-login-logout` (stacked on NUT-17, PR #63) |
 | Commit reviewed | `5dccd71` |
 | Date | 2026-12-13 |
-| **Verdict** | **REQUEST CHANGES** (1 Major) |
+| **Verdict** | Round 1 (`5dccd71`): REQUEST CHANGES (1 Major). **Round 2 (`3e5b53e`): APPROVE WITH COMMENTS**, see "Round 2" at the end |
 
 ## Summary
 The login, logout and seed code is correct and well tested. The AC-3 counting spy covers every identifier
@@ -124,3 +124,52 @@ export async function logoutUser(): Promise<void> {
 - Open questions: none
 - Risks raised: none new (QLT-05 overlaps the AS-SM-04 and STORY-01.08 audit-trail scope; for reviewer-security)
 - Recommended next agent: orchestrator — merge into `consolidated.md`. The developer fixes QLT-01 (and the cheap Minors) in the one fix pass, then reviewer-quality re-reviews QLT-01
+
+---
+
+## Round 2
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 |
+| Commits reviewed | `2e64285`, `6e38510`, `70381e6`, `e6ab98e`, `cd4921f`, `3e5b53e` (fix commits only; merged master and QA content not reviewed) |
+| Head | `3e5b53e` (PR #76) |
+| Date | 2026-12-13 |
+| **Verdict** | **APPROVE WITH COMMENTS** — Blocker 0, Critical 0, Major 0, Minor 1 (new), Info 3 (QLT-09, QLT-10 carried; QLT-12 new) |
+
+### Checks run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Unit and acceptance tests | `npx vitest run src/components/auth src/lib/safe-next.test.ts src/lib/contracts src/lib/login-identifier.test.ts src/actions/auth.test.ts "src/app/(auth)" "src/app/(app)/more" src/components/app-shell tests/acceptance/nut-17/source-scans.test.ts tests/acceptance/nut-18` | 23 files, **603 passed** |
+| Integration (real Postgres), serial | `npx vitest run --no-file-parallelism tests/integration/auth-login.test.ts tests/integration/auth-session.test.ts tests/integration/seed-demo.test.ts tests/integration/seed-guard.test.ts` | 4 files, **130 passed** |
+| Attempt to defeat the QLT-01 scan | `node -e` with both scan regexes against 8 crafted snippets | Caught: `{ [PASSWORD_VARIABLE]: "…" }`, `{ [DEMO_PASSWORD_VARIABLE]: "…" }`, and the same with backticks. Not caught: a literal held in a const and then passed through the alias; a second alias name; `vi.stubEnv(DEMO_PASSWORD_VARIABLE, "…")`; a concatenated name; a template literal containing `${…}` (QLT-12) |
+| Build, e2e | not run (brief) | — |
+
+### Previous findings
+| ID | Prior severity | Status | Note |
+|----|----------------|--------|------|
+| QLT-01 | Major | **Fixed** | `e6ab98e`: the three tests take the name from `DEMO_PASSWORD_VARIABLE`. The original rule `not.toMatch(/PREVIEW_DEMO_PASSWORD/)` is back for every file with no exemption, which is as strict as before NUT-18. A new test rejects a literal of 8 or more characters passed through `[PASSWORD_VARIABLE]` or `[DEMO_PASSWORD_VARIABLE]`. The `" abc-12345 "` literal is now `` ` ${generated()} ` ``. The remaining bypasses need deliberate indirection, which no regex can see. The pre-NUT-18 rule had the same weakness (a concatenated name). The demo password must now also be at least 16 characters with a letter and a number (`70381e6`), so a usable password also needs that shape. Residual noted as QLT-12 (Info) |
+| QLT-02 | Minor | **Fixed** | `demo-accounts.ts` `seedAccount` catches `P2002` on the create and re-runs the lookup once (`mayRetry`), taking the verify path. `seed-demo.test.ts:330` makes a rival insert win the race during the hash against the real unique index: both rows end up correct and the call resolves |
+| QLT-03 | Minor | **Fixed** | `6e38510`: `auth-outcome.ts` is generic over the field list and adds a `credentials` outcome (`UNAUTHENTICATED`). `use-auth-form.ts` shares the focus rules, `showOutcome` and the summary items. `use-login-form.ts` keeps only what is specific to login (clear the password and focus it). `auth-outcome.test.ts` now has login cases, including the UX 4.4 server-error state (a network failure, `INTERNAL`, or `VALIDATION` without fields all lead to internal; the internal summary moves focus to submit). The register form's behaviour is unchanged (same `outcomeOf` with no credentials code) |
+| QLT-04 | Minor | **Fixed** | `logoutUser` reads the session first, then calls `signOut`, then `deleteSessionById`. A row the library left behind is deleted and logged as `auth.logout.repaired`. If the delete fails, it logs `logout.failed` and throws, so there is no redirect. `auth-session.test.ts:122-165` simulates the library's behaviour (`signOut` resolves while the row stays), replacing the round-1 over-mock |
+| QLT-05 | Minor | **Fixed** | `auth.login.succeeded` (info), `auth.login.failed` with reason `malformed` or `invalid_credentials` (warn), `auth.logout` (info): fixed words only, tested in `auth-login.test.ts:266-300` and `auth-session.test.ts:111`. The user ID and request ID are still deferred to the STORY-01.08 logger, as the `logInfo` doc comment says (accepted: `LogFields` deliberately has no user field until then) |
+| QLT-06 | Minor | **Fixed** | The seed uses `PASSWORD_MAX_LENGTH` and the new `meetsPasswordRules` from `auth-fields.ts` (no imports, safe under plain Node), plus a demo-specific minimum of 16 characters. `auth-fields.ts` was added to `SEED_DEPENDENCIES` |
+| QLT-07 | Info | **Fixed** | `validation` removed from `LoginFormLabels` and the page |
+| QLT-08 | Info | **Fixed** (documented) | The gap is written into the `loginUser` doc comment, as suggested |
+| QLT-09 | Info | Open (no action expected from the developer) | Two Log out buttons on `/more` from 768 px. The UX ruling is still pending. Unchanged in round 2 |
+| QLT-10 | Info | Open (pre-existing) | The NUT-12 AC5-02 60 s timeout under load. Not in this story's scope |
+
+### New findings (round 2)
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| QLT-11 | Minor | `src/server/services/login-service.ts:23,97,114,130` | Coding standards §4 (structured logs); maintainability | The new events use the `auth.` prefix (`auth.login.failed` for a refusal, `auth.logout`, `auth.logout.repaired`), but the faults on the same paths keep unprefixed names: `login.failed` for an internal error and `logout.failed` for a failed delete. A refusal and a fault differ only by the prefix, so a log search or alert on `login.failed` matches both, and the wrong-password warnings (one per failed attempt) bury the real faults | Confusing alerting and dashboards once STORY-01.08 adds Sentry and alert rules | Use one scheme, for example `auth.login.error` and `auth.logout.error` for faults (and `auth.register.error` when NUT-17's events are next touched), and keep `auth.login.failed` for refusals. Update the two assertions in `auth-login.test.ts` and `auth-session.test.ts`. Can be done in this PR or the logger story |
+| QLT-12 | Info | `tests/acceptance/nut-17/source-scans.test.ts` (new alias rule) | — | The alias rule covers only `tests/`, not `e2e/`, and only the bracketed form. A literal reached through a const, another alias, `vi.stubEnv(DEMO_PASSWORD_VARIABLE, "…")` or a `${}` template passes. This is acceptable for a regex check. Gitleaks and the new 16-character rule are the other layers | Low | Optional: run the alias rule over `e2e/` as well and add `stubEnv\(\s*(?:DEMO_)?PASSWORD_VARIABLE\s*,\s*["'`]` |
+
+### Hand-off (round 2)
+- Status: COMPLETE
+- Verdict: **APPROVE WITH COMMENTS** — Blocker 0, Critical 0, Major 0, Minor 1 (QLT-11, new), Info 3 (QLT-09, QLT-10 carried; QLT-12 new). Round-1 findings: QLT-01 to QLT-08 fixed
+- Artefacts written/updated: `docs/06-reviews/NUT-18/quality.md` (round 2 appended, not committed)
+- Jira / GitHub updates: Jira NUT-18 round-2 hand-off comment; nothing posted to GitHub (`PR_REVIEW_STYLE = summary`)
+- Open questions: none
+- Risks raised: none
+- Recommended next agent: orchestrator — the quality review no longer blocks the story gate. QLT-11 is optional before merge (cheap) or can go to STORY-01.08 as a `follow-up`
