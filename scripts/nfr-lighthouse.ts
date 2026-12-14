@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Helpers for `.github/workflows/nfr.yml` (C51, GitHub #70, architecture section 7 "nfr.yml measures
@@ -133,19 +133,13 @@ export const GUEST_PLANS: readonly PagePlan[] = [
 ];
 
 /**
- * Signed-in pass. The Diary at the fixed binding NFR-01 URL keeps the error-level set (a miss is
- * the NFR-01 Major, a Sev-2 by the C38 rule). `/` is the entry point: the Diary budget plus one
- * redirect, at warn level (architecture section 7, D-024 (3) option ii).
+ * Signed-in pass: the Diary at the fixed binding NFR-01 URL, error level (a miss is the NFR-01 Major,
+ * a Sev-2 by the C38 rule). `/` is not a Lighthouse URL here: a Cookie set through
+ * `extraHeaders` does not carry across the redirect, so `/` ended on /login on the first runner
+ * dispatch (49291402568). Its entry-point budget is judged by `judgeEntryPoint` instead.
  */
 export const SIGNED_IN_PLANS: readonly PagePlan[] = [
   { requested: "/diary/2026-11-18", finalPath: /^\/diary\//, ...ERROR_SET },
-  {
-    requested: "/",
-    finalPath: /^\/diary\/\d{4}-\d{2}-\d{2}$/,
-    lcp: { max: 2600, level: "warn" },
-    cls: { max: 0.1, level: "warn" },
-    ttfb: { max: 600, level: "warn" },
-  },
 ];
 
 export interface RunMetrics {
@@ -328,33 +322,114 @@ export function judgePass(
 }
 
 // ---------------------------------------------------------------------------------------------
+// The entry point `/` for a signed-in user (architecture section 7, D-024 (3) option ii)
+
+/** What the `entry` command saw: one hop of `/` with the session, as a browser would take it. */
+export interface EntryRecord {
+  readonly status: number;
+  readonly location: string;
+  readonly medianMs: number;
+}
+
+/** LCP budget of the entry point: the Diary budget plus one redirect at the 600 ms server response. */
+export const ENTRY_LCP_BUDGET_MS = 2600;
+const DATED_DIARY = /^\/diary\/\d{4}-\d{2}-\d{2}$/;
+
+export function readEntryRecord(raw: unknown): EntryRecord | undefined {
+  const status: unknown = field(raw, "status");
+  const location: unknown = field(raw, "location");
+  const medianMs: unknown = field(raw, "medianMs");
+  return typeof status === "number" && typeof location === "string" && typeof medianMs === "number"
+    ? { status, location, medianMs }
+    : undefined;
+}
+
+export interface EntryVerdict {
+  readonly markdown: string;
+  readonly failures: readonly string[];
+  readonly warnings: readonly string[];
+}
+
+/**
+ * The entry point is NOT measured by Lighthouse. It must answer 307 to a dated Diary (error), and its
+ * LCP is ESTIMATED as the Diary's median LCP plus one more hop, which under Lighthouse's applied
+ * throttling costs about the Diary's own server response (warn above 2,600 ms).
+ */
+export function judgeEntryPoint(
+  entry: EntryRecord | undefined,
+  diary: PageResult | undefined,
+): EntryVerdict {
+  const failures: string[] = [];
+  const warnings: string[] = [];
+  if (entry === undefined) {
+    failures.push("/: the entry-point record is missing or malformed");
+  } else {
+    if (entry.status !== 307) failures.push(`/: answered ${String(entry.status)}, expected 307`);
+    if (!DATED_DIARY.test(entry.location)) {
+      failures.push(`/: redirects to ${entry.location}, expected /diary/<date> (not /login)`);
+    }
+  }
+  const estimate =
+    diary?.lcp !== undefined && diary.ttfb !== undefined ? diary.lcp + diary.ttfb : undefined;
+  if (estimate === undefined) {
+    failures.push("/: no Diary median to estimate the entry-point LCP from");
+  } else if (estimate > ENTRY_LCP_BUDGET_MS) {
+    warnings.push(
+      `/: estimated entry-point LCP ${estimate.toFixed(0)} ms is over ${String(ENTRY_LCP_BUDGET_MS)} ms`,
+    );
+  }
+  const state = failures.length > 0 ? "FAIL" : warnings.length > 0 ? "WARN" : "PASS";
+  const markdown = [
+    "### Entry point `/` (signed in, estimate, warn-level)",
+    "",
+    "| Answer | Redirects to | Redirect hop, observed (ms) | Estimated LCP (ms) | Budget (ms) | Result |",
+    "|---|---|---|---|---|---|",
+    `| ${entry === undefined ? "n/a" : String(entry.status)} | ${entry === undefined ? "n/a" : `\`${entry.location}\``} | ${cell(entry?.medianMs, 0)} | ${cell(estimate, 0)} | ${String(ENTRY_LCP_BUDGET_MS)} | ${state} |`,
+    "",
+    "Estimate = Diary median LCP + Diary median server response (one more hop under the same throttling). Lighthouse cannot measure `/`: an `extraHeaders` Cookie does not carry across the redirect.",
+  ].join("\n");
+  return { markdown, failures, warnings };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Time to first byte of one URL (the 404, which Lighthouse refuses to audit)
 
 export interface ProbeResult {
   readonly status: number;
+  readonly location: string;
   readonly median: number;
   readonly samples: readonly number[];
 }
 
 /** Milliseconds from sending the request to receiving the response headers. */
-export async function timeToHeaders(url: string): Promise<{ status: number; ms: number }> {
+export async function timeToHeaders(
+  url: string,
+  headers: Record<string, string> = {},
+): Promise<{ status: number; ms: number; location: string }> {
   const start = performance.now();
-  const response = await fetch(url, { redirect: "manual" });
+  const response = await fetch(url, { redirect: "manual", headers });
   const ms = performance.now() - start;
   await response.body?.cancel();
-  return { status: response.status, ms };
+  return { status: response.status, ms, location: response.headers.get("location") ?? "" };
 }
 
 /** `warmups` requests are discarded (function start-up, connection set-up), then `count` are timed. */
-export async function probe(url: string, count: number, warmups: number): Promise<ProbeResult> {
+export async function probe(
+  url: string,
+  count: number,
+  warmups: number,
+  headers: Record<string, string> = {},
+): Promise<ProbeResult> {
   let status = 0;
+  let location = "";
   const samples: number[] = [];
   for (let i = 0; i < warmups + count; i += 1) {
-    const sample = await timeToHeaders(url);
+    const sample = await timeToHeaders(url, headers);
     status = sample.status;
+    location = sample.location;
     if (i >= warmups) samples.push(sample.ms);
   }
-  return { status, median: median(samples) ?? Number.NaN, samples };
+  return { status, location, median: median(samples) ?? Number.NaN, samples };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -400,6 +475,25 @@ async function main(argv: readonly string[]): Promise<number> {
     );
     return ok ? 0 : 1;
   }
+  if (command === "entry") {
+    // `/` with the session, one hop, as a browser would take it. Writes the record the summary reads.
+    const url = arg(args, 0, "url");
+    const cookie = readSessionCookie(arg(args, 1, "header file"));
+    const result = await probe(url, 10, 2, { Cookie: `${cookie.name}=${cookie.value}` });
+    const record: EntryRecord = {
+      status: result.status,
+      location: new URL(result.location, url).pathname,
+      medianMs: result.median,
+    };
+    const output = arg(args, 2, "output");
+    mkdirSync(dirname(output), { recursive: true });
+    writeFileSync(output, JSON.stringify(record));
+    const ok = record.status === 307 && DATED_DIARY.test(record.location);
+    console.log(
+      `entry ${url}: status ${String(record.status)} to ${record.location}, median ${record.medianMs.toFixed(0)} ms of 10 warm requests: ${ok ? "PASS" : "FAIL"}`,
+    );
+    return ok ? 0 : 1;
+  }
   if (command === "summary") {
     const guest = judgePass(
       "Guest pass (error-level)",
@@ -407,22 +501,32 @@ async function main(argv: readonly string[]): Promise<number> {
       readRuns(arg(args, 0, "guest dir")),
     );
     const signedIn = judgePass(
-      "Signed-in pass (Diary error-level, `/` warn-level)",
+      "Signed-in pass (Diary, error-level)",
       SIGNED_IN_PLANS,
       readRuns(arg(args, 1, "signed-in dir")),
     );
-    const markdown = [guest.markdown, "", signedIn.markdown].join("\n");
+    const entryFile = arg(args, 2, "entry record");
+    const entry = judgeEntryPoint(
+      existsSync(entryFile)
+        ? readEntryRecord(JSON.parse(readFileSync(entryFile, "utf8")) as unknown)
+        : undefined,
+      judgePage(SIGNED_IN_PLANS[0] as PagePlan, readRuns(arg(args, 1, "signed-in dir"))),
+    );
+    const markdown = [guest.markdown, "", signedIn.markdown, "", entry.markdown].join("\n");
     console.log(markdown);
     const summaryFile = process.env["GITHUB_STEP_SUMMARY"];
     if (summaryFile !== undefined && summaryFile !== "")
       writeFileSync(summaryFile, `${markdown}\n`, { flag: "a" });
-    if (args[2] !== undefined) writeFileSync(args[2], `${markdown}\n`);
-    for (const warning of [...guest.warnings, ...signedIn.warnings]) console.log(`WARN ${warning}`);
-    const failures = [...guest.failures, ...signedIn.failures];
+    if (args[3] !== undefined) writeFileSync(args[3], `${markdown}\n`);
+    for (const warning of [...guest.warnings, ...signedIn.warnings, ...entry.warnings])
+      console.log(`WARN ${warning}`);
+    const failures = [...guest.failures, ...signedIn.failures, ...entry.failures];
     for (const failure of failures) console.error(`FAIL ${failure}`);
     return failures.length > 0 ? 1 : 0;
   }
-  throw new Error(`Unknown command: ${String(command)} (config, mask, redact, probe, summary)`);
+  throw new Error(
+    `Unknown command: ${String(command)} (config, mask, redact, probe, entry, summary)`,
+  );
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

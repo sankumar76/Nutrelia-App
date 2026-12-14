@@ -6,9 +6,12 @@ import {
   GUEST_PLANS,
   SIGNED_IN_PLANS,
   containsSecret,
+  ENTRY_LCP_BUDGET_MS,
+  judgeEntryPoint,
   judgePage,
   judgePass,
   median,
+  readEntryRecord,
   readRun,
   readRuns,
   readSessionCookie,
@@ -32,7 +35,6 @@ function tempDir(): string {
 }
 
 const DIARY = SIGNED_IN_PLANS[0] as PagePlan;
-const ROOT = SIGNED_IN_PLANS[1] as PagePlan;
 
 function run(requestedPath: string, finalPath: string, over: Partial<RunMetrics> = {}): RunMetrics {
   return {
@@ -109,34 +111,11 @@ describe("judgePage: the signed-in pass", () => {
     expect(result.failures[0]).toContain("ended on /login");
   });
 
-  it("fails `/` when the redirect does not land on a dated Diary", () => {
-    for (const final of ["/login", "/diary", "/diary/not-a-date"]) {
-      const result = judgePage(
-        ROOT,
-        three(() => run("/", final)),
-      );
-      expect(result.failures.length, final).toBeGreaterThan(0);
-    }
-    expect(
-      judgePage(
-        ROOT,
-        three(() => run("/", "/diary/2026-12-14")),
-      ).failures,
-    ).toEqual([]);
-  });
-
-  it("makes a Diary median over 2000 ms an error and the same on `/` only a warning up to 2600", () => {
-    const slow = (path: string, final: string) => three(() => run(path, final, { lcp: 2300 }));
-    expect(judgePage(DIARY, slow(DIARY.requested, "/diary/2026-11-18")).failures).toHaveLength(1);
-    const root = judgePage(ROOT, slow("/", "/diary/2026-12-14"));
-    expect(root.failures).toEqual([]);
-    expect(root.warnings).toEqual([]);
-    const tooSlow = judgePage(
-      ROOT,
-      three(() => run("/", "/diary/2026-12-14", { lcp: 2700 })),
-    );
-    expect(tooSlow.failures).toEqual([]);
-    expect(tooSlow.warnings).toHaveLength(1);
+  it("makes a Diary median over 2000 ms an error (the NFR-01 Major, Sev-2 by the C38 rule)", () => {
+    const slow = three(() => run(DIARY.requested, "/diary/2026-11-18", { lcp: 2300 }));
+    const result = judgePage(DIARY, slow);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toContain("median lcp 2300ms is over 2000ms");
   });
 
   it("judges the median, so one slow run does not fail the URL", () => {
@@ -177,11 +156,53 @@ describe("judgePass and the guest plans", () => {
   it("renders a PASS row with the medians", () => {
     const verdict = judgePass("Signed-in", SIGNED_IN_PLANS, [
       ...three(() => run(DIARY.requested, "/diary/2026-11-18")),
-      ...three(() => run("/", "/diary/2026-12-14")),
     ]);
     expect(verdict.failures).toEqual([]);
-    expect(verdict.markdown).toContain("`/diary/2026-12-14`");
+    expect(verdict.markdown).toContain("`/diary/2026-11-18`");
     expect(verdict.markdown).toContain("PASS");
+  });
+});
+
+describe("judgeEntryPoint: `/` for a signed-in user (not a Lighthouse URL)", () => {
+  const diary = judgePage(
+    DIARY,
+    three(() => run(DIARY.requested, "/diary/2026-11-18", { lcp: 1340, ttfb: 563 })),
+  );
+  const good = { status: 307, location: "/diary/2026-12-14", medianMs: 9 };
+
+  it("passes a 307 to a dated Diary and estimates the LCP as Diary LCP plus Diary server response", () => {
+    const verdict = judgeEntryPoint(good, diary);
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.warnings).toEqual([]);
+    expect(verdict.markdown).toContain("| 307 |");
+    expect(verdict.markdown).toContain("1903");
+  });
+
+  it("fails when the session does not carry: a redirect to /login, a 200, or a bare /diary", () => {
+    for (const bad of [
+      { ...good, location: "/login" },
+      { ...good, location: "/diary" },
+      { ...good, status: 200 },
+    ]) {
+      expect(judgeEntryPoint(bad, diary).failures.length, JSON.stringify(bad)).toBeGreaterThan(0);
+    }
+  });
+
+  it("warns, and does not fail, when the estimate is over the 2,600 ms budget", () => {
+    const over = judgePage(
+      DIARY,
+      three(() => run(DIARY.requested, "/diary/2026-11-18", { lcp: 2300, ttfb: 563 })),
+    );
+    const verdict = judgeEntryPoint(good, over);
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.warnings).toHaveLength(1);
+    expect(ENTRY_LCP_BUDGET_MS).toBe(2600);
+  });
+
+  it("fails when the record is missing or malformed", () => {
+    expect(judgeEntryPoint(undefined, diary).failures[0]).toContain("missing or malformed");
+    expect(readEntryRecord({ status: "307" })).toBeUndefined();
+    expect(readEntryRecord(good)).toEqual(good);
   });
 });
 
