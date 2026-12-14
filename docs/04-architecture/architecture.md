@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.10 (2026-12-13: records two delivery-lead answers, no redesign. **OQ-ARCH-13 closed (D-030):** answered YES; on the preview the sign-up form accepts test domains only (C45 predicate); A-ARCH-12 is decided behaviour, built in the EPIC-02 "Preview outbox hardening" enabler per PRD v0.8; interim per D-032 (5) (§8 "Preview outbox", §16). **Standard Protection scope (D-031):** covers preview and generated deployment URLs, not production domains; the production `.vercel.app` domain and any custom domain are public, so HS-4 applies (§9.5 rows "Production Branch = `release`" and "Vercel Authentication on"). Also: merged `origin/master` (v1.0.8, PR #63) into PR #31; this file kept v1.0.9 whole per gate-log NUT-17 story gate ruling 9, which already contains v1.0.8. No FR, NFR target, scope or date change) |
-| Previous | 1.0.9 (2026-12-13: closes the architecture follow-ups of the NUT-13 post-merge ruling (D-026) and the NUT-17 reviews. **C45:** on the preview only synthetic recipients are stored, shown or sent, for both transports. A real-looking recipient is dropped (no send, no row) with a typed `VALIDATION` result and one fixed log line; it is never redacted and kept. Reserved-domain mail goes to the outbox only, never to Resend. Read path filters too (§4 C14, §5.1, §8 "Preview outbox"). **C46:** `DEV_PAGES_KEY` HTTP Basic gate on `/dev/*` in `proxy.ts`, required by the env schema on the preview, SHA-256 + `timingSafeEqual`; **OQ-ARCH-12 closed** (§8 "Developer pages", §9.5, §16). **C42 amended:** purge on write plus a 7-day read filter plus backup table-data exclusion; no scheduler (§4 C16, §9.7). **NUT-17 SEC-03:** §8 no longer says session tokens are stored hashed; `verification.storeIdentifier: "hashed"` binds STORY-02.03 (§8, §5.2). **NUT-17 SEC-01:** sign-up throttle designed next to AUTH-06: per IP, per email and per User ID, plus a hosted global cap, in `auth_attempt` with a new `action` column (§8 "Sign-up throttle", §5.1, §6). **STD-07:** §10 tree carries the NUT-13 and NUT-17 files. **PRF-01:** `nfr.yml` measures the Diary with a signed-in session in a second Lighthouse pass; `/` at warn level with a 2,600 ms entry-point budget (closes the D-024 (3) architect ruling) (§7). Carries v1.0.8 unchanged. No FR, NFR target, scope or date change; one product question (OQ-ARCH-13)) |
+| Version | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
+| Previous | 1.0.10 (2026-12-13: records two delivery-lead answers, no redesign. **OQ-ARCH-13 closed (D-030):** answered YES; on the preview the sign-up form accepts test domains only (C45 predicate); A-ARCH-12 is decided behaviour, built in the EPIC-02 "Preview outbox hardening" enabler per PRD v0.8; interim per D-032 (5) (§8 "Preview outbox", §16). **Standard Protection scope (D-031):** covers preview and generated deployment URLs, not production domains; the production `.vercel.app` domain and any custom domain are public, so HS-4 applies (§9.5 rows "Production Branch = `release`" and "Vercel Authentication on"). Also: merged `origin/master` (v1.0.8, PR #63) into PR #31; this file kept v1.0.9 whole per gate-log NUT-17 story gate ruling 9, which already contains v1.0.8. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.9 (2026-12-13: closes the architecture follow-ups of the NUT-13 post-merge ruling (D-026) and the NUT-17 reviews. **C45:** on the preview only synthetic recipients are stored, shown or sent, for both transports. A real-looking recipient is dropped (no send, no row) with a typed `VALIDATION` result and one fixed log line; it is never redacted and kept. Reserved-domain mail goes to the outbox only, never to Resend. Read path filters too (§4 C14, §5.1, §8 "Preview outbox"). **C46:** `DEV_PAGES_KEY` HTTP Basic gate on `/dev/*` in `proxy.ts`, required by the env schema on the preview, SHA-256 + `timingSafeEqual`; **OQ-ARCH-12 closed** (§8 "Developer pages", §9.5, §16). **C42 amended:** purge on write plus a 7-day read filter plus backup table-data exclusion; no scheduler (§4 C16, §9.7). **NUT-17 SEC-03:** §8 no longer says session tokens are stored hashed; `verification.storeIdentifier: "hashed"` binds STORY-02.03 (§8, §5.2). **NUT-17 SEC-01:** sign-up throttle designed next to AUTH-06: per IP, per email and per User ID, plus a hosted global cap, in `auth_attempt` with a new `action` column (§8 "Sign-up throttle", §5.1, §6). **STD-07:** §10 tree carries the NUT-13 and NUT-17 files. **PRF-01:** `nfr.yml` measures the Diary with a signed-in session in a second Lighthouse pass; `/` at warn level with a 2,600 ms entry-point budget (closes the D-024 (3) architect ruling) (§7). Carries v1.0.8 unchanged. No FR, NFR target, scope or date change; one product question (OQ-ARCH-13)) |
 | Earlier | 1.0.8 (2026-12-12: JS budget ruling for NUT-17 `/register` (225.35 KiB) and NUT-18 `/login`. No budget exception and react-hook-form stays: the browser loads the form's Zod schema lazily inside the resolver, so Zod (about 29 KiB of the route's own 55 KiB) leaves the first-load JS; zod-free `*-fields.ts` contract files; a lint guard keeps Zod out of `src/components`; a failed schema load falls back to server validation; deferred-chunk rule and gate treatment for reviewer-performance (§7 "Form routes", §10 UI rule 1, §15, §16). Projected `/register` about 197 KiB, from analysis of the chunks; the developer's PR figure is the verification. #47 (compiled `cn`, −19 KiB floor) is the pre-decided fallback, and its generation point is ruled: a committed tables file with a staleness guard test (§10 UI rule 2). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.7 (2026-12-11: rulings on the NUT-15 reviews and the NUT-17 / NUT-19 prep questions. STD-01: `src/messages/error-page.en.json` is the one recorded exception to the single message file, for root error boundaries only, pinned by a guard test (§10, §4 C13, §7 NFR-10, §8 error surfaces). STD-05: §10 tree updated. SEC-03: the `get-nonce` duty belongs to the first story that mounts a `react-remove-scroll` component (§8, §16). PRF-01: the JS budget unit is KiB, 200 KiB = 204,800 bytes (§7). NUT-19 OQ-2 and NUT-17/18 QA questions: no Better Auth HTTP handler is mounted by default (a later one forwards an explicit allow-list), so `POST /api/auth/sign-up/email` answers 404 (NUT-17); every user insert is refused without a server-verified adult date of birth (NUT-19); `input: false` privileged fields, `username` limits 3-20, Better Auth limiter off, one-Argon2id login timing rule, common-password file traced into the bundle (§8 sign-up surface; ADR-002 amended); Prisma adapter `transaction: true`, no FK on `auth_verification`, no IP or user agent on sessions (§5.1). OQ-3: atomic outcome is the rule; one transaction first, compensating delete only as a tested fallback (§5.1). OQ-10: no backfill of `profile`; a missing row is tolerated (§5.1). NUT-17 prep: session cookie introduced by NUT-17, consent rule is for the first checkbox story (S2), Zod import wording for Node-run files (§8; ADR-007 wording amended). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.6 (2026-12-11: rulings on the NUT-15 QA open questions routed by product-owner. OQ-2: `/dev/fail` and `src/app/global-error.tsx` are owned by STORY-01.08 Observability (S2), gated like `/dev/components` (`local`, `ci`, `preview`), GitHub [#45](https://github.com/sankumar76/Nutrelia-App/issues/45) (§4 C15, §7 NFR-13, §8 error surfaces, §10). OQ-10: new §8 cookie inventory; `sidebar_state` is a functional preference cookie that needs no consent (feeds STORY-13.01, NFR-04, NFR-14). OQ-11: `nfr.yml` Lighthouse assertions fixed; LCP render delay is a diagnostic (300 ms target, warn only), not an assertion, because Lighthouse's simulated throttling does not compute it (§7). Carries v1.0.5 from PR #31 unchanged. No FR, NFR, scope or date change) |
@@ -312,7 +313,7 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 
 | NFR | Target (PRD §5) | Tactic(s) | Component(s) | Verification |
 |-----|-----------------|-----------|--------------|--------------|
-| NFR-01 | Diary LCP p75 ≤ 2.0 s (4G); local search p95 ≤ 300 ms @ 20k rows / 20 users; external ≤ 3 s (v1.1) | Diary is an RSC page: one indexed query (`user_id, entry_date`) + current target, no client fetch waterfall; app and DB co-located (ADR-001); self-hosted Inter; JS budget 200 KB/route (measured as defined below the table, v1.0.5); skeletons only after 300 ms. Search: GIN trigram + prefix, one query for rows + one grouped count, 20 rows, TanStack Query with abort and `keepPreviousData`, 300 ms debounce. External adapters (v1.1) behind 3 s timeout, partial results via `sources[].status` | C08, C11, C01 | CI `nfr.yml` (QA dispatches once per sprint) on a local production build: Lighthouse mobile with simulated 4G throttling on the **signed-in** Diary (v1.0.9, below), k6 on `/api/foods/search` with 20,000 synthetic rows / 20 VUs; Vitest bench. The hosted preview is not measured automatically (§15) |
+| NFR-01 | Diary LCP p75 ≤ 2.0 s (4G); local search p95 ≤ 300 ms @ 20k rows / 20 users; external ≤ 3 s (v1.1) | Diary is an RSC page: one indexed query (`user_id, entry_date`) + current target, no client fetch waterfall; app and DB co-located (ADR-001); self-hosted Inter; JS budget 200 KB/route (measured as defined below the table, v1.0.5); skeletons only after 300 ms. Search: GIN trigram + prefix, one query for rows + one grouped count, 20 rows, TanStack Query with abort and `keepPreviousData`, 300 ms debounce. External adapters (v1.1) behind 3 s timeout, partial results via `sources[].status` | C08, C11, C01 | CI `nfr.yml` (QA dispatches once per sprint) on a local production build: Lighthouse mobile, `perf` preset (applied devtools throttling, v1.0.11) on the **signed-in** Diary (v1.0.9, below), unthrottled server-response probe per URL (v1.0.11), k6 on `/api/foods/search` with 20,000 synthetic rows / 20 VUs; Vitest bench. The hosted preview is not measured automatically (§15) |
 | NFR-02 | External failure → local results + notice; 3 s timeout; 24 h cache (v1.1) | v1.0: response already carries per-source status and the UI notice component; v1.1: `ExternalSource` adapter with `AbortSignal.timeout(3000)` + `external_cache` table | C08 | v1.1 fault-injection e2e; v1.0 unit test of the status contract |
 | NFR-03 | OWASP Top 10, Argon2id, cookies, CSRF, Zod 100%, parameterised, cross-user tests, 0 High/Critical | ADR-002; Zod on every action/route (lint rule: actions must call `parse`); Prisma only, `Prisma.sql` for trigram; repositories take `userId` from the session, never from input; CSP with nonce, HSTS, `frame-ancestors 'none'`, `nosniff`, strict referrer; Server Action and Better Auth origin checks; npm audit, Semgrep, Gitleaks, Dependabot | C02, C15, all repositories | Cross-user test per repository function (0 failures); CI scans; ZAP baseline in `nfr.yml` against the local production build before G8 (0 High); reviewer-security per story |
 | NFR-04 | No trackers before consent; 0 secrets; TLS 1.2+; 0 PII in logs; 0 real personal data in preview/test | No analytics in v1.0; Sentry server-side only, `sendDefaultPii: false`, `beforeSend` strips request bodies/cookies/headers; logger accepts an allow-list of fields only (IDs, codes, durations); Vercel HTTPS-only + HSTS, Neon `sslmode=require`; synthetic seed + outbox email on preview | C14, C15, seed | Gitleaks on every push; seed-data scan test (only `example.test` and `resend.dev` test addresses, no real names); Playwright check: no third-party network requests; log sample review per sprint |
@@ -430,6 +431,8 @@ NUT-15. URLs on the local production build: `/` (follows the 307 to today's Diar
 URL, and Log in once STORY-02.02 exists. Lighthouse mobile defaults (simulated throttling, 4x CPU slowdown), 3 runs per
 URL, judged on the median run. **Error-level assertions (fail the job):** `largest-contentful-paint` ≤ 2,000 ms
 (NFR-01), `cumulative-layout-shift` ≤ 0.1 (C32), `server-response-time` ≤ 600 ms (PRF-04, above).
+*Corrected in v1.0.11 (C51 ruling below):* `nfr.yml` has always run the `perf` preset, which applies devtools
+throttling, not simulated throttling. The URL list and the server-response assertion are replaced by the C51 ruling.
 **LCP render delay is a diagnostic, not an assertion.** Under simulated throttling Lighthouse does not compute the
 render-delay part of its LCP breakdown (`core/computed/metrics/lcp-breakdown.js`, checked 2026-12-11), and the
 breakdown insight takes its figure from the unthrottled trace, so asserting it against a throttled budget would test
@@ -478,14 +481,187 @@ records the Diary LCP and server-response medians as "not measured since NUT-17"
    3,000 ms. Companion rule: the post-sign-in redirect and any start URL target `/diary/<today>` directly, never
    `/diary` (which costs a second hop). `/register` and `/login` keep the error-level set.
 
+*Points 3 and 5 are amended by the C51 ruling below (v1.0.11): the unknown URL and `/` are not Lighthouse URLs, and the
+server-response budget is judged on the unthrottled probe.*
+
+**C51 measurement ruling (v1.0.11, 2026-12-14; GitHub #70, PR #78 at b73c4fa, `nfr.yml` run 49293152104; settles the
+architect part of C38).** QA built the signed-in pass and reported three deviations from the v1.0.9 design, plus one
+measurement finding; reviewer-performance (round 1, `docs/06-reviews/C51-PR78/performance.md`, REQUEST CHANGES) raised PRF-01 to PRF-09 on the same PR. Runner medians (ubuntu-latest, mobile, 3 runs):
+
+| URL | LCP | CLS | Lighthouse server response | Unthrottled probe |
+|-----|-----|-----|----------------------------|-------------------|
+| `/diary/2026-11-18` (signed in, binding NFR-01 URL) | 1,353 ms (runs 1,346 to 1,358) | 0 | 563 ms | not probed yet (R3) |
+| `/` (signed in, entry step + estimate) | 1,916 ms (v1.0.9 estimate; about 1,928 ms by the v1.0.11 formula) | n/a | n/a | 12 ms hop, 307 to `/diary/2026-12-14` |
+| `/register` | 1,379 ms | 0 | 563 ms | not probed yet (R3) |
+| `/login` | 1,340 ms | 0.001 | 563 ms | 10 ms |
+| unknown URL (404) | n/a | n/a | n/a | 8 ms |
+
+*Finding (confirmed; QA's finding = reviewer-performance PRF-01):* Lighthouse's `perf` preset sets
+`throttlingMethod: 'devtools'` (`core/config/perf-config.js`, checked 2026-12-14). The LHRs of the run show
+`requestLatencyMs: 562.5`. Applied mobile throttling adds 562.5 ms of request latency (150 ms RTT × 3.75), about 1.5 Mbps
+down and 4x CPU to every request, and `server-response-time` reads the throttled document latency. So it was 563 ms in
+every report, whatever the server did. The 600 ms assertion left about 37 ms for the server: it could not see a smaller
+regression, and runner noise could fail it with no product change. Under simulated throttling, which v1.0.6 assumed, the
+same audit reports the observed server time, so the 600 ms budget was always meant as server time.
+
+*Throttling method (rules on PRF-01): keep devtools for LCP and CLS; measure server response with the probe.*
+- (a) Switch to simulated throttling (reviewer's cheapest option). **Rejected.** LCP would become a Lantern model
+  instead of an observed load. v1.0.6 found the simulated LCP breakdown incomplete. Every recorded figure (NUT-15 G-08,
+  DEF-013, C51) would need a new baseline. It would fix only server response, which the probe measures directly anyway.
+- (b) Keep devtools and assert Lighthouse server response at 600 + 562.5 ms. **Rejected.** The figure is still a
+  constant floor with no resolution.
+- (c) Keep devtools for LCP and CLS (budgets unchanged: LCP ≤ 2,000 ms, CLS ≤ 0.1, error). Judge server response on the
+  unthrottled probe. **Chosen.**
+- **Method guard (new):** the summary fails if any report's `configSettings.throttlingMethod` is not `devtools` or
+  `configSettings.throttling.requestLatencyMs` is missing. A preset change then cannot silently change what is measured.
+- The LCP render-delay rule (v1.0.6) stands whatever the method: diagnostic only, never an assertion.
+
+*Server response (PRF-04; rules on PRF-01, PRF-02, PRF-04): judged on the unthrottled probe.*
+- **Error:** `scripts/nfr-lighthouse.ts probe`, median of 10 warm requests after 2 warm-ups. The median must be
+  ≤ **600 ms** and the status must be exactly the expected one, on **every** measured URL:
+  - `/register` 200;
+  - `/login` 200;
+  - the unknown URL 404;
+  - the signed-in `/diary/2026-11-18` **200**, with the session cookie (PRF-02, fixed in PR #78). A 307 fails, so this is
+    a second session proof;
+  - the signed-in `/` hop (the `entry` step), which must also answer 307 to `/diary/<date>`.
+
+  Each request has a 10 s timeout, and a timeout fails the step (PRF-04).
+- **Session-read cost:** the summary reports the Diary probe minus the `/login` probe, for information. This is the cost
+  that NUT-17 PRF-01 added.
+- **Warn (new, reported, never fails):** any probe median above **200 ms**. Reviewer-performance raises a warn as a
+  Minor finding with an architect referral. On PRF-04's proposal of about 100 ms: the Diary probe has no runner baseline
+  yet, so the warn starts at 200 ms. After two green dispatches on `master`, QA records each URL's runner median, and the
+  architect lowers the warn to about 5 times the highest recorded median, never above 200 ms.
+- **The error stays at 600 ms**, so PRF-04 means the same locally and on the hosted preview. The local tripwire is the
+  warn.
+- **Lighthouse `server-response-time`:** a diagnostic only, labelled "includes 562.5 ms emulated latency". It is not
+  asserted.
+- **Rationale, because the effective server allowance moves from about 37 ms to 600 ms:** this corrects a measurement
+  error and does not loosen the budget. PRF-04 set 600 ms as server time. The 37 ms was an accident of the preset, and
+  the old assertion measured runner timing, not the server; the 200 ms warn now gives the early signal that the old
+  assertion never gave. The hosted check (Rendering trade-off, check 2: warm TTFB ≤ 800 ms) is unchanged.
+
+*Deviation 1, the unknown URL (404) is timed by the probe: accepted.* Lighthouse refuses a 4xx document (OQ-15). PRF-04
+only asks for the 404's server response, and the probe measures exactly that. The 404's LCP and CLS stay covered by the
+`e2e/perf` spec (`E2E_PERF=true`).
+
+*Deviation 2, `/` is not a Lighthouse URL: accepted (rules on PRF-03).* The Cookie sent through `extraHeaders` goes with
+the first request only, so `/` ended on `/login` in all 3 runs of 49291402568. The final-URL guard caught it, which is
+the false pass C51 exists to prevent. A browser cookie jar in Lighthouse would need an LHCI `puppeteerScript` and the
+`puppeteer` dependency (rejected in v1.0.9, point 2). PRF-03 is right that the v1.0.9 estimate is circular: it can warn
+only when the Diary already fails. Binding:
+- **Independent guards on `/`, both error level:**
+  - the `entry` step must answer **307 with `Location` matching `/diary/<date>`**. This guard is never relaxed, never set
+    to warn level and never skipped;
+  - its hop is judged by the probe rules above (≤ 600 ms error, > 200 ms warn).
+- **The LCP estimate is information only (PRF-03 option a).** Estimate = Diary Lighthouse LCP median +
+  `requestLatencyMs` from the Diary reports + the `/` hop probe median. So it uses the hop's own server time and no longer
+  depends on the server-response audit. Reports label it "estimate; cannot fail on its own". It keeps the 2,600 ms
+  warn of v1.0.9 point 5 as a label only, and never counts as evidence about `/`.
+- **Real measurement (PRF-03 option b): follow-up, not in PR #78** ([#79](https://github.com/sankumar76/Nutrelia-App/issues/79)).
+  A signed-in `/` case goes in the `e2e/perf` harness:
+  - `storageState`, so the browser follows the real redirect;
+  - CDP throttling matching the LHRs (562.5 ms latency, 4x CPU);
+  - LCP from a `PerformanceObserver`, median of 5;
+  - final URL asserted to start with `/diary/`;
+  - error at 2,000 ms.
+
+  Due before the first S2 story that adds code to the Diary.
+- **Rewrite (PRF-03 option c, D-024 (3) option (i)): not taken.** It needs an ADR, which is triggered if:
+  - the real `/` measurement is above 2,000 ms; or
+  - the S2 hosted check reads a warm `/` hop above 800 ms.
+
+  Product-owner adds a signed-in `/` to the S2 review package's hosted check: Santhosh opens `/` twice and reads "Waiting
+  for server response" of the 307 on the second load.
+
+*Deviation 3, signed-in budgets are judged by `scripts/nfr-lighthouse.ts`: accepted.* An LHCI `assert` block cannot
+check the final URL. The summary is the one place that applies the final-URL guard, the run count of 3, the method guard
+and the probe results. Conditions:
+- The summary keeps failing on any run whose final URL is outside the expected path: `/diary/…` for the Diary, the
+  page's own path for guest pages. It also fails on a runtime error, a missing metric or a run count other than 3.
+- The guest pass may keep its LHCI assertions for LCP and CLS. Its `server-response-time` assertion goes (R1).
+- Recommended, not required: judge both passes in the summary only, so each budget lives in one file.
+
+*Runner baselines and RISK-019 (rules on PRF-05).*
+- The runner is the baseline source. Laptop figures are not baselines.
+- Baseline is run 49293152104. LCP medians: Diary 1,353 ms, `/register` 1,379 ms, `/login` 1,340 ms. Per-run spread is
+  under 4%.
+- The summary prints min, max and median per URL.
+- **New warn: an LCP median above 1.2 × that URL's recorded baseline** (Diary 1,624 ms). Reviewer-performance raises it
+  as a Minor finding with a referral; the 2,000 ms error is unchanged.
+- Baselines are constants in the script, each with its run ID.
+  - QA may lower a baseline with a test-plan line (run ID, reason).
+  - Raising a baseline needs reviewer-performance acceptance at that story gate, so drift cannot be ratcheted away.
+- **RISK-019 triggers (master updates the register):**
+  - "Diary LCP 1,900 ms" becomes "runner Diary LCP median above 1,620 ms";
+  - "server response above 570 ms" becomes "any probe median above the probe warn (200 ms)";
+  - the 190 KiB JS trigger is unchanged.
+
+*Other reviewer-performance findings.*
+- **PRF-06 (empty Diary):** the first S2 story that adds data to the Diary carries a DoR item (owner scrum-master): the
+  session step seeds a representative day for the `nfr` user, and the measured URL uses that date. The per-day volume
+  comes from the PRD; if the PRD has none, that is a question for product-manager.
+- **PRF-07 (critical path):** acknowledged. The Diary leaves room for one more serial request in this lab, so new Diary
+  code stays off the critical path: server-rendered, with deferred JS.
+- **PRF-08 (NFR-12):** the §7 CPU estimate assumed one invocation per view. At 4 (document, favicon 404, two RSC
+  prefetches) it is at most about 40 min a month at 50 DAU, still under the 3 h trigger of §9.4, so no design change.
+  The favicon becomes a static file (`app/favicon.ico` or `public/`), a developer follow-up in the next shell story.
+- **PRF-09:** `timeout-minutes: 10` on the job is recommended.
+
+*C38 (DEF-013, NUT-88/#57), architect part: settled.*
+- `/` stays as in v1.0.9: guarded at error level by the entry checks above, LCP estimate at warn level. The rewrite is
+  not taken.
+- Runner evidence:
+  - Diary 1,353 ms, 647 ms under budget;
+  - `/` hop 12 ms;
+  - `/` estimate about 1,928 ms with the new formula.
+- DEF-013's 2.3 to 2.7 s for `/` came from a loaded developer machine (4 of 6 runs flagged slow CPU) under the same
+  preset.
+- NFR-01 binds the Diary document (D-024 (3)), and it passes. The architect **recommends closing DEF-013** (decision:
+  qa-engineer / master). The real `/` measurement (#79) is the remaining check.
+- C38's QA part stays open until PR #78 is merged and one `nfr.yml` dispatch on `master` is green. A Diary miss on that
+  run is still Sev-2 and blocks the next merge.
+
+*PR #78 changes required before its story gate (owner: qa-engineer):*
+- **R1 (PRF-01)** `.github/lighthouserc.json`: remove the `server-response-time` assertion. LCP and CLS stay at error
+  level.
+- **R2 (PRF-01, PRF-05)** `scripts/nfr-lighthouse.ts` summary:
+  - no server-response budget on Lighthouse figures; report them as a diagnostic labelled with the emulated latency;
+  - add the method guard;
+  - print min, max and median per URL;
+  - add the baseline-relative LCP warn (1.2 ×; baselines as constants with run 49293152104).
+- **R3 (PRF-02, PRF-04)** Probes:
+  - add `/register` 200 and the signed-in `/diary/2026-11-18` 200. The Diary probe takes the Cookie from the 0600 file
+    and never prints it;
+  - judge the `entry` hop (600 ms error);
+  - every probe: 200 ms warn and a 10 s per-request timeout;
+  - write the probe results and the session-read cost into `summary.md`.
+- **R4 (PRF-03)** `/` estimate = Diary LCP median + `requestLatencyMs` + hop median, labelled "estimate; cannot fail on
+  its own", warn at 2,600 ms kept as a label.
+- **R5** Unit tests in `tests/scripts/nfr-lighthouse.test.ts`:
+  - wrong status fails, including a 307 on the Diary;
+  - above 600 ms fails, above 200 ms warns, a timeout fails;
+  - an entry hop above 600 ms fails;
+  - a method other than `devtools`, or a missing `requestLatencyMs`, fails;
+  - an LCP above 1.2 × baseline warns;
+  - the estimate formula.
+- **R6** Text:
+  - in the `nfr.yml` header and test-plan §14, say "applied (devtools) throttling" and "accepted by architecture
+    v1.0.11";
+  - record the runner baselines and the new probe rows;
+  - optional: `timeout-minutes: 10`.
+- Then re-dispatch `nfr.yml` on the branch and post the medians on #70.
+
 **Rendering trade-off: every page is dynamic (PRF-04, NUT-11, accepted 2026-12-04).** The CSP nonce (NFR-03) is new on
 every request, and a nonce cannot go into prerendered HTML, so `await connection()` in the root layout renders every
 route per request: sign-in, legal pages and the 404 included. Their HTML is never served from the CDN; each view is a
 function call, and TTFB includes function start-up. Accepted because the signed-in pages (Diary, Add food, Settings)
 are per-user and dynamic anyway, the CPU cost is small against NFR-12 (estimate: about 10 min of Active CPU per month
 at 50 DAU, below the 3 h trigger in §9.4), and a hash-based CSP for static pages adds a second policy for little gain
-in an invite-only v1.0. **Checks:** (1) `nfr.yml` Lighthouse CI asserts `server-response-time` ≤ 600 ms on Log in and an
-unknown URL (404) on the local build (regression guard only; it cannot show the CDN difference). (2) Hosted check,
+in an invite-only v1.0. **Checks:** (1) `nfr.yml` probes the unthrottled server response (median of 10 warm requests,
+error ≤ 600 ms, warn > 200 ms; v1.0.11 C51 ruling) on Log in, Register, the unknown URL (404), the signed-in Diary and
+the `/` hop, on the local build (regression guard only; it cannot show the CDN difference). (2) Hosted check,
 manual, because agents cannot reach the preview: at the S2 review Santhosh opens Log in and an unknown URL twice on
 the preview and reads "Waiting for server response" for the second (warm) load in Chrome DevTools → Network; target
 ≤ 800 ms (web.dev "good" TTFB). Product-owner adds this step to the S2 review package. **If a public page misses
@@ -836,8 +1012,9 @@ seeded with synthetic data in the job and discarded afterwards. No Vercel or Neo
 3. **security** (parallel): Gitleaks, `npm audit --audit-level=high`, Semgrep (TypeScript/React/Next rules).
 
 `nfr.yml` (`workflow_dispatch`, run by QA once per sprint and before G8; ~15 min): same local build and service
-container, 20,000 synthetic foods → Lighthouse CI (mobile, simulated 4G throttling): a guest pass on Register and Log in and
-a signed-in pass on Diary and Add food (§7, v1.0.9) → k6
+container, 20,000 synthetic foods → Lighthouse CI (mobile, `perf` preset = applied devtools throttling): a guest pass on
+Register and Log in and a signed-in pass on Diary and Add food (§7, v1.0.9), plus the unthrottled server-response probe
+and the signed-in `/` entry step (§7 C51 ruling, v1.0.11) → k6
 search and match at 20 and 50 VUs → ZAP baseline. Reports are uploaded as artifacts and linked in the QA report.
 
 `backup.yml` (S6 enabler, full specification in §9.7): a PR self-test of the backup files, plus a twice-daily
