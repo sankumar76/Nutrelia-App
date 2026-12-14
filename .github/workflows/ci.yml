@@ -84,7 +84,9 @@ jobs:
     name: e2e
     needs: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Stopgap (NUT-16 PRF-01, RISK-014): the 3-browser run took 18:49 on the NUT-17 master push; the
+    # per-browser job split belongs to NUT-16.
+    timeout-minutes: 35
     # Migrated and seeded before the app starts; discarded with the job.
     services:
       postgres:

@@ -44,8 +44,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run start -- --port ${PORT}`,
-    // The liveness route, not "/": a guest visiting "/" ends at /login, which is a 404 until NUT-18,
-    // and Playwright treats a final 404 as "server not ready".
+    // The liveness route, not "/": it needs no session and no database, so "server ready" never
+    // depends on a redirect chain (a guest visiting "/" is sent on to /login).
     url: `http://localhost:${PORT}/api/live`,
     reuseExistingServer: !process.env["CI"],
     timeout: 120_000,

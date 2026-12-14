@@ -30,6 +30,8 @@ for (const { name, path } of PAGES) {
         ),
       )
         .filter((element) => element.tabIndex >= 0)
+        // A hidden input (the Server Action id of the Log out form) is never a tab stop.
+        .filter((element) => !(element instanceof HTMLInputElement && element.type === "hidden"))
         .filter(
           (element) =>
             (element.getAttribute("aria-label") ?? element.textContent).trim() === "" &&

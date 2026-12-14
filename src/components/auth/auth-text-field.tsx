@@ -1,19 +1,19 @@
 "use client";
 
 import { useId } from "react";
-import { Controller, type Control } from "react-hook-form";
+import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { RegisterInput } from "@/lib/contracts/auth";
+import { describedByOf } from "./described-by";
 
 /** Keeps the mobile keyboard and the browser from "fixing" an ID or an address as if it were prose. */
 const PLAIN_TEXT_INPUT = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
 
-interface RegisterTextFieldProps {
-  readonly control: Control<RegisterInput>;
-  readonly name: "username" | "email";
+interface AuthTextFieldProps<TValues extends FieldValues> {
+  readonly control: Control<TValues>;
+  readonly name: FieldPath<TValues>;
   readonly label: string;
-  /** Shown under the input before any error; absent for the email field. */
+  /** Shown under the input before any error; absent when the field needs none. */
   readonly hint?: string;
   readonly type: "text" | "email";
   readonly autoComplete: "username" | "email";
@@ -22,10 +22,11 @@ interface RegisterTextFieldProps {
 }
 
 /**
- * Label above, input, hint and inline error, linked with `aria-describedby`; `aria-invalid` on the
- * input and `data-invalid` on the field (architecture section 10, UI rule 1).
+ * A text field of the sign-up and log-in forms: label above, input, hint and inline error, linked
+ * with `aria-describedby`; `aria-invalid` on the input and `data-invalid` on the field (architecture
+ * section 10, UI rule 1). Shared by `RegisterForm` and `LoginForm`.
  */
-export function RegisterTextField({
+export function AuthTextField<TValues extends FieldValues>({
   control,
   name,
   label,
@@ -33,7 +34,7 @@ export function RegisterTextField({
   type,
   autoComplete,
   announceError,
-}: RegisterTextFieldProps) {
+}: AuthTextFieldProps<TValues>) {
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -43,12 +44,10 @@ export function RegisterTextField({
       name={name}
       control={control}
       render={({ field, fieldState }) => {
-        const describedBy = [
-          hint === undefined ? undefined : hintId,
-          fieldState.invalid ? errorId : undefined,
-        ]
-          .filter((id): id is string => id !== undefined)
-          .join(" ");
+        const describedBy = describedByOf({
+          hintId: hint === undefined ? undefined : hintId,
+          errorId: fieldState.invalid ? errorId : undefined,
+        });
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
@@ -59,7 +58,7 @@ export function RegisterTextField({
               type={type}
               autoComplete={autoComplete}
               aria-invalid={fieldState.invalid}
-              aria-describedby={describedBy === "" ? undefined : describedBy}
+              aria-describedby={describedBy}
             />
             {hint === undefined ? null : <FieldDescription id={hintId}>{hint}</FieldDescription>}
             {fieldState.invalid ? (

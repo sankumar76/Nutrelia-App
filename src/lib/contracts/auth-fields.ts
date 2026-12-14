@@ -15,6 +15,20 @@ export const PASSWORD_MAX_LENGTH = 128;
 export const EMAIL_MAX_LENGTH = 254;
 export const EMAIL_LOCAL_MAX_LENGTH = 64;
 
+/** A password must contain a letter and a number (AC-2, AC-5 of sign-up). Never trimmed or folded. */
+export const hasLetter = (value: string): boolean => /\p{L}/u.test(value);
+export const hasNumber = (value: string): boolean => /\p{Nd}/u.test(value);
+
+/** The sign-up format rules as one check, for code that cannot run the Zod schema (the seed). */
+export function meetsPasswordRules(value: string): boolean {
+  return (
+    value.length >= PASSWORD_MIN_LENGTH &&
+    value.length <= PASSWORD_MAX_LENGTH &&
+    hasLetter(value) &&
+    hasNumber(value)
+  );
+}
+
 /** Every message key the register contract and the register action can produce. */
 export const REGISTER_ERROR_KEYS = [
   "usernameInvalid",
