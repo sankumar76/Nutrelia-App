@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
-| Previous | 1.0.10 (2026-12-13: records two delivery-lead answers, no redesign. **OQ-ARCH-13 closed (D-030):** answered YES; on the preview the sign-up form accepts test domains only (C45 predicate); A-ARCH-12 is decided behaviour, built in the EPIC-02 "Preview outbox hardening" enabler per PRD v0.8; interim per D-032 (5) (§8 "Preview outbox", §16). **Standard Protection scope (D-031):** covers preview and generated deployment URLs, not production domains; the production `.vercel.app` domain and any custom domain are public, so HS-4 applies (§9.5 rows "Production Branch = `release`" and "Vercel Authentication on"). Also: merged `origin/master` (v1.0.8, PR #63) into PR #31; this file kept v1.0.9 whole per gate-log NUT-17 story gate ruling 9, which already contains v1.0.8. No FR, NFR target, scope or date change) |
+| Version | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
+| Previous | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
+| Earlier | 1.0.10 (2026-12-13: records two delivery-lead answers, no redesign. **OQ-ARCH-13 closed (D-030):** answered YES; on the preview the sign-up form accepts test domains only (C45 predicate); A-ARCH-12 is decided behaviour, built in the EPIC-02 "Preview outbox hardening" enabler per PRD v0.8; interim per D-032 (5) (§8 "Preview outbox", §16). **Standard Protection scope (D-031):** covers preview and generated deployment URLs, not production domains; the production `.vercel.app` domain and any custom domain are public, so HS-4 applies (§9.5 rows "Production Branch = `release`" and "Vercel Authentication on"). Also: merged `origin/master` (v1.0.8, PR #63) into PR #31; this file kept v1.0.9 whole per gate-log NUT-17 story gate ruling 9, which already contains v1.0.8. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.9 (2026-12-13: closes the architecture follow-ups of the NUT-13 post-merge ruling (D-026) and the NUT-17 reviews. **C45:** on the preview only synthetic recipients are stored, shown or sent, for both transports. A real-looking recipient is dropped (no send, no row) with a typed `VALIDATION` result and one fixed log line; it is never redacted and kept. Reserved-domain mail goes to the outbox only, never to Resend. Read path filters too (§4 C14, §5.1, §8 "Preview outbox"). **C46:** `DEV_PAGES_KEY` HTTP Basic gate on `/dev/*` in `proxy.ts`, required by the env schema on the preview, SHA-256 + `timingSafeEqual`; **OQ-ARCH-12 closed** (§8 "Developer pages", §9.5, §16). **C42 amended:** purge on write plus a 7-day read filter plus backup table-data exclusion; no scheduler (§4 C16, §9.7). **NUT-17 SEC-03:** §8 no longer says session tokens are stored hashed; `verification.storeIdentifier: "hashed"` binds STORY-02.03 (§8, §5.2). **NUT-17 SEC-01:** sign-up throttle designed next to AUTH-06: per IP, per email and per User ID, plus a hosted global cap, in `auth_attempt` with a new `action` column (§8 "Sign-up throttle", §5.1, §6). **STD-07:** §10 tree carries the NUT-13 and NUT-17 files. **PRF-01:** `nfr.yml` measures the Diary with a signed-in session in a second Lighthouse pass; `/` at warn level with a 2,600 ms entry-point budget (closes the D-024 (3) architect ruling) (§7). Carries v1.0.8 unchanged. No FR, NFR target, scope or date change; one product question (OQ-ARCH-13)) |
 | Earlier | 1.0.8 (2026-12-12: JS budget ruling for NUT-17 `/register` (225.35 KiB) and NUT-18 `/login`. No budget exception and react-hook-form stays: the browser loads the form's Zod schema lazily inside the resolver, so Zod (about 29 KiB of the route's own 55 KiB) leaves the first-load JS; zod-free `*-fields.ts` contract files; a lint guard keeps Zod out of `src/components`; a failed schema load falls back to server validation; deferred-chunk rule and gate treatment for reviewer-performance (§7 "Form routes", §10 UI rule 1, §15, §16). Projected `/register` about 197 KiB, from analysis of the chunks; the developer's PR figure is the verification. #47 (compiled `cn`, −19 KiB floor) is the pre-decided fallback, and its generation point is ruled: a committed tables file with a staleness guard test (§10 UI rule 2). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.7 (2026-12-11: rulings on the NUT-15 reviews and the NUT-17 / NUT-19 prep questions. STD-01: `src/messages/error-page.en.json` is the one recorded exception to the single message file, for root error boundaries only, pinned by a guard test (§10, §4 C13, §7 NFR-10, §8 error surfaces). STD-05: §10 tree updated. SEC-03: the `get-nonce` duty belongs to the first story that mounts a `react-remove-scroll` component (§8, §16). PRF-01: the JS budget unit is KiB, 200 KiB = 204,800 bytes (§7). NUT-19 OQ-2 and NUT-17/18 QA questions: no Better Auth HTTP handler is mounted by default (a later one forwards an explicit allow-list), so `POST /api/auth/sign-up/email` answers 404 (NUT-17); every user insert is refused without a server-verified adult date of birth (NUT-19); `input: false` privileged fields, `username` limits 3-20, Better Auth limiter off, one-Argon2id login timing rule, common-password file traced into the bundle (§8 sign-up surface; ADR-002 amended); Prisma adapter `transaction: true`, no FK on `auth_verification`, no IP or user agent on sessions (§5.1). OQ-3: atomic outcome is the rule; one transaction first, compensating delete only as a tested fallback (§5.1). OQ-10: no backfill of `profile`; a missing row is tolerated (§5.1). NUT-17 prep: session cookie introduced by NUT-17, consent rule is for the first checkbox story (S2), Zod import wording for Node-run files (§8; ADR-007 wording amended). No FR, NFR target, scope or date change) |
@@ -21,6 +22,8 @@
 | Scope | Builds v1.0 (S1-S9). v1.1 items appear only where the design must leave room for them |
 | ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion · [ADR-007](adr/ADR-007-csp-style-src-attr.md) CSP `style-src-attr` |
 
+Gate conditions C55 and C56 (NUT-19 story gate, D-033) are answered in §6 "Refusal reason" (C55), §8 "Sign-up and
+sign-in surface" rule 2, §5.1 rule 2 and §10 (C56).
 Gate condition C26 (NUT-12 story gate, D-019) is answered in §10 (1, STD-09), §5.3 (2, QLT-07), §11 (3, STD-18) and §9.2 rule 3 (4, QLT-10) and rule 1 (5, SEC-12).
 Gate condition C5 is answered in §9.4 (a: capacity), §9.5 (b: preview setup), §9.6 (c: licences) and ADR-006 (d: load format).
 Gate condition C9 is answered in §4 (C05 safety rule), §12 row 5 (date navigation across S5/S8), §14 (59 FRs with sprints) and §7 (NFR rows restated to PRD v0.5).
@@ -120,8 +123,9 @@ lists it. It is enforced on the server, and the UI only mirrors it:
   required and is stored as 0, and a submitted rate is ignored. The user may still raise calories by hand (TGT-02).
   ASSUMPTION A-ARCH-09: custom calories (TGT-02) cannot go below maintenance while the rule applies (the safer reading of
   "targets equal maintenance"); every other custom value keeps its normal bounds and the BR-002 floor.
-  - **Refusal code (UX A-31, v1.0.1):** `saveTargets` returns `VALIDATION` with the field error **`CALORIES_BELOW_MAINTENANCE`**
-    on `calories` and the params `{ entered, maintenance }` in whole kcal. It checks the effective calorie target in grams and
+  - **Refusal code (UX A-31, v1.0.1; carried by `reason` from v1.0.12, §6):** `saveTargets` returns `VALIDATION` with
+    `reason: "CALORIES_BELOW_MAINTENANCE"` and a field error on `calories` whose text the server renders from `en.json` with
+    `{ entered, maintenance }` in whole kcal (field-error values are display texts, §6). It checks the effective calorie target in grams and
     in percent mode alike. Because the whole targets form is saved together, a save that changes only Water or another field
     is still refused while saved calories are below maintenance (UX 6.T SCR-21).
   - The targets read model returns `safety: { applies, reasons, maintenanceKcal }`, so SCR-07, SCR-20 and SCR-21 can fill
@@ -205,9 +209,30 @@ erDiagram
    - A `profile` row is created only with a date of birth that passed `isAdult` on the server. No code defaults one.
    - The S3 story that first requires a profile gets an AC for the missing-row case. The product-owner chooses the
      behaviour: ask for the date of birth with the 18+ check, or treat it as not onboarded.
-   - The seed upserts a `profile` for its demo accounts.
+   - The seed writes a `profile` for its demo accounts with a synthetic adult constant (D-005). It inserts or
+     ignores and never overwrites an existing row (NUT-19, `skipDuplicates`).
    - The orchestrator does not sync the preview fork between the NUT-17 and NUT-19 merges (already in both stories),
      so the preview never holds such accounts.
+   - **Every later write of `date_of_birth` re-runs the server 18+ check (v1.0.12, C56; NUT-19 SEC-03).** Sign-up is
+     guarded three times (§8 rule 2). Nothing guards an update, and the 18+ rule cannot be a database `CHECK`
+     because it depends on today. Rules for any path that sets or changes `profile.date_of_birth` after sign-up: the
+     S3 missing-row case, onboarding, the settings profile edit, and any admin or import path.
+     - Each path writes through **one server-only service function** (for example `setDateOfBirth(userId, value)` in
+       `server/services`). It calls `checkDateOfBirth(value, today)`, where `today` is `todayInZone(...)` on the
+       server, never a value from the client. It writes nothing unless the answer is `adult`. The browser check is help,
+       not the gate.
+     - A refused write is answered like the sign-up block: `VALIDATION` with `reason: "UNDERAGE"` (§6). The stored
+       date stays as it was, so no row ever holds a minor's date.
+     - Anything more for an existing account whose owner now gives an under-18 date is a product decision: sign-out,
+       scheduled deletion, a support message or nothing. **OQ-ARCH-14, product-owner** (§16).
+     - NUT-19 AC-7 applies on every such path: the date is never logged, reported or echoed, and only the service
+       that needs it selects it.
+     - The first such story adds `CHECK (date_of_birth >= DATE '1900-01-01')` (`ck_profile_date_of_birth`) in its
+       migration. This is a database backstop for the clock-free half of the rule.
+     - Its integration tests cover each write path. An adult date is stored. A minor's date is refused, no row
+       changes and the old date is kept. A `today` value sent by the client is ignored.
+     - Hard limit: no story that writes `date_of_birth` after sign-up is Ready until its Dev Context quotes this rule
+       and OQ-ARCH-14 has an answer.
 3. **`auth_verification` has no user foreign key (NUT-17 QA OQ-2).** It is Better Auth's token table, keyed by
    identifier and value. Do not add a `user_id` column to a Better Auth core table. Rows are short-lived (24 h verify,
    30 min reset). The daily job deletes expired rows. The S8 deletion purge also deletes the rows that reference the
@@ -265,7 +290,8 @@ migration that re-points S5 entries, which is more work and riskier. The final c
 ## 6. Interfaces
 
 **Style.** Server Components read data directly through services. **Mutations are Server Actions** (Zod-validated,
-return `Result<T> = { ok: true, data } | { ok: false, error: { code, message, fieldErrors? } }`). **Route handlers** are
+return `Result<T> = { ok: true, data } | { ok: false, error: { code, message, fieldErrors?, reason?, retryAfter?, requestId? } }`;
+`reason` from v1.0.12, see "Refusal reason" below). **Route handlers** are
 used where the browser must fetch, abort or download: Server Actions run one at a time per client and cannot be
 aborted, which does not suit 300 ms live search. No public API and no versioning in v1.0; DTOs live in
 `src/lib/contracts` (Zod) and are shared by client and server.
@@ -279,7 +305,7 @@ aborted, which does not suit 300 ms live search. No public API and no versioning
 | Daily job | `GET /api/cron/daily` | `Authorization: Bearer CRON_SECRET` | `{ purged: {...} }` | 401 | secret | yes |
 | Health (deep) | `GET /api/health` | — | `{ status, db }` (no data); runs `SELECT 1` on Neon | 503 | public | yes |
 | Liveness (v1.0.4) | `GET /api/live` | — | `{ status: "ok" }`, 200, `no-store`; **no database access** | — | public | yes |
-| Auth | `/api/auth/*` | Better Auth handler (verify link, session) | — | — | per Better Auth | — |
+| Auth | `/api/auth/*` | **Not mounted in v1.0** (404); a later story mounts only an explicit allow-list (§8 rule 1, v1.0.7) | — | — | per Better Auth | — |
 
 **Probe rule (v1.0.4, NUT-12 PRF-01).** Neon suspends compute after 5 min without queries, so anything that queries
 the database on a schedule is a keep-warm pinger (§9.4). Uptime monitors and any other scheduled caller use
@@ -304,6 +330,49 @@ units: [{ key, label, grams }], defaultUnitKey }`: everything the three-line row
 **Error codes:** `VALIDATION` 400, `UNAUTHENTICATED` 401, `EMAIL_UNVERIFIED` 403, `FORBIDDEN` 403, `NOT_FOUND` 404
 (also used for another user's resource, never revealing existence), `CONFLICT` 409, `PAYLOAD_TOO_LARGE` 413,
 `RATE_LIMITED` 429 (with `retryAfter`), `INTERNAL` 500 (generic message + request ID). Messages come from `en.json`.
+
+**Refusal reason (v1.0.12, C55; NUT-19 QLT-02, STD-08).** A client never works out what happened by comparing display
+text. When one `code` covers outcomes that the client must handle differently, the server adds a `reason`:
+- **Shape.** `ResultError` gains `reason?: ErrorReason`. `ErrorReason` is a closed union in `src/lib/errors.ts`, next
+  to `ERROR_CODES`. In v1.0 the list is `ERROR_REASONS = ["UNDERAGE"] as const`; TGT-07 adds
+  `CALORIES_BELOW_MAINTENANCE` (§4), and each later reason is added the same way, with no ruling needed. Values are
+  `SCREAMING_SNAKE_CASE` constants. They are never translated, never shown, never built from input, and never carry a
+  value (no date, no age). Route-handler JSON error bodies carry the same field. `fail` and `AppError` accept it, so
+  `failFromError` keeps it.
+- **A reason refines its code and never replaces it.** Each reason has exactly one allowed code, held in a
+  `REASON_CODE` map in `errors.ts` and pinned by a unit test: `UNDERAGE` and `CALORIES_BELOW_MAINTENANCE` go with
+  `VALIDATION` (400), as NUT-19 AC-5 requires. A client that does not know a reason falls back to the code's
+  behaviour.
+- **Where it is set.** Only in the refusal mapping of an action or route handler, from the service's typed failure
+  (for example `RegisterFailure` `"underage"` becomes `reason: "UNDERAGE"`). Services and `lib/` keep returning their
+  own typed failures and never build a `Result`.
+- **The 18+ block (binding; implemented under C57).** `registerAction` answers a minor with exactly
+  `{ code: "VALIDATION", message: t("underAge"), reason: "UNDERAGE" }` and **no `fieldErrors`**. The copy of the
+  sentence on `dateOfBirth` existed only as a signal, so it goes. Any later action that refuses an under-18 date uses
+  the same reason (§5.1 rule 2).
+- **Client use.** `auth-outcome.ts` maps `code === "VALIDATION"` with `reason === "UNDERAGE"` to `underage`. It checks
+  this before field errors and ignores what the message says. The page's `underAge` label is only the text shown, as
+  for `conflict` and `internal`, never the key. Every form follows the same order: code, then reason, then
+  `fieldErrors` keyed by field name. Comparing `message` or a field text with a label is a review finding.
+- **i18n.** The display text stays in `message` and `fieldErrors`, from `en.json`. A copy edit, a second locale or
+  rich-text formatting on one side changes no behaviour. The freeze on the `underAge` text (gate-log NUT-19 ruling 4)
+  ends when C57 is on `master`.
+- **Logging and privacy.** A reason adds no log line. The 18+ block stays unlogged (NUT-19 AC-7). Where an outcome is
+  already logged, its reason may go in the closed `reason` field of `log-event.ts`.
+- **Alternatives rejected.** A new `ErrorCode` `UNDERAGE`: it would add an HTTP status mapping for a domain detail
+  and break AC-5's `VALIDATION`. A reserved `fieldErrors` key (`_block`): the display-text map would stay the
+  protocol, and every field loop would have to skip the key. A comment plus a test pinning the two texts (the
+  reviewer's interim): the protocol would still be two copies of one sentence.
+- **Tests (C57).**
+  - `errors.test.ts`: every reason has its code.
+  - `result.test.ts`: `fail` with a reason.
+  - Action test: the minor result equals the object above, with no `fieldErrors`, and the serialised result holds no
+    date.
+  - `auth-outcome.test.ts`: `UNDERAGE` gives `underage` with any message (equal, trailing space, empty). A
+    `VALIDATION` whose `dateOfBirth` text equals the label but that has no reason does not give `underage`. An unknown
+    reason gets the code's behaviour.
+  - The existing AC-2 and AC-8 e2e cases pass unchanged.
+
 **Rate limits (v1.0):** login per AUTH-06; **sign-up per §8 "Sign-up throttle" (v1.0.9)**; verification resend 60 s
 cooldown; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
 separately through its `action` column). Search and match: no app limit in v1.0 (session required); Vercel WAF
@@ -800,6 +869,29 @@ account rule lives in one place, our Server Actions, and no HTTP route reaches B
      context also carries the date of birth to the profile write (§5.1 rule 1). This lands with **NUT-19**. NUT-17
      lands rule 1. If the seed creates demo users through `auth.api`, it does so inside the same context with a
      synthetic adult date (D-005).
+   - **Credential accounts created outside sign-up stay fail-closed (v1.0.12, C56; D-033 (3); NUT-19 QLT-01,
+     SEC-02).** `databaseHooks.account.create.before` (`src/server/auth/registration.ts`) writes the `profile` row for
+     a `credential` account inside the registration context and the transaction scope. It **throws for every
+     credential-account insert made without them.** Better Auth makes such inserts outside sign-up too: `setPassword`
+     links a credential account to an existing user. The throw is intended. It is never relaxed into a silent skip,
+     because a skip would let a later flow add credentials without anyone deciding the profile rule for it. A later
+     story that creates an account outside sign-up (set a password after social sign-in, account linking, an admin
+     or import path) follows these rules:
+     1. It runs through our Server Action. An allow-listed HTTP path (rule 1) is not enough on its own.
+     2. It defines its own named, server-only context in `registration.ts`: a separate `AsyncLocalStorage` value,
+        for example `runAsCredentialLink(userId, work)`. The action opens it only after checking that the signed-in
+        user owns `userId`, and the hook recognises it explicitly. Inside it, the hook writes **no** `profile`,
+        because the user already exists. A user without a `profile` stays without one (§5.1 rule 2). If the
+        registration context and the new context are both present, the hook throws.
+     3. A flow that creates a **new user** is a sign-up, whatever the provider. It runs inside
+        `runAsAdultRegistration`, with a date of birth checked on the server before the user insert, and writes
+        `profile` in the same transaction. Social sign-up is outside v1.0 (ADR-002). The story that adds it amends
+        ADR-002 and ties the profile write to the registration context instead of the `credential` provider.
+     4. Its integration tests cover three cases. Inside the new context, a credential account for an existing user
+        is created and no `profile` row is added. Outside any context, the insert is still refused. With both
+        contexts present, the hook throws.
+     5. Hard limit: no such story is Ready until its Dev Context quotes this rule.
+   - Later writes of the date of birth: §5.1 rule 2 (v1.0.12, SEC-03).
    - Privileged fields: `role`, `status`, `consent_*`, `disclaimer_at` and `deletion_*` are `additionalFields` with
      `input: false`. The action builds the `auth.api` body from the Zod output field by field, never by spreading
      input. An integration test sends `role: "ADMIN"` and `emailVerified: true` to `registerAction` and asserts that
@@ -1328,11 +1420,14 @@ src/
                              auth.ts (registerAction, NUT-17; login and logout from NUT-18)
   components/ui/             shadcn/ui (CLI-generated only; local edits per ADR-005)
   components/<feature>/      app-shell, diary, food, auth, targets, account
-  components/auth/           (NUT-17) register-form.tsx (markup only), use-register-form.ts (form state, submit,
-                             preload of the lazy schema), register-outcome.ts (pure Result → form mapping),
-                             register-error-summary.tsx, register-text-field.tsx, password-field.tsx,
-                             password-strength.tsx (meter view), register-labels.ts; values only from
-                             contracts/*-fields.ts, never a Zod schema (§7 "Form routes" rule 1)
+  components/auth/           (NUT-17, NUT-18, NUT-19; tree updated in v1.0.12) register-form.tsx and login-form.tsx
+                             (markup only), use-auth-form.ts (shared form state, submit, preload of the lazy schema),
+                             use-register-form.ts, use-login-form.ts, auth-outcome.ts (pure Result → form mapping:
+                             code, then reason, never display text; §6 "Refusal reason"), auth-error-summary.tsx,
+                             auth-text-field.tsx, auth-submit-button.tsx, described-by.ts, password-field.tsx,
+                             password-strength.tsx (meter view), register-labels.ts, login-labels.ts,
+                             logout-button.tsx, register-login-link.tsx + keep-focus-on-press.ts (DEF-021, NUT-19);
+                             values only from contracts/*-fields.ts, never a Zod schema (§7 "Form routes" rule 1)
   components/common/         theme-provider, logo, style-nonce/ (CSP nonce bridges, §8)
   components/dev/            parts of the /dev pages only (never imported outside src/app/dev)
   i18n/request.ts            next-intl request config
@@ -1345,18 +1440,25 @@ src/
                              import, §8), zod-surface.ts (the named Zod calls the contracts use, NUT-17),
                              password-strength.ts (meter scoring, NUT-17), safe-next.ts (`next` path guard and the
                              `x-pathname` header name, NUT-17), request-path.ts (malformed percent-encoding check),
-                             result, errors, security-headers.ts (CSP builder), utils.ts (configured `cn`),
+                             age.ts (the 18+ rule, NUT-19: `checkDateOfBirth` / `isAdult` on `YYYY-MM-DD` strings,
+                             `today` passed in by the server, no clock and no message text; §5.1, §8 rule 2),
+                             login-identifier.ts (User ID or email, NUT-18), result.ts, errors.ts (`ERROR_CODES`,
+                             `ERROR_REASONS`, `REASON_CODE`; §6), security-headers.ts (CSP builder),
+                             utils.ts (configured `cn`),
                              sidebar-state.ts (side-menu cookie, NUT-15; §8 cookie inventory), breakpoints.ts,
                              route-focus.ts, lazy-module.ts, linkify.ts, format-utc-timestamp.ts
   server/                    server-only (`import "server-only"`): db.ts, health.ts (deep check behind /api/health),
                              config/ (env-schema.ts pure, env.ts server-only), redirect-to-today.ts,
                              auth/ (NUT-17: auth.ts Better Auth config, argon2.ts, common-passwords.ts (fail-closed
                              loader), guards.ts (`requireUser`, `getSessionUser`), origins.ts (base URL, trusted
-                             origins, `secureCookies`)),
+                             origins, `secureCookies`); NUT-19: registration.ts (server-only registration context and
+                             transaction scope, the user-insert refusal and the in-transaction `profile` write, any
+                             later account context; §5.1 rule 1, §8 rule 2)),
                              email/ (NUT-13: index.ts, email-sender.ts (port + `validateMessage`), email-policy.ts
                              (mailbox gate, `isSyntheticRecipient` C45), create-email-sender.ts (transport choice and
                              preview routing), outbox-adapter.ts, resend-adapter.ts),
-                             services/ (auth-service.ts, email.ts (`OutboxStore`, purge on write), outbox.ts),
+                             services/ (auth-service.ts, login-service.ts (NUT-18), email.ts (`OutboxStore`, purge
+                             on write), outbox.ts),
                              repositories/ (user-repository.ts, email-outbox.ts),
                              log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17), rate-limit/ (S2)
   config/                    traced-files.ts (files traced into password-setting routes, §8 rule 5; NUT-17),
@@ -1656,6 +1758,12 @@ predicate as C45); production is unaffected; built in the EPIC-02 "Preview outbo
 (v1.0.9)** sign-up limits: 10 per hour per IP, 5 per hour per email and per User ID, 30 successful per 24 h on hosted
 environments (§8); tuneable in `src/config/rate-limits.ts` without an architecture change.
 
+**OQ-ARCH-14 (v1.0.12, C56; owner product-owner; needed before the first story that writes `date_of_birth` after
+sign-up is Ready, S3 at the latest).** An existing user enters an under-18 date of birth in a later edit. The
+architecture already fixes that the write is refused and the stored date is kept (§5.1 rule 2). What else should
+happen: nothing beyond the block message, sign-out, scheduled deletion (EPIC-13 flow), or a message pointing to
+support? The architecture default, if nothing is decided, is the block message only.
+
 **Open questions:** OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
 formats are as in ADR-006 (by 22 Dec).
 **OQ-ARCH-13: ANSWERED YES in v1.0.10 (Santhosh, 2026-12-13; D-030; PRD v0.8).** On the preview the sign-up form
@@ -1688,6 +1796,25 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.12 (2026-12-14; Jira NUT-19; D-033 C55, C56):**
+  - **scrum-master → developer (C57, the S2 consent-checkbox story's Dev Context and DoR), C55 implementation:**
+    - `src/lib/errors.ts`: `ERROR_REASONS` (`UNDERAGE`), the `ErrorReason` type and the `REASON_CODE` map.
+    - `src/lib/result.ts`: `reason?` on `ResultError`; `fail` and `AppError` accept it, and `failFromError` keeps it.
+    - `registerAction`: the minor answer is `{ code: "VALIDATION", message: t("underAge"), reason: "UNDERAGE" }`
+      with no `fieldErrors`.
+    - `auth-outcome.ts`: detect the block by code and reason. The `underAge` label becomes display text only. Take the
+      options-object signature from STD-08 together with the STD-02 `useUnderageBlock` extraction.
+    - The §6 "Refusal reason" tests.
+    - After merge, the `underAge` text freeze ends.
+  - **scrum-master:** the stories that write `date_of_birth` after sign-up (S3 onboarding and missing-row case,
+    settings profile edit) quote §5.1 rule 2 "Every later write". Any set-password, account-linking, admin or import
+    account story quotes §8 rule 2 "Credential accounts created outside sign-up". Neither kind is Ready without
+    the quote (C56 hard limit). The TGT-07 story (S3) quotes §4 "Refusal code": its signal is now
+    `reason: "CALORIES_BELOW_MAINTENANCE"`.
+  - **product-owner:** OQ-ARCH-14 (above).
+  - **reviewer-quality / reviewer-standards:** comparing a server `message` or field text with a label to decide
+    behaviour is a finding (§6).
+  - **master:** C55 and C56 have their architecture decisions; C56's hard limits move into those stories' DoR.
 - **v1.0.10 (2026-12-13; Jira NUT-1):** **scrum-master:** OQ-ARCH-13 is answered (D-030), so that Readiness
   condition of the EPIC-02 "Preview outbox hardening" enabler is met; its Dev Context also quotes the §8 register-time
   check (A-ARCH-12, decided). **product-manager:** OQ-ARCH-13 is done; A-ARCH-13 (sign-up limits) is still open to you.
