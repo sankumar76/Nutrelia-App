@@ -14,6 +14,8 @@ export default function AuthLayout({ children }: { readonly children: ReactNode 
       className="mx-auto flex w-full max-w-[400px] flex-1 flex-col gap-6 p-4 focus:outline-none md:p-6 md:pt-12"
     >
       {children}
+      {/* QA CI probe M1 (NUT-16, never merged): a 2000 px wide block, to prove the e2e job turns red. */}
+      <div aria-hidden="true" className="h-1 w-[2000px] shrink-0" />
     </main>
   );
 }
