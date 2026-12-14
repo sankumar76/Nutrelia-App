@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeading } from "@/components/app-shell/page-heading";
 import type { RegisterFormLabels } from "@/components/auth/register-labels";
 import { RegisterForm } from "@/components/auth/register-form";
-import { signedInTarget } from "@/lib/safe-next";
+import { LOGIN_PATH, signedInTarget } from "@/lib/safe-next";
 import { getSessionUser } from "@/server/auth/guards";
 
 interface RegisterPageProps {
@@ -79,7 +79,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
       <p className="text-center text-sm">
         {t("login.prompt")}{" "}
         <Link
-          href="/login"
+          href={LOGIN_PATH}
           className="text-brand-ink inline-flex min-h-(--tap) items-center font-semibold underline underline-offset-4"
         >
           {t("login.link")}

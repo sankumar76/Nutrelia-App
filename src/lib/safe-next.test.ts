@@ -21,8 +21,24 @@ describe("safeNextPath", () => {
     ["a newline", "/diary\n"],
     ["a NUL", "/diary\u0000"],
     ["a too long value", `/${"a".repeat(2_048)}`],
+    // SEC-02 (CWE-601): the parser collapses these into the path `//evil.example`.
+    ["a dot segment before a second slash", "/.//evil.example"],
+    ["two dot segments before a second slash", "/..//evil.example"],
+    ["an encoded dot segment", "/%2e//evil.example"],
+    ["an upper-case encoded dot segment", "/%2E%2E//evil.example"],
+    ["a mixed encoded dot segment", "/.%2e//evil.example"],
+    ["a dot segment deeper in the path", "/diary/..//evil.example"],
   ])("refuses %s", (_name, value) => {
     expect(safeNextPath(value)).toBeUndefined();
+  });
+
+  it.each([
+    ["/./diary", "/diary"],
+    ["/diary/../more", "/more"],
+    ["/diary/./2026-11-18", "/diary/2026-11-18"],
+    ["/%2e/diary", "/diary"],
+  ])("returns the normalised path the browser will use for %j", (value, expected) => {
+    expect(safeNextPath(value)).toBe(expected);
   });
 
   it("refuses values that are not strings", () => {
@@ -92,6 +108,9 @@ describe("postLoginPath", () => {
     "/\n/evil.example",
     "/\r/evil.example",
     "\uFF0F\uFF0Fevil.example",
+    "/.//evil.example",
+    "/..//evil.example",
+    "/%2e//evil.example",
     "//",
     "",
     "evil.example",
@@ -99,12 +118,20 @@ describe("postLoginPath", () => {
     expect(postLoginPath(value, NOW)).toBe(TODAY);
   });
 
-  it.each(["/login", "/login?next=/diary", "/register", "/register/x", "/api/anything", "/api"])(
-    "does not send a person back to the sign-in pages or the API: %j",
-    (value) => {
-      expect(postLoginPath(value, NOW)).toBe(TODAY);
-    },
-  );
+  it.each([
+    "/login",
+    "/login?next=/diary",
+    "/register",
+    "/register/x",
+    "/api/anything",
+    "/api",
+    // SEC-02: dot segments must not hide an auth page or the API.
+    "/./login",
+    "/diary/../api/auth/x",
+    "/%2e/register",
+  ])("does not send a person back to the sign-in pages or the API: %j", (value) => {
+    expect(postLoginPath(value, NOW)).toBe(TODAY);
+  });
 
   it("keeps a page whose name only starts like a refused one", () => {
     expect(postLoginPath("/loginx")).toBe("/loginx");
@@ -125,7 +152,7 @@ describe("postLoginPath", () => {
   });
 
   it("never leaves the site, whatever it is given (property check over 20,000 random strings)", () => {
-    const alphabet = ["/", "\\", "%", ".", ":", "@", "a", "0", "\t", "\n", " ", "?", "#"];
+    const alphabet = ["/", "\\", "%", ".", ":", "@", "a", "0", "2", "e", "\t", "\n", " ", "?", "#"];
     let seed = 12345;
     const next = (): number => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
@@ -153,6 +180,8 @@ describe("signedInTarget", () => {
     expect(signedInTarget("/diary/2026-11-18")).toBe("/diary/2026-11-18");
     expect(signedInTarget(undefined)).toBe("/diary");
     expect(signedInTarget("//evil.example")).toBe("/diary");
+    expect(signedInTarget("/./login")).toBe("/diary");
+    expect(signedInTarget("/.//evil.example")).toBe("/diary");
   });
 
   // QLT-03: a next that is an auth page would redirect a signed-in visitor to the page they are on.

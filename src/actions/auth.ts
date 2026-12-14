@@ -7,7 +7,7 @@ import { zodFieldErrors } from "@/lib/contracts/field-errors";
 import { isLoginErrorKey, loginSchema } from "@/lib/contracts/login";
 import type { FieldErrors } from "@/lib/errors";
 import { fail, type Result } from "@/lib/result";
-import { postLoginPath } from "@/lib/safe-next";
+import { LOGIN_PATH, postLoginPath } from "@/lib/safe-next";
 import { registerUser, type RegisterFailure } from "@/server/services/auth-service";
 import { loginUser, logoutUser, type LoginFailure } from "@/server/services/login-service";
 
@@ -120,5 +120,5 @@ export async function loginAction(input: unknown): Promise<Result<never>> {
  */
 export async function logoutAction(): Promise<never> {
   await logoutUser();
-  return redirect("/login");
+  return redirect(LOGIN_PATH);
 }
