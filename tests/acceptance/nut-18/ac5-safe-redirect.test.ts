@@ -15,6 +15,8 @@ function violations(output: string): string[] {
   if (new URL(output, ORIGIN).origin !== ORIGIN) found.push("leaves the origin");
   if (!output.startsWith("/")) found.push("does not start with /");
   if (output.startsWith("//") || output.startsWith("/\\")) found.push("protocol-relative");
+  // Round 2 (DEF-022): what the browser reads after normalising dot segments must keep one slash too.
+  if (new URL(output, ORIGIN).pathname.startsWith("//")) found.push("collapses to //host");
   if (/[\u0000-\u001f\u007f]/u.test(output)) found.push("control character");
   if (output.includes("\\")) found.push("backslash");
   return found;
@@ -176,6 +178,15 @@ describe("AC5-08 values that normalise to a protocol-relative path (DEF-022)", (
     "/a/..//evil.example",
     "/././/evil.example",
     "/diary/..//evil.example",
+    // Round 2: more dot-segment spellings the fix must also catch
+    "/.%2e//evil.example",
+    "/%2e.//evil.example",
+    "/x/%2E%2E//evil.example",
+    "/a/b/../..//evil.example",
+    "/././/evil.example",
+    "/..//..//evil.example",
+    "/.//evil.example?x=1",
+    "/.//evil.example#a",
   ] as const;
   for (const value of COLLAPSING) {
     it(`${value} is refused or normalised to a single-slash path (DEF-022)`, () => {
