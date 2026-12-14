@@ -16,7 +16,11 @@ import {
 // makes Next reject the action's promise with a navigation error, and that must not look like a
 // failure.
 
-const registerOutcome = (settled: Settled) => outcomeOf(settled, REGISTER_FIELDS);
+const UNDER_AGE =
+  "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.";
+
+const registerOutcome = (settled: Settled) =>
+  outcomeOf(settled, REGISTER_FIELDS, undefined, UNDER_AGE);
 const loginOutcome = (settled: Settled) => outcomeOf(settled, LOGIN_FIELDS, "UNAUTHENTICATED");
 
 /** What Next throws for `redirect("/diary")`: an error whose digest starts with NEXT_REDIRECT. */
@@ -158,9 +162,45 @@ describe("isSummaryVisible", () => {
   });
 });
 
+describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
+  it("is the block when the date field carries the block sentence, whatever else came with it", () => {
+    const result = fail("VALIDATION", UNDER_AGE, { dateOfBirth: [UNDER_AGE] });
+    expect(registerOutcome({ result })).toEqual({ kind: "underage" });
+  });
+
+  it("is an ordinary field error when the date field carries another sentence (AC-4)", () => {
+    const result = fail("VALIDATION", "Check.", { dateOfBirth: ["Enter a valid date of birth."] });
+    expect(registerOutcome({ result })).toEqual({
+      kind: "fields",
+      focus: "dateOfBirth",
+      messages: [{ field: "dateOfBirth", message: "Enter a valid date of birth." }],
+    });
+  });
+
+  it("lists the date of birth between email and password in tab order", () => {
+    const result = fail("VALIDATION", "Check.", {
+      password: ["p"],
+      dateOfBirth: ["d"],
+      email: ["e"],
+    });
+    expect(registerOutcome({ result })).toMatchObject({
+      messages: [
+        { field: "email", message: "e" },
+        { field: "dateOfBirth", message: "d" },
+        { field: "password", message: "p" },
+      ],
+    });
+  });
+
+  it("shows the summary for the block with no list items", () => {
+    expect(isSummaryVisible("underage", 0)).toBe(true);
+  });
+});
+
 describe("focusTargetFor (QLT-02, QLT-11)", () => {
   it.each([
     ["conflict", "summary"],
+    ["underage", "summary"],
     ["internal", "submit"],
     ["fields", null],
     ["credentials", null],
@@ -169,7 +209,7 @@ describe("focusTargetFor (QLT-02, QLT-11)", () => {
     expect(focusTargetFor(summary, false)).toBe(target);
   });
 
-  it.each(["conflict", "internal", "fields", "credentials", null] as const)(
+  it.each(["conflict", "underage", "internal", "fields", "credentials", null] as const)(
     "while a request is running, a stale %s summary takes no focus (a retry after a conflict)",
     (summary) => {
       expect(focusTargetFor(summary, true)).toBeNull();

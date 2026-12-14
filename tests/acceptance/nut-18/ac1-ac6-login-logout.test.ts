@@ -6,6 +6,7 @@ import type * as AuthModule from "../../../src/server/auth/auth";
 import type * as AuthServiceModule from "../../../src/server/services/auth-service";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { routeIdentifier } from "../../../src/lib/login-identifier";
+import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../../support/adult-registration";
 import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "../../integration/setup";
 import messages from "../../../src/messages/en.json";
@@ -74,7 +75,10 @@ vi.mock("@node-rs/argon2", async (importOriginal) => {
 let actions: typeof ActionsModule;
 let argon: typeof ArgonPrimitive;
 let database: TestDatabase;
-let registerUser: typeof AuthServiceModule.registerUser;
+/** Registers an adult: the date of birth and the fixed server date are added here (NUT-19). */
+let registerUser: (
+  input: Omit<Parameters<typeof AuthServiceModule.registerUser>[0], "dateOfBirth">,
+) => ReturnType<typeof AuthServiceModule.registerUser>;
 let getAuth: typeof AuthModule.getAuth;
 
 const PASSWORD = "Tr0ub4dor&3 horse";
@@ -142,7 +146,9 @@ beforeAll(async () => {
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
   actions = await import("../../../src/actions/auth");
   argon = await import("@node-rs/argon2");
-  ({ registerUser } = await import("../../../src/server/services/auth-service"));
+  const service = await import("../../../src/server/services/auth-service");
+  registerUser = (input) =>
+    service.registerUser({ ...input, dateOfBirth: ADULT_DATE_OF_BIRTH }, ADULT_TODAY);
   ({ getAuth } = await import("../../../src/server/auth/auth"));
   await registerUser({ username: USERNAME, email: EMAIL, password: PASSWORD });
   await registerUser({

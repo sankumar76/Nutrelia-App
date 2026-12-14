@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { zodFieldErrors } from "./field-errors";
 import { registerSchema } from "./auth";
 
-const valid = { username: "Sana_01", email: "sana@example.test", password: "Tr1cky-pass" };
+const valid = {
+  username: "Sana_01",
+  email: "sana@example.test",
+  dateOfBirth: "1990-01-01",
+  password: "Tr1cky-pass",
+};
 
 function errorsOf(input: unknown) {
   const parsed = registerSchema.safeParse(input);
@@ -104,9 +109,10 @@ describe("registerSchema: password (AC-2, AC-7; boundaries 7/8 and 128/129)", ()
   });
 
   it("reports every field at once so the form can show them together (AC-7)", () => {
-    expect(errorsOf({ username: "", email: "", password: "" })).toEqual({
+    expect(errorsOf({ username: "", email: "", dateOfBirth: "", password: "" })).toEqual({
       username: ["usernameInvalid"],
       email: ["emailInvalid"],
+      dateOfBirth: ["dateOfBirthInvalid"],
       password: ["passwordRules"],
     });
   });
@@ -122,7 +128,7 @@ describe("registerSchema: unknown keys and shape (AC-7)", () => {
       consentVersion: "1",
     });
     expect(parsed).toEqual(valid);
-    expect(Object.keys(parsed).sort()).toEqual(["email", "password", "username"]);
+    expect(Object.keys(parsed).sort()).toEqual(["dateOfBirth", "email", "password", "username"]);
   });
 
   it("refuses input that is not an object, with no field errors to show", () => {
@@ -131,5 +137,38 @@ describe("registerSchema: unknown keys and shape (AC-7)", () => {
       expect(parsed.success).toBe(false);
       if (!parsed.success) expect(zodFieldErrors(parsed.error)).toEqual({});
     }
+  });
+});
+
+describe("registerSchema: date of birth (NUT-19 AC-4)", () => {
+  it.each(["1900-01-01", "1990-06-15", "2000-02-29", "2999-01-01"])(
+    "accepts the real date %s (no clock in the browser: the server decides about the future and age)",
+    (dateOfBirth) => {
+      expect(registerSchema.safeParse({ ...valid, dateOfBirth }).success).toBe(true);
+    },
+  );
+
+  it.each([
+    "",
+    " ",
+    "2008-1-5",
+    "05/01/2008",
+    "20080105",
+    "2009-02-29",
+    "1899-12-31",
+    "0000-01-01",
+  ])("refuses %j with the date-of-birth message key", (dateOfBirth) => {
+    expect(errorsOf({ ...valid, dateOfBirth })).toEqual({ dateOfBirth: ["dateOfBirthInvalid"] });
+  });
+
+  it.each([undefined, null, 19900101, true, [], {}])("refuses the non-text %j", (dateOfBirth) => {
+    expect(errorsOf({ ...valid, dateOfBirth })).toEqual({ dateOfBirth: ["dateOfBirthInvalid"] });
+  });
+
+  it("refuses a missing date of birth", () => {
+    const withoutDate = Object.fromEntries(
+      Object.entries(valid).filter(([key]) => key !== "dateOfBirth"),
+    );
+    expect(errorsOf(withoutDate)).toEqual({ dateOfBirth: ["dateOfBirthInvalid"] });
   });
 });

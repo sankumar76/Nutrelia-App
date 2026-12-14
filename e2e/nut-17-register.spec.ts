@@ -4,6 +4,7 @@ import { waitForAppReady } from "./support/app-ready";
 import { deleteSessionsOf } from "./support/db";
 import {
   STRONG_PASSWORD,
+  ADULT_DATE_OF_BIRTH,
   fillRegisterForm,
   openRegister,
   registerThroughForm,
@@ -205,6 +206,7 @@ test.describe("AC-5 a taken User ID", () => {
     await fillRegisterForm(page, {
       username: first.username.toUpperCase(),
       email: uniqueCredentials().email,
+      dateOfBirth: ADULT_DATE_OF_BIRTH(),
       password: STRONG_PASSWORD,
     });
     await submit(page);
@@ -227,6 +229,7 @@ test.describe("AC-6 an email that already has an account", () => {
     await fillRegisterForm(page, {
       username: uniqueCredentials("other").username,
       email: first.email.toUpperCase(),
+      dateOfBirth: ADULT_DATE_OF_BIRTH(),
       password: STRONG_PASSWORD,
     });
     await submit(page);

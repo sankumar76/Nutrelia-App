@@ -57,6 +57,7 @@ model AppUser {
 
   sessions AuthSession[]
   accounts AuthAccount[]
+  profile  Profile?
 
   @@map("app_user")
 }
@@ -111,6 +112,48 @@ model AuthVerification {
 
   @@index([identifier], map: "idx_auth_verification_identifier")
   @@map("auth_verification")
+}
+
+enum ProfileGuideline {
+  ICMR_NIN
+  GENERAL
+
+  @@map("profile_guideline")
+}
+
+/// The person behind an account (STORY-03.01, architecture 5.1). Restricted class: it holds health
+/// data. A row exists only for a date of birth that passed the 18+ check on the server, and it is
+/// written in the same transaction as the user (src/server/auth/auth.ts); a missing row is
+/// tolerated and never back-filled. Every column except the key and the date of birth is nullable
+/// or defaulted, so later stories add data without a breaking migration (expand, then contract).
+model Profile {
+  userId                String            @id @map("user_id")
+  /// A calendar day, no time and no zone, so no time zone can move a birthday.
+  dateOfBirth           DateTime          @map("date_of_birth") @db.Date
+  firstName             String?           @map("first_name")
+  lastName              String?           @map("last_name")
+  sex                   String?
+  country               String?
+  guideline             ProfileGuideline?
+  heightCm              Decimal?          @map("height_cm") @db.Decimal(5, 1)
+  currentWeightKg       Decimal?          @map("current_weight_kg") @db.Decimal(5, 1)
+  goalWeightKg          Decimal?          @map("goal_weight_kg") @db.Decimal(5, 1)
+  goal                  String?
+  weeklyRateKg          Decimal?          @map("weekly_rate_kg") @db.Decimal(3, 2)
+  activityLevel         String?           @map("activity_level")
+  dietPreference        String?           @map("diet_preference")
+  allergies             String[]          @default([])
+  conditions            String[]          @default([])
+  units                 String?
+  timeZone              String?           @map("time_zone")
+  onboardingStep        Int               @default(0) @map("onboarding_step")
+  onboardingCompletedAt DateTime?         @map("onboarding_completed_at") @db.Timestamptz(3)
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_profile_app_user")
+
+  @@map("profile")
 }
 
 /// Test mailbox for `EMAIL_TRANSPORT=outbox` and `APP_ENV=preview` (architecture sections 4 C14 and

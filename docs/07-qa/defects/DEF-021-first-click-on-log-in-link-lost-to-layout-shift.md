@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Product |
-| Status | New (test marked `test.fail`, see below) |
+| Status | Verified fixed (NUT-19, 2026-12-14) |
 | Tracking | Jira NUT-94, GitHub #72 |
 | Found by / date | qa-engineer, 2026-12-13 (round 2, `e2e/nut-17-qa-pointer-shift-links.spec.ts`) |
 | Build / commit | ac9c5b4 on `feat/NUT-17-register` (QA branch `qa/NUT-17-automation`) |
@@ -42,6 +42,6 @@ The test is marked `test.fail` (the convention of DEF-005 / DEF-011 / DEF-012 / 
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | qa-engineer | 2026-12-13 | `e2e/nut-17-qa-pointer-shift-links.spec.ts` (`test.fail` now; remove with the fix) |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-14 | `ffcd8b9` on `feat/NUT-19-age-gate` (`RegisterLoginLink`, shared `keepFocusOnPress`), condition C50 |
+| Regression test added | qa-engineer | 2026-12-13 | `e2e/nut-17-qa-pointer-shift-links.spec.ts` (`test.fail` removed by the developer in NUT-19) |
+| Verified | qa-engineer | 2026-12-14 | story head `fcf7545`: the Log in link test (DEF-021) and two `nut-19-age-gate` held-press cases pass on Chromium, Firefox and WebKit, in the full three-engine run and in the targeted re-run; no `test.fail` left |

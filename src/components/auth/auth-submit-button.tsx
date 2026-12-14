@@ -1,11 +1,7 @@
 import { LoaderCircleIcon } from "lucide-react";
-import type { MouseEvent, Ref } from "react";
+import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
-
-/** Stops a mouse or touch press from moving focus (and so from blurring the field being edited). */
-function keepFocusOnPress(event: MouseEvent<HTMLButtonElement>): void {
-  event.preventDefault();
-}
+import { keepFocusOnPress } from "./keep-focus-on-press";
 
 interface AuthSubmitButtonProps {
   readonly busy: boolean;

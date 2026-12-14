@@ -1,13 +1,18 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { verify } from "@node-rs/argon2";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type * as ArgonCoreModule from "../../src/server/auth/argon2-core";
 import * as argonCore from "../../src/server/auth/argon2-core";
+import { isAdult } from "../../src/lib/age";
 import {
+  DEMO_DATE_OF_BIRTH,
   DEMO_PASSWORD_VARIABLE,
   resolveDemoPassword,
   seedDemoAccounts,
 } from "../../prisma/seed/demo-accounts";
+import { ADULT_TODAY } from "../support/adult-registration";
 import { createMigratedDatabase, runSeed, snapshotDatabase, type TestDatabase } from "./setup";
 
 // NUT-18 AC-8 and the PO seed rules a to d (comment 14728): the demo accounts, against a real
@@ -366,5 +371,139 @@ describe("AC-8: the demo accounts", () => {
     const rows = await demoRows();
     expect(rows).toHaveLength(2);
     for (const row of rows) await expect(verify(row.password, password)).resolves.toBe(true);
+  });
+});
+
+// NUT-19 T5 (AC-1 groundwork, architecture section 5.1 rule 2): the demo accounts get an adult
+// `profile` row with a constant synthetic date, idempotently, and nobody else's profile is touched.
+describe("NUT-19 T5: the demo accounts' profile rows", () => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+  });
+  afterAll(async () => {
+    await database.drop();
+  });
+
+  const env = () => ({
+    APP_ENV: "ci",
+    DATABASE_URL_UNPOOLED: database.url,
+    [PASSWORD_VARIABLE]: generated(),
+  });
+
+  /** The demo users' profile rows by User ID; the date comes back as the `YYYY-MM-DD` day. */
+  async function demoProfiles() {
+    const rows = await database.db.profile.findMany({
+      where: { user: { username: { in: ["demo_one", "demo_two"] } } },
+      orderBy: { user: { username: "asc" } },
+      select: {
+        dateOfBirth: true,
+        firstName: true,
+        onboardingStep: true,
+        onboardingCompletedAt: true,
+        user: { select: { username: true } },
+      },
+    });
+    return rows.map((row) => ({
+      username: row.user.username,
+      dateOfBirth: row.dateOfBirth.toISOString().slice(0, 10),
+      firstName: row.firstName,
+      onboardingStep: row.onboardingStep,
+      onboardingCompletedAt: row.onboardingCompletedAt,
+    }));
+  }
+
+  async function wipe(): Promise<void> {
+    await database.db.appUser.deleteMany();
+  }
+
+  it("is an adult date that the 18+ rule accepts, written down once in the seed", () => {
+    expect(DEMO_DATE_OF_BIRTH).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(isAdult(DEMO_DATE_OF_BIRTH, ADULT_TODAY)).toBe(true);
+  });
+
+  it("gives each demo account one profile with the constant date and nothing else set (AC-1)", async () => {
+    await wipe();
+    const run = runSeed(env());
+    expect(run.status, run.stderr).toBe(0);
+
+    expect(await demoProfiles()).toEqual(
+      ["demo_one", "demo_two"].map((username) => ({
+        username,
+        dateOfBirth: DEMO_DATE_OF_BIRTH,
+        firstName: null,
+        onboardingStep: 0,
+        onboardingCompletedAt: null,
+      })),
+    );
+    expect(await database.db.profile.count()).toBe(2);
+  });
+
+  it("changes nothing on a second run, row counts and values included", async () => {
+    await wipe();
+    const same = env();
+    expect(runSeed(same).status).toBe(0);
+    const first = await snapshotDatabase(database.db);
+
+    const second = runSeed(same);
+    expect(second.status, second.stderr).toBe(0);
+    expect(await snapshotDatabase(database.db)).toEqual(first);
+    expect(first.tables["profile"]?.rows).toBe(2);
+  });
+
+  it("adds the row to demo accounts that were seeded before the profile table existed", async () => {
+    await wipe();
+    const same = env();
+    expect(runSeed(same).status).toBe(0);
+    await database.db.profile.deleteMany();
+
+    const run = runSeed(same);
+    expect(run.status, run.stderr).toBe(0);
+    expect((await demoProfiles()).map((row) => row.dateOfBirth)).toEqual([
+      DEMO_DATE_OF_BIRTH,
+      DEMO_DATE_OF_BIRTH,
+    ]);
+  });
+
+  it("does not overwrite a profile that already exists", async () => {
+    await wipe();
+    const same = env();
+    expect(runSeed(same).status).toBe(0);
+    await database.db.profile.updateMany({
+      where: { user: { username: "demo_one" } },
+      data: { dateOfBirth: new Date("1985-05-05T00:00:00.000Z"), firstName: "Edited" },
+    });
+
+    expect(runSeed(same).status).toBe(0);
+    const [one, two] = await demoProfiles();
+    expect(one).toMatchObject({ dateOfBirth: "1985-05-05", firstName: "Edited" });
+    expect(two).toMatchObject({ dateOfBirth: DEMO_DATE_OF_BIRTH, firstName: null });
+  });
+
+  it("gives no profile to a real account that holds a demo name (the account is skipped)", async () => {
+    await wipe();
+    await database.db.appUser.create({
+      data: {
+        id: "real-user",
+        name: "demo_one",
+        email: "real@example.test",
+        username: "demo_one",
+        displayUsername: "demo_one",
+      },
+    });
+
+    const run = runSeed(env());
+    expect(run.status, run.stderr).toBe(0);
+    expect(await database.db.profile.count({ where: { userId: "real-user" } })).toBe(0);
+    expect((await demoProfiles()).map((row) => row.username)).toEqual(["demo_two"]);
+  });
+
+  it("holds no clock in the seed file: the date is a constant, so no run can change it", () => {
+    const source = readFileSync(
+      fileURLToPath(new URL("../../prisma/seed/demo-accounts.ts", import.meta.url)),
+      "utf8",
+    );
+    expect(source).not.toMatch(/new Date\(\s*\)|Date\.now|todayInZone/);
   });
 });

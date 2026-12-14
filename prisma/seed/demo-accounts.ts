@@ -10,6 +10,12 @@ import type { AppEnv, EnvSource } from "../../src/server/config/env-schema.ts";
 
 export const DEMO_PASSWORD_VARIABLE = "PREVIEW_DEMO_PASSWORD";
 
+/**
+ * The synthetic date of birth of both demo accounts (NUT-19 T5, D-005): a constant, so a second run
+ * writes the same row and no clock can change it. It is an adult date for any date after 2008-01-01.
+ */
+export const DEMO_DATE_OF_BIRTH = "1990-01-01";
+
 export const DEMO_ACCOUNTS = [
   { username: "demo_one", email: "demo1@example.test" },
   { username: "demo_two", email: "demo2@example.test" },
@@ -62,6 +68,12 @@ export function resolveDemoPassword(env: EnvSource, appEnv: AppEnv): DemoPasswor
 
 type Outcome = "created" | "updated" | "unchanged" | "skipped";
 
+/** The result of one account: what happened, and the user the seed owns (none when skipped). */
+interface SeededAccount {
+  readonly outcome: Outcome;
+  readonly userId?: string;
+}
+
 /** Prisma reports a unique-index violation as `P2002`: another seed made the row first. */
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "P2002";
@@ -72,7 +84,7 @@ async function createDemoAccount(
   db: PrismaClient,
   account: DemoAccount,
   password: string,
-): Promise<void> {
+): Promise<string> {
   const userId = randomUUID();
   const passwordHash = await hashPassword(password);
   await db.appUser.create({
@@ -95,6 +107,7 @@ async function createDemoAccount(
       },
     },
   });
+  return userId;
 }
 
 interface DemoUser {
@@ -147,7 +160,7 @@ async function seedAccount(
   account: DemoAccount,
   password: string,
   mayRetry = true,
-): Promise<Outcome> {
+): Promise<SeededAccount> {
   const byName = await db.appUser.findUnique({
     where: { username: account.username },
     select: { id: true, accounts: { where: { providerId: "credential" } } },
@@ -159,23 +172,36 @@ async function seedAccount(
 
   if (byName === null && byEmail === null) {
     try {
-      await createDemoAccount(db, account, password);
-      return "created";
+      return { outcome: "created", userId: await createDemoAccount(db, account, password) };
     } catch (error) {
       if (mayRetry && isUniqueViolation(error)) return seedAccount(db, account, password, false);
       throw error;
     }
   }
-  if (byName === null || byEmail === null || byName.id !== byEmail.id) return "skipped";
-  return refreshDemoPassword(db, byName, password);
+  if (byName === null || byEmail === null || byName.id !== byEmail.id)
+    return { outcome: "skipped" };
+  return { outcome: await refreshDemoPassword(db, byName, password), userId: byName.id };
+}
+
+/**
+ * Gives a demo user the adult `profile` row sign-up would have written (NUT-19 T5). `ON CONFLICT DO
+ * NOTHING` (`skipDuplicates`): a profile that already exists is never overwritten, and a second run
+ * writes nothing. Accounts made before the `profile` table existed get their row on the next seed.
+ */
+async function ensureDemoProfile(db: PrismaClient, userId: string): Promise<void> {
+  await db.profile.createMany({
+    data: [{ userId, dateOfBirth: new Date(`${DEMO_DATE_OF_BIRTH}T00:00:00.000Z`) }],
+    skipDuplicates: true,
+  });
 }
 
 /** Seeds both demo accounts, one line of output per outcome that needs attention. Idempotent. */
 export async function seedDemoAccounts(db: PrismaClient, password: string): Promise<void> {
   const counts: Record<Outcome, number> = { created: 0, updated: 0, unchanged: 0, skipped: 0 };
   for (const account of DEMO_ACCOUNTS) {
-    const outcome = await seedAccount(db, account, password);
+    const { outcome, userId } = await seedAccount(db, account, password);
     counts[outcome] += 1;
+    if (userId !== undefined) await ensureDemoProfile(db, userId);
     if (outcome === "skipped") {
       console.log("demo account skipped: name or email already in use");
     }
