@@ -95,7 +95,7 @@
 | STORY-01.05 · NUT-15 | Responsive app shell and empty Diary, DS-01 (5) | Done (merged c979b6c) | — | ✅ E1 at 4527b22 (lint 0, tsc 0; build + unit QA) | ✅ CONDITIONAL GO, converted 2026-12-12 (E1–E6, gate-log 4cdcbdb) | ✅ QA ACCEPT w/ conditions (1187/0 all browsers; DEF-009/010/014 verified; DEF-011/012/013 deferred C36–C38) | PR #46 squash c979b6c; master run 48999081055 green on retry (Firefox chunk-load warning on attempt 1 → QA logs) |
 | STORY-01.06 · NUT-16 | Four-width checks, a11y baseline, DS-01 (3) | Changes Requested (round 1 fix pass; PR #71 draft) | developer | ✅ 574836f (189/189 new specs, 3 browsers) | round 1: 3 × RC (STD-01/QLT-01, QLT-02, PRF-01 CI timeout), security AWC | | Merges last: /register rows now, /login + /more rows after NUT-18 (full ACs, D-021); QA after rows |
 | STORY-02.01 · NUT-17 | Register, password rules, strength meter, AUTH-01/02 (8) | Done (merged 8ff71a3) | — | ✅ ac9c5b4 | ✅ CONDITIONAL GO 2026-12-13 (round 2 AWC ×4 with SEC-01 accepted under D-013/C48) | ✅ CONDITIONAL GO (QA ACCEPT 10/10; DEF-019 closed; DEF-021 → NUT-19, C50) | PR #63 at e91e955; D-032; C48–C52; #74 |
-| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | In Review (stacked on NUT-17) | reviewers + QA | ✅ 5dccd71 | | | |
+| STORY-02.02 · NUT-18 | Log in/out, case-insensitive IDs, AUTH-10/11 (5) | In Review round 2 (PR #76, head 3e5b53e) | reviewers + QA | ✅ 5dccd71; fixes 3e5b53e | round 1: 3 × RC, perf AWC | round 1 REJECT (DEF-022) | |
 | STORY-03.01 · NUT-19 | 18+ gate on date of birth, PROF-04 (3) | In Progress (stacked on NUT-17) | developer | | | | |
 
 ## Open Questions
@@ -180,6 +180,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-13 | developer | NUT-18 round 1 fix pass: PR #76 open at 3e5b53e (master + QA branch merged; DEF-022/SEC-02, QLT-01, STD-01..07, QLT-02..07, SEC-03..05, SEC-09, PRF-02 fixed; SEC-01/PRF-03 C48, PRF-01 C51, SEC-06 declined); e2e 1,931 pass, 3 DEF-023 timeouts; /login 201,389 B; CI e2e timeout 35 min. Round 2 launched: standards, quality, security re-review + QA re-verify. NUT-19: merge master + DEF-021 fix (C50) started | NUT-18 14958, 14959; NUT-19 14960 |
 | 2026-12-13 | developer | NUT-16 round 1 fixes committed (18a2442 pushed, 5214d1e local; all items fixed except QLT-05 part declined, PRF-02 → architect); /register row added; CI e2e split per browser. Locked e2e queued. Duplicate lock ticket (pid 217650) left by the developer; removal was denied to it by the permission system, so it is NOT removed on its behalf. Reported to the delivery lead. Merge order NUT-18 → NUT-19 → NUT-16 (DOB changes /register tab order) | NUT-16 |
 | 2026-12-13 | qa-engineer | NUT-18 QA REJECT at 5dccd71: 9/10 ACs; DEF-022 Sev-2 open redirect (= SEC-02, NUT-95/#73) with it.fails/test.fail markers; DEF-023 Sev-4 test-infra (NUT-96/#75); NUT-18 specs 365/0 on re-run; /login 202,144 B; qa head ae4cfbf. Developer merges QA branch into the fix pass | NUT-18 14957 |
 | 2026-12-13 | reviewers + orchestrator | NUT-16 round 1 at 574836f (PR #71): standards RC (STD-01), quality RC (QLT-01 same bug, QLT-02 focus-ring false pass), performance RC (PRF-01 CI e2e 20 min limit, master push already 18:49), security AWC. Consolidated; developer fix pass + /register rows. NUT-18 developer adds CI timeout 35 min stopgap | NUT-16 14951-14956 |
