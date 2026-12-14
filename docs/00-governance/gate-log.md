@@ -582,6 +582,23 @@ DEF-005 is **not** in the pass: it is deferred (C29). Performance is not re-run,
 **Deferred Minors:** QLT-07, QLT-08 (and SEC-06 residual = QLT-08) → #41 tech debt. Optional: 1 s-delay AC8-13b variant to discriminate on Firefox/WebKit (QA offer) → #41.
 **C35:** closed on merge of PR #44.
 
+## Story gate (lean: G6 + G7) — C51 / PR #78 (NUT-18 gate condition, #70, test/CI-only) — 2026-12-14
+
+**Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 0d7eb58.
+
+| Check | Result | Evidence |
+|---|---|---|
+| G5 lint/type/unit | Pass (QA author: prettier, eslint, tsc clean; vitest `tests/scripts` + nfr-and-csp; quality re-ran 149/149) | PR #78 comment 7702057277 |
+| 4 reviewer verdicts | round 2: standards AWC, quality AWC, performance AWC, security APPROVE | `docs/06-reviews/C51-PR78/*-r2.md` |
+| Open Blocker/Critical/Major | 0 (STD-01, PRF-01..03 Major closed round 2 per architecture v1.0.11 §7 R1–R6) | same; `consolidated.md` |
+| Measurement (C51 widened) | Met: signed-in Diary ends on exactly `/diary/2026-11-18` in 3/3 runs; LCP median 1,338 ms, CLS 0; probes 7–13 ms; mobile `/login` TTFB recorded (563 ms throttled = 562.5 emulated; 12 ms unthrottled) | nfr.yml 49302540226; #70 comment 7702053762 |
+| Secret hygiene | Gitleaks hit on synthetic fixture in d391c83: security confirmed synthetic, `.gitleaksignore` exact fingerprints accepted (SEC-07) | security-r2.md |
+| CI | Green, run 49305159441 at 0d7eb58 | PR #78 |
+| Rebuttal pending | None | — |
+
+**Deferred Minors/Info:** QLT-09 (= PRF-10), STD-14..18, Info items → #81. STD-10 (branch prefix) accepted for this PR.
+**C51:** closed on merge of PR #78. **C38:** architect part settled (v1.0.11, no rewrite of `/`, follow-up #79); QA part closes after one green `nfr.yml` dispatch on `master`. **For master:** RISK-019 triggers → 1,620 ms LCP and 200 ms probe warn (architect ruling); DEF-013 closure (QA + master).
+
 ## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.05 · NUT-15 — 2026-12-12
 
 - **Decision:** **NO-GO for merge (attempt 1)**, with a short fix pass and a recorded conversion. When exit criteria E1–E6 below all hold, the gate becomes **CONDITIONAL GO** with conditions C36–C39. The orchestrator records the conversion without calling master again (the NUT-14 pattern, D-022 (3)).
