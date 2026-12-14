@@ -3,6 +3,8 @@ import { z } from "@/lib/zod-config";
 import {
   EMAIL_LOCAL_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
+  hasLetter,
+  hasNumber,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
@@ -19,9 +21,6 @@ import {
 
 // Re-exported so the server side keeps one import path for the whole contract.
 export * from "./auth-fields";
-
-const hasLetter = (value: string): boolean => /\p{L}/u.test(value);
-const hasNumber = (value: string): boolean => /\p{Nd}/u.test(value);
 
 const username = z
   .string({ error: "usernameInvalid" })
@@ -59,3 +58,13 @@ const password = z
 export const registerSchema = z.object({ username, email, dateOfBirth, password });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Whether a value has the shape of a User ID (3 to 20 letters, digits or underscores, ASCII only). */
+export function isValidUsername(value: string): boolean {
+  return username.safeParse(value).success;
+}
+
+/** Whether a value has the shape of an email address, by the same rule as sign-up. */
+export function isValidEmail(value: string): boolean {
+  return email.safeParse(value).success;
+}

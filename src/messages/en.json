@@ -15,7 +15,8 @@
     "testVersion": {
       "title": "Test version",
       "body": "Use made-up names only. Please do not enter real health details."
-    }
+    },
+    "logOut": "Log out"
   },
   "Nav": {
     "groups": {
@@ -82,6 +83,33 @@
         "underAge": "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.",
         "validation": "Check the fields below and try again.",
         "conflict": "We could not create your account. Check your details and try again.",
+        "internal": "Something went wrong on our side. Please try again in a moment."
+      }
+    },
+    "login": {
+      "documentTitle": "Log in",
+      "title": "Log in",
+      "fields": {
+        "identifier": {
+          "label": "User ID or email"
+        },
+        "password": {
+          "label": "Password",
+          "show": "Show password"
+        }
+      },
+      "submit": "Log in",
+      "submitting": "Logging in...",
+      "register": {
+        "prompt": "New to Nutrelia?",
+        "link": "Create an account"
+      },
+      "summaryTitle": "Check these before you continue",
+      "errors": {
+        "identifierRequired": "Enter your User ID or email.",
+        "passwordRequired": "Enter your password.",
+        "validation": "Check the fields below and try again.",
+        "invalidCredentials": "That ID or password is not right. Check both and try again.",
         "internal": "Something went wrong on our side. Please try again in a moment."
       }
     }
@@ -187,5 +215,9 @@
       "tooltipButton": "What is a tooltip?",
       "tooltipBody": "A short hint on hover or keyboard focus."
     }
+  },
+  "More": {
+    "documentTitle": "More",
+    "title": "More"
   }
 }

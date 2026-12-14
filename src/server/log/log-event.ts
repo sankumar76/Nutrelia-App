@@ -17,3 +17,17 @@ export interface LogFields {
 export function logError(event: string, fields: LogFields = {}): void {
   console.error(JSON.stringify({ level: "error", event, ...fields }));
 }
+
+/**
+ * Writes one structured security or audit line that is not a fault (a log-in succeeded, a log-out).
+ * The same fixed fields as `logError`, so it can carry no identifier, password or message. The
+ * user ID and request ID join it with the logger story (STORY-01.08, architecture section 8).
+ */
+export function logInfo(event: string, fields: LogFields = {}): void {
+  console.info(JSON.stringify({ level: "info", event, ...fields }));
+}
+
+/** A refusal worth seeing in the log (a failed log-in): not a fault, but a trail for an attack. */
+export function logWarn(event: string, fields: LogFields = {}): void {
+  console.warn(JSON.stringify({ level: "warn", event, ...fields }));
+}

@@ -3,7 +3,7 @@ import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 import { keepFocusOnPress } from "./keep-focus-on-press";
 
-interface RegisterSubmitButtonProps {
+interface AuthSubmitButtonProps {
   readonly busy: boolean;
   readonly label: string;
   readonly busyLabel: string;
@@ -11,8 +11,11 @@ interface RegisterSubmitButtonProps {
   readonly ref: Ref<HTMLButtonElement>;
 }
 
-/** "Create account", with a spinner and "Creating account..." while the request runs (AC-10). */
-export function RegisterSubmitButton({ busy, label, busyLabel, ref }: RegisterSubmitButtonProps) {
+/**
+ * The submit button of the register and log-in forms: its label, then a spinner and the busy label
+ * while the request runs (register AC-10, log-in UX 4.4).
+ */
+export function AuthSubmitButton({ busy, label, busyLabel, ref }: AuthSubmitButtonProps) {
   return (
     <Button
       ref={ref}

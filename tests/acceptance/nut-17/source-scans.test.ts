@@ -242,6 +242,19 @@ describe("AC9-09 secrets and configuration", () => {
       expect(readText(file), file).not.toMatch(/PREVIEW_DEMO_PASSWORD/);
     }
   });
+
+  // QLT-01: the NUT-18 seed tests take the variable's name from the seed (`DEMO_PASSWORD_VARIABLE`),
+  // so the rule above covers them. This one sees through that alias: a value written in a test, as
+  // `{ [PASSWORD_VARIABLE]: "literal" }`, must not pass either. Generated values (a call or a
+  // template with `${`) are the only kind a test may hand the seed.
+  it("no test passes a written-out demo password through the variable's alias", () => {
+    for (const file of filesUnder("tests").filter((name) => /\.(ts|tsx)$/.test(name))) {
+      if (/nut-17\/source-scans/.test(file)) continue;
+      expect(readText(file), file).not.toMatch(
+        /\[(?:DEMO_)?PASSWORD_VARIABLE\]\s*:\s*["'`][^"'`$]{8,}["'`]/,
+      );
+    }
+  });
 });
 
 describe("G-03 no Checkbox in the register form (the C30 gate rule)", () => {
@@ -326,7 +339,8 @@ describe("AC7-06 / AC10-16 Zod and the form are built the approved way", () => {
     const form =
       code("src/components/auth/register-form.tsx") +
       code("src/components/auth/use-register-form.ts") +
-      code("src/components/auth/register-text-field.tsx") +
+      // NUT-18 renamed the shared field to auth-text-field.tsx: both forms use it.
+      code("src/components/auth/auth-text-field.tsx") +
       code("src/components/auth/password-field.tsx");
     expect(form).toMatch(/useForm</);
     expect(form).toMatch(/contracts\/auth/);

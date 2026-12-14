@@ -5,11 +5,13 @@ import messages from "@/messages/en.json";
 // and the redirect on success. The service is stubbed here; the real one runs in
 // tests/integration/auth-register.test.ts.
 
-const { redirect, registerUser } = vi.hoisted(() => ({
+const { redirect, registerUser, loginUser, logoutUser } = vi.hoisted(() => ({
   redirect: vi.fn((): never => {
     throw new Error("NEXT_REDIRECT");
   }),
   registerUser: vi.fn(),
+  loginUser: vi.fn(),
+  logoutUser: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ redirect }));
@@ -17,8 +19,9 @@ vi.mock("next-intl/server", async () =>
   (await import("../../tests/support/intl")).intlServerMock(),
 );
 vi.mock("@/server/services/auth-service", () => ({ registerUser }));
+vi.mock("@/server/services/login-service", () => ({ loginUser, logoutUser }));
 
-const { registerAction } = await import("./auth");
+const { registerAction, loginAction, logoutAction } = await import("./auth");
 const errors = messages.Auth.register.errors;
 
 // Synthetic dates only. The server clock is faked: 06:00 UTC on 18 Dec 2026 is 11:30 IST the same day.
@@ -36,6 +39,8 @@ beforeEach(() => {
   vi.setSystemTime(new Date(NOW));
   redirect.mockClear();
   registerUser.mockReset();
+  loginUser.mockReset();
+  logoutUser.mockReset();
 });
 
 afterEach(() => {
@@ -270,5 +275,128 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
     registerUser.mockClear();
     await expect(registerAction({ ...VALID, dateOfBirth: "2008-12-18" })).resolves.toEqual(blocked);
     expect(registerUser).not.toHaveBeenCalled();
+  });
+});
+
+// NUT-18: log in and log out.
+const loginErrors = messages.Auth.login.errors;
+const LOGIN = { identifier: "SanKumar", password: "Tr0ub4dor&3 horse" };
+
+describe("loginAction", () => {
+  // Today's Diary is read from the clock: 12:00 UTC is 17:30 on the 18th in the app's zone.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("redirects straight to today's Diary after a successful log-in (AC-1)", async () => {
+    loginUser.mockResolvedValue({ ok: true });
+    await expect(loginAction(LOGIN)).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
+    expect(loginUser).toHaveBeenCalledExactlyOnceWith(LOGIN);
+  });
+
+  it("trims the identifier and never the password (AC-1)", async () => {
+    loginUser.mockResolvedValue({ ok: true });
+    await expect(
+      loginAction({ identifier: "  sankumar ", password: " Tr0ub4dor " }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(loginUser).toHaveBeenCalledExactlyOnceWith({
+      identifier: "sankumar",
+      password: " Tr0ub4dor ",
+    });
+  });
+
+  it("follows a same-site next path (AC-1)", async () => {
+    loginUser.mockResolvedValue({ ok: true });
+    await expect(loginAction({ ...LOGIN, next: "/diary/2026-11-18" })).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
+  });
+
+  it.each([
+    "https://evil.example",
+    "//evil.example",
+    "/\\evil.example",
+    "javascript:alert(1)",
+    "/login",
+    "/api/auth/sign-out",
+    42,
+    ["/more"],
+  ])("ignores the foreign or unsafe next %j and goes to the Diary (AC-5)", async (next) => {
+    loginUser.mockResolvedValue({ ok: true });
+    await expect(loginAction({ ...LOGIN, next })).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
+  });
+
+  it("answers empty fields with the two texts and calls no service (AC-4)", async () => {
+    const result = await loginAction({ identifier: "", password: "" });
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "VALIDATION",
+        message: loginErrors.validation,
+        fieldErrors: {
+          identifier: [loginErrors.identifierRequired],
+          password: [loginErrors.passwordRequired],
+        },
+      },
+    });
+    expect(loginUser).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it.each([null, undefined, "text", 42, [], {}])(
+    "rejects the non-form input %j without calling the service (AC-4)",
+    async (input) => {
+      const result = await loginAction(input);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe("VALIDATION");
+      expect(loginUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it("answers a wrong ID or password with one UNAUTHENTICATED result and no field (AC-3)", async () => {
+    loginUser.mockResolvedValue({ ok: false, failure: "invalid_credentials" });
+    const result = await loginAction(LOGIN);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: loginErrors.invalidCredentials },
+    });
+    expect(loginErrors.invalidCredentials).toBe(
+      "That ID or password is not right. Check both and try again.",
+    );
+    if (!result.ok) expect(result.error).not.toHaveProperty("fieldErrors");
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("a real failure is INTERNAL with its own text and reveals nothing (AC-3)", async () => {
+    loginUser.mockResolvedValue({ ok: false, failure: "internal" });
+    const result = await loginAction(LOGIN);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "INTERNAL", message: loginErrors.internal },
+    });
+    expect(JSON.stringify(result)).not.toContain(LOGIN.identifier);
+    expect(JSON.stringify(result)).not.toContain(LOGIN.password);
+  });
+});
+
+describe("logoutAction", () => {
+  it("ends the session and sends the person to the login page (AC-6)", async () => {
+    logoutUser.mockResolvedValue(undefined);
+    await expect(logoutAction()).rejects.toThrow("NEXT_REDIRECT");
+    expect(logoutUser).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/login");
+  });
+
+  it("does not claim success when ending the session fails (AC-6)", async () => {
+    logoutUser.mockRejectedValue(new Error("database down"));
+    await expect(logoutAction()).rejects.toThrow("database down");
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

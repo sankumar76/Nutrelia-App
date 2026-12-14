@@ -1,16 +1,17 @@
 "use client";
 
 import { useRef } from "react";
+import { AuthErrorSummary } from "./auth-error-summary";
+import { AuthSubmitButton } from "./auth-submit-button";
+import { AuthTextField } from "./auth-text-field";
 import { PasswordField } from "./password-field";
+import { PasswordStrength } from "./password-strength";
 import type { RegisterFormLabels } from "./register-labels";
-import { RegisterErrorSummary } from "./register-error-summary";
-import { RegisterSubmitButton } from "./register-submit-button";
-import { RegisterTextField } from "./register-text-field";
 import { useRegisterForm } from "./use-register-form";
 
 /**
- * The register form (SCR-02, AC-1 to AC-5, AC-10; NUT-19 AC-2, AC-4, AC-8). Behaviour is in `useRegisterForm`; the refusals
- * of the server are mapped in `register-outcome.ts`.
+ * The register form (SCR-02, AC-1 to AC-5, AC-10; NUT-19 AC-2, AC-4, AC-8). Behaviour is in
+ * `useRegisterForm`; the refusals of the server are mapped in `auth-outcome.ts`.
  *
  * A few lines over the 40-line guideline (coding standards section 1) by design: the body is
  * declarative markup, one element per field, with no branches. A new field adds one element here.
@@ -24,7 +25,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
   return (
     <form method="post" noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
       {form.summary !== null && form.summaryVisible ? (
-        <RegisterErrorSummary
+        <AuthErrorSummary
           ref={summaryRef}
           summary={form.summary}
           items={form.items}
@@ -33,7 +34,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         />
       ) : null}
 
-      <RegisterTextField
+      <AuthTextField
         control={form.control}
         name="username"
         label={labels.username.label}
@@ -42,7 +43,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         autoComplete="username"
         announceError={announceError}
       />
-      <RegisterTextField
+      <AuthTextField
         control={form.control}
         name="email"
         label={labels.email.label}
@@ -50,7 +51,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         autoComplete="email"
         announceError={announceError}
       />
-      <RegisterTextField
+      <AuthTextField
         control={form.control}
         name="dateOfBirth"
         label={labels.dateOfBirth.label}
@@ -61,13 +62,25 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         blockedBy={form.summary === "underage" ? form.summaryId : undefined}
       />
       <PasswordField
+        // A new key after each 18+ block puts show/hide back to hidden (AC-8).
         key={form.blocks}
         control={form.control}
-        labels={labels}
+        name="password"
+        label={labels.password.label}
+        showLabel={labels.password.show}
+        autoComplete="new-password"
+        hint={labels.password.hint}
+        renderStrength={(password) => (
+          <PasswordStrength
+            password={password}
+            label={labels.strength.label}
+            text={labels.strength.text}
+          />
+        )}
         announceError={announceError}
       />
 
-      <RegisterSubmitButton
+      <AuthSubmitButton
         ref={submitRef}
         busy={form.busy}
         label={labels.submit}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LOGIN_PATH } from "@/lib/safe-next";
 import { keepFocusOnPress } from "./keep-focus-on-press";
 
 /**
@@ -12,7 +13,7 @@ import { keepFocusOnPress } from "./keep-focus-on-press";
 export function RegisterLoginLink({ children }: { readonly children: ReactNode }) {
   return (
     <Link
-      href="/login"
+      href={LOGIN_PATH}
       onMouseDown={keepFocusOnPress}
       className="text-brand-ink inline-flex min-h-(--tap) items-center font-semibold underline underline-offset-4"
     >
