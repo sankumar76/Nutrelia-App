@@ -92,9 +92,11 @@ test.describe("AC1 the full menu at 1024 and wider", () => {
       "track",
       "diary",
     ]);
-    for (const forbidden of ["Foods", "My Foods", "Settings", "Log out", "Add food"]) {
+    for (const forbidden of ["Foods", "My Foods", "Settings", "Add food"]) {
       expect(text, forbidden).not.toContain(forbidden);
     }
+    // NUT-18 adds the Log out button to the user card.
+    expect(text).toContain("Log out");
     const logo = page.getByRole("link", { name: COPY.logoName });
     await expect(logo).toHaveCount(1);
     await expect(logo).toBeVisible();
@@ -233,7 +235,7 @@ test.describe("AC2 the rail at 768 to 1023", () => {
 
 test.describe("AC3 the phone bottom bar below 768", () => {
   for (const width of [320, 360, 767]) {
-    test(`${String(width)}: no side menu anywhere, a 64 px bar, one centred tab, 56 px header (AC3-01, 04, 05, 12, 13)`, async ({
+    test(`${String(width)}: no side menu anywhere, a 64 px bar, two centred tabs, 56 px header (AC3-01, 04, 05, 12, 13)`, async ({
       page,
     }) => {
       await open(page, width, 740);
@@ -245,10 +247,14 @@ test.describe("AC3 the phone bottom bar below 768", () => {
       expect(bar.height).toBeGreaterThanOrEqual(BOTTOM_BAR_PX);
       expect(Math.round(bar.y + bar.height)).toBe(740);
       expect(bar.width).toBe(width);
+      // Diary and More (NUT-18): each tab is at most 120 px wide and the pair is centred on the bar.
       const tab = await box(bottomBar(page).getByRole("link", { name: "Diary", exact: true }));
-      expect(tab.width).toBeLessThanOrEqual(120);
-      expect(tab.height).toBeGreaterThanOrEqual(44);
-      expect(Math.abs(tab.x + tab.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+      const more = await box(bottomBar(page).getByRole("link", { name: "More", exact: true }));
+      for (const each of [tab, more]) {
+        expect(each.width).toBeLessThanOrEqual(120);
+        expect(each.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(Math.abs((tab.x + more.x + more.width) / 2 - width / 2)).toBeLessThanOrEqual(1);
       await expect(bottomBar(page).locator('a[aria-current="page"]')).toHaveCount(1);
       const head = await box(header(page));
       expect(head.height).toBe(PHONE_HEADER_PX);

@@ -140,7 +140,7 @@ test.describe("AC7-07 Tab order follows the visual order", () => {
   }) => {
     await openPage(page, 360);
     const stops = await tabStops(page);
-    expect(stops).toEqual([`a:${COPY.skipLink}`, `a:${COPY.logoName}`, "a:Diary"]);
+    expect(stops).toEqual([`a:${COPY.skipLink}`, `a:${COPY.logoName}`, "a:Diary", "a:More"]);
   });
 });
 

@@ -3,8 +3,8 @@ import { DIARY_ROOT } from "@/lib/dates";
 
 /**
  * Navigation items of the app shell (architecture section 12 rows 10 and 11, A-ARCH-04). Items
- * appear as their features ship: set `enabled` when the route exists. At the end of NUT-15 only the
- * Diary is enabled. `labelKey` is a key below `Nav` in `src/messages/en.json`.
+ * appear as their features ship: set `enabled` when the route exists. At the end of NUT-18 the Diary
+ * and, on the phone bar, More are enabled. `labelKey` is a key below `Nav` in `src/messages/en.json`.
  * Nothing outside this file names a feature item.
  */
 export interface NavItem {
@@ -55,7 +55,7 @@ export const SIDEBAR_GROUPS: readonly NavGroup[] = [
   },
 ];
 
-/** Phone bottom bar (below 768 px). More arrives with STORY-02.02. */
+/** Phone bottom bar (below 768 px). More (Log out) arrived with STORY-02.02. */
 export const BOTTOM_BAR_ITEMS: readonly NavItem[] = [
   {
     id: "diary",
@@ -66,7 +66,7 @@ export const BOTTOM_BAR_ITEMS: readonly NavItem[] = [
     opensToday: true,
   },
   { id: "foods", labelKey: "items.foods", href: "/foods", icon: AppleIcon, enabled: false },
-  { id: "more", labelKey: "items.more", href: "/more", icon: EllipsisIcon, enabled: false },
+  { id: "more", labelKey: "items.more", href: "/more", icon: EllipsisIcon, enabled: true },
 ];
 
 /** Groups that still have an enabled item, each reduced to those items (no orphan group label). */

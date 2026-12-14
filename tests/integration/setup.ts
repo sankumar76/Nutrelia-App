@@ -129,6 +129,17 @@ export async function createDatabase(): Promise<TestDatabase> {
   };
 }
 
+/**
+ * The environment of a child that runs the seed: `APP_ENV` defaults to `ci`, because the seed
+ * refuses to start without an allowed one (architecture section 9.2 rule 4, NUT-18 AC-10). The shell's
+ * own value, then the caller's, win over the default.
+ */
+export function seedEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+): NodeJS.ProcessEnv {
+  return { ...process.env, APP_ENV: process.env["APP_ENV"] ?? "ci", ...env };
+}
+
 /** Runs the Prisma CLI in the repository with the given environment overrides. */
 export function runPrisma(
   args: readonly string[],
@@ -137,7 +148,7 @@ export function runPrisma(
   return spawnSync(
     process.execPath,
     [resolve(ROOT, "node_modules", "prisma", "build", "index.js"), ...args],
-    { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env } },
+    { cwd: ROOT, encoding: "utf8", env: seedEnvironment(env) },
   );
 }
 
@@ -162,7 +173,7 @@ export function runSeed(env: Readonly<Record<string, string>>): SpawnSyncReturns
   return spawnSync(process.execPath, ["prisma/seed/index.ts"], {
     cwd: ROOT,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: seedEnvironment(env),
   });
 }
 

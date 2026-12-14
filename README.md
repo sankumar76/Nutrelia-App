@@ -41,7 +41,7 @@ BETTER_AUTH_SECRET=
 | `npm run db:down`    | Stops it; the data stays. `docker compose down -v` also deletes the data                      |
 | `npm run db:migrate` | `prisma migrate dev`: create and apply a migration after a schema change                      |
 | `npm run db:deploy`  | `prisma migrate deploy`: apply the committed migrations (what the preview build does)         |
-| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent                                  |
+| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent. Needs `APP_ENV` (see below)     |
 | `npm run db:drift`   | Fails when `schema.prisma` and the migrations disagree (exit 2). Needs `SHADOW_DATABASE_URL`  |
 
 Rules (architecture section 5.3): schema changes go through Prisma Migrate only, never by hand. Migrations follow
@@ -77,6 +77,20 @@ Two probe routes (architecture section 6), both public and uncached:
   `503 { "status": "error", "db": "down" }`, with no other data. It is for people, QA, CI and incident checks, and
   must **never be monitored, polled or scheduled**: Neon suspends compute after 5 minutes idle, so a poll every few
   minutes keeps the database awake around the clock and uses up the free compute allowance.
+
+### Seed and the demo accounts
+
+The seed refuses to start unless `APP_ENV` is exactly `local`, `ci` or `preview` and the `vercel-build` guard
+(`VERCEL_ENV`, `VERCEL_TARGET_ENV`) allows the run; otherwise it exits 1 before it opens any database connection and
+writes nothing. It then creates two demo accounts, `demo_one` and `demo_two` (emails `demo1@example.test` and
+`demo2@example.test`, email marked verified), both with the password in `PREVIEW_DEMO_PASSWORD`. Set that variable in
+the Vercel **Preview** environment, never in a committed file. Generate it in a password manager: 16 to 128 characters
+with a letter and a number, used nowhere else (the seed refuses a weaker value, because the demo IDs are public and
+there is no log-in throttle until AUTH-06). If it is missing: on `local` and `ci` the demo accounts are
+skipped with one notice (so CI needs no secret); on `preview` the seed fails and names the variable. A second run changes
+nothing; if the password changed, only the demo accounts' password hash is replaced. A real user who already holds one of
+the two User IDs or emails is never touched (the seed prints `demo account skipped` and carries on). The password is never
+printed.
 
 ### Preview build (`vercel-build`)
 
@@ -149,7 +163,7 @@ A row has this shape (all fields are documented in `e2e/routes.ts`):
 ```
 
 - `name` and `path` are unique (a Vitest test checks the list). Give a dynamic route a concrete value, such as a fixed date.
-- `auth: true` opens the page in the project's default context, which carries the session that `e2e/global-setup.ts` saves to the git-ignored `playwright/.auth/` folder after registering a synthetic user through the form (no real account, no committed credential). `auth: false` opens it in a clean context with no cookies, which is also what a signed-in-only redirect needs.
+- `auth: true` opens the page in the project's default context, which carries the session that `e2e/global-setup.ts` saves to the git-ignored `playwright/.auth/` folder after registering a synthetic user through the form (no real account, no committed credential). `auth: false` opens it in a clean context with no cookies, which is also what a signed-in-only redirect needs. Every `auth: true` row is also opened as a guest by `e2e/signed-out.spec.ts`, which expects a 307 to `/login?next=<path>`: a signed-in screen that forgets its session guard fails there by name.
 - Every spec first checks the HTTP status (`status`, default 200) and the path the browser ends on (`finalPath`, default `path`),
   so a typo, a 404 or a redirect to Log in fails with the row's name instead of being measured as if it were the page.
 - `mainTabOrder` pins the order of the controls inside `<main>`, so the keyboard check compares the page with a list written by a person and not only with itself. Each entry is the control's `aria-label`, else the text of its `<label>`, else its visible text (the helper does not compute the full accessible name). Use `[]` for a page with no control of its own. A status of 3xx is rejected: the browser follows redirects, so describe one with `finalPath`.

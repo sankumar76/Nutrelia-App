@@ -84,6 +84,8 @@ jobs:
     name: e2e (${{ matrix.browser }})
     needs: quality
     runs-on: ubuntu-latest
+    # Each job runs one browser, so the 20-minute limit is enough again; it replaces the 35-minute
+    # stopgap that NUT-18 set for the single 3-browser job (PRF-01, RISK-014).
     timeout-minutes: 20
     # One job per browser, run in parallel: a push to master runs Chromium, Firefox and WebKit side by
     # side, so the wall time stays that of one browser as the screen registry grows (NUT-16 PRF-01).

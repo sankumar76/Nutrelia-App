@@ -124,3 +124,36 @@ export async function registerThroughForm(page: Page, credentials: Credentials):
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
 }
+
+/** Opens /login (optionally with a `next` value, typed as given) and waits until the form is interactive. */
+export async function openLogin(page: Page, next?: string): Promise<void> {
+  await page.goto(next === undefined ? "/login" : `/login?next=${next}`);
+  await waitForAppReady(page);
+}
+
+/** Fills the log-in form by its labels, as a person would. */
+export async function fillLoginForm(
+  page: Page,
+  identifier: string,
+  password: string,
+): Promise<void> {
+  await page.getByLabel("User ID or email").fill(identifier);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+}
+
+/** Logs in through the real page and waits for today's Diary. */
+export async function loginThroughForm(
+  page: Page,
+  identifier: string,
+  password: string,
+): Promise<void> {
+  await openLogin(page);
+  await fillLoginForm(page, identifier, password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+}
+
+/** The name of the session cookie Better Auth sets (without the `__Secure-` prefix used on HTTPS). */
+export function isSessionCookie(name: string): boolean {
+  return name.endsWith("better-auth.session_token");
+}

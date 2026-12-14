@@ -158,14 +158,14 @@ test.describe("AC-7 keyboard and focus", () => {
     });
   }
 
-  test("Tab order on the website: skip link, logo, Diary, menu button", async ({
+  test("Tab order on the website: skip link, logo, Diary, Log out, menu button", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName === "webkit", "WebKit does not Tab to links by default");
     await openDiary(page, WIDTHS.site1440);
     const names: string[] = [];
-    for (let stop = 0; stop < 4; stop += 1) {
+    for (let stop = 0; stop < 5; stop += 1) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -180,6 +180,7 @@ test.describe("AC-7 keyboard and focus", () => {
       "Skip to main content",
       "Nutrelia, go to Diary",
       "Diary",
+      "Log out",
       "Collapse menu",
     ]);
   });
