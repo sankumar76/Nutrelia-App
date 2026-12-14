@@ -266,3 +266,26 @@ test.describe("AC-5 there is no second door", () => {
     expect(response.status()).toBe(404);
   });
 });
+
+test.describe("the date field adds no layout shift under a held first press (DEF-019, DEF-021)", () => {
+  const HELD_MS = 150;
+
+  test("with an empty date and an invalid password, a held press on Log in opens the log in page", async ({
+    page,
+  }) => {
+    await openRegister(page);
+    await fillRegisterForm(page, { ...uniqueCredentials("shiftlink"), dateOfBirth: "" });
+    await page.getByLabel("Password", { exact: true }).fill("abc");
+    await page.getByRole("link", { name: t.login.link }).click({ delay: HELD_MS });
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("with an empty date, a held press on Create account sends the form and shows the date message", async ({
+    page,
+  }) => {
+    await openRegister(page);
+    await fillRegisterForm(page, { ...uniqueCredentials("shiftbtn"), dateOfBirth: "" });
+    await page.getByRole("button", { name: t.submit }).click({ delay: HELD_MS });
+    await expect(formAlert(page)).toContainText(`Date of birth: ${INVALID}`);
+  });
+});
