@@ -36,5 +36,14 @@ its defects will be appended here as a QA section and fixed in the same loop.
 
 Info items (STD, QLT-07..10, PRF, SEC-06..10) are in the individual reports; action optional.
 
+## QA (round 1, at 5dccd71): REJECT — qa/NUT-18-test-design ae4cfbf, docs/07-qa/NUT-18-test-report.md
+
+9 of 10 ACs pass; AC-5 fails.
+
+| # | ID | Sev | Where | Issue | Fix |
+|---|----|-----|-------|-------|-----|
+| Q1 | DEF-022 (NUT-95, #73) = SEC-02 | Sev-2 | `src/lib/safe-next.ts` | Open redirect: `/.//evil.example`, `/%2e//evil.example`, `/..//evil.example`, `/a/..//evil.example` collapse to `//evil.example`; reproduced in all 3 browsers | Same fix as item 1. QA's `it.fails` (Vitest) and `test.fail` (e2e) markers for DEF-022 must be removed in the fix commit so the tests assert the fix |
+| Q2 | DEF-023 (NUT-96, #75) | Sev-4 | NUT-15 `no-sideways-scroll`, `banner-cookie` specs | Test-infra: 30 s timeouts in Firefox/WebKit with 2 workers, pass with 1; not caused by NUT-18 | No action in this story (QA follow-up) |
+
 ## UX ruling (Jira NUT-18 14921, review-notes 7834a15)
 Two Log out buttons on `/more` at ≥1024 px are correct (one in `main`, one in `nav`). No code change; QA rewords AC7-05.
