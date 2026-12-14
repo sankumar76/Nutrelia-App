@@ -35,15 +35,18 @@ describe("the oracle itself (so a wrong oracle cannot give a wrong pass)", () =>
       todays.push(addDays("2026-01-01", Math.floor(random() * 365 * 74)));
     }
     let pairs = 0;
+    const disagreements: string[] = [];
     for (const today of todays) {
       const edge = yearsBefore(today, 18);
       for (let offset = -1200; offset <= 1200; offset += 1) {
         const dob = addDays(edge, offset);
         if (dob < "1900-01-01") continue;
         pairs += 1;
-        expect(oracleTuples(dob, today), `${dob} vs ${today}`).toBe(oracleCutoff(dob, today));
+        if (oracleTuples(dob, today) !== oracleCutoff(dob, today))
+          disagreements.push(`${dob} vs ${today}`);
       }
     }
+    expect(disagreements).toEqual([]);
     expect(pairs).toBeGreaterThan(700_000);
   });
 });

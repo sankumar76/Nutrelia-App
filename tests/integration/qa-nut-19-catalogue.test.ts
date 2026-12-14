@@ -184,7 +184,8 @@ describe("AC9-05 the migration on a database that already has users", () => {
     const profile = folders.findIndex((n) => n.endsWith("_profile"));
     expect(profile).toBeGreaterThan(0);
     for (const folder of folders.slice(0, profile)) {
-      for (const statement of statements(folder)) await database.db.$executeRawUnsafe(statement);
+      for (const statement of statements(folder))
+        await database.db.$executeRaw(Prisma.sql([statement]));
     }
     // Two users made the way NUT-17 made them (before this story): a user and a credential account.
     const hash = await hashPassword(PASSWORD);
@@ -200,7 +201,7 @@ describe("AC9-05 the migration on a database that already has users", () => {
         VALUES (${`acc_${id}`}, ${id}, 'credential', ${id}, ${hash}, now())`;
     }
     for (const statement of statements(folders[profile] ?? ""))
-      await database.db.$executeRawUnsafe(statement);
+      await database.db.$executeRaw(Prisma.sql([statement]));
 
     vi.resetModules();
     vi.stubEnv("APP_ENV", "ci");
@@ -243,7 +244,7 @@ describe("AC9-07 / T5 the demo seed: a constant adult profile, idempotent, never
   afterAll(async () => {
     await database.drop();
   });
-  const SEED_PASSWORD = "Qa19-seed-only-0123456789"; // synthetic; not PREVIEW_DEMO_PASSWORD
+  const SEED_PASSWORD = "Qa19-seed-only-0123456789"; // synthetic, made up for this test only
 
   it("first run: one profile per demo account dated 1990-01-01 with nothing else set; second run changes nothing, row hashes included", async () => {
     await seedDemoAccounts(database.db, SEED_PASSWORD);

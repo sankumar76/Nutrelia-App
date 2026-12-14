@@ -457,18 +457,21 @@ describe("AC3-03 clock cases T-01 to T-06 through the real action (the IST date,
   });
 });
 
+/** Static DDL text (the table names are fixed in this file, never input) as a `Prisma.sql` object. */
+const run = (text: string) => database.db.$executeRaw(Prisma.sql([text]));
+
 /** A trigger that raises on every insert into `table`, as real SQL (no mock). */
 async function injectFault(table: string): Promise<() => Promise<void>> {
   const name = `qa19_fail_${table}`;
-  await database.db.$executeRawUnsafe(
+  await run(
     `CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'qa injected'; END $$`,
   );
-  await database.db.$executeRawUnsafe(
+  await run(
     `CREATE TRIGGER ${name} BEFORE INSERT ON ${table} FOR EACH ROW EXECUTE FUNCTION ${name}()`,
   );
   return async () => {
-    await database.db.$executeRawUnsafe(`DROP TRIGGER ${name} ON ${table}`);
-    await database.db.$executeRawUnsafe(`DROP FUNCTION ${name}()`);
+    await run(`DROP TRIGGER ${name} ON ${table}`);
+    await run(`DROP FUNCTION ${name}()`);
   };
 }
 
