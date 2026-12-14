@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 const DEMO_VAR = ["PREVIEW", "DEMO", "PASSWORD"].join("_"); // assembled: see the NUT-17 scan
 import { expect, test } from "@playwright/test";
 import { ROOT } from "../tests/support/files";
@@ -18,7 +18,15 @@ test.skip(
   "the seed writes one shared database; one engine is enough",
 );
 
-const password = `Qa-${randomBytes(6).toString("hex")}-Z9`;
+// One value per test run, shared by every worker: with `fullyParallel` the tests of this file are spread
+// over two workers, and a value drawn per worker made the second seed re-hash the accounts (rule (c))
+// under the first worker's feet (the flake seen in NUT-18 round 1). The runner is the workers' parent,
+// so its process id is the same in all of them and different in every run; only a hash of it is used.
+const password = `Qa-${createHash("sha256")
+  .update(`nut18-demo-${String(process.ppid)}`)
+  .digest("hex")
+  .slice(0, 12)}-Z9`;
+test.describe.configure({ mode: "serial" });
 
 test.beforeAll(() => {
   const url =
