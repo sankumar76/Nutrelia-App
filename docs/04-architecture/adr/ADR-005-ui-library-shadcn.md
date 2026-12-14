@@ -53,6 +53,22 @@ Use **shadcn/ui** (CLI `shadcn`, latest at S1) on **Tailwind CSS 4** with Radix 
 - Negative / trade-offs accepted: generated code in the repo (excluded from the `lib/` coverage gate, still linted).
 - Follow-up actions: DS-01 story creates the token layer, shell (sidebar block + bottom bar) and the token contrast check.
 
+## Amendment (2026-12-05, architecture v1.0.5, GitHub #33 and the NUT-14 reviews)
+These are the facts of CLI 4.24.1 at S1. The decision itself is unchanged.
+- `components.json`: `style` is `radix-nova` (the CLI default at S1, as decided). **`tailwind.baseColor` is `neutral`,
+  not `slate`.** That is accepted (STD-07 / QLT-09): every colour comes from the UX §7 tokens in `globals.css`, so the
+  base colour only seeds values that the token layer replaces. Re-running `init` to switch it would only churn
+  generated files. Later `shadcn add` runs keep `neutral`.
+- Helpers: the CLI installs the `cn` package (shadcn-ui/cn) in place of `clsx` + `tailwind-merge`, and the unified
+  `radix-ui` package. `shadcn` is a devDependency because `globals.css` imports `shadcn/tailwind.css`. All are approved
+  in architecture §11. `cn` is configured once in `src/lib/utils.ts`, and generated files import it from `@/lib/utils`
+  (architecture §10 UI rule 2).
+- `form` is an empty registry stub in 4.24.1. Forms use `field` with react-hook-form `Controller` (architecture §10 UI
+  rule 1).
+- Local edits made for CSP reasons count as allowed edits, in the same class as token and accessibility fixes, and are
+  listed in the PR. Server-rendered style attributes are covered by ADR-007, and `<style>` injection by the nonce
+  bridges in architecture §8.
+
 ## Verification
 axe (Playwright) 0 serious/critical at 360 and 1440 px on every screen (NFR-05); viewport matrix 360/768/1024/1440
 with no page-level horizontal scroll (NFR-06); `grep` test: no hex colours outside `globals.css`; bundle size check in build output.

@@ -1,0 +1,177 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { waitForAppReady } from "./app-ready";
+
+// Shared by the signed-in specs. The session of every spec except the guest ones comes from
+// `global-setup.ts`, which registers one user through the real form and saves its cookies here.
+
+/** Where the setup project saves the signed-in browser state (gitignored). */
+export const AUTH_STATE_PATH = "playwright/.auth/user.json";
+
+/** The environment variable that carries the setup user's User ID to the specs. */
+const SETUP_USERNAME_ENV = "E2E_SETUP_USERNAME";
+const SESSION_COOKIE = "better-auth.session_token";
+
+/** Called by `global-setup.ts`: remembers the User ID the shared session belongs to. */
+export function rememberSetupUsername(username: string): void {
+  process.env[SETUP_USERNAME_ENV] = username;
+}
+
+/** The User ID the shared signed-in session belongs to (shown in the app shell's user card). */
+export function setupUsername(): string {
+  const username = process.env[SETUP_USERNAME_ENV];
+  if (username === undefined) throw new Error("global-setup has not run: no setup user.");
+  return username;
+}
+
+/** The cookies of the saved signed-in state, checked for shape (a corrupt file fails with its path). */
+function savedCookies(): { name: string; value: string }[] {
+  const state: unknown = JSON.parse(readFileSync(AUTH_STATE_PATH, "utf8"));
+  const cookies: unknown =
+    typeof state === "object" && state !== null ? Reflect.get(state, "cookies") : undefined;
+  if (!Array.isArray(cookies)) throw new Error(`${AUTH_STATE_PATH} holds no cookie list`);
+  return cookies.flatMap((cookie: unknown) => {
+    const name: unknown =
+      typeof cookie === "object" && cookie !== null ? Reflect.get(cookie, "name") : undefined;
+    const value: unknown =
+      typeof cookie === "object" && cookie !== null ? Reflect.get(cookie, "value") : undefined;
+    return typeof name === "string" && typeof value === "string" ? [{ name, value }] : [];
+  });
+}
+
+/**
+ * A `Cookie` header value with the shared session cookie plus `extra`. A `cookie` header passed to
+ * `request.get` replaces the jar's cookies, so a spec that sends its own cookie adds the session.
+ */
+export function cookieWithSession(extra: string): string {
+  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
+  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  return `${session.name}=${session.value}; ${extra}`;
+}
+
+/**
+ * Lets a context be signed in on a server run with APP_ENV=preview. A preview always sets its
+ * session cookie `Secure` with the `__Secure-` prefix (SEC-02), even when the e2e server listens on
+ * plain http://localhost, so the shared (unprefixed) session needs a prefixed twin. Chromium and
+ * Firefox accept a Secure cookie on localhost. The main server ignores the twin.
+ */
+export async function addPreviewSession(context: BrowserContext): Promise<void> {
+  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
+  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  await context.addCookies([
+    {
+      name: `__Secure-${SESSION_COOKIE}`,
+      value: session.value,
+      domain: "localhost",
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+}
+
+/** Cookies other than the shared session (specs that count or inspect the app's own cookies). */
+export function withoutSession<T extends { readonly name: string }>(cookies: readonly T[]): T[] {
+  return cookies.filter((cookie) => cookie.name !== SESSION_COOKIE);
+}
+
+/** The register form's own alert; Next's route announcer is also `role="alert"`. */
+export function formAlert(page: Page): Locator {
+  return page.locator('[data-slot="alert"][role="alert"]');
+}
+
+/** A browser state with no cookies: a guest, whatever the project's default state is. */
+export const GUEST_STATE = { cookies: [], origins: [] };
+
+/** A password that is long, mixed and not on the common list. Test data only. */
+export const STRONG_PASSWORD = "Tr0ub4dor&3 horse";
+
+export interface Credentials {
+  readonly username: string;
+  readonly email: string;
+  /** `YYYY-MM-DD`, typed into the native date field. */
+  readonly dateOfBirth: string;
+  readonly password: string;
+}
+
+/**
+ * A date of birth `years` years before today, as `YYYY-MM-DD`. Computed from the clock, never a
+ * fixed year, so the cases keep their meaning as time passes (NUT-19). A 29 February clamps to the
+ * 28th so the result is a real date in every year. Synthetic data only.
+ */
+export function dateOfBirthYearsAgo(years: number, extraDays = 0, now: Date = new Date()): string {
+  const day = Math.min(now.getUTCDate(), 28);
+  const date = new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), day + extraDays));
+  return date.toISOString().slice(0, 10);
+}
+
+/** An adult date of birth for the happy path: 30 years ago. */
+export const ADULT_DATE_OF_BIRTH = (): string => dateOfBirthYearsAgo(30);
+
+/** A User ID and email nobody has used. `example.test` never receives mail. */
+export function uniqueCredentials(prefix = "e2e"): Credentials {
+  const id = randomBytes(5).toString("hex");
+  return {
+    username: `${prefix}_${id}`,
+    email: `${prefix}.${id}@example.test`,
+    dateOfBirth: ADULT_DATE_OF_BIRTH(),
+    password: STRONG_PASSWORD,
+  };
+}
+
+/** Opens /register and waits until the form is interactive. */
+export async function openRegister(page: Page): Promise<void> {
+  await page.goto("/register");
+  await waitForAppReady(page);
+}
+
+/** Fills the four fields by their labels, as a person would. */
+export async function fillRegisterForm(page: Page, credentials: Credentials): Promise<void> {
+  await page.getByLabel("User ID").fill(credentials.username);
+  await page.getByLabel("Email").fill(credentials.email);
+  await page.getByLabel("Date of birth").fill(credentials.dateOfBirth);
+  await page.getByLabel("Password", { exact: true }).fill(credentials.password);
+}
+
+/** Registers through the real page and waits for the Diary. */
+export async function registerThroughForm(page: Page, credentials: Credentials): Promise<void> {
+  await openRegister(page);
+  await fillRegisterForm(page, credentials);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+}
+
+/** Opens /login (optionally with a `next` value, typed as given) and waits until the form is interactive. */
+export async function openLogin(page: Page, next?: string): Promise<void> {
+  await page.goto(next === undefined ? "/login" : `/login?next=${next}`);
+  await waitForAppReady(page);
+}
+
+/** Fills the log-in form by its labels, as a person would. */
+export async function fillLoginForm(
+  page: Page,
+  identifier: string,
+  password: string,
+): Promise<void> {
+  await page.getByLabel("User ID or email").fill(identifier);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+}
+
+/** Logs in through the real page and waits for today's Diary. */
+export async function loginThroughForm(
+  page: Page,
+  identifier: string,
+  password: string,
+): Promise<void> {
+  await openLogin(page);
+  await fillLoginForm(page, identifier, password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+}
+
+/** The name of the session cookie Better Auth sets (without the `__Secure-` prefix used on HTTPS). */
+export function isSessionCookie(name: string): boolean {
+  return name.endsWith("better-auth.session_token");
+}

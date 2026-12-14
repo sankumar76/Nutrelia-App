@@ -1,0 +1,184 @@
+name: NFR
+
+# Dispatched by hand (QA, once per sprint and before G8); timing is noisy on shared runners, so it
+# never runs on push and cannot turn `master` red. Design: architecture section 7 "nfr.yml measures the
+# signed-in Diary" and "C51 measurement ruling" (v1.0.11); history and run IDs: docs/07-qa/test-plan.md
+# section 14.
+#
+# - Boots like the CI e2e job (Postgres service, throwaway masked auth secret, vercel-build) and makes
+#   ONE signed-in session through the real register form.
+# - Two Lighthouse passes, because `extraHeaders` applies to every URL of a run: guest (/register,
+#   /login) and signed-in (the binding NFR-01 URL). `perf` preset: applied (devtools) throttling, 3 runs
+#   per URL, median; LCP and CLS are judged, and `summary` fails if any run ends on the wrong URL.
+# - Server response (PRF-04) is judged on unthrottled probes, because Lighthouse's own figure includes
+#   562.5 ms of emulated latency. `/` (a cookie does not survive its redirect) and the 404 (Lighthouse
+#   refuses a 4xx page) are probes only.
+# - The session is kept in a 0600 file in RUNNER_TEMP, masked, and redacted from every report; the
+#   upload runs only if the redaction passed. The job holds no repository secret.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+  # Placeholders only, like ci.yml: both URLs point at the Postgres service container below; the
+  # password is a throwaway value for that container.
+  APP_ENV: ci
+  EMAIL_TRANSPORT: outbox
+  DATABASE_URL: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
+  DATABASE_URL_UNPOOLED: postgresql://nutrelia:nutrelia_ci_only@localhost:5432/nutrelia
+  BASE_URL: http://localhost:3100
+  # The binding NFR-01 URL (D-024 (3)).
+  DIARY_PATH: /diary/2026-11-18
+
+jobs:
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_USER: nutrelia
+          POSTGRES_PASSWORD: nutrelia_ci_only
+          POSTGRES_DB: nutrelia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nutrelia -d nutrelia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # A throwaway signing key for this job only: made here, masked, gone with the runner.
+      - name: Generate a throwaway auth secret
+        run: |
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+      # The same chain as the CI e2e job and the preview: guard, environment check, migrate, seed, build.
+      - name: Preview build chain (vercel-build)
+        run: npm run vercel-build
+      - name: Start the production build
+        run: |
+          nohup npm run start -- --port 3100 > server.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS "$BASE_URL/api/live" > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Install Playwright Chromium (for the one registration)
+        run: npx playwright install --with-deps chromium
+      # One signed-in session through the real form (e2e/nfr/session.ts). Saved as a `Cookie:` header
+      # line in a 0600 file and masked at once; the value is never printed.
+      - name: Make the signed-in session
+        env:
+          NFR_COOKIE_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
+          NFR_BASE_URL: ${{ env.BASE_URL }}
+        run: |
+          npx playwright test -c e2e/nfr/playwright.config.ts
+          node scripts/nfr-lighthouse.ts mask "$NFR_COOKIE_FILE"
+      # Proof that the session works, so the job can never silently measure the login page again.
+      - name: Prove the session reaches the Diary
+        env:
+          COOKIE_HEADER_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
+        run: |
+          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          location() { curl -s -o /dev/null -w '%{redirect_url}' "$@"; }
+
+          guest_register=$(status "$BASE_URL/register")
+          guest_diary=$(status "$BASE_URL$DIARY_PATH")
+          guest_diary_to=$(location "$BASE_URL$DIARY_PATH")
+          signed_diary=$(status -H "@$COOKIE_HEADER_FILE" "$BASE_URL$DIARY_PATH")
+          signed_root=$(status -H "@$COOKIE_HEADER_FILE" "$BASE_URL/")
+          signed_root_to=$(location -H "@$COOKIE_HEADER_FILE" "$BASE_URL/")
+
+          echo "guest   GET /register  -> $guest_register (expect 200)"
+          echo "guest   GET $DIARY_PATH -> $guest_diary to ${guest_diary_to#"$BASE_URL"} (expect 307 to /login...)"
+          echo "session GET $DIARY_PATH -> $signed_diary (expect 200)"
+          echo "session GET /          -> $signed_root to ${signed_root_to#"$BASE_URL"} (expect 307 to /diary/<date>)"
+
+          fail=0
+          [ "$guest_register" = "200" ] || fail=1
+          [ "$guest_diary" = "307" ] || fail=1
+          case "${guest_diary_to#"$BASE_URL"}" in /login*) ;; *) fail=1 ;; esac
+          [ "$signed_diary" = "200" ] || fail=1
+          [ "$signed_root" = "307" ] || fail=1
+          echo "${signed_root_to#"$BASE_URL"}" | grep -Eq '^/diary/[0-9]{4}-[0-9]{2}-[0-9]{2}$' || fail=1
+          exit "$fail"
+      # PRF-04: the unthrottled server response of every measured URL, median of 10 warm requests.
+      # The Diary and `/` are probed with the session (a 307 from the Diary fails), the rest as a guest.
+      - name: Server response probes
+        id: probe
+        continue-on-error: true
+        env:
+          COOKIE_HEADER_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
+        run: |
+          rc=0
+          for name in register login not-found; do
+            node scripts/nfr-lighthouse.ts probe "$name" "$BASE_URL" lhci-reports/probes || rc=1
+          done
+          for name in diary entry; do
+            node scripts/nfr-lighthouse.ts probe "$name" "$BASE_URL" lhci-reports/probes "$COOKIE_HEADER_FILE" || rc=1
+          done
+          exit "$rc"
+      # Pinned exactly and run through npx: not a project dependency (supply chain, SEC-09).
+      - name: Lighthouse, guest pass (mobile, 3 runs per URL, median)
+        id: guest
+        continue-on-error: true
+        run: npx --yes @lhci/cli@0.17.0 autorun --config=.github/lighthouserc.json
+      - name: Lighthouse, signed-in pass (mobile, 3 runs per URL, median)
+        id: signed
+        continue-on-error: true
+        env:
+          COOKIE_HEADER_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
+          RUNTIME_CONFIG: ${{ runner.temp }}/lighthouserc.signed-in.runtime.json
+        run: |
+          node scripts/nfr-lighthouse.ts config .github/lighthouserc.signed-in.json "$COOKIE_HEADER_FILE" "$RUNTIME_CONFIG"
+          npx --yes @lhci/cli@0.17.0 collect --config="$RUNTIME_CONFIG"
+          npx --yes @lhci/cli@0.17.0 upload --config="$RUNTIME_CONFIG"
+      # Lighthouse 13 already writes the Cookie value as [REDACTED]; strip every spelling of the session
+      # from what is uploaded anyway, and fail if a copy is left (the upload below then does not run).
+      - name: Redact the session from the reports
+        id: redact
+        if: ${{ !cancelled() }}
+        env:
+          COOKIE_HEADER_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
+        run: |
+          if [ -d lhci-reports ] && [ -f "$COOKIE_HEADER_FILE" ]; then
+            node scripts/nfr-lighthouse.ts redact lhci-reports "$COOKIE_HEADER_FILE"
+          fi
+          rm -rf .lighthouseci
+      - name: Medians, final URLs and probes
+        id: summary
+        if: ${{ !cancelled() }}
+        run: node scripts/nfr-lighthouse.ts summary lhci-reports/guest lhci-reports/signed-in lhci-reports/probes lhci-reports/summary.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.redact.outcome == 'success' }}
+        with:
+          name: lighthouse-reports
+          path: lhci-reports
+          retention-days: 7
+      - name: Fail when any pass failed
+        if: ${{ !cancelled() }}
+        env:
+          GUEST: ${{ steps.guest.outcome }}
+          SIGNED: ${{ steps.signed.outcome }}
+          PROBE: ${{ steps.probe.outcome }}
+          REDACT: ${{ steps.redact.outcome }}
+          SUMMARY: ${{ steps.summary.outcome }}
+        run: |
+          echo "guest pass: $GUEST, signed-in pass: $SIGNED, probes: $PROBE, redaction: $REDACT, summary: $SUMMARY"
+          [ "$GUEST" = "success" ] && [ "$SIGNED" = "success" ] && [ "$PROBE" = "success" ] && [ "$REDACT" = "success" ] && [ "$SUMMARY" = "success" ]

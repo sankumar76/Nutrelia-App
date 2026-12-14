@@ -2,7 +2,7 @@ import type { AppError, ErrorCode, FieldErrors } from "./errors";
 
 export interface ResultError {
   readonly code: ErrorCode;
-  /** Display text, safe to show to the user. The values in `fieldErrors` are message keys. */
+  /** Display text, safe to show to the user. The values in `fieldErrors` are display texts too. */
   readonly message: string;
   readonly fieldErrors?: FieldErrors;
   /** Seconds until the caller may retry; set with `RATE_LIMITED` (architecture section 6). */

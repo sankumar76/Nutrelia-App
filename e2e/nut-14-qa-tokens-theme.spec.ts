@@ -18,6 +18,7 @@ import {
   DARK,
   LIGHT,
 } from "../tests/acceptance/nut-14/ux-tokens";
+import { waitForAppReady } from "./support/app-ready";
 
 // NUT-14 QA: tokens resolved in the browser (AC-1), Inter and the scales (AC-2), theme, no flash,
 // CSP and console (AC-4). Test cases AC1-07, AC1-08, AC1-09, AC2-01..AC2-06, AC4-01..AC4-10.
@@ -253,6 +254,8 @@ test.describe("theme switch at runtime", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(GALLERY);
+    // The class is toggled by hand: wait until React has hydrated, or the theme provider can reset it.
+    await waitForAppReady(page);
     expect(await bodyBackground(page)).toBe(LIGHT_BG);
     const stopsOf = () =>
       page
@@ -277,6 +280,8 @@ test.describe("theme switch at runtime", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(GALLERY);
+    // The class is toggled by hand: wait until React has hydrated, or the theme provider can reset it.
+    await waitForAppReady(page);
     const scheme = (): Promise<string> =>
       page.locator("html").evaluate((element) => getComputedStyle(element).colorScheme);
     const stop = (): Promise<string> =>
@@ -341,10 +346,6 @@ test.describe("theme switch at runtime", () => {
     expect(blockedWatch.logged.filter((entry) => entry.startsWith("[pageerror]"))).toEqual([]);
   });
 });
-
-/** Console lines the three engines print for the known Radix hidden-input style attribute (ADR-007). */
-const KNOWN_STYLE_ATTR_LINE =
-  /inline style|style-src-attr|Refused to apply a stylesheet because its hash, its nonce/i;
 
 for (const scheme of THEMES) {
   test.describe(`no flash and a clean console, ${scheme}`, () => {
@@ -419,35 +420,15 @@ for (const scheme of THEMES) {
         await page.goto(path);
         await page.emulateMedia({ colorScheme: scheme === "dark" ? "light" : "dark" });
         await page.emulateMedia({ colorScheme: scheme });
-        const isGallery = path === GALLERY;
         // Only the browser's own 404 resource line is tolerated on the missing URL.
         const logged = watch.logged.filter(
           (entry) => !(path === NOT_FOUND && entry.includes("status of 404")),
         );
-        const violations = await watch.violations();
-        if (!isGallery) {
-          expect(logged).toEqual([]);
-          expect(violations).toEqual([]);
-          return;
-        }
-        // ADR-007 / resume point: until NUT-15 adds style-src-attr, the three Radix Checkbox hidden
-        // inputs are the ONLY allowed violations; everything else is fatal.
-        const checkboxes = await page.getByRole("checkbox").count();
-        expect(checkboxes).toBe(3);
-        // Chromium and WebKit raise one event per hidden input; Firefox folds repeats of the same
-        // violation into fewer events (two for three inputs, seen on 150.x), so allow 1..3 events.
-        expect(violations.length).toBeGreaterThanOrEqual(1);
-        expect(violations.length).toBeLessThanOrEqual(checkboxes);
-        for (const violation of violations) {
-          expect(violation.tag).toBe("INPUT");
-          expect(violation.directive).toMatch(/^style-src(?:-attr)?$/);
-          expect(violation.blocked).toBe("inline");
-        }
-        // The console wording differs by engine: Chromium "Applying inline style violates ...",
-        // Firefox "... blocked an inline style (style-src-attr) ...", WebKit "Refused to apply a
-        // stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear ...".
-        expect(logged.filter((entry) => !KNOWN_STYLE_ATTR_LINE.test(entry))).toEqual([]);
-        expect(logged.length).toBeLessThanOrEqual(checkboxes);
+        // ADR-007 (NUT-15) allows style attributes, so the gallery's three Radix Checkbox hidden
+        // inputs no longer violate the CSP: every page, the gallery included, is silent.
+        expect(logged).toEqual([]);
+        expect(await watch.violations()).toEqual([]);
+        if (path === GALLERY) expect(await page.getByRole("checkbox").count()).toBe(3);
       });
     }
   });
@@ -492,9 +473,8 @@ test.describe("CSP and nonce", () => {
       expect(directives["style-src"], path).not.toContain("'unsafe-inline'");
       expect(directives["script-src"], path).not.toContain("'unsafe-eval'");
       expect(directives["style-src-elem"], path).toBeUndefined();
-      // Until NUT-15 lands ADR-007 the directive is absent; afterwards it is exactly ['unsafe-inline'].
-      const attr = directives["style-src-attr"];
-      if (attr !== undefined) expect(attr, path).toEqual(["'unsafe-inline'"]);
+      // ADR-007 (NUT-15): exactly ['unsafe-inline'], never a nonce or hash.
+      expect(directives["style-src-attr"], path).toEqual(["'unsafe-inline'"]);
       expect(directives["font-src"], path).toEqual(["'self'"]);
     }
   });

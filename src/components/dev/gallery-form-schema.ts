@@ -1,5 +1,4 @@
-import "@/lib/zod-config";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 
 export interface GalleryFormLabels {
   readonly nameLabel: string;
