@@ -919,3 +919,63 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - All four reviewers approve, no Blocker or Critical is open, the one Major has a precise, enforceable exposure condition, every AC holds in three engines, and CI is green on the head QA tested. Nothing in `src/` changed after that head.
 - The open Sev-4 is cheaper and safer to fix in the story that is already changing the same form.
 - The measurement gap (PRF-01) and the WebKit gap (#69) have owners and dates. Neither hides a known product defect.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-02.02 · NUT-18 — 2026-12-14
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after merge steps M1–M5. Conditions C48 (restated), C51 (widened) and C53 (new) apply. SEC-01 (Major) stays **accepted under D-013 with C48 / HS-5**, as ruled in D-032 for this story.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** an accepted Major (SEC-01) carries a condition, an open Minor (STD-12 = QLT-11) needs a fix-or-defer ruling, a Sev-4 defect (DEF-023) stays open, and CI on the final head was still running.
+- **Artefacts evaluated:**
+  - [PR #76](https://github.com/sankumar76/Nutrelia-App/pull/76) at head `bcd81a2`, `MERGEABLE`, merge state `UNSTABLE` while e2e runs. `git diff --stat 3e5b53e bcd81a2 -- src prisma` is **empty**: no production code changed after the reviewed fix head. The changes after it are QA specs, the QA report, the defect files and the review reports. PR scope (`git diff --name-only origin/master...bcd81a2`, 88 files): no `project-state.md`, `00-governance/**`, `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/**` or `.claude/tmp/**`. The only `.env*` file is `.env.example`.
+  - **CI 49200279963 on `0b5c117`: success** (same `src/` as `bcd81a2`). **CI 49246286525 on `bcd81a2`: `security` success (Gitleaks, Semgrep, `npm audit`), `quality` success, `e2e` in progress at decision time** (checked with `gh`). M1 makes a green `e2e` a merge condition.
+  - `docs/06-reviews/NUT-18/{standards,quality,performance,security,consolidated}.md` at `bcd81a2` (round 2 sections committed in `0b5c117`; `consolidated.md` holds round 1 only). `docs/07-qa/NUT-18-test-report.md` (round 2 final, `470e1aa`). `docs/07-qa/defects/DEF-022`, `DEF-023`. Jira NUT-18 14957–14986. PR #76 QA comment (2026-12-14 08:40 UTC).
+  - **`.env.example` not inspected by master.** A deny rule on `.env*` paths blocked the read. The orchestrator confirmed that the rule is policy, so master did not try any other route. Master relies on (a) security round 1, check "Secret scan", which read the added line as `PREVIEW_DEMO_PASSWORD=` with an empty value; (b) the developer's 14958 note that the tooling could not edit the file after that; (c) Gitleaks passing on `bcd81a2`. This is the same evidence basis as the NUT-17 gate. It closes STD-10 for this gate.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Standards round 2 at `3e5b53e`: APPROVE WITH COMMENTS (`standards.md` §Round 2). Quality round 2: AWC (`quality.md` §Round 2). Security round 2: AWC, SEC-02 fixed and SEC-01 accepted (`security.md` §Round 2). Performance round 1 at `5dccd71`: AWC, 0 Major. Performance had no change request; its PRF-02 was fixed in the pass (`/login` 201,389 B per the developer, 202,144 B per QA's method) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Every round-2 count table: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | STD-01, QLT-01 and SEC-02 (= DEF-022) are fixed and verified (standards, quality and security round 2; QA AC-5 in 3 engines). SEC-01 is accepted under D-013 / D-032 with C48 (restated below). No other Major is open |
+| G6-4 | Findings cite file:line | | ✅ | e.g. STD-12 `login-service.ts:22-24,46,89,97,111,114,130`; SEC-02 `safe-next.ts:40-46`; PRF-03 `login-service.ts:57-72`; STD-13 `session-repository.ts:9-11` |
+| G6-5 | Post-review change reviewed | | ✅ | After `3e5b53e` the branch got only review reports (`0b5c117`), QA specs (`83ee1d9`) and the QA report (`470e1aa`), merged in `bcd81a2`. `src/` and `prisma/` are unchanged |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | Report §3: AC-1..AC-10 pass. Browser-observable ACs pass in Chromium, Firefox and WebKit. NUT-18 e2e per engine: Chromium 130, Firefox 123, WebKit 121, 0 failed. AC-5: Vitest 68/68, AC5-03 23/23 per engine, no request to an off-site host |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-022 (Sev-2) closed (NUT-95 Done, #73 closed). Open: DEF-023 Sev-4, test-only, not in this story's files (NUT-96, #75) |
+| G7-3 | Regression recorded and green | ✱ | ✅ | Report §4 round 2: Vitest 2,643/2,643. Build exit 0. Chromium 761 passed, 0 unexpected. Firefox + WebKit 1,173 passed, 382 skipped by design, 1 failure (`nut-15-qa-no-sideways-scroll.spec.ts:24`, Firefox, 35.3 s against a 30 s limit, DEF-023 family), which passed 12/12 on a 1-worker re-run (D-024 (6)). CI green on `0b5c117`; `bcd81a2` under M1 |
+| G7-4 | Exploratory notes | | ✅ | Report §6: EXP-1, EXP-3 and EXP-4 run (EXP-3 found DEF-022). EXP-2 and EXP-5 not run (no device or screen reader) |
+| G7-5 | Accessibility (UI) | | ⚠️ | axe (serious, critical and moderate on `/login`) at 360 and 1440 px, light and dark, in 3 engines; keyboard order, 400 % zoom, focus rings (report §5). No screen-reader pass (tooling gap). A human pass is due before G8, as for earlier UI stories |
+| G7-6 | Non-functional | | ✅ | `/login` 202,144 B, under 204,800 B, with 2,656 B headroom (PRF-04 → #47 / S2 Dev Context). CLS 0. LCP within 2,000 ms. Mobile `/login` TTFB 577 ms against 600 ms, measured at 100 % CPU, so the margin is thin; it is re-read under C51. Security smoke passes (§5). Diary NFR-01 is not measurable (PRF-01 → C51) |
+| X-1 | Previous rulings applied | | ✅ | D-013 / D-032 (SEC-01, C48). D-022: a 3-engine run before ACCEPT. D-024 (6)/(7): load timeouts re-run alone, CI cited on the QA head. Marker rule: DEF-022 markers removed in the fix commit and the marker diff checked (§4). D-017 scope: PR scope checked above |
+
+**Rulings**
+1. **STD-12 = QLT-11 (Minor, log event names): follow-up, not a pre-merge fix.** The names are consumed by nothing yet. No alert rule, dashboard or Sentry filter exists before STORY-01.08 adds them. Fixing now means a code commit, a new CI run (e2e takes about 35 minutes), a standards and quality delta, and a later merge for NUT-19 and NUT-16, which queue behind NUT-18. The rename belongs with the logger story that gives the names their consumers. Tracked in [#77](https://github.com/sankumar76/Nutrelia-App/issues/77) under **C53**, with a hard rule: no alert rule may use these names before the rename.
+2. **Chromium evidence from the stopped run: accepted.** `src/` and `prisma/` are identical between the run and `bcd81a2`. Chromium results depend only on code and specs. The QA spec change after it (`83ee1d9`, demo-accounts spec) is test-only. The final-head CI `e2e` run (M1) is the confirming Chromium run on the final specs.
+3. **SEC-01 / PRF-03: no change.** Both stay under C48 / HS-5. NUT-18 code joins NUT-17 code under the perimeter rule from this merge on. NUT-97 (STORY-02.05, created 14977) carries the AUTH-06 exit criterion (C49). PRF-03 becomes Major if a reachable deployment exists, which C48 forbids.
+4. **PRF-01: C51 widened.** With `/login` in place, `nfr.yml` now ends on a 200 login page and would pass silently. The signed-in pass under C51 must also assert that the final URL starts with `/diary/`, and must re-read the mobile `/login` TTFB on a quiet runner. No result from `nfr.yml` counts as Diary evidence until then.
+5. **`consolidated.md` has no round-2 section, and PR #76 has no consolidated review comment yet.** Not blocking (NUT-17 ruling 10 precedent): the round-2 verdicts are in each committed report and on Jira (14961–14963). M2 asks the orchestrator to post the consolidated PR comment.
+6. **Info items** (STD-13, STD-14, QLT-12, SEC-06, SEC-07, SEC-11, PRF-06, PRF-07) go to #77 with owners. STD-09 (source-tree rows) goes to the solution-architect with the next architecture touch. QLT-09 is settled by the UX ruling (14921). QLT-10 and SEC-08 need no action, and SEC-12 is accepted (honest failure).
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** every required check (quality, security, e2e) is green on the final head (`bcd81a2`, or any later head, which then needs a scope re-check), and the PR is `MERGEABLE`. If `e2e` fails, fix it before merging. A product failure goes back to the developer and returns to master. A DEF-023-type timeout may be re-run once.
+- **M2:** the orchestrator posts the consolidated round-2 PR comment (`PR_REVIEW_STYLE = summary`). Labels: `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(auth): log in and log out with case-insensitive IDs (AUTH-10/11) [NUT-18]`.
+- **M4:** watch the first `master` push run (all browsers, RISK-018). If it is still red after its retry, raise a Sev-2 against NUT-18 and fix forward before any other merge. After that, QA sets NUT-18 to Done. DEF-023 (#75) stays open.
+- **M5:** NUT-19, then NUT-16, merge `origin/master` (no rebase, no force push), in the order NUT-18 → NUT-19 → NUT-16.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C48 (restated) | Santhosh; product-owner; orchestrator | Review packages; `docs/project-state.md` | Unchanged from the NUT-17 record (D-032). It now applies to NUT-18 code on `master`. In particular, item (4): `PREVIEW_DEMO_PASSWORD` is generated, at least 16 characters (the seed now enforces this, SEC-04) and unique, and is set **before the first fork sync that carries NUT-18**. The public demo IDs make the demo password the only control on those accounts until AUTH-06 | Every fork sync until the sign-up throttle and AUTH-06 (NUT-97) are on `master`; if either slips out of S2, SEC-01 blocks the next story gate |
+| C51 (widened) | qa-engineer with solution-architect | `.github/workflows/nfr.yml`, `.github/lighthouserc.json`, #70 | In addition to the NUT-17 text: assert the final URL starts with `/diary/` (no silent pass on `/login`), and record the mobile `/login` TTFB on the runner (577 ms measured locally under load) | Before the Sprint 1 review package |
+| C53 (new) | scrum-master (AC) → developer | STORY-01.08 Dev Context / AC; `src/server/services/login-service.ts`; #77 | STD-12 = QLT-11: one prefixed event-name set, with the faults renamed (`auth.login.error`, `auth.logout.error`) and constants for all names. Update the two test assertions. No alert rule or dashboard filter uses the current names before this lands | STORY-01.08 gate; hard limit before any alert rule on auth events |
+
+**Accepted and deferred, no action before merge:** #77 (STD-13, STD-14, QLT-12, SEC-06, SEC-07, SEC-11, PRF-06, PRF-07). DEF-023 is under #75 (qa-engineer). The screen-reader pass and H-01..H-09 are human checks after the fork sync, before G8.
+
+**Risks:** no new risk. RISK-021 unchanged (P2 × I4 = 8 🟡): NUT-18 code reaches `master` with this merge, but the exposure stays nil while C48 holds. RISK-019 unchanged (12 🟡): C51 is widened. RISK-018 applies to M4. Reviewed 2026-12-14 (note added in the risk register).
+**Decisions recorded:** none new (rulings 1–6 above apply D-013, D-022, D-024 and D-032).
+
+**Rationale:**
+- All four reviewers approve. No Blocker or Critical is open. The only Major that is not fixed is the throttle gap, already accepted with an enforceable perimeter condition. All ten ACs hold in three engines, and no production code changed after the reviewed and tested head.
+- The one open Minor is a naming fix with no consumer yet, so it is cheaper and safer done with the logger story than as an extra round that delays two queued stories.
+- The remaining gaps (`.env.example` read, final-head e2e, Diary measurement) are each covered by named evidence or a merge or condition step with an owner.
