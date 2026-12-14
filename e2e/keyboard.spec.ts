@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ROUTES } from "./routes";
 import { waitForRequestQuiet } from "./support/app-ready";
 import {
   armFocusRecorder,
   expectKeyboardStructure,
   expectKeyboardWalk,
+  type FocusPlan,
   linksAreTabbable,
   pressTab,
   SKIP_LINK_NAME,
@@ -68,9 +69,7 @@ const MAIN = '<main id="m" tabindex="-1"><p>content</p></main>';
 test.describe("AC-4 the keyboard check can fail (negative)", () => {
   test.use({ viewport: WIDTHS.site1440 });
 
-  test("a focus ring that is only a box-shadow, a Tailwind no-op shadow or a transparent outline is not a ring", async ({
-    page,
-  }) => {
+  async function armRingFixture(page: Page): Promise<FocusPlan> {
     const linksTabbable = await linksAreTabbable(page);
     await page.setContent(`${FIXTURE_FOCUS_STYLE}
       <style>
@@ -82,11 +81,21 @@ test.describe("AC-4 the keyboard check can fail (negative)", () => {
       ${SKIP_LINK}
       <button id="a">A</button><button id="b">B</button><button id="c">C</button>
       <button id="d">D</button><button id="e">E</button>${MAIN}`);
-    const plan = await armFocusRecorder(page, linksTabbable);
+    return armFocusRecorder(page, linksTabbable);
+  }
+
+  test("a focus ring that is only a box-shadow, a Tailwind no-op shadow, a transparent outline or 1 px is not a ring", async ({
+    page,
+  }) => {
+    const plan = await armRingFixture(page);
     const stops = await pressTab(page, plan.expected.length);
     const withoutRing = stops.filter((stop) => !stop.ring).map((stop) => stop.label);
     // The skip link (when this engine tabs to links) and E have the real 3 px ring.
     expect(withoutRing).toEqual(["A", "B", "C", "D"]);
+  });
+
+  test("the walk reports those four stops by name", async ({ page }) => {
+    const plan = await armRingFixture(page);
     await expect(expectKeyboardWalk(page, plan)).rejects.toThrow(/every stop shows a focus ring/);
   });
 
