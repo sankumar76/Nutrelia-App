@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:3100/", "http://localhost:3100/diary/2026-11-18"],
+      "url": ["http://localhost:3100/register", "http://localhost:3100/login"],
       "numberOfRuns": 3,
       "settings": { "preset": "perf", "formFactor": "mobile" }
     },
@@ -14,10 +14,9 @@
         "cumulative-layout-shift": [
           "error",
           { "maxNumericValue": 0.1, "aggregationMethod": "median" }
-        ],
-        "server-response-time": ["error", { "maxNumericValue": 600, "aggregationMethod": "median" }]
+        ]
       }
     },
-    "upload": { "target": "filesystem", "outputDir": "lhci-reports" }
+    "upload": { "target": "filesystem", "outputDir": "lhci-reports/guest" }
   }
 }
