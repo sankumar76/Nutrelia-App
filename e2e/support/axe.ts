@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import type { AxeResults, Result } from "axe-core";
+
+// Types come from the declared package, not from its transitive `axe-core` (no extra dependency).
+type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
+type Result = AxeResults["violations"][number];
 
 // The one axe call every accessibility spec uses (NFR-05, WCAG 2.2 AA). It runs the WCAG A, AA and
 // 2.2 AA rules plus axe's best practices over the WHOLE page: it never disables a rule and never

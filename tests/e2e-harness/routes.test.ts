@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ROUTES, registryProblems, type RouteEntry } from "../../e2e/routes";
 import { contextOptionsFor, titleFor } from "../../e2e/support/registry";
-import { AXE_WIDTHS, MATRIX_WIDTHS } from "../../e2e/support/viewports";
+import { MATRIX_WIDTHS, SCAN_WIDTHS } from "../../e2e/support/viewports";
 
 // NUT-16 AC-1, AC-6: the route registry that drives the four e2e specs is a plain data module, and
 // a duplicate or malformed row is caught here, before a browser starts.
@@ -11,12 +11,31 @@ describe("e2e/routes.ts (AC-6)", () => {
     expect(registryProblems(ROUTES)).toEqual([]);
   });
 
-  it("holds the Sprint 1 screens that exist: the Diary at a fixed date and both not-found pages", () => {
+  // Looked up by path, so adding a row for any other screen never changes this test (AC-6).
+  const statusOf = (path: string): number | undefined =>
+    ROUTES.find((route) => route.path === path)?.status;
+
+  it("keeps the Diary at a fixed date and both not-found pages, each not-found row expecting 404", () => {
     expect(ROUTES.map((route) => route.path)).toEqual(
       expect.arrayContaining(["/diary/2026-11-18", "/diary/not-a-date", "/qa-missing"]),
     );
-    const notFound = ROUTES.filter((route) => route.path !== "/diary/2026-11-18");
-    expect(notFound.every((route) => route.status === 404)).toBe(true);
+    expect(statusOf("/diary/not-a-date")).toBe(404);
+    expect(statusOf("/qa-missing")).toBe(404);
+  });
+
+  it("pins the Tab order of every row, so the keyboard check has an expected list that is not read from the page", () => {
+    expect(ROUTES.filter((route) => route.mainTabOrder === undefined).map((r) => r.name)).toEqual(
+      [],
+    );
+  });
+
+  it("accepts a normal page, a not-found page and a signed-in page without any other change", () => {
+    const rows = [
+      { name: "A", path: "/a", auth: false },
+      { name: "B", path: "/b", auth: true, status: 404 },
+      { name: "C", path: "/c", auth: true, finalPath: "/login" },
+    ];
+    expect(registryProblems(rows)).toEqual([]);
   });
 
   const row = (overrides: Partial<RouteEntry>): RouteEntry => ({
@@ -49,6 +68,14 @@ describe("e2e/routes.ts (AC-6)", () => {
       'Sample: finalPath must start with "/"',
     ]);
   });
+
+  it("rejects a 3xx status, which the browser can never show, and points to finalPath", () => {
+    for (const status of [301, 302, 307, 399]) {
+      const problems = registryProblems([row({ status })]);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain("use finalPath");
+    }
+  });
 });
 
 describe("e2e support (AC-1, AC-2)", () => {
@@ -65,8 +92,8 @@ describe("e2e support (AC-1, AC-2)", () => {
     );
   });
 
-  it("checks the six widths of the matrix and the two of axe", () => {
+  it("checks the six widths of the matrix and the two of the per-row scans", () => {
     expect(MATRIX_WIDTHS.map((size) => size.width)).toEqual([360, 767, 768, 1023, 1024, 1440]);
-    expect(AXE_WIDTHS.map((size) => size.width)).toEqual([360, 1440]);
+    expect(SCAN_WIDTHS.map((size) => size.width)).toEqual([360, 1440]);
   });
 });

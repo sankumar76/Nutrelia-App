@@ -22,5 +22,11 @@ export const WIDTHS = {
 /** The six widths in ascending order. */
 export const MATRIX_WIDTHS: readonly ViewportSize[] = Object.values(WIDTHS);
 
-/** The two widths axe scans at (NFR-05): the phone and the wide desktop. */
-export const AXE_WIDTHS: readonly ViewportSize[] = [WIDTHS.phone360, WIDTHS.site1440];
+/**
+ * The two widths the per-row scans use (NFR-05): the phone and the wide desktop. Axe, the keyboard
+ * walk and the reduced-motion check all run at these two.
+ */
+export const SCAN_WIDTHS: readonly ViewportSize[] = [WIDTHS.phone360, WIDTHS.site1440];
+
+/** Where a page opens when the caller gives no width: a typical laptop window. */
+export const DEFAULT_VIEWPORT: ViewportSize = { width: 1280, height: 900 };

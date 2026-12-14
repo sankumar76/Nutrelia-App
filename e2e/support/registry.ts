@@ -1,14 +1,14 @@
 import type { Page } from "@playwright/test";
 import type { RouteEntry } from "../routes";
 import { waitForAppReady } from "./app-ready";
-import type { ViewportSize } from "./viewports";
+import { DEFAULT_VIEWPORT, type ViewportSize } from "./viewports";
 
 // Opens a registry route and refuses to go on unless it is the page the row describes. A typo, a
 // 500, or a signed-in route that redirected to Log in because the session died would otherwise be
 // measured and scanned as if it were the screen, and pass (QA OQ-4). It does not click, type or
 // change any state.
 
-/** A clean context for guest rows; signed-in rows keep the project's default context. */
+/** A clean context for guest rows; signed-in rows keep the project's default context (the saved session). */
 export function contextOptionsFor(route: RouteEntry): {
   storageState?: { cookies: []; origins: [] };
 } {
@@ -28,7 +28,7 @@ export function titleFor(route: RouteEntry, size: ViewportSize, suffix = ""): st
 export async function openRoute(
   page: Page,
   route: RouteEntry,
-  size: ViewportSize = { width: 1280, height: 900 },
+  size: ViewportSize = DEFAULT_VIEWPORT,
 ): Promise<void> {
   await page.setViewportSize(size);
   const response = await page.goto(route.path);
@@ -38,13 +38,20 @@ export async function openRoute(
       `${route.name} (${route.path}): expected HTTP ${String(expectedStatus)}, got ${String(response?.status())}`,
     );
   }
+  expectPath(page, route, "ended on");
+  await waitForAppReady(page);
+  await page.evaluate(() => document.fonts.ready);
+  // A client-side redirect after hydration (an auth guard, `router.replace`) would otherwise be
+  // measured and scanned as the row (QLT-04).
+  expectPath(page, route, "moved after hydration to");
+}
+
+function expectPath(page: Page, route: RouteEntry, verb: string): void {
   const expectedPath = route.finalPath ?? route.path;
   const finalPath = new URL(page.url()).pathname;
   if (finalPath !== expectedPath) {
     throw new Error(
-      `${route.name} (${route.path}): ended on ${finalPath}, expected ${expectedPath}`,
+      `${route.name} (${route.path}): ${verb} ${finalPath}, expected ${expectedPath}`,
     );
   }
-  await waitForAppReady(page);
-  await page.evaluate(() => document.fonts.ready);
 }

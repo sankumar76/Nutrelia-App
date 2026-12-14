@@ -3,7 +3,7 @@ import { DIARY_PATH, ROUTES } from "./routes";
 import { waitForAppReady } from "./support/app-ready";
 import { readMotion } from "./support/motion";
 import { contextOptionsFor, openRoute, titleFor } from "./support/registry";
-import { WIDTHS } from "./support/viewports";
+import { SCAN_WIDTHS, WIDTHS } from "./support/viewports";
 
 // NUT-16 AC-5 (NFR-05, UX section 8): with `prefers-reduced-motion: reduce` no animation, transition
 // or shimmer runs on any registry row, and smooth scrolling is off. Components must not wait for
@@ -13,7 +13,7 @@ for (const route of ROUTES) {
   test.describe(`AC-5 reduced motion: ${route.name}`, () => {
     test.use({ ...contextOptionsFor(route), reducedMotion: "reduce" });
 
-    for (const size of [WIDTHS.phone360, WIDTHS.site1440]) {
+    for (const size of SCAN_WIDTHS) {
       test(titleFor(route, size, " computes no animation and no transition"), async ({ page }) => {
         await openRoute(page, route, size);
         const report = await readMotion(page);
@@ -25,6 +25,9 @@ for (const route of ROUTES) {
     }
   });
 }
+
+/** The window property that counts transitions and animations started in the menu test. */
+const STARTED_COUNTER_KEY = "__nutTransitions";
 
 test.describe("AC-5 the reader can see motion (negative) and components stay still", () => {
   test.use({ viewport: WIDTHS.site1440 });
@@ -72,24 +75,22 @@ test.describe("AC-5 the reader can see motion (negative) and components stay sti
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(DIARY_PATH);
     await waitForAppReady(page);
-    await page.evaluate(() => {
-      Reflect.set(window, "__nutTransitions", 0);
+    await page.evaluate((key) => {
+      Reflect.set(window, key, 0);
       for (const type of ["transitionrun", "animationstart"]) {
         document.addEventListener(
           type,
-          () =>
-            Reflect.set(
-              window,
-              "__nutTransitions",
-              Number(Reflect.get(window, "__nutTransitions")) + 1,
-            ),
+          () => Reflect.set(window, key, Number(Reflect.get(window, key)) + 1),
           true,
         );
       }
-    });
+    }, STARTED_COUNTER_KEY);
     await page.getByRole("button", { name: "Collapse menu" }).click();
     await expect(page.getByRole("button", { name: "Expand menu" })).toBeVisible();
-    const started = await page.evaluate(() => Number(Reflect.get(window, "__nutTransitions")));
+    const started = await page.evaluate(
+      (key) => Number(Reflect.get(window, key)),
+      STARTED_COUNTER_KEY,
+    );
     expect(started, "transitions or animations started").toBe(0);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });

@@ -143,16 +143,16 @@ Every screen is checked at four widths and for accessibility by four Playwright 
 A row has this shape (all fields are documented in `e2e/routes.ts`):
 
 ```ts
-{ name: "Register", path: "/register", auth: false }
-{ name: "Diary", path: "/diary/2026-11-18", auth: true }
+{ name: "Register", path: "/register", auth: false, mainTabOrder: ["User ID", "Email", "Password", "Show password", "Create account", "Log in"] }
+{ name: "Diary", path: "/diary/2026-11-18", auth: true, mainTabOrder: [] }
 { name: "Not found", path: "/no-such-page", auth: true, status: 404, mainTabOrder: ["Back to Diary"] }
 ```
 
 - `name` and `path` are unique (a Vitest test checks the list). Give a dynamic route a concrete value, such as a fixed date.
-- `auth: true` opens the page signed in (the project's default context); `auth: false` opens it in a clean context with no cookies.
+- `auth: true` opens the page in the project's default context, which carries the session that `e2e/global-setup.ts` saves to the git-ignored `playwright/.auth/` folder after registering a synthetic user through the form (no real account, no committed credential). `auth: false` opens it in a clean context with no cookies, which is also what a signed-in-only redirect needs.
 - Every spec first checks the HTTP status (`status`, default 200) and the path the browser ends on (`finalPath`, default `path`),
   so a typo, a 404 or a redirect to Log in fails with the row's name instead of being measured as if it were the page.
-- `mainTabOrder` (optional) pins the order of the controls inside `<main>` by accessible name, for a form.
+- `mainTabOrder` pins the order of the controls inside `<main>`, so the keyboard check compares the page with a list written by a person and not only with itself. Each entry is the control's `aria-label`, else the text of its `<label>`, else its visible text (the helper does not compute the full accessible name). Use `[]` for a page with no control of its own. A status of 3xx is rejected: the browser follows redirects, so describe one with `finalPath`.
 
 To run the specs locally, build and start the database first, then run them for the row:
 
@@ -175,7 +175,8 @@ a newer push cancels the older run):
 1. `quality`: `npm ci` (its `postinstall` generates the Prisma client, so every run proves a clean checkout builds), Prettier, ESLint, `tsc`, migration drift check, unit and integration tests
    (PostgreSQL 17 service container) with coverage gate, build.
 2. `e2e` (after `quality`): `npm run vercel-build` (the real preview chain: guard, migrate, seed, `next build`) against
-   the service container, then Playwright against `next start`.
+   the service container, then Playwright against `next start`. A pull request runs one job (Chromium); a push to `master`
+   runs one job per browser (Chromium, Firefox, WebKit) in parallel, so the wall time does not grow with the browsers.
 3. `security`: Gitleaks, `npm audit --audit-level=high`, Semgrep.
 
 CI never depends on the hosted preview, and no Vercel or Neon secret exists in this repository.

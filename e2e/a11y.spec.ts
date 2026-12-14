@@ -8,7 +8,7 @@ import {
 } from "./support/axe";
 import { contextOptionsFor, openRoute, titleFor } from "./support/registry";
 import { expectSchemeApplied, SCHEMES } from "./support/theme";
-import { AXE_WIDTHS, WIDTHS } from "./support/viewports";
+import { SCAN_WIDTHS, WIDTHS } from "./support/viewports";
 
 // NUT-16 AC-2 and AC-3 (NFR-05): axe finds no serious or critical violation on any registry row at
 // 360 and 1440 px, light and dark; and the same helper provably fails on a faulty page. The scans
@@ -18,8 +18,10 @@ for (const route of ROUTES) {
   for (const scheme of SCHEMES) {
     test.describe(`AC-2 axe: ${route.name}, ${scheme}`, () => {
       test.use({ ...contextOptionsFor(route), colorScheme: scheme, reducedMotion: "reduce" });
+      // The loaded dev box took 27.9 s of the 30 s default on WebKit (PRF-03): triple the limit.
+      test.slow();
 
-      for (const size of AXE_WIDTHS) {
+      for (const size of SCAN_WIDTHS) {
         test(
           titleFor(route, size, ` has no serious or critical violation in ${scheme}`),
           async ({ page }, testInfo) => {
@@ -89,7 +91,7 @@ const MODERATE_ONLY_PAGE = `<!doctype html>
 </html>`;
 
 test.describe("AC-3 the scan can fail (negative)", () => {
-  for (const size of AXE_WIDTHS) {
+  for (const size of SCAN_WIDTHS) {
     test(`the helper throws on the faulty page at ${String(size.width)} px, naming button-name and color-contrast`, async ({
       page,
     }, testInfo) => {

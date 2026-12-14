@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 import { E2E_AUTH_SECRET, LOCAL_DATABASE_URL } from "../playwright.config";
 import { settleAfterLoad } from "./support/app-ready";
 import { addPreviewSession } from "./support/auth";
-import { DIARY, WIDTHS, openDiary } from "./support/shell";
+import { DIARY_PATH } from "./routes";
+import { openDiary } from "./support/shell";
+import { WIDTHS } from "./support/viewports";
 
 // NUT-15 AC-8: the test-version banner shows in preview only. The preview checks start a second
 // server with APP_ENV=preview.
@@ -66,7 +68,7 @@ test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
   test("the banner is on every page in the shell and outside it, above the header, and static", async ({
     page,
   }) => {
-    for (const path of [DIARY, "/no-such-page", "/diary/not-a-date"]) {
+    for (const path of [DIARY_PATH, "/no-such-page", "/diary/not-a-date"]) {
       await page.setViewportSize(WIDTHS.site1440);
       await page.goto(`${ORIGIN}${path}`);
       const banner = page.getByRole("region", { name: "Test version" });
@@ -82,7 +84,7 @@ test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
     page,
   }) => {
     await page.setViewportSize(WIDTHS.phone360);
-    await page.goto(`${ORIGIN}${DIARY}`);
+    await page.goto(`${ORIGIN}${DIARY_PATH}`);
     await settleAfterLoad(page);
     await expect(page.getByRole("region", { name: "Test version" })).toBeVisible();
     expect(
@@ -97,7 +99,7 @@ test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
   }) => {
     for (const size of [WIDTHS.site1440, WIDTHS.tablet768]) {
       await page.setViewportSize(size);
-      await page.goto(`${ORIGIN}${DIARY}`);
+      await page.goto(`${ORIGIN}${DIARY_PATH}`);
       await settleAfterLoad(page);
       await expect(page.getByRole("region", { name: "Test version" })).toBeVisible();
       const geometry = await page.evaluate(() => {

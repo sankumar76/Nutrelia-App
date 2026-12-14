@@ -3,25 +3,25 @@ import { ROUTES } from "./routes";
 import { waitForRequestQuiet } from "./support/app-ready";
 import {
   armFocusRecorder,
+  expectKeyboardStructure,
+  expectKeyboardWalk,
   linksAreTabbable,
-  recordedStops,
+  pressTab,
   SKIP_LINK_NAME,
 } from "./support/keyboard";
 import { contextOptionsFor, openRoute, titleFor } from "./support/registry";
-import { WIDTHS } from "./support/viewports";
+import { SCAN_WIDTHS, WIDTHS } from "./support/viewports";
 
 // NUT-16 AC-4: with the keyboard alone, every control of every registry row is reachable in a
 // logical order, the focus ring shows on each stop, "Skip to main content" is first, and Enter and
 // Esc behave as native. The rows, and per row the order of the controls inside <main>, live in
 // e2e/routes.ts.
 
-const KEYBOARD_WIDTHS = [WIDTHS.phone360, WIDTHS.site1440] as const;
-
 for (const route of ROUTES) {
   test.describe(`AC-4 keyboard: ${route.name}`, () => {
     test.use(contextOptionsFor(route));
 
-    for (const size of KEYBOARD_WIDTHS) {
+    for (const size of SCAN_WIDTHS) {
       test(
         titleFor(route, size, ": Tab reaches every control in order, with a visible focus ring"),
         async ({ page }) => {
@@ -30,41 +30,8 @@ for (const route of ROUTES) {
           // Late chunks (the tooltip code from 768 px) swap controls in after hydration.
           await waitForRequestQuiet(page);
           const plan = await armFocusRecorder(page, linksTabbable);
-
-          expect(plan.positiveTabindex, "no positive tabindex").toEqual([]);
-          expect(plan.firstLink, "the skip link is the first link").toBe(SKIP_LINK_NAME);
-          // WebKit skips links, so a page whose controls are all links has nothing for Tab to reach there.
-          expect(plan.controlCount, "the page has controls to reach").toBeGreaterThan(0);
-          if (linksTabbable)
-            expect(plan.expected[0], "the skip link is first").toBe(SKIP_LINK_NAME);
-          if (route.mainTabOrder !== undefined) {
-            expect(plan.mainControls, "the controls inside <main>, in DOM order").toEqual(
-              route.mainTabOrder,
-            );
-          }
-
-          for (let press = 0; press < plan.expected.length; press += 1) {
-            await page.keyboard.press("Tab");
-          }
-          const forward = await recordedStops(page);
-          expect(
-            forward.map((stop) => stop.label),
-            "Tab reaches the controls in DOM order, none skipped, none twice",
-          ).toEqual(plan.expected);
-          expect(
-            forward.filter((stop) => !stop.ring).map((stop) => stop.label),
-            "every stop shows a focus ring",
-          ).toEqual([]);
-
-          // Back again: Shift+Tab walks the same stops in reverse.
-          for (let press = 1; press < plan.expected.length; press += 1) {
-            await page.keyboard.press("Shift+Tab");
-          }
-          const all = await recordedStops(page);
-          expect(
-            all.slice(forward.length).map((stop) => stop.label),
-            "Shift+Tab walks back through the same controls",
-          ).toEqual(plan.expected.slice(0, -1).reverse());
+          expectKeyboardStructure(plan, route.mainTabOrder, linksTabbable);
+          await expectKeyboardWalk(page, plan);
         },
       );
     }
@@ -91,3 +58,89 @@ for (const route of ROUTES) {
     );
   });
 }
+
+// The keyboard check must be able to fail, or a green run proves nothing (QLT-02, QLT-03). Each
+// fixture is built inside the test with `setContent`, so no faulty route exists in the app.
+const FIXTURE_FOCUS_STYLE = "<style>:focus-visible { outline: 3px solid #123456; }</style>";
+const SKIP_LINK = `<a href="#m">${SKIP_LINK_NAME}</a>`;
+const MAIN = '<main id="m" tabindex="-1"><p>content</p></main>';
+
+test.describe("AC-4 the keyboard check can fail (negative)", () => {
+  test.use({ viewport: WIDTHS.site1440 });
+
+  test("a focus ring that is only a box-shadow, a Tailwind no-op shadow or a transparent outline is not a ring", async ({
+    page,
+  }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(`${FIXTURE_FOCUS_STYLE}
+      <style>
+        #a:focus-visible { outline: none; box-shadow: 0 0 #0000, 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+        #b:focus-visible { outline: none; box-shadow: 0 0 #0000; }
+        #c:focus-visible { outline: 3px solid transparent; }
+        #d:focus-visible { outline: 1px solid #123456; }
+      </style>
+      ${SKIP_LINK}
+      <button id="a">A</button><button id="b">B</button><button id="c">C</button>
+      <button id="d">D</button><button id="e">E</button>${MAIN}`);
+    const plan = await armFocusRecorder(page, linksTabbable);
+    const stops = await pressTab(page, plan.expected.length);
+    const withoutRing = stops.filter((stop) => !stop.ring).map((stop) => stop.label);
+    // The skip link (when this engine tabs to links) and E have the real 3 px ring.
+    expect(withoutRing).toEqual(["A", "B", "C", "D"]);
+    await expect(expectKeyboardWalk(page, plan)).rejects.toThrow(/every stop shows a focus ring/);
+  });
+
+  test("a positive tabindex, a first link that is not the skip link and a widget Tab cannot reach are reported", async ({
+    page,
+  }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(`${FIXTURE_FOCUS_STYLE}
+      <a href="/">Home</a>${SKIP_LINK}
+      <button tabindex="2">Jumps ahead</button>
+      <div role="button">Custom widget</div>${MAIN}`);
+    const plan = await armFocusRecorder(page, linksTabbable);
+    expect(plan.positiveTabindex).toEqual(["Jumps ahead"]);
+    expect(plan.firstLink).toBe("Home");
+    expect(plan.unreachableWidgets).toEqual(["Custom widget"]);
+    expect(() => {
+      expectKeyboardStructure(plan, undefined, linksTabbable);
+    }).toThrow();
+  });
+
+  test("a tab order that differs from the pinned one is reported, naming both", async ({
+    page,
+  }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(
+      `${FIXTURE_FOCUS_STYLE}${SKIP_LINK}<main id="m" tabindex="-1"><button>Second</button><button>First</button></main>`,
+    );
+    const plan = await armFocusRecorder(page, linksTabbable);
+    expect(plan.mainControls).toEqual(["Second", "First"]);
+    expect(() => {
+      expectKeyboardStructure(plan, ["First", "Second"], linksTabbable);
+    }).toThrow(/First[\s\S]*Second/);
+  });
+
+  test("a control that keeps focus after the last Tab is reported as a trap", async ({ page }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(`${FIXTURE_FOCUS_STYLE}${SKIP_LINK}
+      <main id="m" tabindex="-1"><button>One</button><button id="last">Two</button></main>
+      <script>
+        document.getElementById("last").addEventListener("keydown", (event) => {
+          if (event.key === "Tab" && !event.shiftKey) event.preventDefault();
+        });
+      </script>`);
+    const plan = await armFocusRecorder(page, linksTabbable);
+    await expect(expectKeyboardWalk(page, plan)).rejects.toThrow(/leaves it/);
+  });
+
+  test("a clean page passes the same checks", async ({ page }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(
+      `${FIXTURE_FOCUS_STYLE}${SKIP_LINK}<main id="m" tabindex="-1"><button>One</button><button>Two</button></main>`,
+    );
+    const plan = await armFocusRecorder(page, linksTabbable);
+    expectKeyboardStructure(plan, ["One", "Two"], linksTabbable);
+    await expectKeyboardWalk(page, plan);
+  });
+});

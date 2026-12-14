@@ -10,19 +10,26 @@ export interface RouteEntry {
   /** The URL path the spec visits. Unique. A dynamic route is listed with a concrete value. */
   readonly path: string;
   /**
-   * `true`: the screen needs a signed-in user, so it is opened in the project's default context
-   * (the one that carries the session). `false`: a guest screen, opened in a clean context with no
-   * cookies, so the shared session cannot turn it into a redirect.
+   * `true`: the screen needs a signed-in user, so it is opened in the project's default context,
+   * which carries the session that `e2e/global-setup.ts` saved (a synthetic user it registers
+   * through the form; the file lives in the git-ignored `playwright/.auth/` folder). `false`: a
+   * guest screen, opened in a clean context with no cookies, so that session cannot turn it into a
+   * redirect (a signed-in visitor to Register is sent on to the Diary).
    */
   readonly auth: boolean;
-  /** The HTTP status the page must answer with. Default 200; the not-found rows say 404. */
+  /**
+   * The HTTP status the page must answer with, after any redirect. Default 200; the not-found rows
+   * say 404. A 3xx is not a valid value: the browser follows redirects, so model one with `finalPath`.
+   */
   readonly status?: number;
   /** The path the browser must end on after redirects. Default: `path`. */
   readonly finalPath?: string;
   /**
-   * The accessible names of the controls inside `<main>` in Tab order (the skip link and the shell
-   * come before them and are checked for every route). Leave it out to check only the generic
-   * rules (everything reachable, in DOM order, visible focus ring, no positive tabindex).
+   * The labels of the controls inside `<main>` in Tab order (the skip link and the shell come
+   * before them and are checked for every route). A label is the control's `aria-label`, else the
+   * text of its `<label>`, else its visible text (see e2e/support/keyboard.ts). Leave it out to
+   * check only the generic rules (everything reachable, in DOM order, visible focus ring, no
+   * positive tabindex).
    */
   readonly mainTabOrder?: readonly string[];
 }
@@ -46,6 +53,12 @@ export const ROUTES: readonly RouteEntry[] = [
     status: 404,
     mainTabOrder: ["Back to Diary"],
   },
+  {
+    name: "Register",
+    path: "/register",
+    auth: false,
+    mainTabOrder: ["User ID", "Email", "Password", "Show password", "Create account", "Log in"],
+  },
 ];
 
 /** Problems that would make the registry lie: empty, duplicate or malformed rows. */
@@ -66,6 +79,10 @@ export function registryProblems(routes: readonly RouteEntry[]): string[] {
     const status = route.status ?? 200;
     if (!Number.isInteger(status) || status < 200 || status > 599) {
       problems.push(`${route.name}: status ${String(status)} is not an HTTP status`);
+    } else if (status >= 300 && status < 400) {
+      problems.push(
+        `${route.name}: status ${String(status)} can never be seen (the browser follows redirects); use finalPath`,
+      );
     }
     if (route.finalPath !== undefined && !route.finalPath.startsWith("/")) {
       problems.push(`${route.name}: finalPath must start with "/"`);

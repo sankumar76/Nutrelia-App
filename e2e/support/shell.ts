@@ -5,9 +5,6 @@ import { waitForAppReady } from "./app-ready";
 // Shared by the NUT-15 app-shell specs (layout, pages, preview banner). Widths come from UX
 // section 4.3: phone below 768 px, tablet 768 to 1023 px, website from 1024 px.
 
-export { WIDTHS } from "./viewports";
-
-export const DIARY = DIARY_PATH;
 export const SIDEBAR_COOKIE = "sidebar_state";
 export const SIDE_MENU_EXPANDED_PX = 224;
 export const SIDE_MENU_RAIL_PX = 64;
@@ -38,7 +35,7 @@ export async function openDiary(
   size: { readonly width: number; readonly height: number },
 ): Promise<void> {
   await page.setViewportSize(size);
-  await page.goto(DIARY);
+  await page.goto(DIARY_PATH);
   await waitForAppReady(page);
 }
 
