@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major |
 | Priority | P1 (fix in this PR; the G6 security review lists it as SEC-02, Major) |
 | Type | Product |
-| Status | New |
+| Status | Closed (verified fixed 2026-12-14) |
 | Tracking | Jira NUT-95, GitHub issue #73 |
 | Found by / date | qa-engineer, 2026-12-13 (independently of, and confirming, reviewer-security SEC-02, which was found by reading the source) |
 | Build / commit | `5dccd71` on `feat/NUT-18-login-logout` (QA branch `qa/NUT-18-test-design`) |
@@ -38,6 +38,6 @@ Node's WHATWG parser confirms the normalisation (probe by QA): `/.//evil.example
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
+| Fixed | developer | 2026-12-13 | `3e5b53e` (`src/lib/safe-next.ts`), story head `0b5c117` |
 | Regression test added | qa-engineer | 2026-12-13 | `ac5-safe-redirect.test.ts` AC5-08 (`it.fails`), `nut-18-qa-journey.spec.ts` DEF-022 cases (`test.fail`); both flip red when the fix lands, then remove the markers |
-| Verified | qa-engineer | | |
+| Verified | qa-engineer | 2026-12-14 | markers removed (`cd4921f`); Vitest `ac5-safe-redirect.test.ts` 68/68; Playwright AC5-03 incl. the 4 DEF-022 cases 23/23 in Chromium, Firefox and WebKit, no off-site request recorded |
