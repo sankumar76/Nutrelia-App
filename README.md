@@ -157,7 +157,7 @@ Every screen is checked at four widths and for accessibility by four Playwright 
 A row has this shape (all fields are documented in `e2e/routes.ts`):
 
 ```ts
-{ name: "Register", path: "/register", auth: false, mainTabOrder: ["User ID", "Email", "Password", "Show password", "Create account", "Log in"] }
+{ name: "Register", path: "/register", auth: false, mainTabOrder: ["User ID", "Email", "Date of birth", "Password", "Show password", "Create account", "Log in"] }
 { name: "Diary", path: "/diary/2026-11-18", auth: true, mainTabOrder: [] }
 { name: "Not found", path: "/no-such-page", auth: true, status: 404, mainTabOrder: ["Back to Diary"] }
 ```

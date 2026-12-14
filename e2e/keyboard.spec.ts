@@ -143,6 +143,18 @@ test.describe("AC-4 the keyboard check can fail (negative)", () => {
     await expect(expectKeyboardWalk(page, plan)).rejects.toThrow(/leaves it/);
   });
 
+  test("a native date field is one stop, however many presses it takes to cross", async ({
+    page,
+  }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(
+      `${FIXTURE_FOCUS_STYLE}${SKIP_LINK}<main id="m" tabindex="-1"><button>One</button><label>Born<input type="date" /></label><button>Two</button></main>`,
+    );
+    const plan = await armFocusRecorder(page, linksTabbable);
+    expectKeyboardStructure(plan, ["One", "Born", "Two"], linksTabbable);
+    await expectKeyboardWalk(page, plan);
+  });
+
   test("a clean page passes the same checks", async ({ page }) => {
     const linksTabbable = await linksAreTabbable(page);
     await page.setContent(

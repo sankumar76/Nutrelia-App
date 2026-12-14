@@ -153,10 +153,27 @@ export async function recordedStops(page: Page): Promise<Stop[]> {
   return stops;
 }
 
-/** Presses Tab `count` times and returns the stops recorded in total so far. */
+/**
+ * A native date field is one stop (one focusin) but takes several presses to cross: Chromium and
+ * Firefox move Tab through its month, day and year parts (and a picker button), and the count
+ * differs by engine. Six presses per stop covers them with room to spare; a control that really
+ * traps focus never adds a stop, so the walk still ends and the comparison reports it.
+ */
+const MAX_PRESSES_PER_STOP = 6;
+
+/**
+ * Presses `key` until `count` more stops are recorded (a stop is a change of the focused control,
+ * not a key press), giving up after `MAX_PRESSES_PER_STOP` presses per stop. Returns the stops
+ * recorded in total so far.
+ */
 export async function pressTab(page: Page, count: number, key = "Tab"): Promise<Stop[]> {
-  for (let press = 0; press < count; press += 1) await page.keyboard.press(key);
-  return recordedStops(page);
+  let stops = await recordedStops(page);
+  const target = stops.length + count;
+  for (let press = 0; stops.length < target && press < count * MAX_PRESSES_PER_STOP; press += 1) {
+    await page.keyboard.press(key);
+    stops = await recordedStops(page);
+  }
+  return stops;
 }
 
 /** The structural rules that need no key press: skip link, no positive tabindex, no dead widget. */

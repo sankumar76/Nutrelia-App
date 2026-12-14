@@ -57,7 +57,15 @@ export const ROUTES: readonly RouteEntry[] = [
     name: "Register",
     path: "/register",
     auth: false,
-    mainTabOrder: ["User ID", "Email", "Password", "Show password", "Create account", "Log in"],
+    mainTabOrder: [
+      "User ID",
+      "Email",
+      "Date of birth",
+      "Password",
+      "Show password",
+      "Create account",
+      "Log in",
+    ],
   },
   {
     name: "Log in",
