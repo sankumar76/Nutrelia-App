@@ -180,6 +180,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-13 | developer | NUT-16 round 1 fixes committed (18a2442 pushed, 5214d1e local; all items fixed except QLT-05 part declined, PRF-02 → architect); /register row added; CI e2e split per browser. Locked e2e queued. Duplicate lock ticket (pid 217650) left by the developer; removal was denied to it by the permission system, so it is NOT removed on its behalf. Reported to the delivery lead. Merge order NUT-18 → NUT-19 → NUT-16 (DOB changes /register tab order) | NUT-16 |
 | 2026-12-13 | qa-engineer | NUT-18 QA REJECT at 5dccd71: 9/10 ACs; DEF-022 Sev-2 open redirect (= SEC-02, NUT-95/#73) with it.fails/test.fail markers; DEF-023 Sev-4 test-infra (NUT-96/#75); NUT-18 specs 365/0 on re-run; /login 202,144 B; qa head ae4cfbf. Developer merges QA branch into the fix pass | NUT-18 14957 |
 | 2026-12-13 | reviewers + orchestrator | NUT-16 round 1 at 574836f (PR #71): standards RC (STD-01), quality RC (QLT-01 same bug, QLT-02 focus-ring false pass), performance RC (PRF-01 CI e2e 20 min limit, master push already 18:49), security AWC. Consolidated; developer fix pass + /register rows. NUT-18 developer adds CI timeout 35 min stopgap | NUT-16 14951-14956 |
 | 2026-12-13 | orchestrator | NUT-18 round 1 consolidated (3 code Majors SEC-02, QLT-01, STD-01; SEC-01 accepted C48); developer fix pass started (merge master 8ff71a3, Auth* rename, open PR). NUT-18 QA still testing 5dccd71 | NUT-18 14948 |
