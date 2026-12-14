@@ -104,7 +104,7 @@ test.describe("AC5-03 hostile next values in this engine (R-3)", () => {
 
   // DEF-022 / SEC-02 (G6 security review): dot segments that collapse to `//host`. The server check
   // accepts them (same origin once resolved); the redirect then hands `//evil.example` to the browser's
-  // navigation and the person leaves the site. Expected failure until fixed; remove `test.fail` with the fix.
+  // navigation and the person leaves the site. Fixed in 2e64285.
   for (const next of [
     "/.//evil.example",
     "/%2e//evil.example",
@@ -112,10 +112,6 @@ test.describe("AC5-03 hostile next values in this engine (R-3)", () => {
     "/a/..//evil.example",
   ]) {
     test(`DEF-022 next=${next} never leaves the site`, async ({ page }) => {
-      test.fail(
-        true,
-        "DEF-022: a path that collapses to //host is followed off-site after log-in (open redirect, AC-5)",
-      );
       const strangers = await guardEvil(page);
       await openLogin(page, next);
       await fillLoginForm(page, user.username, user.password);

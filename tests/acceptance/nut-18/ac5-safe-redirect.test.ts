@@ -165,7 +165,7 @@ describe("AC5-02 property oracle", () => {
 // because the check resolves it against a stand-in origin and the origin does not change. A browser
 // that follows the redirect hands the already-normalised `//host` to a navigation API and leaves the
 // site. The stricter oracle: the pathname after URL normalisation must not start with two slashes.
-// `it.fails` documents the open defect; remove it with the fix (the case then goes green on its own).
+// Fixed in 2e64285 (the check returns the normalised path and refuses a `//host` result).
 describe("AC5-08 values that normalise to a protocol-relative path (DEF-022)", () => {
   const COLLAPSING = [
     "/.//evil.example",
@@ -178,7 +178,7 @@ describe("AC5-08 values that normalise to a protocol-relative path (DEF-022)", (
     "/diary/..//evil.example",
   ] as const;
   for (const value of COLLAPSING) {
-    it.fails(`${value} is refused or normalised to a single-slash path (DEF-022)`, () => {
+    it(`${value} is refused or normalised to a single-slash path (DEF-022)`, () => {
       const out = postLoginPath(value, NOW);
       expect(new URL(out, ORIGIN).pathname.startsWith("//"), out).toBe(false);
       expect(
