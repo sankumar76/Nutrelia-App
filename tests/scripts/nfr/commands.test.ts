@@ -18,8 +18,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const TOKEN = "k3J9xQ2mZpL7vR4tY8wN1bC6dF0hS5aG";
-const VALUE = `${TOKEN}.abc123%2Bdef%3D`;
+const SYNTHETIC_ID = "abcabcabcabcabcabcabcabcabcabcab";
+const VALUE = `${SYNTHETIC_ID}.abc123%2Bdef%3D`;
 
 function header(): string {
   const file = join(tempDir(), "header.txt");
@@ -126,7 +126,7 @@ describe("runMask", () => {
   it("masks the token part as well as the whole value", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     runMask([header()]);
-    expect(log.mock.calls.map((call) => String(call[0]))).toContain(`::add-mask::${TOKEN}`);
+    expect(log.mock.calls.map((call) => String(call[0]))).toContain(`::add-mask::${SYNTHETIC_ID}`);
   });
 });
 
@@ -135,7 +135,7 @@ describe("runRedact", () => {
     const dir = tempDir();
     writeFileSync(join(dir, "r.json"), `{"x":"${VALUE}"}`);
     expect(runRedact([dir, header()])).toBe(0);
-    expect(readFileSync(join(dir, "r.json"), "utf8")).not.toContain(TOKEN);
+    expect(readFileSync(join(dir, "r.json"), "utf8")).not.toContain(SYNTHETIC_ID);
   });
 });
 
@@ -180,7 +180,7 @@ describe("runProbe", () => {
       response.writeHead(200).end("ok");
     });
     await runProbe(["diary", origin, tempDir(), header()]);
-    expect(log.mock.calls.flat().join("\n")).not.toContain(TOKEN);
+    expect(log.mock.calls.flat().join("\n")).not.toContain(SYNTHETIC_ID);
   });
 });
 

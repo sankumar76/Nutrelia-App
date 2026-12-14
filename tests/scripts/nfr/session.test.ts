@@ -13,9 +13,9 @@ import { tempDir } from "./support";
 
 const COOKIE = "better-auth.session_token";
 // token.signature, like a Better Auth signed cookie: a 32-character token, then a URL-encoded signature.
-const TOKEN = "k3J9xQ2mZpL7vR4tY8wN1bC6dF0hS5aG";
+const SYNTHETIC_ID = "abcabcabcabcabcabcabcabcabcabcab";
 const SIGNATURE = "abc123%2Bdef%2Fghi%3D";
-const VALUE = `${TOKEN}.${SIGNATURE}`;
+const VALUE = `${SYNTHETIC_ID}.${SIGNATURE}`;
 
 describe("readSessionCookie", () => {
   it("reads the Cookie header line", () => {
@@ -31,7 +31,7 @@ describe("readSessionCookie", () => {
   it("does not echo the content of a refused file", () => {
     const file = join(tempDir(), "bad.txt");
     writeFileSync(file, `Authorization: ${VALUE}\n`);
-    expect(() => readSessionCookie(file)).not.toThrow(new RegExp(TOKEN));
+    expect(() => readSessionCookie(file)).not.toThrow(new RegExp(SYNTHETIC_ID));
   });
 });
 
@@ -68,7 +68,7 @@ describe("secretForms (SEC-02)", () => {
     expect(forms).toContain(VALUE);
   });
   it("includes the token part before the signature", () => {
-    expect(forms).toContain(TOKEN);
+    expect(forms).toContain(SYNTHETIC_ID);
   });
   it("includes the URL-decoded value", () => {
     expect(forms).toContain(decodeURIComponent(VALUE));
@@ -77,7 +77,7 @@ describe("secretForms (SEC-02)", () => {
     expect(secretForms('ab"c\\d')).toContain('ab\\"c\\\\d');
   });
   it("lists a longer form before one it contains", () => {
-    expect(forms.indexOf(VALUE)).toBeLessThan(forms.indexOf(TOKEN));
+    expect(forms.indexOf(VALUE)).toBeLessThan(forms.indexOf(SYNTHETIC_ID));
   });
   it("does not treat a short first segment as a token", () => {
     expect(secretForms("short.sig")).not.toContain("short");
@@ -89,13 +89,13 @@ describe("redactText and containsSecret", () => {
     expect(redactText(`a ${VALUE} b`, VALUE)).toBe("a [redacted] b");
   });
   it("replaces the token part when it appears alone", () => {
-    expect(redactText(`session ${TOKEN} found`, VALUE)).toBe("session [redacted] found");
+    expect(redactText(`session ${SYNTHETIC_ID} found`, VALUE)).toBe("session [redacted] found");
   });
   it("replaces the URL-decoded spelling", () => {
     expect(redactText(`x ${decodeURIComponent(VALUE)} y`, VALUE)).toBe("x [redacted] y");
   });
   it("sees a copy in the token form", () => {
-    expect(containsSecret(`id=${TOKEN}`, VALUE)).toBe(true);
+    expect(containsSecret(`id=${SYNTHETIC_ID}`, VALUE)).toBe(true);
   });
   it("sees no copy in text without it", () => {
     expect(containsSecret("nothing here", VALUE)).toBe(false);
@@ -124,7 +124,7 @@ describe("redactDirectory", () => {
   it("rewrites a JSON report", () => {
     const dir = reportTree();
     redactDirectory(dir, VALUE);
-    expect(readFileSync(join(dir, "lhr-1.json"), "utf8")).not.toContain(TOKEN);
+    expect(readFileSync(join(dir, "lhr-1.json"), "utf8")).not.toContain(SYNTHETIC_ID);
   });
   it("rewrites a file in a nested folder", () => {
     const dir = reportTree();
