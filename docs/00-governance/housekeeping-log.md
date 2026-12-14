@@ -64,3 +64,12 @@ Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
 - For Santhosh (`git worktree remove`, `git branch -D`, remote delete): `feat/NUT-17-register`, `qa/NUT-17-automation`, `qa/NUT-17-test-design`, `qa/NUT-13-test-design`, `qa/NUT-15-automation`, `qa/NUT-15-test-design` once their content is confirmed in master; then the worktrees `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut13-qa`.
 - Stale refs for the five branches Santhosh already deleted: none left (`git worktree list` and `git branch` show no trace; `git fetch --prune` run).
 - Main checkout: master 2 behind origin with user-owned uncommitted files (`Setup-Update.txt`, `.claude/settings.json`), so not fast-forwarded.
+
+## 2026-12-14 (stop on NUT-18 QA permission-denial blocker)
+
+- Report only; deleted 0, pushed 0, fast-forwarded 0, issues 1. `scripts/housekeeping.sh` not run (still cannot exclude live files, #20).
+- Push: none needed. Every in-progress branch (feat/NUT-16, 18, 19; qa/NUT-16, 18, 19; docs/NUT-1-status-sprint-01-c; docs/NUT-17-js-budget-ruling) matches its origin. `qa/NUT-15-automation` is 7 ahead of origin but is a deletion candidate (PR #46 squashed), so not pushed.
+- Master: local c979b6c, origin 8ff71a3 (2 behind, fast-forward possible) but the main checkout has user-owned changes (`Setup-Update.txt`, `.claude/settings.json`, untracked `.claude/agent-memory/`), so NOT fast-forwarded.
+- Candidates for Santhosh (unchanged from 2026-12-13; commit counts by hash are inflated by squash merges, confirm content in master first): worktrees `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut13-qa` (all clean); branches `feat/NUT-17-register` (local ac9c5b4 is 4 behind origin), `qa/NUT-17-automation`, `qa/NUT-17-test-design`, `qa/NUT-13-test-design`, `qa/NUT-15-automation`, `qa/NUT-15-test-design`. Rule needed on `qa/NUT-91-def-018` (`wt-nut15-qa`, clean, 2 unique commits).
+- Scratch: `.claude/tmp/` has 210 top-level entries; old NUT-12/13/15/17 logs, patch*.mjs, f2f4* logs, qa-nut12-* dirs, build.lock, build-lock-2 are eligible once no agent runs. Kept: locked3.sh, locked.sh, build-lock-3-queue/, and all NUT-16/18/19 logs, pr19-body.md, nut16-r1-e2e.sh.
+- Needs a person: `qa/NUT-18-test-design` tip f64508b is a WIP commit (report INCONSISTENT, sections 8 and 9 stale) pending the denied rewrite; resolve before the NUT-18 gate.
