@@ -8,6 +8,7 @@ import {
   runAsAdultRegistration,
   withTransactionScope,
 } from "../../src/server/auth/registration";
+import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
 // NUT-19 T3 spike (AC-1, AC-5, AC-9): the profile row is written in the SAME database transaction
@@ -25,7 +26,7 @@ let counter = 0;
 
 function createInstance(db: TestDatabase["db"]) {
   return betterAuth({
-    secret: "spike-secret-spike-secret-spike-secret-0123456789",
+    secret: TEST_AUTH_SECRET,
     baseURL: "http://localhost:3100",
     database: prismaAdapter(withTransactionScope(db), {
       provider: "postgresql",

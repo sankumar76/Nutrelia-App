@@ -360,29 +360,51 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
 });
 
 /**
- * Types a date the way a person does. A browser with a real date control (Chromium, Firefox; Safari)
- * has month, day and year segments: the digits go through them in the pinned en-US order. A browser
- * that treats type="date" as plain text (the Playwright WebKit build; detected by a value the control
- * does not sanitize, not by the browser name) gets the ISO text typed, which is what a person sees
- * there. Either way the keyboard types it and `fill()` is not used.
+ * Types a date the way a person does, with the keyboard; `fill()` is not used to enter it. Engines
+ * differ in how the control takes keys, so the routes are tried in turn and each is checked against the
+ * value the page reports. The test then asserts the same exact value as before, so a route that does
+ * not produce the intended date can never pass:
+ *  - "segments": month, day and year segments in the pinned en-US order (Chromium, Firefox, Safari),
+ *    with the first click in the middle of the control and then at its left edge (the first segment);
+ *  - "text": the ISO text typed into a control that takes plain text (Playwright WebKit on Windows);
+ *  - "iso-segments": the digits in year, month, day order (a control that follows the ISO order).
+ * The engine is never chosen by name. A failure lists every route and the value it left, so a CI log
+ * shows what the engine did.
  */
-async function typeDate(page: Page, iso: string): Promise<"segments" | "text"> {
+async function typeDate(page: Page, iso: string): Promise<string> {
   const field = dateField(page);
-  const sanitizes = await field.evaluate((el: HTMLInputElement) => {
-    el.value = "not-a-date";
-    const kept = el.value !== "";
-    el.value = "";
-    return !kept;
-  });
-  await field.click();
-  if (sanitizes) {
-    const [y = "", m = "", d = ""] = iso.split("-");
-    await page.keyboard.type(`${m}${d}${y}`);
-    return "segments";
+  const [y = "", m = "", d = ""] = iso.split("-");
+  const routes: { name: string; edge: boolean; select: boolean; keys: string }[] = [
+    { name: "segments", edge: false, select: false, keys: `${m}${d}${y}` },
+    { name: "segments-left-edge", edge: true, select: false, keys: `${m}${d}${y}` },
+    { name: "text", edge: false, select: true, keys: iso },
+    { name: "iso-segments", edge: true, select: false, keys: `${y}${m}${d}` },
+  ];
+  const seen: string[] = [];
+  for (const route of routes) {
+    // Reset only the control between routes (what is typed never goes through fill()).
+    await field.evaluate((el: HTMLInputElement) => {
+      el.value = "";
+    });
+    if (route.edge) {
+      const box = await field.boundingBox();
+      await field.click({ position: { x: 6, y: Math.max(1, (box?.height ?? 40) / 2) } });
+    } else {
+      await field.click();
+    }
+    if (route.select) await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(route.keys);
+    const matched = await expect
+      .poll(() => field.inputValue(), { timeout: 750 })
+      .toBe(iso)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (matched) return route.name;
+    seen.push(`${route.name}: "${await field.inputValue()}"`);
   }
-  await page.keyboard.press("Control+A");
-  await page.keyboard.type(iso);
-  return "text";
+  throw new Error(`typing ${iso} left no matching value (${seen.join("; ")})`);
 }
 
 test.describe("QLT-03 the date typed with the keyboard, not set with fill()", () => {
