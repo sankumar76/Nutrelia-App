@@ -1,32 +1,20 @@
 name: NFR
 
-# Architecture section 7 ("nfr.yml measures the signed-in Diary", v1.0.9; C51, GitHub #70). Run by
-# hand (QA dispatches it once per sprint): Lighthouse timing is noisy on shared runners, so it must
-# never turn `master` red. Lighthouse CI mobile with the `perf` preset (applied "devtools" throttling: 150 ms
-# RTT, 1.6 Mbps, 4x CPU; every request carries 562.5 ms of emulated latency, so the server-response
-# figure cannot be below about 563 ms), 3 runs per URL, judged on the median.
+# Dispatched by hand (QA, once per sprint and before G8); timing is noisy on shared runners, so it
+# never runs on push and cannot turn `master` red. Design: architecture section 7 "nfr.yml measures the
+# signed-in Diary" and "C51 measurement ruling" (v1.0.11); history and run IDs: docs/07-qa/test-plan.md
+# section 14.
 #
-# Since NUT-17 every (app) page sends a guest to /login, so the job boots like the CI e2e job
-# (Postgres service, throwaway auth secret, migrate + seed + build) and makes ONE signed-in session
-# through the real register form. Two Lighthouse passes, because `extraHeaders` applies to every URL
-# of a run:
-#   guest      /register and /login: error-level LCP <= 2000 ms (NFR-01), CLS <= 0.1 (C32), server
-#              response <= 600 ms (PRF-04). Asserted by Lighthouse CI itself (.github/lighthouserc.json).
-#   signed-in  /diary/2026-11-18 (the binding NFR-01 URL), error level. Judged by scripts/nfr-lighthouse.ts,
-#              which also fails when ANY run ends anywhere but /diary/... (a silent pass on /login is
-#              the failure this pass exists to prevent).
-# The entry point `/` is NOT a Lighthouse URL: a Cookie set through `extraHeaders` does not carry across
-# the redirect (the second hop answered 307 to /login), so `/` ended on /login (first dispatch, run
-# 49291402568). The `entry` step takes
-# the one hop of `/` with the session (must be 307 to /diary/<date>) and the summary ESTIMATES the entry
-# LCP as Diary LCP + Diary server response, warn level, budget 2600 ms (architecture section 7, D-024 (3)).
-# An unknown URL (404) cannot be a Lighthouse URL (Lighthouse refuses to audit a 4xx document), so its
-# server response is timed by `scripts/nfr-lighthouse.ts probe` (median of 10 warm requests <= 600 ms).
-# LCP render delay is NOT asserted (Lighthouse does not compute it under simulated throttling); the
-# H1-in-server-HTML guard is an e2e check.
-#
-# The session cookie is generated here, kept in a 0600 file in RUNNER_TEMP, masked in the log and
-# redacted from every report before upload. The job holds no repository secret.
+# - Boots like the CI e2e job (Postgres service, throwaway masked auth secret, vercel-build) and makes
+#   ONE signed-in session through the real register form.
+# - Two Lighthouse passes, because `extraHeaders` applies to every URL of a run: guest (/register,
+#   /login) and signed-in (the binding NFR-01 URL). `perf` preset: applied (devtools) throttling, 3 runs
+#   per URL, median; LCP and CLS are judged, and `summary` fails if any run ends on the wrong URL.
+# - Server response (PRF-04) is judged on unthrottled probes, because Lighthouse's own figure includes
+#   562.5 ms of emulated latency. `/` (a cookie does not survive its redirect) and the 404 (Lighthouse
+#   refuses a 4xx page) are probes only.
+# - The session is kept in a 0600 file in RUNNER_TEMP, masked, and redacted from every report; the
+#   upload runs only if the redaction passed. The job holds no repository secret.
 on:
   workflow_dispatch:
 
@@ -49,7 +37,7 @@ jobs:
   lighthouse:
     name: lighthouse
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
@@ -130,21 +118,21 @@ jobs:
           [ "$signed_root" = "307" ] || fail=1
           echo "${signed_root_to#"$BASE_URL"}" | grep -Eq '^/diary/[0-9]{4}-[0-9]{2}-[0-9]{2}$' || fail=1
           exit "$fail"
-      - name: Entry point / with the session (one hop, must lead to the Diary)
-        id: entry
+      # PRF-04: the unthrottled server response of every measured URL, median of 10 warm requests.
+      # The Diary and `/` are probed with the session (a 307 from the Diary fails), the rest as a guest.
+      - name: Server response probes
+        id: probe
         continue-on-error: true
         env:
           COOKIE_HEADER_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
-        run: node scripts/nfr-lighthouse.ts entry "$BASE_URL/" "$COOKIE_HEADER_FILE" lhci-reports/entry-point.json
-      # PRF-04 for an unknown URL (404): Lighthouse cannot audit it, so time it here. Log in is also
-      # timed, as a cross-check of the Lighthouse figure.
-      - name: Server response of the 404 and Log in (median of 10 warm requests)
-        id: probe
-        continue-on-error: true
         run: |
           rc=0
-          node scripts/nfr-lighthouse.ts probe "$BASE_URL/nfr-no-such-page" 404 || rc=1
-          node scripts/nfr-lighthouse.ts probe "$BASE_URL/login" 200 || rc=1
+          for name in register login not-found; do
+            node scripts/nfr-lighthouse.ts probe "$name" "$BASE_URL" lhci-reports/probes || rc=1
+          done
+          for name in diary entry; do
+            node scripts/nfr-lighthouse.ts probe "$name" "$BASE_URL" lhci-reports/probes "$COOKIE_HEADER_FILE" || rc=1
+          done
           exit "$rc"
       # Pinned exactly and run through npx: not a project dependency (supply chain, SEC-09).
       - name: Lighthouse, guest pass (mobile, 3 runs per URL, median)
@@ -161,10 +149,10 @@ jobs:
           node scripts/nfr-lighthouse.ts config .github/lighthouserc.signed-in.json "$COOKIE_HEADER_FILE" "$RUNTIME_CONFIG"
           npx --yes @lhci/cli@0.17.0 collect --config="$RUNTIME_CONFIG"
           npx --yes @lhci/cli@0.17.0 upload --config="$RUNTIME_CONFIG"
-      # Belt and braces: Lighthouse 13 already writes the Cookie header value as [REDACTED] in its
-      # reports. Strip the session value (every spelling) from the files that are uploaded anyway, then
-      # fail if any copy is left.
+      # Lighthouse 13 already writes the Cookie value as [REDACTED]; strip every spelling of the session
+      # from what is uploaded anyway, and fail if a copy is left (the upload below then does not run).
       - name: Redact the session from the reports
+        id: redact
         if: ${{ !cancelled() }}
         env:
           COOKIE_HEADER_FILE: ${{ runner.temp }}/nfr-cookie-header.txt
@@ -173,12 +161,12 @@ jobs:
             node scripts/nfr-lighthouse.ts redact lhci-reports "$COOKIE_HEADER_FILE"
           fi
           rm -rf .lighthouseci
-      - name: Medians and final-URL check
+      - name: Medians, final URLs and probes
         id: summary
         if: ${{ !cancelled() }}
-        run: node scripts/nfr-lighthouse.ts summary lhci-reports/guest lhci-reports/signed-in lhci-reports/entry-point.json lhci-reports/summary.md
+        run: node scripts/nfr-lighthouse.ts summary lhci-reports/guest lhci-reports/signed-in lhci-reports/probes lhci-reports/summary.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.redact.outcome == 'success' }}
         with:
           name: lighthouse-reports
           path: lhci-reports
@@ -189,8 +177,8 @@ jobs:
           GUEST: ${{ steps.guest.outcome }}
           SIGNED: ${{ steps.signed.outcome }}
           PROBE: ${{ steps.probe.outcome }}
-          ENTRY: ${{ steps.entry.outcome }}
+          REDACT: ${{ steps.redact.outcome }}
           SUMMARY: ${{ steps.summary.outcome }}
         run: |
-          echo "guest pass: $GUEST, signed-in pass: $SIGNED, 404 and Log in probe: $PROBE, entry point: $ENTRY, medians and final-URL check: $SUMMARY"
-          [ "$GUEST" = "success" ] && [ "$SIGNED" = "success" ] && [ "$PROBE" = "success" ] && [ "$ENTRY" = "success" ] && [ "$SUMMARY" = "success" ]
+          echo "guest pass: $GUEST, signed-in pass: $SIGNED, probes: $PROBE, redaction: $REDACT, summary: $SUMMARY"
+          [ "$GUEST" = "success" ] && [ "$SIGNED" = "success" ] && [ "$PROBE" = "success" ] && [ "$REDACT" = "success" ] && [ "$SUMMARY" = "success" ]
