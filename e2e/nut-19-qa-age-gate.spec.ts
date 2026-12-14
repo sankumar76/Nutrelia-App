@@ -360,25 +360,25 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
 });
 
 /**
- * Types a date the way a person does, with the keyboard; `fill()` is not used to enter it. Engines
- * differ in how the control takes keys, so the routes are tried in turn and each is checked against the
- * value the page reports. The test then asserts the same exact value as before, so a route that does
- * not produce the intended date can never pass:
- *  - "segments": month, day and year segments in the pinned en-US order (Chromium, Firefox, Safari),
- *    with the first click in the middle of the control and then at its left edge (the first segment);
- *  - "text": the ISO text typed into a control that takes plain text (Playwright WebKit on Windows);
- *  - "iso-segments": the digits in year, month, day order (a control that follows the ISO order).
+ * Types a date the way a person does, with the keyboard; `fill()` is not used to enter it. Engines take
+ * the keys differently, so the routes are tried in turn and each is checked against the value the page
+ * reports. The test then asserts the same exact value as before, so a route that does not produce the
+ * intended date can never pass:
+ *  - "segments": the digits straight through month, day and year (en-US order; Chromium, Firefox);
+ *  - "separated-segments": the same with "/" between the parts, which is how a person types a US date
+ *    and the only way WebKit on Linux moves from one segment to the next (measured on the Playwright
+ *    Linux image: without the separators that engine leaves the value empty);
+ *  - "text": the ISO text typed into a control that takes plain text (Playwright WebKit on Windows).
  * The engine is never chosen by name. A failure lists every route and the value it left, so a CI log
  * shows what the engine did.
  */
 async function typeDate(page: Page, iso: string): Promise<string> {
   const field = dateField(page);
   const [y = "", m = "", d = ""] = iso.split("-");
-  const routes: { name: string; edge: boolean; select: boolean; keys: string }[] = [
-    { name: "segments", edge: false, select: false, keys: `${m}${d}${y}` },
-    { name: "segments-left-edge", edge: true, select: false, keys: `${m}${d}${y}` },
-    { name: "text", edge: false, select: true, keys: iso },
-    { name: "iso-segments", edge: true, select: false, keys: `${y}${m}${d}` },
+  const routes: { name: string; select: boolean; keys: string }[] = [
+    { name: "segments", select: false, keys: `${m}${d}${y}` },
+    { name: "separated-segments", select: false, keys: `${m}/${d}/${y}` },
+    { name: "text", select: true, keys: iso },
   ];
   const seen: string[] = [];
   for (const route of routes) {
@@ -386,12 +386,7 @@ async function typeDate(page: Page, iso: string): Promise<string> {
     await field.evaluate((el: HTMLInputElement) => {
       el.value = "";
     });
-    if (route.edge) {
-      const box = await field.boundingBox();
-      await field.click({ position: { x: 6, y: Math.max(1, (box?.height ?? 40) / 2) } });
-    } else {
-      await field.click();
-    }
+    await field.click();
     if (route.select) await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type(route.keys);
     const matched = await expect
