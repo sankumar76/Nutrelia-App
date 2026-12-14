@@ -1,29 +1,41 @@
 import { randomBytes } from "node:crypto";
 import { verify } from "@node-rs/argon2";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resolveDemoPassword } from "../../prisma/seed/demo-accounts";
-import { Prisma } from "../../src/generated/prisma/client";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type * as ArgonCoreModule from "../../src/server/auth/argon2-core";
+import * as argonCore from "../../src/server/auth/argon2-core";
+import {
+  DEMO_PASSWORD_VARIABLE,
+  resolveDemoPassword,
+  seedDemoAccounts,
+} from "../../prisma/seed/demo-accounts";
 import { createMigratedDatabase, runSeed, snapshotDatabase, type TestDatabase } from "./setup";
 
 // NUT-18 AC-8 and the PO seed rules a to d (comment 14728): the demo accounts, against a real
 // PostgreSQL 17. The seed runs as a child process, as `prisma db seed` runs it. Passwords are
 // generated for each run; none is written down.
 
-const PASSWORD_VARIABLE = "PREVIEW_DEMO_PASSWORD";
+// A call-through spy on the seed's hasher, so one test can run a rival seed at the right moment.
+vi.mock("../../src/server/auth/argon2-core", async (importOriginal) => {
+  const actual = await importOriginal<typeof ArgonCoreModule>();
+  return { ...actual, hashPassword: vi.fn(actual.hashPassword) };
+});
+
+// The variable's name comes from the seed, not from a string here (QLT-01), so the NUT-17 scan that
+// keeps the real value out of tests can cover this file like any other.
+const PASSWORD_VARIABLE = DEMO_PASSWORD_VARIABLE;
 const generated = () => `Dm-${randomBytes(9).toString("hex")}`;
 
-interface DemoRow {
-  username: string;
-  display_username: string;
-  email: string;
-  email_verified: boolean;
-  role: string;
-  status: string;
-  password: string;
-  provider_id: string;
-  account_id: string;
-  id: string;
-}
+/** The columns the assertions read, listed (no `SELECT *`). */
+const DEMO_COLUMNS = {
+  id: true,
+  username: true,
+  displayUsername: true,
+  email: true,
+  emailVerified: true,
+  role: true,
+  status: true,
+  accounts: { select: { password: true, providerId: true, accountId: true } },
+} as const;
 
 describe("resolveDemoPassword (rule b)", () => {
   it.each([undefined, "", "   "])(
@@ -51,23 +63,28 @@ describe("resolveDemoPassword (rule b)", () => {
   );
 
   it("uses a set value as it is, without trimming", () => {
-    expect(resolveDemoPassword({ [PASSWORD_VARIABLE]: " abc-12345 " }, "ci")).toEqual({
+    const value = ` ${generated()} `;
+    expect(resolveDemoPassword({ [PASSWORD_VARIABLE]: value }, "ci")).toEqual({
       kind: "use",
-      password: " abc-12345 ",
+      password: value,
     });
   });
 
-  it.each(["short1", "x".repeat(129)])(
-    "fails on a value that no one could log in with, naming only the variable",
-    (value) => {
-      const result = resolveDemoPassword({ [PASSWORD_VARIABLE]: value }, "local");
-      expect(result.kind).toBe("fail");
-      if (result.kind === "fail") {
-        expect(result.message).toContain(PASSWORD_VARIABLE);
-        expect(result.message).not.toContain(value);
-      }
-    },
-  );
+  // SEC-04: the demo IDs are public and there is no throttle yet, so a weak value is refused.
+  it.each([
+    ["too short", "short1"],
+    ["shorter than 16 characters", "Abcdefg12345678"],
+    ["too long", `a1${"x".repeat(127)}`],
+    ["with no number", "x".repeat(20)],
+    ["with no letter", "1".repeat(20)],
+  ])("fails on a value that is %s, naming only the variable", (_name, value) => {
+    const result = resolveDemoPassword({ [PASSWORD_VARIABLE]: value }, "local");
+    expect(result.kind).toBe("fail");
+    if (result.kind === "fail") {
+      expect(result.message).toContain(PASSWORD_VARIABLE);
+      expect(result.message).not.toContain(value);
+    }
+  });
 });
 
 describe("AC-8: the demo accounts", () => {
@@ -80,15 +97,20 @@ describe("AC-8: the demo accounts", () => {
     await database.drop();
   });
 
-  const demoRows = () =>
-    database.db.$queryRaw<DemoRow[]>(Prisma.sql`
-      SELECT u.id, u.username, u.display_username, u.email, u.email_verified, u.role::text AS role,
-             u.status::text AS status, a.password, a.provider_id, a.account_id
-      FROM app_user u JOIN auth_account a ON a.user_id = u.id
-      WHERE u.username IN ('demo_one', 'demo_two') ORDER BY u.username`);
+  /** The two demo users with their one credential account each, by User ID. */
+  async function demoRows() {
+    const users = await database.db.appUser.findMany({
+      where: { username: { in: ["demo_one", "demo_two"] } },
+      orderBy: { username: "asc" },
+      select: DEMO_COLUMNS,
+    });
+    return users.flatMap(({ accounts, ...user }) =>
+      accounts.map((account) => ({ ...user, ...account, password: account.password ?? "" })),
+    );
+  }
 
   async function wipe(): Promise<void> {
-    await database.db.$executeRaw(Prisma.sql`DELETE FROM app_user`);
+    await database.db.appUser.deleteMany();
   }
 
   it.each(["local", "ci", "preview"])(
@@ -104,28 +126,25 @@ describe("AC-8: the demo accounts", () => {
       expect(run.status, run.stderr).toBe(0);
 
       const rows = await demoRows();
-      expect(rows.map((row) => [row.username, row.display_username, row.email])).toEqual([
+      expect(rows.map((row) => [row.username, row.displayUsername, row.email])).toEqual([
         ["demo_one", "demo_one", "demo1@example.test"],
         ["demo_two", "demo_two", "demo2@example.test"],
       ]);
       for (const row of rows) {
         // Rule a: verified, a seed-only exception to the sign-up default.
         expect(row).toMatchObject({
-          email_verified: true,
+          emailVerified: true,
           role: "USER",
           status: "ACTIVE",
-          provider_id: "credential",
+          providerId: "credential",
         });
-        expect(row.account_id).toBe(row.id);
+        expect(row.accountId).toBe(row.id);
         expect(row.password.startsWith("$argon2id$v=19$m=19456,t=2,p=1$")).toBe(true);
         // Checked with the library itself, not the module under test.
         await expect(verify(row.password, password)).resolves.toBe(true);
       }
       expect(rows[0]?.password).not.toBe(rows[1]?.password);
-      const total = await database.db.$queryRaw<{ n: number }[]>(
-        Prisma.sql`SELECT (SELECT count(*) FROM app_user)::int AS n`,
-      );
-      expect(total[0]?.n).toBe(2);
+      expect(await database.db.appUser.count()).toBe(2);
     },
   );
 
@@ -155,15 +174,17 @@ describe("AC-8: the demo accounts", () => {
     expect(runSeed({ ...base, [PASSWORD_VARIABLE]: first }).status).toBe(0);
     const before = await demoRows();
     const one = before[0];
-    await database.db.$executeRaw(Prisma.sql`
-      INSERT INTO auth_session (id, token, expires_at, user_id, updated_at)
-      VALUES ('s-1', 'tok-1', now() + interval '1 day', ${one?.id}, now())`);
-    const userBefore = await database.db.$queryRaw<unknown[]>(
-      Prisma.sql`SELECT * FROM app_user ORDER BY id`,
-    );
-    const sessionBefore = await database.db.$queryRaw<unknown[]>(
-      Prisma.sql`SELECT * FROM auth_session`,
-    );
+    expect(one).toBeDefined();
+    await database.db.authSession.create({
+      data: {
+        id: "s-1",
+        token: "tok-1",
+        expiresAt: new Date(Date.now() + 24 * 3600 * 1000),
+        userId: one?.id ?? "",
+      },
+    });
+    const userBefore = await database.db.appUser.findMany({ orderBy: { id: "asc" } });
+    const sessionBefore = await database.db.authSession.findMany();
 
     const run = runSeed({ ...base, [PASSWORD_VARIABLE]: second });
     expect(run.status, run.stderr).toBe(0);
@@ -173,12 +194,8 @@ describe("AC-8: the demo accounts", () => {
       await expect(verify(row.password, second)).resolves.toBe(true);
       await expect(verify(row.password, first)).resolves.toBe(false);
     }
-    expect(
-      await database.db.$queryRaw<unknown[]>(Prisma.sql`SELECT * FROM app_user ORDER BY id`),
-    ).toEqual(userBefore);
-    expect(await database.db.$queryRaw<unknown[]>(Prisma.sql`SELECT * FROM auth_session`)).toEqual(
-      sessionBefore,
-    );
+    expect(await database.db.appUser.findMany({ orderBy: { id: "asc" } })).toEqual(userBefore);
+    expect(await database.db.authSession.findMany()).toEqual(sessionBefore);
     expect(after.map((row) => [row.id, row.email, row.username])).toEqual(
       before.map((row) => [row.id, row.email, row.username]),
     );
@@ -231,14 +248,29 @@ describe("AC-8: the demo accounts", () => {
   /** A real user, made as sign-up makes one, with its own password hash. */
   async function createUser(username: string, email: string): Promise<string> {
     const id = `real-${username}`;
-    await database.db.$executeRaw(Prisma.sql`
-      INSERT INTO app_user (id, name, email, email_verified, username, display_username, updated_at)
-      VALUES (${id}, ${username}, ${email}, false, ${username}, ${username}, now())`);
-    await database.db.$executeRaw(Prisma.sql`
-      INSERT INTO auth_account (id, account_id, provider_id, user_id, password, updated_at)
-      VALUES (${`acc-${id}`}, ${id}, 'credential', ${id}, 'someone-elses-hash', now())`);
+    await database.db.appUser.create({
+      data: {
+        id,
+        name: username,
+        email,
+        username,
+        displayUsername: username,
+        accounts: {
+          create: {
+            id: `acc-${id}`,
+            accountId: id,
+            providerId: "credential",
+            password: "someone-elses-hash",
+          },
+        },
+      },
+    });
     return id;
   }
+
+  /** A real user with the account's password, as the rule-d assertions compare it. */
+  const realUser = (id: string) =>
+    database.db.appUser.findUnique({ where: { id }, include: { accounts: true } });
 
   it.each([
     [
@@ -258,9 +290,7 @@ describe("AC-8: the demo accounts", () => {
     async (_name, username, email, seededEmail) => {
       await wipe();
       const id = await createUser(username, email);
-      const realBefore = await database.db.$queryRaw<unknown[]>(
-        Prisma.sql`SELECT u.*, a.password FROM app_user u JOIN auth_account a ON a.user_id = u.id WHERE u.id = ${id}`,
-      );
+      const realBefore = await realUser(id);
 
       const run = runSeed({
         APP_ENV: "preview",
@@ -271,15 +301,12 @@ describe("AC-8: the demo accounts", () => {
       expect(run.stdout).toContain("demo account skipped: name or email already in use");
       expect(run.stdout.match(/demo account skipped/g)).toHaveLength(1);
 
-      expect(
-        await database.db.$queryRaw<unknown[]>(
-          Prisma.sql`SELECT u.*, a.password FROM app_user u JOIN auth_account a ON a.user_id = u.id WHERE u.id = ${id}`,
-        ),
-      ).toEqual(realBefore);
+      expect(await realUser(id)).toEqual(realBefore);
       // The other demo account was still seeded, and nothing else was.
-      const users = await database.db.$queryRaw<{ id: string; email: string }[]>(
-        Prisma.sql`SELECT id, email FROM app_user ORDER BY email`,
-      );
+      const users = await database.db.appUser.findMany({
+        select: { id: true, email: true },
+        orderBy: { email: "asc" },
+      });
       expect(users.map((user) => user.email).sort()).toEqual([email, seededEmail].sort());
     },
   );
@@ -293,9 +320,51 @@ describe("AC-8: the demo accounts", () => {
         [PASSWORD_VARIABLE]: generated(),
       }).status,
     ).toBe(0);
-    const emails = await database.db.$queryRaw<{ email: string }[]>(
-      Prisma.sql`SELECT email FROM app_user`,
-    );
+    const emails = await database.db.appUser.findMany({ select: { email: true } });
     for (const { email } of emails) expect(email.endsWith("@example.test")).toBe(true);
+  });
+
+  // QLT-02: two seeds on an empty database both see no demo account and both insert. The unique index
+  // refuses the second; the seed must then take the "already there" path, not fail the build. The
+  // rival seed wins the race while this one is hashing (the step between its lookup and its insert).
+  it("survives another seed creating a demo account between its lookup and its insert (QLT-02)", async () => {
+    await wipe();
+    const password = generated();
+    const { db } = database;
+    const actual = await vi.importActual<typeof ArgonCoreModule>(
+      "../../src/server/auth/argon2-core",
+    );
+    let raced = false;
+    vi.mocked(argonCore.hashPassword).mockImplementationOnce(async (plain) => {
+      raced = true;
+      const hash = await actual.hashPassword(plain);
+      await db.appUser.create({
+        data: {
+          id: "rival",
+          name: "demo_one",
+          email: "demo1@example.test",
+          username: "demo_one",
+          displayUsername: "demo_one",
+          emailVerified: true,
+          accounts: {
+            create: {
+              id: "rival-account",
+              accountId: "rival",
+              providerId: "credential",
+              password: hash,
+            },
+          },
+        },
+      });
+      return hash;
+    });
+
+    await expect(seedDemoAccounts(db, password)).resolves.toBeUndefined();
+
+    expect(raced).toBe(true);
+    expect(await db.appUser.count()).toBe(2);
+    const rows = await demoRows();
+    expect(rows).toHaveLength(2);
+    for (const row of rows) await expect(verify(row.password, password)).resolves.toBe(true);
   });
 });

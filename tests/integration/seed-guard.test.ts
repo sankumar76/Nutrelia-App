@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { DEMO_PASSWORD_VARIABLE } from "../../prisma/seed/demo-accounts";
 import { assertSeedAllowed } from "../../prisma/seed/guard";
 import { ROOT } from "./setup";
 
@@ -10,9 +12,10 @@ import { ROOT } from "./setup";
 // where it is not meant to, before it opens any database connection, so no demo account is created
 // where the guard fails. Next to the seed-twice test (tests/integration/seed.test.ts).
 
-const PASSWORD_VARIABLE = "PREVIEW_DEMO_PASSWORD";
-/** A generated value for the tests; never a real password. */
-const DUMMY_PASSWORD = `Tst-${Math.random().toString(36).slice(2, 12)}-9x`;
+// The name comes from the seed, so the NUT-17 scan covers this file like any other (QLT-01).
+const PASSWORD_VARIABLE = DEMO_PASSWORD_VARIABLE;
+/** A generated value for the tests (long enough for the seed's rule); never a real password. */
+const DUMMY_PASSWORD = `Tst-${randomBytes(9).toString("hex")}`;
 
 describe("assertSeedAllowed (AC-10)", () => {
   it.each(["local", "ci", "preview"])("allows APP_ENV=%s", (appEnv) => {

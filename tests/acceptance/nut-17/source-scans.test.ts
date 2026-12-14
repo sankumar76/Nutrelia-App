@@ -239,14 +239,20 @@ describe("AC9-09 secrets and configuration", () => {
     )) {
       // The NUT-11 env test lists the name as a variable owned by a later story; no value is involved.
       if (/nut-17\/source-scans|seed-scan|nut-11\/ac6-env|nut-12/.test(file)) continue;
-      const text = readText(file);
-      // NUT-18 owns the seed: its three integration tests run it as a child process and so must name
-      // the variable. They still never give it a value written in the code (a generated one only).
-      if (/tests\/integration\/(seed-demo|seed-guard|auth-login)\.test\.ts$/.test(file)) {
-        expect(text, file).not.toMatch(/PREVIEW_DEMO_PASSWORD["'`]?\s*[:=]\s*["'`]/);
-        continue;
-      }
-      expect(text, file).not.toMatch(/PREVIEW_DEMO_PASSWORD/);
+      expect(readText(file), file).not.toMatch(/PREVIEW_DEMO_PASSWORD/);
+    }
+  });
+
+  // QLT-01: the NUT-18 seed tests take the variable's name from the seed (`DEMO_PASSWORD_VARIABLE`),
+  // so the rule above covers them. This one sees through that alias: a value written in a test, as
+  // `{ [PASSWORD_VARIABLE]: "literal" }`, must not pass either. Generated values (a call or a
+  // template with `${`) are the only kind a test may hand the seed.
+  it("no test passes a written-out demo password through the variable's alias", () => {
+    for (const file of filesUnder("tests").filter((name) => /\.(ts|tsx)$/.test(name))) {
+      if (/nut-17\/source-scans/.test(file)) continue;
+      expect(readText(file), file).not.toMatch(
+        /\[(?:DEMO_)?PASSWORD_VARIABLE\]\s*:\s*["'`][^"'`$]{8,}["'`]/,
+      );
     }
   });
 });
