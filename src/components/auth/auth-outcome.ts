@@ -1,33 +1,35 @@
 import { unstable_rethrow } from "next/navigation";
-import { REGISTER_FIELDS, type RegisterField } from "@/lib/contracts/auth-fields";
 import type { FieldErrors } from "@/lib/errors";
 import type { Result, ResultError } from "@/lib/result";
 
-// What the register form does with the answer of `registerAction`. Pure (no React, no DOM), so every
-// branch is unit-tested: AC-1 (success), AC-2/AC-5 (field errors), AC-6 (conflict), UX 4.4 (500).
+// What the register and log-in forms do with the answer of their Server Action. Pure (no React, no
+// DOM), so every branch is unit-tested: success, field errors, a conflict (register AC-6), wrong
+// credentials (log-in AC-3), UX 4.4 (500). The caller names its own fields.
 
 /** What the error summary is saying: a list of field messages, or one form-level message. */
-export type Summary = "fields" | "conflict" | "internal";
+export type Summary = "fields" | "conflict" | "credentials" | "internal";
 
 /** One call of the action, settled: its `Result`, or what it threw (a network failure, a redirect). */
 export type Settled = { readonly result: Result<unknown> } | { readonly thrown: unknown };
 
 /** One field message from the server, to show on that field. */
-export interface FieldMessage {
-  readonly field: RegisterField;
+export interface FieldMessage<Field extends string> {
+  readonly field: Field;
   readonly message: string;
 }
 
-export type Outcome =
+export type Outcome<Field extends string> =
   /** The action succeeded and Next is navigating to the Diary: keep the form busy, show nothing. */
   | { readonly kind: "navigating" }
   /** `messages` are in tab order; `focus` is the first invalid field (AC-2, UX 4.4). */
   | {
       readonly kind: "fields";
-      readonly messages: readonly FieldMessage[];
-      readonly focus: RegisterField;
+      readonly messages: readonly FieldMessage<Field>[];
+      readonly focus: Field;
     }
   | { readonly kind: "conflict" }
+  /** The log-in refusal: one message for every wrong ID, wrong password and malformed value. */
+  | { readonly kind: "credentials" }
   | { readonly kind: "internal" };
 
 /** Awaits the action and keeps what it threw: a rejection must not escape the submit handler. */
@@ -53,19 +55,30 @@ export function isNavigationError(error: unknown): boolean {
   }
 }
 
-/** The server's field messages for the register fields, in tab order, one per field. */
-function fieldMessages(fieldErrors: FieldErrors): FieldMessage[] {
-  return REGISTER_FIELDS.flatMap((field) => {
+/** The server's field messages for the form's fields, in tab order, one per field. */
+function fieldMessages<Field extends string>(
+  fieldErrors: FieldErrors,
+  fields: readonly Field[],
+): FieldMessage<Field>[] {
+  return fields.flatMap((field) => {
     const message = fieldErrors[field]?.[0];
     return message === undefined ? [] : [{ field, message }];
   });
 }
 
-/** A refusal: the User ID or password rules (fields), the generic conflict (AC-6), or a failure. */
-function refusalOutcome(error: ResultError): Outcome {
+/**
+ * A refusal: the field rules (fields), the generic conflict (register AC-6), wrong credentials
+ * (log-in AC-3, only when the form passes `credentialsCode`), or a failure.
+ */
+function refusalOutcome<Field extends string>(
+  error: ResultError,
+  fields: readonly Field[],
+  credentialsCode: ResultError["code"] | undefined,
+): Outcome<Field> {
   if (error.code === "CONFLICT") return { kind: "conflict" };
+  if (error.code === credentialsCode) return { kind: "credentials" };
   if (error.code !== "VALIDATION" || error.fieldErrors === undefined) return { kind: "internal" };
-  const messages = fieldMessages(error.fieldErrors);
+  const messages = fieldMessages(error.fieldErrors, fields);
   const [first] = messages;
   return first === undefined
     ? { kind: "internal" }
@@ -73,12 +86,16 @@ function refusalOutcome(error: ResultError): Outcome {
 }
 
 /** Maps a settled call to what the form shows. The first field message is the one to focus. */
-export function outcomeOf(settled: Settled): Outcome {
+export function outcomeOf<Field extends string>(
+  settled: Settled,
+  fields: readonly Field[],
+  credentialsCode?: ResultError["code"],
+): Outcome<Field> {
   if ("thrown" in settled) {
     return isNavigationError(settled.thrown) ? { kind: "navigating" } : { kind: "internal" };
   }
   const { result } = settled;
-  return result.ok ? { kind: "navigating" } : refusalOutcome(result.error);
+  return result.ok ? { kind: "navigating" } : refusalOutcome(result.error, fields, credentialsCode);
 }
 
 /** Is the error summary on screen: a form-level message, or a list with at least one item? */

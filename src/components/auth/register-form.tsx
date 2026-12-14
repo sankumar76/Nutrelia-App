@@ -1,16 +1,17 @@
 "use client";
 
 import { useRef } from "react";
+import { AuthErrorSummary } from "./auth-error-summary";
+import { AuthSubmitButton } from "./auth-submit-button";
 import { AuthTextField } from "./auth-text-field";
 import { PasswordField } from "./password-field";
-import { RegisterErrorSummary } from "./register-error-summary";
+import { PasswordStrength } from "./password-strength";
 import type { RegisterFormLabels } from "./register-labels";
-import { RegisterSubmitButton } from "./register-submit-button";
 import { useRegisterForm } from "./use-register-form";
 
 /**
  * The register form (SCR-02, AC-1 to AC-5, AC-10). Behaviour is in `useRegisterForm`; the refusals
- * of the server are mapped in `register-outcome.ts`.
+ * of the server are mapped in `auth-outcome.ts`.
  *
  * A few lines over the 40-line guideline (coding standards section 1) by design: the body is
  * declarative markup, one element per field, with no branches. A new field adds one element here.
@@ -24,7 +25,7 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
   return (
     <form method="post" noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
       {form.summary !== null && form.summaryVisible ? (
-        <RegisterErrorSummary
+        <AuthErrorSummary
           ref={summaryRef}
           summary={form.summary}
           items={form.items}
@@ -56,11 +57,17 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         showLabel={labels.password.show}
         autoComplete="new-password"
         hint={labels.password.hint}
-        strength={labels.strength}
+        renderStrength={(password) => (
+          <PasswordStrength
+            password={password}
+            label={labels.strength.label}
+            text={labels.strength.text}
+          />
+        )}
         announceError={announceError}
       />
 
-      <RegisterSubmitButton
+      <AuthSubmitButton
         ref={submitRef}
         busy={form.busy}
         label={labels.submit}

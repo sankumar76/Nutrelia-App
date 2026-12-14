@@ -21,7 +21,6 @@ const labels: LoginFormLabels = {
     identifierRequired: t.errors.identifierRequired,
     passwordRequired: t.errors.passwordRequired,
   },
-  validation: t.errors.validation,
   invalidCredentials: t.errors.invalidCredentials,
   internal: t.errors.internal,
 };

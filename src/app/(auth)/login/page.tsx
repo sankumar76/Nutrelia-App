@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeading } from "@/components/app-shell/page-heading";
 import { LoginForm } from "@/components/auth/login-form";
 import type { LoginFormLabels } from "@/components/auth/login-labels";
-import { postLoginPath, safeNextPath } from "@/lib/safe-next";
+import { postLoginPath, REGISTER_PATH, safeNextPath } from "@/lib/safe-next";
 import { getSessionUser } from "@/server/auth/guards";
 
 interface LoginPageProps {
@@ -33,7 +33,6 @@ async function loadLabels(): Promise<LoginFormLabels> {
     submitting: t("submitting"),
     summaryTitle: t("summaryTitle"),
     errors,
-    validation: t("errors.validation"),
     invalidCredentials: t("errors.invalidCredentials"),
     internal: t("errors.internal"),
   };
@@ -61,7 +60,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <p className="text-center text-sm">
         {t("register.prompt")}{" "}
         <Link
-          href="/register"
+          href={REGISTER_PATH}
           className="text-brand-ink inline-flex min-h-(--tap) items-center font-semibold underline underline-offset-4"
         >
           {t("register.link")}

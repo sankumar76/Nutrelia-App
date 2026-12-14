@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { describedByOf } from "./described-by";
 
 /** Keeps the mobile keyboard and the browser from "fixing" an ID or an address as if it were prose. */
 const PLAIN_TEXT_INPUT = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
@@ -43,12 +44,10 @@ export function AuthTextField<TValues extends FieldValues>({
       name={name}
       control={control}
       render={({ field, fieldState }) => {
-        const describedBy = [
-          hint === undefined ? undefined : hintId,
-          fieldState.invalid ? errorId : undefined,
-        ]
-          .filter((id): id is string => id !== undefined)
-          .join(" ");
+        const describedBy = describedByOf({
+          hintId: hint === undefined ? undefined : hintId,
+          errorId: fieldState.invalid ? errorId : undefined,
+        });
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
@@ -59,7 +58,7 @@ export function AuthTextField<TValues extends FieldValues>({
               type={type}
               autoComplete={autoComplete}
               aria-invalid={fieldState.invalid}
-              aria-describedby={describedBy === "" ? undefined : describedBy}
+              aria-describedby={describedBy}
             />
             {hint === undefined ? null : <FieldDescription id={hintId}>{hint}</FieldDescription>}
             {fieldState.invalid ? (

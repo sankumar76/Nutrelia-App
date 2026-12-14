@@ -1,13 +1,12 @@
 "use client";
 
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { StrengthLevel } from "@/lib/password-strength";
-import { PasswordStrength } from "./password-strength";
+import { describedByOf } from "./described-by";
 
 interface PasswordFieldProps<TValues extends FieldValues> {
   readonly control: Control<TValues>;
@@ -19,11 +18,12 @@ interface PasswordFieldProps<TValues extends FieldValues> {
   readonly autoComplete: "new-password" | "current-password";
   /** The rule shown under the field; absent on the log-in form. */
   readonly hint?: string;
-  /** The live strength meter; absent on the log-in form. */
-  readonly strength?: {
-    readonly label: string;
-    readonly text: Readonly<Record<StrengthLevel, string>>;
-  };
+  /**
+   * Draws the live strength meter for the typed value; absent on the log-in form. A function, so the
+   * meter and its scoring code are imported only by the form that shows them: `/login` ships none
+   * of it (PRF-02).
+   */
+  readonly renderStrength?: (password: string) => ReactNode;
   /** `false` while the error summary shows the messages, so a screen reader hears each only once. */
   readonly announceError: boolean;
 }
@@ -41,7 +41,7 @@ export function PasswordField<TValues extends FieldValues>({
   showLabel,
   autoComplete,
   hint,
-  strength,
+  renderStrength,
   announceError,
 }: PasswordFieldProps<TValues>) {
   const [visible, setVisible] = useState(false);
@@ -54,12 +54,10 @@ export function PasswordField<TValues extends FieldValues>({
       name={name}
       control={control}
       render={({ field, fieldState }) => {
-        const describedBy = [
-          hint === undefined ? undefined : hintId,
-          fieldState.invalid ? errorId : undefined,
-        ]
-          .filter((id): id is string => id !== undefined)
-          .join(" ");
+        const describedBy = describedByOf({
+          hintId: hint === undefined ? undefined : hintId,
+          errorId: fieldState.invalid ? errorId : undefined,
+        });
         const typed: unknown = field.value;
         return (
           <Field data-invalid={fieldState.invalid}>
@@ -71,7 +69,7 @@ export function PasswordField<TValues extends FieldValues>({
                 type={visible ? "text" : "password"}
                 autoComplete={autoComplete}
                 aria-invalid={fieldState.invalid}
-                aria-describedby={describedBy === "" ? undefined : describedBy}
+                aria-describedby={describedBy}
               />
               <Button
                 type="button"
@@ -86,13 +84,7 @@ export function PasswordField<TValues extends FieldValues>({
                 {visible ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
               </Button>
             </div>
-            {strength === undefined ? null : (
-              <PasswordStrength
-                password={typeof typed === "string" ? typed : ""}
-                label={strength.label}
-                text={strength.text}
-              />
-            )}
+            {renderStrength?.(typeof typed === "string" ? typed : "")}
             {hint === undefined ? null : <FieldDescription id={hintId}>{hint}</FieldDescription>}
             {fieldState.invalid ? (
               <FieldError id={errorId} role={announceError ? "alert" : undefined}>

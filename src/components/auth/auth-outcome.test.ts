@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { REGISTER_FIELDS } from "@/lib/contracts/auth-fields";
+import { LOGIN_FIELDS } from "@/lib/contracts/login-fields";
 import { fail, ok } from "@/lib/result";
 import {
   focusTargetFor,
@@ -6,11 +8,16 @@ import {
   isSummaryVisible,
   outcomeOf,
   settle,
-} from "./register-outcome";
+  type Settled,
+} from "./auth-outcome";
 
-// The register form's reading of the action's answer (AC-1, AC-2, AC-5, AC-6, UX 4.4). The
-// redirect case is QLT-01: a successful sign-up makes Next reject the action's promise with a
-// navigation error, and that must not look like a failure.
+// The register and log-in forms' reading of the action's answer (register AC-1, AC-2, AC-5, AC-6;
+// log-in AC-1, AC-3, AC-4; UX 4.4). The redirect case is QLT-01: a successful sign-up or log-in
+// makes Next reject the action's promise with a navigation error, and that must not look like a
+// failure.
+
+const registerOutcome = (settled: Settled) => outcomeOf(settled, REGISTER_FIELDS);
+const loginOutcome = (settled: Settled) => outcomeOf(settled, LOGIN_FIELDS, "UNAUTHENTICATED");
 
 /** What Next throws for `redirect("/diary")`: an error whose digest starts with NEXT_REDIRECT. */
 function redirectError(): Error {
@@ -33,17 +40,19 @@ describe("isNavigationError (QLT-01)", () => {
   });
 });
 
-describe("outcomeOf", () => {
+describe("outcomeOf for the register form", () => {
   it("treats a redirect rejection as success in progress, never as a failure (AC-1, QLT-01)", () => {
-    expect(outcomeOf({ thrown: redirectError() })).toEqual({ kind: "navigating" });
+    expect(registerOutcome({ thrown: redirectError() })).toEqual({ kind: "navigating" });
   });
 
   it("treats a result that is ok as success in progress", () => {
-    expect(outcomeOf({ result: ok(undefined) })).toEqual({ kind: "navigating" });
+    expect(registerOutcome({ result: ok(undefined) })).toEqual({ kind: "navigating" });
   });
 
   it("treats any other throw as a server failure (UX 4.4)", () => {
-    expect(outcomeOf({ thrown: new TypeError("Failed to fetch") })).toEqual({ kind: "internal" });
+    expect(registerOutcome({ thrown: new TypeError("Failed to fetch") })).toEqual({
+      kind: "internal",
+    });
   });
 
   it("maps field errors to messages in tab order and focuses the first (AC-2, AC-5)", () => {
@@ -52,7 +61,7 @@ describe("outcomeOf", () => {
       username: ["That User ID is taken. Try another."],
       unknown: ["ignored"],
     });
-    expect(outcomeOf({ result })).toEqual({
+    expect(registerOutcome({ result })).toEqual({
       kind: "fields",
       focus: "username",
       messages: [
@@ -64,13 +73,15 @@ describe("outcomeOf", () => {
 
   it("uses the first message of a field", () => {
     const result = fail("VALIDATION", "x", { email: ["first", "second"] });
-    expect(outcomeOf({ result })).toMatchObject({
+    expect(registerOutcome({ result })).toMatchObject({
       messages: [{ field: "email", message: "first" }],
     });
   });
 
   it("maps the generic conflict to the conflict summary (AC-6)", () => {
-    expect(outcomeOf({ result: fail("CONFLICT", "We could not create your account.") })).toEqual({
+    expect(
+      registerOutcome({ result: fail("CONFLICT", "We could not create your account.") }),
+    ).toEqual({
       kind: "conflict",
     });
   });
@@ -81,8 +92,47 @@ describe("outcomeOf", () => {
     ["a VALIDATION result with only unknown fields", fail("VALIDATION", "x", { other: ["y"] })],
     ["an unauthenticated result", fail("UNAUTHENTICATED", "x")],
   ])("maps %s to the server-failure summary", (_name, result) => {
-    expect(outcomeOf({ result })).toEqual({ kind: "internal" });
+    expect(registerOutcome({ result })).toEqual({ kind: "internal" });
   });
+});
+
+describe("outcomeOf for the log-in form (AC-1, AC-3, AC-4, UX 4.4)", () => {
+  it("treats a redirect rejection and an ok result as success in progress (QLT-01)", () => {
+    expect(loginOutcome({ thrown: redirectError() })).toEqual({ kind: "navigating" });
+    expect(loginOutcome({ result: ok(undefined) })).toEqual({ kind: "navigating" });
+  });
+
+  it("maps the one wrong-credentials refusal to the credentials summary", () => {
+    expect(
+      loginOutcome({ result: fail("UNAUTHENTICATED", "That ID or password is not right.") }),
+    ).toEqual({ kind: "credentials" });
+  });
+
+  it("maps field errors to the first field in tab order, focus on it (AC-4)", () => {
+    const result = fail("VALIDATION", "x", {
+      password: ["Enter your password."],
+      identifier: ["Enter your User ID or email."],
+    });
+    expect(loginOutcome({ result })).toEqual({
+      kind: "fields",
+      focus: "identifier",
+      messages: [
+        { field: "identifier", message: "Enter your User ID or email." },
+        { field: "password", message: "Enter your password." },
+      ],
+    });
+  });
+
+  it.each([
+    ["a network failure", { thrown: new TypeError("Failed to fetch") }],
+    ["an INTERNAL result", { result: fail("INTERNAL", "Something went wrong.") }],
+    ["a VALIDATION result without field errors", { result: fail("VALIDATION", "x") }],
+  ] satisfies [string, Settled][])(
+    "maps %s to the server-failure summary (UX 4.4)",
+    (_n, settled) => {
+      expect(loginOutcome(settled)).toEqual({ kind: "internal" });
+    },
+  );
 });
 
 describe("settle", () => {
@@ -102,6 +152,7 @@ describe("isSummaryVisible", () => {
     expect(isSummaryVisible(null, 3)).toBe(false);
     expect(isSummaryVisible("conflict", 0)).toBe(true);
     expect(isSummaryVisible("internal", 0)).toBe(true);
+    expect(isSummaryVisible("credentials", 0)).toBe(true);
     expect(isSummaryVisible("fields", 0)).toBe(false);
     expect(isSummaryVisible("fields", 1)).toBe(true);
   });
@@ -112,12 +163,13 @@ describe("focusTargetFor (QLT-02, QLT-11)", () => {
     ["conflict", "summary"],
     ["internal", "submit"],
     ["fields", null],
+    ["credentials", null],
     [null, null],
   ] as const)("once submitting has ended, %s moves focus to %s", (summary, target) => {
     expect(focusTargetFor(summary, false)).toBe(target);
   });
 
-  it.each(["conflict", "internal", "fields", null] as const)(
+  it.each(["conflict", "internal", "fields", "credentials", null] as const)(
     "while a request is running, a stale %s summary takes no focus (a retry after a conflict)",
     (summary) => {
       expect(focusTargetFor(summary, true)).toBeNull();

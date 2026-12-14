@@ -13,7 +13,6 @@ export interface LoginFormLabels {
   readonly summaryTitle: string;
   /** Texts of the contract's message keys, for the browser-side validation. */
   readonly errors: Readonly<Record<LoginErrorKey, string>>;
-  readonly validation: string;
   readonly invalidCredentials: string;
   readonly internal: string;
 }

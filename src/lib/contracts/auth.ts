@@ -2,6 +2,8 @@ import { z } from "@/lib/zod-config";
 import {
   EMAIL_LOCAL_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
+  hasLetter,
+  hasNumber,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
@@ -18,9 +20,6 @@ import {
 
 // Re-exported so the server side keeps one import path for the whole contract.
 export * from "./auth-fields";
-
-const hasLetter = (value: string): boolean => /\p{L}/u.test(value);
-const hasNumber = (value: string): boolean => /\p{Nd}/u.test(value);
 
 const username = z
   .string({ error: "usernameInvalid" })
