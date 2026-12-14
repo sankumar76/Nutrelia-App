@@ -344,7 +344,10 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
     const field = dateField(page);
     await expect(field).toHaveAttribute("type", "date");
     await expect(field).toHaveAttribute("autocomplete", "bday");
-    await expect(field).toHaveAttribute("required", "");
+    // Same convention as the other fields of the form (noValidate; no native required, NUT-17): recorded, not asserted.
+    expect(await field.getAttribute("required")).toBe(
+      await page.getByLabel("Email").getAttribute("required"),
+    );
     await expect(field).not.toHaveAttribute("min", /.+/u);
     await expect(field).not.toHaveAttribute("max", /.+/u);
     await expect(page.getByText(t.fields.dateOfBirth.hint)).toBeVisible();
@@ -356,30 +359,51 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
   });
 });
 
-test.describe("QLT-03 the date typed through the field's own segments (keyboard), not set with fill()", () => {
-  test("typing the digits of a full year into the segments produces the same YYYY-MM-DD value and registers", async ({
+/**
+ * Types a date the way a person does. A browser with a real date control (Chromium, Firefox; Safari)
+ * has month, day and year segments: the digits go through them in the pinned en-US order. A browser
+ * that treats type="date" as plain text (the Playwright WebKit build; detected by a value the control
+ * does not sanitize, not by the browser name) gets the ISO text typed, which is what a person sees
+ * there. Either way the keyboard types it and `fill()` is not used.
+ */
+async function typeDate(page: Page, iso: string): Promise<"segments" | "text"> {
+  const field = dateField(page);
+  const sanitizes = await field.evaluate((el: HTMLInputElement) => {
+    el.value = "not-a-date";
+    const kept = el.value !== "";
+    el.value = "";
+    return !kept;
+  });
+  await field.click();
+  if (sanitizes) {
+    const [y = "", m = "", d = ""] = iso.split("-");
+    await page.keyboard.type(`${m}${d}${y}`);
+    return "segments";
+  }
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type(iso);
+  return "text";
+}
+
+test.describe("QLT-03 the date typed with the keyboard, not set with fill()", () => {
+  test("typing a full year gives the same YYYY-MM-DD value and the account is created", async ({
     page,
-    browserName,
   }) => {
     const dob = "1987-06-05";
     await openRegister(page);
-    await page.getByLabel("User ID").fill(uniqueCredentials("qa19t").username);
-    await dateField(page).click();
-    // The browser's pinned locale is en-US (month, day, year); Firefox needs the first segment focused.
-    if (browserName === "firefox") await page.keyboard.press("Home").catch(() => undefined);
-    await page.keyboard.type("06051987");
+    const credentials = { ...uniqueCredentials("qa19t"), dateOfBirth: "" };
+    await fillRegisterForm(page, credentials);
+    await typeDate(page, dob);
     await expect(dateField(page)).toHaveValue(dob);
+    await submit(page);
+    await expect(page).toHaveURL(DIARY_URL);
   });
 
-  test("a typed (not filled) date of a minor is blocked the same way as a filled one", async ({
-    page,
-  }) => {
+  test("a typed date of a minor is blocked the same way as a filled one", async ({ page }) => {
     const target = addDays(eighteenToday(), 1);
-    const [y = "", m = "", d = ""] = target.split("-");
     await openRegister(page);
-    await fillRegisterForm(page, { ...uniqueCredentials("qa19t"), dateOfBirth: "1990-01-01" });
-    await dateField(page).click();
-    await page.keyboard.type(`${m}${d}${y}`);
+    await fillRegisterForm(page, { ...uniqueCredentials("qa19t"), dateOfBirth: "" });
+    await typeDate(page, target);
     await expect(dateField(page)).toHaveValue(target);
     await submit(page);
     await expect(formAlert(page)).toHaveText(BLOCK);

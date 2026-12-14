@@ -153,6 +153,19 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
     expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
   });
 
+  it("AC1-04 the user, the credential account and the profile were written in one transaction (same xmin), so no compensating delete was used", async () => {
+    const input = form();
+    expect(await submit(input)).toBe("redirected");
+    const [row] = await database.db.$queryRaw<{ u: string; a: string; p: string }[]>(
+      Prisma.sql`SELECT u.xmin::text AS u, a.xmin::text AS a, p.xmin::text AS p
+        FROM app_user u JOIN auth_account a ON a.user_id = u.id JOIN profile p ON p.user_id = u.id
+        WHERE u.email = ${input.email}`,
+    );
+    expect(row?.p).toBeDefined();
+    expect(row?.p).toBe(row?.u);
+    expect(row?.a).toBe(row?.u);
+  });
+
   it.each(["UTC", "Pacific/Kiritimati", "America/Los_Angeles", "Pacific/Pago_Pago"])(
     "AC1-02 stores exactly the typed day when the server process runs in %s (a Date-in-local-zone bug shifts it)",
     async (zone) => {
