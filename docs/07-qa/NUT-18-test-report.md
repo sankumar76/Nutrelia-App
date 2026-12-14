@@ -66,11 +66,11 @@ Files: `tests/acceptance/nut-18/` = `ac1-ac6-login-logout.test.ts` (run through 
 | Build | `npm run build` (locked) | | exit 0 | | | |
 | Playwright, Chromium (full suite, 2 workers, locked) | `npx playwright test --workers=2 --retries=0` | 778 | 761 (incl. 6 expected failures: DEF-016 x2, DEF-005, DEF-011, DEF-012, DEF-021) | 0 | 11 (by design) | not timed (the run was stopped by the delivery lead after Chromium completed) |
 | Playwright, Firefox and WebKit (full suite, 2 workers, locked) | `E2E_ALL_BROWSERS=true E2E_PORT=3118 npx playwright test --project=firefox --project=webkit --workers=2 --retries=0` | 1,556 | 1,173 (incl. 6 expected failures: DEF-005 x2, DEF-012 x2, DEF-021 x2) | **1** (see below) | 382 (engine and flag conditional skips, none added by me) | 42.5 min |
-| Rerun of the one failure, 1 worker | RERUN_PENDING | | | | | |
+| Rerun of the one failure (whole `nut-15-qa-no-sideways-scroll` file, Firefox and WebKit, 1 worker, locked) | `E2E_ALL_BROWSERS=true E2E_PORT=3118 npx playwright test --project=firefox --project=webkit --workers=1 --retries=0 e2e/nut-15-qa-no-sideways-scroll.spec.ts` | 12 | 12 (incl. the 2 DEF-012 expected failures) | 0 | 0 | 1.8 min |
 
 **Per-engine NUT-18 e2e (all `nut-18-*` files incl. the developer's):** Chromium 130 passed, Firefox 123 passed, WebKit 121 passed, 0 failed. DEF-022 cases: 4 of 4 in each engine; AC5-03 23 of 23 in each engine. The demo-accounts spec (shared password per run, serial file) passed 5 of 5 logins in Chromium and is skipped in the other engines by design (one shared database, one engine is enough); the confirming run for the round-1 flake is therefore the Chromium result.
 
-**The one failure.** `[firefox] nut-15-qa-no-sideways-scroll.spec.ts:24 AC10 ... dark: Diary, not-found and unknown URL at every boundary width` took 35.3 s against the 30 s test timeout. It is the DEF-023 family (NUT-15 loop specs, 27 page loads in one 30 s test, time out in Firefox and WebKit with two workers on this machine; the light variant of the same test did the same in the stopped run). It is not in a file this story touches. Rerun result: RERUN_RESULT.
+**The one failure.** `[firefox] nut-15-qa-no-sideways-scroll.spec.ts:24 AC10 ... dark: Diary, not-found and unknown URL at every boundary width` took 35.3 s against the 30 s test timeout. It is the DEF-023 family (NUT-15 loop specs, 27 page loads in one 30 s test, time out in Firefox and WebKit with two workers on this machine; the light variant of the same test did the same in the stopped run). It is not in a file this story touches. Rerun with one worker: the same test passed in 13.2 s (light variant 18.6 s), and all 12 tests of the file passed in Firefox and WebKit. Per the DEF-023 pattern this is a test-side timeout, not a product defect; DEF-023 stays open as the Sev-4 test defect.
 
 **Round 1 history (superseded): first full run, per engine** (pass / fail / skip): Chromium 744 / 5 / 11, Firefox 580 / 4 / 176, WebKit 533 / 21 / 206 (the skips are the suite's own engine-conditional and flag-conditional skips, none added by me; "pass" includes the expected failures marked with a DEF id: DEF-005, DEF-011, DEF-012, DEF-016, and mine DEF-022 in the later run).
 
@@ -89,8 +89,8 @@ Files: `tests/acceptance/nut-18/` = `ac1-ac6-login-logout.test.ts` (run through 
 | First-load JS budget 204,800 B gzip (G-03) | NFR perf / C31 | gzip level 9 of the scripts in the served HTML, Chromium | `/login` 202,144 B (197.4 KiB, 12 scripts); `/register` 202,063 B; `/more` 180,430 B; `/diary/<today>` 180,430 B. All under budget; `/login` has 2,656 B headroom (the developer's own method gives 202,147 and 183,788 for the Diary and `/more`). Log out adds no client JS to the shell |
 | CLS, LCP, server response (G-04 / C32), median of 5, Chromium | NFR perf | mobile 360 px with 4x CPU and 1.6 Mbit/s, 150 ms RTT; desktop 1440 px (`e2e/perf/nut-18-qa-cls-lcp.spec.ts`, `E2E_PERF=true`) | CLS 0.0000 everywhere. LCP: mobile `/login` 1,668 ms, mobile `/more` 1,456 ms, desktop 728 / 624 ms (limit 2,000). TTFB: mobile `/login` 577 ms (limit 600, **measured while the machine was at 100 % CPU**), `/more` 240 ms, desktop 351 / 288 ms. Pass; mobile `/login` TTFB has little margin under load and should be re-read on a quiet CI runner |
 | Login latency | none in the PRD (PRF-06 asks the product manager) | one Argon2id operation per attempt, 0 for over-length input | cost per attempt about 70 to 170 ms (reviewer-performance); no timing assertion (AC-3 forbids one) |
-| Security smoke | NFR security | SEC-03 Enter before hydration (no credentials in any URL, 3 engines); SEC-04 cross-origin POST of the logout form; SEC-05 garbage/tampered/empty/4 KB/deleted-user cookies end on `/login` without a 500; SEC-07 headers on the new surface (nosniff, frame protection, referrer and permissions policy, nonce CSP, no `x-powered-by`, `/login` not publicly cacheable, `Set-Cookie` responses `no-store`/`private`); no password or hash in captured output (SEC-06); source scans (no GET logout, no `Referer`, no `redirects()`, ASCII-only folding, layering) | Pass, **except AC-5 open redirect (DEF-022)** |
-| Brute force | AS-SM-04 | recorded | **Accepted risk, not a defect:** no throttle until AUTH-06; condition SEC-01 is master's |
+| Security smoke | NFR security | SEC-03 Enter before hydration (no credentials in any URL, 3 engines); SEC-04 cross-origin POST of the logout form; SEC-05 garbage/tampered/empty/4 KB/deleted-user cookies end on `/login` without a 500; SEC-07 headers on the new surface (nosniff, frame protection, referrer and permissions policy, nonce CSP, no `x-powered-by`, `/login` not publicly cacheable, `Set-Cookie` responses `no-store`/`private`); no password or hash in captured output (SEC-06); source scans (no GET logout, no `Referer`, no `redirects()`, ASCII-only folding, layering) | Pass. The AC-5 open redirect found in round 1 (DEF-022) is fixed and verified in three engines (round 2) |
+| Brute force | AS-SM-04 | recorded | **Accepted risk, not a defect:** no throttle until AUTH-06 (NUT-97, Sprint 2); condition SEC-01 / C48 / HS-5 is master's |
 | Accessibility | WCAG 2.2 AA | axe (serious, critical and moderate on `/login`; serious and critical on `/more`) at 360 and 1440 px, light and dark; bottom bar and rail keyboard order; 400 % zoom and landscape; focus rings | Pass in Chromium, Firefox and WebKit (re-run, section 4) |
 | Screen reader (NVDA/VoiceOver) | WCAG | not run: no screen reader on this machine | Gap, H-checks for Santhosh |
 | Checks only Santhosh can do on the preview (H-01 to H-09 of the test cases) | | Vercel preview is behind Vercel Authentication and needs the demo password | Not run |
@@ -113,38 +113,21 @@ Observations (not defects): (1) `postLoginPath` also accepts `/%2Fevil.example`,
 
 | ID | Title | Severity | Status | Linked AC |
 |----|-------|----------|--------|-----------|
-| DEF-022 (NUT-95, #73) | `next` values whose dot segments collapse to `//host` pass the check; the browser leaves the site after log-in (open redirect) | Sev-2 Major | New (open) | AC-5 |
-| DEF-023 (NUT-96, #75) | NUT-15 loop specs (`no-sideways-scroll`, `banner-cookie`) time out at 30 s in Firefox and WebKit with two workers (type: test) | Sev-4 Minor | New (open) | none (NUT-15 specs) |
+| DEF-022 (NUT-95, #73) | `next` values whose dot segments collapse to `//host` pass the check; the browser leaves the site after log-in (open redirect) | Sev-2 Major | **Closed**: fixed in `3e5b53e`, verified 2026-12-14 in Chromium, Firefox and WebKit | AC-5 |
+| DEF-023 (NUT-96, #75) | NUT-15 loop specs (`no-sideways-scroll`, `banner-cookie`) time out at 30 s in Firefox and WebKit with two workers (type: test) | Sev-4 Minor | Open (not this story's code or specs; seen once more in round 2, passes with one worker) | none (NUT-15 specs) |
 
-No Sev-1 or Sev-3 defects; one Sev-4 test defect (DEF-023). Open Sev-1/Sev-2: **1**, so ACCEPT is not possible.
+Round 2 test defect of mine, fixed and not filed separately: the demo-accounts spec drew one password per worker, so with `fullyParallel` two workers re-hashed the shared demo accounts under each other (seed rule (c)). Fixed in `83ee1d9` (one password per run, serial file); 5 of 5 logins passed in the Chromium run.
+
+No Sev-1, Sev-2 or Sev-3 defect is open. Open Sev-1/Sev-2: **0**, so ACCEPT is possible.
 
 ## 9. Residual Risks / Notes
 
-- Login brute force until AUTH-06 (accepted risk; master's exposure condition SEC-01).
+- Login brute force until AUTH-06 (accepted risk; master's exposure condition SEC-01 / C48 / HS-5; the throttle is NUT-97 / STORY-02.05 in Sprint 2). Not a defect of this story.
+- Open Minor from review, not a QA defect: STD-12 = QLT-11 (fault log events `login.failed` / `logout.failed` against the refusal event `auth.login.failed`; rename to `auth.login.error` / `auth.logout.error`), optional before merge or a follow-up in STORY-01.08. No test depends on the names.
+- The perf timings in section 5 were measured in round 1 (Chromium, `E2E_PERF=true`) and not repeated in round 2; the round-2 fixes did not touch the paths measured.
 - AC1-08 (account status DELETION_SCHEDULED/DEACTIVATED cannot sign in) is dormant until Sprint 8 (AUTH-09).
 - H-01 to H-09, screen-reader pass, real-device bfcache and `Secure` cookie on the preview: for Santhosh after the fork sync.
 - The C27 rows STD-20, QLT-09, STD-19, PRF-08 do not apply: the story diff does not touch `scripts/vercel-build.ts` or `.github`.
 - The NUT-17 source scan forbids the demo-password variable name in any test file, so QA files assemble it at runtime. A path allow-list for QA files would be cleaner (later cleanup).
-- `test.fail` and `it.fails` markers for DEF-022 must be removed in the fix commit; they turn red on the fix by design.
-- After the fix, re-run: `ac5-safe-redirect.test.ts`, `nut-18-qa-journey.spec.ts` (3 engines), and `nut-18-login-logout.spec.ts` AC-5.
-
----
-
-## Round 2 (WIP, paused by the delivery lead at 22:15 on 2026-12-13; no verdict yet)
-
-Status: PAUSED. Story head tested: `3e5b53e` (the later `0b5c117` holds review reports only, no code). QA branch head: this commit, on top of `83ee1d9`.
-
-| Item | State | Evidence |
-|------|-------|----------|
-| Marker diff `ae4cfbf..3e5b53e` in my specs | Verified: only the `test.fail(...)` block (journey spec) and `it.fails` to `it` (ac5 test) were removed, plus two comment lines | `git diff ae4cfbf HEAD -- tests/acceptance/nut-18 e2e/nut-18-qa-*` |
-| AC-5 / DEF-022, Vitest layer | PASS: AC5-01, AC5-02 (50,000 cases), AC5-08 (8 values + 8 new spellings) all green; oracle now also rejects any output that normalises to `//host` | `npx vitest run tests/acceptance/nut-18/ac5-safe-redirect.test.ts`: 68 passed |
-| AC-5 / DEF-022, browsers | PARTIAL: Chromium only. In the full run all 130 Chromium NUT-18 tests passed, including the 4 DEF-022 cases as plain tests and the demo-accounts spec with the shared password (5 of 5 logins). Firefox and WebKit were not reached before the pause, so DEF-022 is not confirmed there. NUT-95 and #73 stay open | `.claude/tmp/r2-e2e-partial.log` (local, gitignored) |
-| Vitest full regression | PASS: 123 files, 2,643 tests, 0 failed (`--maxWorkers=2`, 120 s timeouts) | `.claude/tmp/r2-vitest.log` |
-| Build (locked) | PASS (build step of the locked run completed; e2e then started) | `r2-e2e-partial.log` |
-| Playwright 3 engines, `--workers=2` | INCOMPLETE: stopped at test 1,195 (Chromium done, Firefox in progress, WebKit not started): 1,116 passed, 7 shown as failed, all 7 are the documented expected-failure markers (DEF-016 x2, DEF-005 x2, DEF-021, DEF-012 x2 as in round 1); no unexpected failure so far. The run was stopped on request; it must be redone in full | partial log |
-| Demo-accounts flake | Cause found, spec fixed (uncommitted before this commit): the password was drawn per worker process, so with `fullyParallel` two workers seeded the same shared DB with different passwords and rule (c) re-hashed under the other worker. Now one password per run (hash of the runner's parent pid, shared by all workers) and the file runs serially. This is a test defect of mine, not a product defect. Needs one confirming e2e run | `e2e/nut-18-qa-demo-accounts.spec.ts` |
-| Shared NUT-17 source-scan edits | Reviewed (see below) | `git diff origin/master HEAD -- tests/acceptance/nut-17/source-scans.test.ts` |
-
-NUT-17 source-scan edits, strictness review: the original rule (`PREVIEW_DEMO_PASSWORD` forbidden in every test file) is restored for every file with no exemption list, which is stricter than `5dccd71`. The seed tests now take the name from `DEMO_PASSWORD_VARIABLE`, so the literal never appears. The new alias rule `\[(?:DEMO_)?PASSWORD_VARIABLE\]\s*:\s*["'`][^"'`$]{8,}["'`]` rejects a written-out value of 8 or more characters; it does not see a value of fewer than 8 characters, a value built by concatenation (`"abc" + "defgh"`), a differently named alias, or a computed key from another constant. Acceptable for a guard against accidents (the seed itself enforces 16+ characters); recorded as a residual gap, not a defect. The NUT-15 and NUT-12 expectation edits (Log out in the user card, two tabs in the bottom bar, seed dependency list, `APP_ENV=ci` for seed children) follow the story's AC-7 and AC-10 and weaken nothing.
-
-Remaining for round 2: full 3-engine e2e rerun (including the demo-accounts spec and the DEF-022 cases in WebKit), then the Firefox and WebKit NUT-18 and DEF-022 confirmation, the verdict, closing NUT-95 / #73, the merge into the story branch, and the Jira and PR comments.
+- NUT-17 source-scan edits in the shared test file `tests/acceptance/nut-17/source-scans.test.ts`, strictness review: the original rule (the demo-password variable name is forbidden in every test file) is restored for every file with no exemption list, which is stricter than `5dccd71`. The seed tests take the name from `DEMO_PASSWORD_VARIABLE`, so the literal never appears. The new alias rule rejects a written-out value of 8 or more characters after `[PASSWORD_VARIABLE]:`; it does not see a shorter value, a value built by concatenation, a differently named alias or a computed key from another constant. Acceptable for a guard against accidents (the seed itself enforces 16 or more characters); a residual gap, not a defect. The NUT-15 and NUT-12 expectation edits (Log out in the user card, two tabs in the bottom bar, seed dependency list, `APP_ENV=ci` for seed children) follow AC-7 and AC-10 and weaken nothing.
+- The DEF-022 markers (`test.fail`, `it.fails`) were removed in the fix round and the marker diff was checked (section 4); no other test was weakened, skipped or deleted.
