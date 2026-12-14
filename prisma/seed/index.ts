@@ -1,5 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client.ts";
+import type { EnvSource } from "../../src/server/config/env-schema.ts";
 import { resolveDemoPassword } from "./demo-accounts.ts";
 import { assertSeedAllowed } from "./guard.ts";
 import { seedPreview } from "./preview.ts";
@@ -22,38 +23,53 @@ export async function runSeed(
   await seedPreview(db, options);
 }
 
-async function main(): Promise<void> {
-  // First: before the connection string is read and before any client is built (AC-10).
-  const permission = assertSeedAllowed(process.env);
+/** What the seed needs once every check that needs no connection has passed. */
+interface SeedPlan {
+  readonly connectionString: string;
+  readonly demoPassword: string | undefined;
+}
+
+/**
+ * Every check that needs no connection, in order: the environment guard first (before the
+ * connection string is read, AC-10), then the demo password, then the database URL. Prints why and
+ * returns `undefined` when the seed must stop.
+ */
+function planSeed(env: EnvSource): SeedPlan | undefined {
+  const permission = assertSeedAllowed(env);
   if (!permission.allowed) {
     console.error(permission.message);
-    process.exitCode = 1;
-    return;
+    return undefined;
   }
-  const demo = resolveDemoPassword(process.env, permission.appEnv);
+  const demo = resolveDemoPassword(env, permission.appEnv);
   if (demo.kind === "fail") {
     console.error(demo.message);
-    process.exitCode = 1;
-    return;
+    return undefined;
   }
   if (demo.kind === "skip") console.log(demo.message);
 
-  const connectionString = process.env["DATABASE_URL_UNPOOLED"];
+  const connectionString = env["DATABASE_URL_UNPOOLED"];
   if (connectionString === undefined || connectionString === "") {
     console.error("Seed stopped: DATABASE_URL_UNPOOLED is missing. See .env.example.");
+    return undefined;
+  }
+  return { connectionString, demoPassword: demo.kind === "use" ? demo.password : undefined };
+}
+
+async function main(): Promise<void> {
+  const plan = planSeed(process.env);
+  if (plan === undefined) {
     process.exitCode = 1;
     return;
   }
-
   const db = new PrismaClient({
     adapter: new PrismaPg({
-      connectionString,
+      connectionString: plan.connectionString,
       max: SEED_POOL_MAX,
       connectionTimeoutMillis: SEED_CONNECT_TIMEOUT_MS,
     }),
   });
   try {
-    await runSeed(db, demo.kind === "use" ? { demoPassword: demo.password } : {});
+    await runSeed(db, { demoPassword: plan.demoPassword });
     console.log("Seed finished.");
   } catch (error) {
     // Name and code only: connection errors can carry host names or credentials.

@@ -84,7 +84,9 @@ The seed refuses to start unless `APP_ENV` is exactly `local`, `ci` or `preview`
 (`VERCEL_ENV`, `VERCEL_TARGET_ENV`) allows the run; otherwise it exits 1 before it opens any database connection and
 writes nothing. It then creates two demo accounts, `demo_one` and `demo_two` (emails `demo1@example.test` and
 `demo2@example.test`, email marked verified), both with the password in `PREVIEW_DEMO_PASSWORD`. Set that variable in
-the Vercel **Preview** environment, never in a committed file. If it is missing: on `local` and `ci` the demo accounts are
+the Vercel **Preview** environment, never in a committed file. Generate it in a password manager: 16 to 128 characters
+with a letter and a number, used nowhere else (the seed refuses a weaker value, because the demo IDs are public and
+there is no log-in throttle until AUTH-06). If it is missing: on `local` and `ci` the demo accounts are
 skipped with one notice (so CI needs no secret); on `preview` the seed fails and names the variable. A second run changes
 nothing; if the password changed, only the demo accounts' password hash is replaced. A real user who already holds one of
 the two User IDs or emails is never touched (the seed prints `demo account skipped` and carries on). The password is never
