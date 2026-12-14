@@ -1,0 +1,10 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["http://localhost:3100/diary/2026-11-18", "http://localhost:3100/"],
+      "numberOfRuns": 3,
+      "settings": { "preset": "perf", "formFactor": "mobile" }
+    },
+    "upload": { "target": "filesystem", "outputDir": "lhci-reports/signed-in" }
+  }
+}
