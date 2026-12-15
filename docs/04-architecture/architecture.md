@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
-| Previous | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
+| Version | 1.0.13 (2026-12-15: sets the **CI time budget** (NUT-16 PRF-02, NUT-112 PRF-01, RISK-014, GitHub [#88](https://github.com/sankumar76/Nutrelia-App/issues/88)) before Sprint 2 adds e2e tests. Baseline master push run 49495335035: e2e Firefox 16m17s, WebKit 11m11s, Chromium 8m09s against `timeout-minutes: 20`. **One rule for every CI job:** Green up to 60% of its `timeout-minutes`, **Warn above 60%** (e2e 12 min), **Act above 70%** (e2e 14 min, stop the line for e2e-adding stories), and the timeout is never raised to absorb growth. **Tactics in order:** T1 shard each engine (`browser × shard` matrix, standing authority to add a shard), T2 engine-agnostic tests run once on Chromium (existing convention), T3 per-test cost hygiene, T4 architect review. Removing or sampling tests, assertions, viewports, registry rows or engines, more workers, fewer cross-browser runs and longer timeouts are not budget tactics. **Who checks:** reviewer-performance at each story gate that adds e2e tests or changes CI; QA in every sprint regression with a next-sprint forecast. Firefox is already in Act, so a **ci.yml enabler is needed now** (Chromium 2, WebKit 3, Firefox 4 shards), before the first Sprint 2 story that adds e2e tests merges (§9.2 "CI time budget", §7 NFR-07, §13, §15, §16). Also §9.5 action 1 names the Vercel setting by its new name, "Enable access to System Environment Variables" (formerly "Automatically expose System Environment Variables"; NUT-12 SEC-12). No FR, NFR target, scope or date change) |
+| Previous | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
 | Earlier | 1.0.10 (2026-12-13: records two delivery-lead answers, no redesign. **OQ-ARCH-13 closed (D-030):** answered YES; on the preview the sign-up form accepts test domains only (C45 predicate); A-ARCH-12 is decided behaviour, built in the EPIC-02 "Preview outbox hardening" enabler per PRD v0.8; interim per D-032 (5) (§8 "Preview outbox", §16). **Standard Protection scope (D-031):** covers preview and generated deployment URLs, not production domains; the production `.vercel.app` domain and any custom domain are public, so HS-4 applies (§9.5 rows "Production Branch = `release`" and "Vercel Authentication on"). Also: merged `origin/master` (v1.0.8, PR #63) into PR #31; this file kept v1.0.9 whole per gate-log NUT-17 story gate ruling 9, which already contains v1.0.8. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.9 (2026-12-13: closes the architecture follow-ups of the NUT-13 post-merge ruling (D-026) and the NUT-17 reviews. **C45:** on the preview only synthetic recipients are stored, shown or sent, for both transports. A real-looking recipient is dropped (no send, no row) with a typed `VALIDATION` result and one fixed log line; it is never redacted and kept. Reserved-domain mail goes to the outbox only, never to Resend. Read path filters too (§4 C14, §5.1, §8 "Preview outbox"). **C46:** `DEV_PAGES_KEY` HTTP Basic gate on `/dev/*` in `proxy.ts`, required by the env schema on the preview, SHA-256 + `timingSafeEqual`; **OQ-ARCH-12 closed** (§8 "Developer pages", §9.5, §16). **C42 amended:** purge on write plus a 7-day read filter plus backup table-data exclusion; no scheduler (§4 C16, §9.7). **NUT-17 SEC-03:** §8 no longer says session tokens are stored hashed; `verification.storeIdentifier: "hashed"` binds STORY-02.03 (§8, §5.2). **NUT-17 SEC-01:** sign-up throttle designed next to AUTH-06: per IP, per email and per User ID, plus a hosted global cap, in `auth_attempt` with a new `action` column (§8 "Sign-up throttle", §5.1, §6). **STD-07:** §10 tree carries the NUT-13 and NUT-17 files. **PRF-01:** `nfr.yml` measures the Diary with a signed-in session in a second Lighthouse pass; `/` at warn level with a 2,600 ms entry-point budget (closes the D-024 (3) architect ruling) (§7). Carries v1.0.8 unchanged. No FR, NFR target, scope or date change; one product question (OQ-ARCH-13)) |
 | Earlier | 1.0.8 (2026-12-12: JS budget ruling for NUT-17 `/register` (225.35 KiB) and NUT-18 `/login`. No budget exception and react-hook-form stays: the browser loads the form's Zod schema lazily inside the resolver, so Zod (about 29 KiB of the route's own 55 KiB) leaves the first-load JS; zod-free `*-fields.ts` contract files; a lint guard keeps Zod out of `src/components`; a failed schema load falls back to server validation; deferred-chunk rule and gate treatment for reviewer-performance (§7 "Form routes", §10 UI rule 1, §15, §16). Projected `/register` about 197 KiB, from analysis of the chunks; the developer's PR figure is the verification. #47 (compiled `cn`, −19 KiB floor) is the pre-decided fallback, and its generation point is ruled: a committed tables file with a staleness guard test (§10 UI rule 2). No FR, NFR target, scope or date change) |
@@ -22,6 +23,7 @@
 | Scope | Builds v1.0 (S1-S9). v1.1 items appear only where the design must leave room for them |
 | ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion · [ADR-007](adr/ADR-007-csp-style-src-attr.md) CSP `style-src-attr` |
 
+GitHub #88 PRF-02 (CI time budget, RISK-014) is answered in §9.2 "CI time budget"; the enabler it needs is specified there.
 Gate conditions C55 and C56 (NUT-19 story gate, D-033) are answered in §6 "Refusal reason" (C55), §8 "Sign-up and
 sign-in surface" rule 2, §5.1 rule 2 and §10 (C56).
 Gate condition C26 (NUT-12 story gate, D-019) is answered in §10 (1, STD-09), §5.3 (2, QLT-07), §11 (3, STD-18) and §9.2 rule 3 (4, QLT-10) and rule 1 (5, SEC-12).
@@ -388,7 +390,7 @@ custom rule available if abused. **Pagination:** search page size 20 with "Show 
 | NFR-04 | No trackers before consent; 0 secrets; TLS 1.2+; 0 PII in logs; 0 real personal data in preview/test | No analytics in v1.0; Sentry server-side only, `sendDefaultPii: false`, `beforeSend` strips request bodies/cookies/headers; logger accepts an allow-list of fields only (IDs, codes, durations); Vercel HTTPS-only + HSTS, Neon `sslmode=require`; synthetic seed + outbox email on preview | C14, C15, seed | Gitleaks on every push; seed-data scan test (only `example.test` and `resend.dev` test addresses, no real names); Playwright check: no third-party network requests; log sample review per sprint |
 | NFR-05 | WCAG 2.2 AA, axe 0 serious, keyboard, reduced motion, SR pass | shadcn/Radix (ADR-005); `eslint-plugin-jsx-a11y` as errors; focus management helpers (route change → H1); `motion-safe:` animations | C01, all UI | `@axe-core/playwright` on every v1.0 screen at 360 and 1440 px; QA manual SR pass (Log in, Add food, Diary) per sprint |
 | NFR-06 | No page horizontal scroll at 360/768/1024/1440 | Fluid grid, max 1280 px container, per-table scroll wrapper with sticky first column, bottom bar < 768 px | C01, C11 | Playwright viewport matrix asserts `scrollWidth ≤ clientWidth` on `<html>` |
-| NFR-07 | Latest 2 Chrome, Edge, Safari/iOS, Firefox | Baseline-2024 features only; no browser-specific APIs | all UI | Playwright Chromium/Firefox/WebKit on pushes to `master`; manual Edge + iOS Safari (Santhosh's phone on the preview) before G8 |
+| NFR-07 | Latest 2 Chrome, Edge, Safari/iOS, Firefox | Baseline-2024 features only; no browser-specific APIs | all UI | Playwright Chromium/Firefox/WebKit on every push to `master`, sharded per engine and held to the §9.2 CI time budget (v1.0.13): the engine set and run frequency are never cut to save time; manual Edge + iOS Safari (Santhosh's phone on the preview) before G8 |
 | NFR-08 | Daily backup, RPO ≤ 24 h, RTO ≤ 8 h, restore drill, ≥ 99.5%, Prisma only, 0 drift | `backup.yml` (§9.7): `pg_dump` twice a day (12 h apart, so one dropped or late scheduled run still keeps RPO ≤ 24 h), checked with `pg_restore --list`, encrypted with `age`, 35-day artifact retention; GitHub's failure email goes to Santhosh; Neon 6 h restore window covers recent mistakes; `restore.sh` runbook (RTO estimate < 1 h hands-on); drift check in CI; uptime monitor on the DB-free `/api/live` (§6 probe rule, v1.0.4), so the monitor does not keep Neon awake; database outages surface through Sentry 5xx alerts (§9.3) | DB, CI | Backup round-trip self-test in CI on every change to the backup files (S6 enabler); restore drill record from Santhosh's one-command drill (H6c, S8); CI drift job; monitor report on `/api/live` (3 to 5 min interval accepted, PRD v0.6; it measures app and platform availability, not database availability, see §16) |
 | NFR-09 | ≥ 80% lines on `lib/`; named parser tests; journey in CI | Vitest coverage threshold on `src/lib/**`; one test per REQ §6.2 form; v1.0 journey per PRD v0.5: register → onboarding → log food by free text → edit or delete with Undo → export (Copy yesterday, S9, has its own e2e; copy-from-date and share journeys apply from v1.1) | tests | CI coverage gate; Playwright journey |
 | NFR-10 | 100% strings in one file | `next-intl` (single locale `en`, no locale routing) with `src/messages/en.json`; `eslint-plugin-i18next` `no-literal-string` on `src/app` and `src/components`; one recorded exception, `src/messages/error-page.en.json`, for root error boundaries only (§10, v1.0.7) | C13 | ESLint in CI; guard test `tests/config/message-files.test.ts` (§10); review |
@@ -1100,7 +1102,8 @@ seeded with synthetic data in the job and discarded afterwards. No Vercel or Neo
    migration drift check → `npm test` (Vitest unit + integration against the service container, coverage gate) → `npm run build`.
 2. **e2e** (needs quality): `prisma migrate deploy` + synthetic seed on the service container → `next start` with
    `EMAIL_TRANSPORT=outbox` → `npm run test:e2e` (Playwright + axe, viewport matrix). Chromium only on PRs;
-   Chromium + Firefox + WebKit on pushes to `master`.
+   Chromium + Firefox + WebKit on pushes to `master`. One job per browser and shard, each held to the "CI time
+   budget" below (v1.0.13).
 3. **security** (parallel): Gitleaks, `npm audit --audit-level=high`, Semgrep (TypeScript/React/Next rules).
 
 `nfr.yml` (`workflow_dispatch`, run by QA once per sprint and before G8; ~15 min): same local build and service
@@ -1186,6 +1189,113 @@ job is `failure` or `cancelled` and passes when they are `success` or `skipped`.
 so job renames never break protection. Docs-only and `.claude/**`-only PRs then cost two short jobs. Owner: orchestrator
 (enables protection); developer implements it in the same change.
 
+**CI time budget (v1.0.13, 2026-12-15; NUT-16 PRF-02, NUT-112 PRF-01, RISK-014, GitHub
+[#88](https://github.com/sankumar76/Nutrelia-App/issues/88)).**
+
+*Baseline.* Master push run 49495335035 on `e3c4df7`: 1,237 tests per engine, 2 workers per job (the Playwright
+default on the 4-vCPU public-repo runner).
+
+| Engine | Job wall | `npm run test:e2e` step | Executed (passed) | Wall per executed test |
+|--------|----------|-------------------------|-------------------|------------------------|
+| Chromium | 8m09s | 6m55s | 1,226 | 0.34 s |
+| WebKit | 11m11s | 9m50s | 1,030 | 0.57 s |
+| Firefox | **16m17s** | 15m01s | 1,061 | 0.85 s |
+
+Fixed overhead per job (containers, `npm ci`, `vercel-build`, browser cache restore) is about 1m15s. The Firefox cost
+per test is 1.6 times the NUT-16 PRF-02 estimate. Sprint 1 added about 100 tests per story per engine, so without a
+change Firefox grows by about 1.2 min per story and reaches the 20 min kill after about 3 more stories. **Firefox is
+already in the Act band.**
+
+*Rule: one formula for every CI job.* The figure is the job wall time, start to end. On `master` it is the slowest job
+of each engine on the latest green push run. On a pull request it is the slowest Chromium job of that PR's run.
+
+| Band | Threshold | e2e job (timeout 20 min) | `quality`, `security` (timeout 15 min) | Response |
+|------|-----------|--------------------------|----------------------------------------|----------|
+| Green | ≤ 60% of `timeout-minutes` | ≤ 12 min | ≤ 9 min | None |
+| Warn | > 60% | > 12 min | > 9 min | e2e: apply T1 (one more shard for that engine); `quality` or `security`: architect review (T4) names the split. Either lands in the next story or chore, before the sprint's next story that adds e2e tests merges. reviewer-performance records a Minor finding |
+| Act | > 70% | > 14 min | > 10.5 min | **Stop the line.** No story that adds e2e tests merges until the tactic lands and a master push run is back in Green. reviewer-performance records a Major finding on the story that crosses Act, unless its PR carries the shard bump |
+| Kill | 100% | 20 min | 15 min | A timed-out job is a red `master` and is fixed first (RISK-018 rule) |
+
+`timeout-minutes` is never raised to absorb growth. A raise is a stopgap that only an architect ruling can allow, as the
+35 min NUT-18 stopgap was. PR feedback target: `quality` plus the slowest Chromium e2e job ≤ 15 min.
+
+*Tactics, in this order. None of them removes an assertion, a viewport, a registry row or an engine.*
+- **T1: shard each engine (primary).** Use a `browser × shard` matrix with `playwright test --shard=i/n`.
+  `fullyParallel: true` is already set, so Playwright splits at test level and the shards balance with no test change.
+  The enabler below starts at **Chromium 2, WebKit 3 and Firefox 4 shards** (9 e2e jobs on a push, 2 on a PR). That map
+  gives about 4.5–5 min per job today. The forecast for the end of Sprint 2 (about 10 stories × 100 tests) is about 7.5
+  min for Chromium and WebKit and 8.5 min for Firefox.
+  - **Standing authority:** when an engine's slowest job reaches Warn, or QA's next-sprint forecast does, raise that
+    engine's shard count by one. This is a one-line matrix change and needs no new ruling. The developer makes it in
+    any story or chore, and reviewer-performance confirms the next master figures.
+  - **Floor:** lower the count when a shard's test step falls under 3 min, because the fixed overhead then dominates.
+  - **Ceiling:** more than 5 shards for one engine, or more than 12 e2e jobs per push, goes to T4.
+- **T2: run engine-agnostic tests once.** Some tests never render in the browser: they use only the `request` fixture, a
+  second server boot, response headers or database state. These run on Chromium only, with the existing
+  `test.skip(({ browserName }) => browserName !== "chromium")` convention. The engine plays no part in them, so no
+  coverage is lost. This is required for new specs of that kind. A test that asserts rendering, layout, focus,
+  keyboard, axe, in-browser CSP, cookies or storage stays on all three engines. It is never moved to Chromium only to
+  save time. Engine-specific skips keep their written reason, as today.
+- **T3: keep the cost per test honest.**
+  - Use `mode: "serial"` only where tests share state, with a comment that says why.
+  - No fixed waits (`waitForTimeout`). `test.slow()` only with a reason.
+  - Two specs that repeat the same assertion on the same screen at the same viewport may be merged into one, with QA's
+    agreement and with the AC traceability kept.
+- **T4: architect review.** It is triggered by the T1 ceiling, or by a per-test cost that rises by more than 25% from one
+  sprint to the next. The review profiles the slowest specs per engine and considers page reuse for read-only checks.
+  A larger runner costs money and is Santhosh's decision under RISK-014.
+
+*Not budget tactics (each one is a finding):*
+- Removing or sampling tests, assertions, viewports, registry rows or engines.
+- Moving browser-dependent tests to Chromium only.
+- Running Firefox or WebKit less often than on every push to `master`.
+- Raising `timeout-minutes` or per-test timeouts, or changing `retries`.
+- Raising `workers` above the Playwright default. DEF-023 showed load timeouts at 2 workers, because the app server and
+  Postgres share the runner. A raise needs a measured master run with no timeouts and reviewer-performance acceptance.
+
+*Who checks.*
+- **reviewer-performance, at every story gate whose PR adds or changes e2e tests or a CI workflow.** `performance.md`
+  carries a table with one row per engine: shards, slowest job on the latest master push run, projected job time after
+  this story, and band.
+  - Projection = that slowest job + (tests this PR adds × the engine's wall per executed test) ÷ the engine's shard
+    count. Use the per-test figures QA last recorded.
+  - T2 misuse in either direction is a finding.
+- **qa-engineer, in every sprint regression (`docs/07-qa/sprint-NN-regression.md`).** For each engine and shard:
+  job wall, test-step time, executed and skipped counts. Also the refreshed per-test figures, the band, and a forecast
+  for the next sprint from its planned story count. A forecast in Warn means the scrum-master puts a T1 chore in the
+  next sprint plan.
+- **orchestrator.** After each master push it merges, it reads the band (`gh run view`). Act triggers the stop-the-line
+  rule above.
+
+*Cost.* The repository is public, so the extra jobs cost no Actions minutes. If it ever goes private (the RISK-014 cap
+returns), each shard adds about 1.3 min of fixed overhead: 9 jobs instead of 3 is about +8 billed minutes per master push.
+
+*Enabler needed now (ci.yml change, developer; the architect does not edit ci.yml).* "CI e2e sharding (PRF-02)",
+0.5 story or a chore. It must merge **before the first Sprint 2 story that adds e2e tests merges**.
+- **Change:** turn the `e2e` job's matrix into `strategy.matrix.include` entries of `{ browser, shard, shards }`.
+  - Push: chromium 1/2–2/2, webkit 1/3–3/3, firefox 1/4–4/4.
+  - PR: chromium 1/2–2/2.
+  - Choose between the two lists with the existing `github.event_name == 'push'` expression and `fromJSON`.
+- Job name `e2e (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.shards }})`.
+- Job env `E2E_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}`. The test step becomes
+  `npm run test:e2e -- --shard="$E2E_SHARD"`, so the value reaches the shell through env, not inline.
+- The failure artifact name becomes `playwright-report-${{ matrix.browser }}-${{ matrix.shard }}`, unique per shard.
+  It is still uploaded on failure only (SEC-09).
+- Everything else is unchanged:
+  - `timeout-minutes: 20` and `fail-fast: false`;
+  - `retries` and `workers`;
+  - `E2E_BROWSER` and `E2E_ALL_BROWSERS`;
+  - the per-browser cache key, the `vercel-build` step and the Postgres service.
+  - `playwright.config.ts` needs no change.
+- The job comment points to this section.
+- **ACs:**
+  1. A PR run shows the 2 Chromium jobs, and a push to `master` shows the 9 jobs.
+  2. For each engine, passed plus skipped summed over its shards equals the unsharded total for the same commit, with
+     0 failed. This proves nothing was dropped. QA checks it from the job logs against the last unsharded run.
+  3. On the first green master push run, every e2e job is ≤ 12 min.
+  4. The unchanged items above are confirmed in the diff.
+- **Branch protection:** if the PRF-08 `ci-gate` lands later, `needs: e2e` already covers every matrix leg.
+
 **Sprint increment flow (fork):** stories are squash-merged into `sankumar76` `master` after their story gate
 (MERGE_POLICY all-auto), so at sprint end `master` holds the whole increment. The orchestrator writes the review
 package naming the `master` commit (optionally a `sprint-NN` tag) and asks Santhosh to sync. `sprint/*` branches never
@@ -1261,7 +1371,7 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 
 | # | Action | Needed by |
 |---|--------|-----------|
-| 1 | Fork `sankumar76/Nutrelia-App` to `sanprojects76/Nutrelia-App`. Create the Vercel project `nutrelia` from the fork (Next.js preset, root `./`, Build Command default), and set Production Branch to `release`. Until the S1 setup story is merged, the first build is expected to fail | Tue 8 Dec |
+| 1 | Fork `sankumar76/Nutrelia-App` to `sanprojects76/Nutrelia-App`. Create the Vercel project `nutrelia` from the fork (Next.js preset, root `./`, Build Command default), and set Production Branch to `release`. Until the S1 setup story is merged, the first build is expected to fail. Keep the project setting **"Enable access to System Environment Variables"** on (v1.0.13: Vercel's new name for the setting formerly called "Automatically expose System Environment Variables"). The `vercel-build` guard reads `VERCEL`, `VERCEL_ENV` and `VERCEL_TARGET_ENV` from it (§9.2 rule 1, NUT-12 SEC-01/SEC-12); review packages use the new name | Tue 8 Dec |
 | 2 | Vercel → Storage → add **Neon** (native integration): database `nutrelia-preview`, region AWS Singapore `ap-southeast-1`, environments **Preview and Development only**, preview branching on. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` | Tue 8 Dec |
 | 3 | Vercel → Settings → Environment Variables, **Preview** environment. Enter names exactly as written; values are never written in docs: `BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD` (keep in your password manager; it opens the seeded demo accounts), `APP_ENV` = `preview`, `EMAIL_TRANSPORT` = `outbox`. For each secret, generate a value with `openssl rand -base64 32` (Git Bash). For `BETTER_AUTH_SECRET`, `npx @better-auth/cli secret` also works. Use a different value for each. **3b (v1.0.9, C46):** add `DEV_PAGES_KEY` the same way (keep it in your password manager; your browser asks for it on `/dev/*` pages, any user name). Set it **before** the sync that brings the hardening story; without it that build fails and the previous preview keeps running | Thu 10 Dec; 3b before the first sync after the EPIC-02 hardening story merges |
 | 4 | Email provider **Resend** (free tier, about 3,000 emails/month, 100/day). Create an account and an API key with "sending access", then add to Preview: `RESEND_API_KEY` = the key, `EMAIL_FROM` = `Nutrelia <onboarding@resend.dev>` (until you verify your own domain), and change `EMAIL_TRANSPORT` to `resend`. On the preview every email to a test address is also copied to the `/dev/outbox` test mailbox. Register test accounts with Resend test addresses such as `delivered+tester1@resend.dev`, or addresses ending in `example.test`, never a real inbox: the preview refuses any other address (C45). Never set `RESEND_DEBUG` or `RESEND_BASE_URL` (C42, SEC-05) | Tue 15 Dec (S2 has AUTH-03/04; review 17 Dec). Until then: `/dev/outbox` only |
@@ -1674,7 +1784,10 @@ typed input) uploaded on failure. The `e2e` job and `nfr.yml` therefore receive 
 credential (for example no `PREVIEW_DEMO_PASSWORD`), and use only synthetic seed and factory data. If a story ever
 needs a credential in a browser test, it must turn off trace, video and screenshots for that spec and drop the artifact
 upload for that job, with reviewer-security approval in the PR. **Environments:** local Docker Postgres and CI service
-container for all automated tests; the hosted preview is for Santhosh's manual review only (no agent access). **Pipeline:** §9.2. **Coverage targets:** `lib/` ≥ 80% lines (gate); changed code ≥ 80%
+container for all automated tests; the hosted preview is for Santhosh's manual review only (no agent access). **Pipeline:** §9.2. **CI time budget (v1.0.13):**
+§9.2. Every CI job stays at or under 60% of its `timeout-minutes` (e2e 12 min). Growth is absorbed by sharding each
+engine, never by removing tests. QA reports the per-engine figures and a next-sprint forecast in each sprint
+regression, and reviewer-performance projects them at each story gate. **Coverage targets:** `lib/` ≥ 80% lines (gate); changed code ≥ 80%
 (review); every AC has at least one automated test; every repository function has a cross-user test.
 
 ## 14. Coverage matrix (v1.0: 59 FRs in S1-S9, 8.5 enabler stories, 20 NFRs)
@@ -1720,7 +1833,7 @@ the sprint in every cell matches the PRD.
 | Risk / debt | Impact | Mitigation | Addressed by |
 |-------------|--------|------------|--------------|
 | Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
-| GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule) |
+| GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule). **Update 2026-12-15 (v1.0.13, #88):** the binding limit is now job wall time, not minutes. Firefox e2e took 16m17s of 20 min (run 49495335035) and would be killed after about 3 more stories. The §9.2 "CI time budget" sets bands (Warn above 60%, Act above 70% of `timeout-minutes`) and per-engine sharding as the response, with the "CI e2e sharding (PRF-02)" enabler due before the first Sprint 2 story that adds e2e tests merges |
 | IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
 | Parser target ≥ 95% of meals (D-006) not reached after S6 tuning | GOAL-01 not met at G8 | Thresholds in config, aliases (S5), match memory; "please choose" / "not found" count as correct when right; ADR-004 re-open trigger | S6 LOG-07 tuning story; RISK-013 |
 | S9 is the only slack (3 stories, 16–19 Jan) | Late architecture work (restore drill, ZAP, release regression) competes with the S9 FRs | The backup job is built in S6 (§9.7); H6a is due by 6 Jan, so the drill (H6c) runs on 12 or 13 Jan with a retry possible until 15 Jan; the restore drill and the `nfr.yml` ZAP run stay in S8, not S9 | scrum-master plan; C8 re-forecast 17 Dec; consistency report F-04 |
@@ -1796,6 +1909,24 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.13 (2026-12-15; Jira NUT-1; GitHub #88; PRF-02, RISK-014):**
+  - **scrum-master → developer:** put the "CI e2e sharding (PRF-02)" enabler (§9.2 "CI time budget", change and 4 ACs)
+    first in Sprint 2. It must merge before any Sprint 2 story that adds e2e tests merges. Until it merges, every e2e
+    story gate is under the Act stop-the-line rule. The Dev Context of every Sprint 2 story that adds e2e specs quotes
+    T2 (engine-agnostic tests run on Chromium only; browser-dependent tests stay on all three engines).
+  - **reviewer-performance:** from now on, every story gate whose PR adds or changes e2e tests or a CI workflow
+    carries the per-engine budget table and projection in `performance.md` (§9.2 "Who checks"). NUT-16 PRF-02 and
+    NUT-112 PRF-01 are answered.
+  - **qa-engineer:** from the Sprint 2 regression on, each `sprint-NN-regression.md` records per-shard job times,
+    test-step times, counts, the refreshed per-test figures, the band and a next-sprint forecast. Verify the enabler's
+    AC 2 (passed + skipped per engine equals the unsharded total) from the job logs.
+  - **orchestrator / master:** RISK-014 is re-scoped to job wall time (§15 row). Consider updating its trigger in the
+    risk register from "> 1,000 minutes used by mid-month" to "any CI job above 70% of its `timeout-minutes` on a master
+    push run" while the repository stays public. GitHub #88 keeps its other deferred Minors.
+  - **orchestrator / product-owner:** the Vercel setting is now called "Enable access to System Environment Variables"
+    (§9.5 action 1). Use the new name in future review packages and C23-style checks.
+    `docs/08-sprint-reviews/sprint-01-review.md`, `sprint-01-feedback.md` and gate-log C23 keep the old name as
+    historical record; do not rewrite them.
 - **v1.0.12 (2026-12-14; Jira NUT-19; D-033 C55, C56):**
   - **scrum-master → developer (C57, the S2 consent-checkbox story's Dev Context and DoR), C55 implementation:**
     - `src/lib/errors.ts`: `ERROR_REASONS` (`UNDERAGE`), the `ErrorReason` type and the `REASON_CODE` map.
