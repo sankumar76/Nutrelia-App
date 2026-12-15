@@ -63,7 +63,9 @@ describe("env (AC-6)", () => {
   it.each(["local", "ci", "preview"])(
     "requires RATE_LIMIT_HMAC_SECRET on every environment, APP_ENV %s (NUT-97 AC-18 b)",
     (appEnv) => {
-      const { RATE_LIMIT_HMAC_SECRET: _omitted, ...without } = valid;
+      const without = Object.fromEntries(
+        Object.entries(valid).filter(([name]) => name !== "RATE_LIMIT_HMAC_SECRET"),
+      );
       const error = failureOf({ ...without, APP_ENV: appEnv });
       expect(error.variables).toEqual(["RATE_LIMIT_HMAC_SECRET"]);
       expect(error.message).toContain("RATE_LIMIT_HMAC_SECRET (missing)");

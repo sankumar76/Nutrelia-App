@@ -29,7 +29,9 @@ describe("key derivation (NUT-97 AC-3, AC-4, AC-17)", () => {
   });
 
   it("normalises an email (trimmed, lower-cased) and a User ID (lower-cased)", () => {
-    expect(hashKey(SECRET, emailKey("  A@B.Example "))).toBe(hashKey(SECRET, emailKey("a@b.example")));
+    expect(hashKey(SECRET, emailKey("  A@B.Example "))).toBe(
+      hashKey(SECRET, emailKey("a@b.example")),
+    );
     expect(hashKey(SECRET, usernameKey("QA_User"))).toBe(hashKey(SECRET, usernameKey("qa_user")));
   });
 

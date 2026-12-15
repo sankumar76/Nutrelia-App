@@ -22,22 +22,34 @@ describe("rate limits (NUT-97 AC-9 to AC-12, AC-18 d)", () => {
     }
   });
 
+  it("counts failures for log-in, every attempt for the sign-up identifiers, successes for GLOBAL", () => {
+    expect(LOGIN_LIMITS.keys.map((key) => key.counts)).toEqual(["failures", "failures"]);
+    expect(SIGNUP_LIMITS.keys.map((key) => [key.keyType, key.counts])).toEqual([
+      ["IP", "all"],
+      ["EMAIL", "all"],
+      ["USERNAME", "all"],
+      ["GLOBAL", "successes"],
+    ]);
+  });
+
   it("allows 5 failed log-ins in 15 minutes per account and per IP (AUTH-06)", () => {
-    expect(limitOf(LOGIN_LIMITS, "ACCOUNT")).toEqual({
-      keyType: "ACCOUNT",
-      limit: 5,
-      windowSeconds: 900,
-    });
-    expect(limitOf(LOGIN_LIMITS, "IP")).toEqual({ keyType: "IP", limit: 5, windowSeconds: 900 });
+    expect(limitOf(LOGIN_LIMITS, "ACCOUNT")).toMatchObject({ limit: 5, windowSeconds: 900 });
+    expect(limitOf(LOGIN_LIMITS, "IP")).toMatchObject({ limit: 5, windowSeconds: 900 });
     expect(LOGIN_LIMITS.keys).toHaveLength(2);
   });
 
   it("keeps the sign-up keys and limits of the architecture (A-ARCH-13)", () => {
-    expect(SIGNUP_LIMITS.keys).toEqual([
-      { keyType: "IP", limit: 10, windowSeconds: 3600 },
-      { keyType: "EMAIL", limit: 5, windowSeconds: 3600 },
-      { keyType: "USERNAME", limit: 5, windowSeconds: 3600 },
-      { keyType: "GLOBAL", limit: 30, windowSeconds: 86_400 },
+    expect(
+      SIGNUP_LIMITS.keys.map(({ keyType, limit, windowSeconds }) => [
+        keyType,
+        limit,
+        windowSeconds,
+      ]),
+    ).toEqual([
+      ["IP", 10, 3600],
+      ["EMAIL", 5, 3600],
+      ["USERNAME", 5, 3600],
+      ["GLOBAL", 30, 86_400],
     ]);
   });
 

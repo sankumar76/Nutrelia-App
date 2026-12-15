@@ -58,7 +58,10 @@ export function parseClientIp(forwardedFor: string | null | undefined): string |
   const groups = ipv6Groups(first);
   const mapped = mappedIpv4(groups);
   if (mapped !== undefined) return mapped;
-  return `${groups.slice(0, PREFIX_GROUPS).map((group) => group.toString(HEX_BASE)).join(":")}::/64`;
+  return `${groups
+    .slice(0, PREFIX_GROUPS)
+    .map((group) => group.toString(HEX_BASE))
+    .join(":")}::/64`;
 }
 
 /**

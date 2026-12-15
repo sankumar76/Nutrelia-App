@@ -4,11 +4,22 @@ import type { AuthAttemptKeyType } from "@/generated/prisma/enums";
 // "Rate limits"). A change to a number is a config edit and a story AC, not an architecture change.
 // `src/server/rate-limit` reads this file and holds no number of its own.
 
-/** One key of an action: at most `limit` counted attempts in the last `windowSeconds`. */
+/**
+ * Which rows of a key a window counts (consistency-report 8.1, architecture section 8):
+ * - `failures`: rows whose `success` is not true, including rows still in flight and the attempt
+ *   being decided; a success is never counted and never resets anything (AUTH-06);
+ * - `all`: every attempt row, success or not (the sign-up identifier keys);
+ * - `successes`: rows with `success` true only (the hosted daily cap, whose row is a reservation
+ *   that already counts as a success).
+ */
+export type CountedRows = "failures" | "all" | "successes";
+
+/** One key of an action: at most `limit` counted rows in the last `windowSeconds`. */
 export interface KeyLimit {
   readonly keyType: AuthAttemptKeyType;
   readonly limit: number;
   readonly windowSeconds: number;
+  readonly counts: CountedRows;
 }
 
 /** The limits of one action. `retryAfter` is the same for every key (see `RETRY_AFTER_SECONDS`). */
@@ -35,8 +46,8 @@ export const RETRY_AFTER_SECONDS = {
 export const LOGIN_LIMITS: ActionLimits = {
   retryAfter: RETRY_AFTER_SECONDS.LOGIN,
   keys: [
-    { keyType: "ACCOUNT", limit: 5, windowSeconds: 15 * MINUTE },
-    { keyType: "IP", limit: 5, windowSeconds: 15 * MINUTE },
+    { keyType: "ACCOUNT", limit: 5, windowSeconds: 15 * MINUTE, counts: "failures" },
+    { keyType: "IP", limit: 5, windowSeconds: 15 * MINUTE, counts: "failures" },
   ],
 };
 
@@ -47,10 +58,10 @@ export const LOGIN_LIMITS: ActionLimits = {
 export const SIGNUP_LIMITS: ActionLimits = {
   retryAfter: RETRY_AFTER_SECONDS.SIGNUP,
   keys: [
-    { keyType: "IP", limit: 10, windowSeconds: HOUR },
-    { keyType: "EMAIL", limit: 5, windowSeconds: HOUR },
-    { keyType: "USERNAME", limit: 5, windowSeconds: HOUR },
-    { keyType: "GLOBAL", limit: 30, windowSeconds: DAY },
+    { keyType: "IP", limit: 10, windowSeconds: HOUR, counts: "all" },
+    { keyType: "EMAIL", limit: 5, windowSeconds: HOUR, counts: "all" },
+    { keyType: "USERNAME", limit: 5, windowSeconds: HOUR, counts: "all" },
+    { keyType: "GLOBAL", limit: 30, windowSeconds: DAY, counts: "successes" },
   ],
 };
 
