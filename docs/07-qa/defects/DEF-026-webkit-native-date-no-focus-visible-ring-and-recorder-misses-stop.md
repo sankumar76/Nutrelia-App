@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (master CI red under D-022). Master may re-grade part (b) separately from part (a) |
 | Priority | P1 (D-022: no further merge until fixed forward) |
 | Type | Both. (a) Test: recorder in `e2e/support/keyboard.ts`. (b) Product (accessibility): no visible focus ring on the Date of birth field in WebKit |
-| Status | Fixed, verification pending master push run (fix PR #92, head `7f729c7`; QA read and unit-checked 2026-12-15, see `docs/07-qa/NUT-113-test-report.md`) |
+| Status | Closed (verified 2026-12-15 on master push run 49495335035, commit `e3c4df7`: the seven tests pass in WebKit; fix PR #92. Real Safari remains a human check before G8, D-036) |
 | Tracking | Jira Bug NUT-113 (relates to NUT-16, NUT-19, NUT-112), GitHub issue #91 |
 | Found by / date | qa-engineer, 2026-12-15 (from the developer's diagnosis of the M3 master push run) |
 | Build / commit | `b4a02aa` on `master` |
@@ -53,4 +53,4 @@ Not part of this defect: the `✘` rows for required-fields, nut-14 AC3-14 and n
 |------|----|------|---------------------|
 | Fixed | developer | 2026-12-15 | `7f729c7` on `fix/NUT-113-webkit-date-focus-ring` (PR #92): `input[type="date"]:focus-within` ring in `src/app/globals.css`; recorder reconcile in `e2e/support/keyboard.ts`; same rule in the `keyboard.spec.ts:165` fixture |
 | Regression test added | developer | 2026-12-15 | the seven tests above are unchanged; new pin AC7-01b in `tests/acceptance/nut-14/ac7-ac8-ac9-source.test.ts` (date rule equals the base rule) |
-| Verified | qa-engineer | pending | master push run (F6): `e2e (webkit)` green on all three engines, the seven tests above passing |
+| Verified | qa-engineer | 2026-12-15 | Master push run 49495335035 on `e3c4df7`: `e2e (webkit)` 1,030 passed, 207 skipped, 0 failed. `keyboard.spec.ts:26` (Register at 360 and 1440 px), `keyboard.spec.ts:165` and `nut-16-qa-keyboard.spec.ts:106` (`/register`, 360 and 1440 px, light and dark) all passed. Part (b) is verified on Linux WebKit only; **Safari on a real Apple device is still unchecked and stays a human check before G8 (D-036)** |

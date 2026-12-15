@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (master CI red; two of three engines cannot run a single test; no change to application behaviour) |
 | Priority | P1 (D-022: no further merge until fixed forward) |
 | Type | Test / CI (test harness and workflow; no product defect) |
-| Status | Fixed, pending (global-setup cause fixed and verified on CI; stays open until master's WebKit job is green; see DEF-026) |
+| Status | Closed (verified 2026-12-15 on master push run 49495335035, commit `e3c4df7`: all five jobs green; `e2e (firefox)` and `e2e (webkit)` run in full) |
 | Tracking | Jira NUT-112, GitHub issue #89 |
 | Found by / date | qa-engineer, 2026-12-15 (reported by the orchestrator from the M4 run) |
 | Build / commit | `0879e4b` on `master` |
@@ -45,4 +45,4 @@ Error: browserType.launch: Executable doesn't exist at
 | Fixed | developer | 2026-12-15 | `7c62468` on `fix/NUT-112-global-setup-browser` (PR #90); unit test `tests/e2e-harness/global-setup-browser.test.ts` |
 | Checked by QA | qa-engineer | 2026-12-15 | `docs/07-qa/NUT-112-test-report.md`: unit test 8 of 8, fix read and accepted; own WebKit-only run passes the launch but hits the 5 s URL wait in `registerThroughForm` on a loaded machine (O-1) |
 | Verified on CI (global-setup cause) | qa-engineer | 2026-12-15 | master push run 49486025082 on `b4a02aa` (attempts 1 and 2): the `e2e (firefox)` and `e2e (webkit)` jobs now start and run their tests, with no `browserType.launch: Executable doesn't exist` error; `e2e (firefox)`, `e2e (chromium)`, `quality` and `security` are green |
-| Closed | qa-engineer | | on the master push run where `e2e (webkit)` is also green. Not yet: that job fails 7 tests (7 failed / 1,023 passed, identical on both attempts) for a different cause, DEF-026 (NUT-113, #91: native date field focus ring and keyboard recorder). The run stays red, so DEF-025 stays "Fixed, pending" |
+| Closed | qa-engineer | 2026-12-15 | Master push run 49495335035 on `e3c4df7` (first run after DEF-026). `e2e (firefox)` 1,061 passed, 176 skipped, 0 failed; `e2e (webkit)` 1,030 passed, 207 skipped, 0 failed; `e2e (chromium)` 1,226 passed, 11 skipped, 0 failed; `quality` and `security` success. Both non-Chromium jobs ran their tests, so the global-setup cause is verified fixed and D-035 M4 is met |
