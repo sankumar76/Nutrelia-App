@@ -37,3 +37,30 @@ Info items (no action required in this pass): STD-07..11, QLT-07..09, PRF-02, SE
 
 ## Re-review scope (round 2)
 reviewer-quality and reviewer-security (raised Majors), plus QA re-verification of DEF-027/DEF-028 and regression. Standards and performance only if the fix pass changes their findings' areas substantially (orchestrator decides from the diff).
+
+---
+
+## Round 2 (head ffdad2c code; 40a131b adds QA docs only) — 2026-12-15
+
+| Reviewer | Verdict | B/C/Ma/Mi/I | Report |
+|----------|---------|-------------|--------|
+| standards | APPROVE WITH COMMENTS | 0/0/0/4/5 | standards-r2.md (64d37c6) |
+| quality | APPROVE WITH COMMENTS | 0/0/0/2/4 | quality-r2.md (d47a459) |
+| performance | APPROVE | 0/0/0/0/2 | performance-r2.md (956b68a) |
+| security | APPROVE WITH COMMENTS | 0/0/0/3/2 | security-r2.md (52e7776) |
+| QA | ACCEPT | DEF-027 (NUT-150), DEF-028 (NUT-151) verified fixed | docs/07-qa (40a131b) |
+
+All round 1 Major findings (SEC-01, QLT-01, QLT-02) fixed. No open Blocker/Critical/Major.
+
+### Minor findings carried to a follow-up (must close before any `@sentry/*` dependency PR, i.e. before STORY-01.08 / NUT-116 activates Sentry)
+
+| # | IDs | Severity | Finding | Owner |
+|---|-----|----------|---------|-------|
+| F1 | SEC-R2-01 = QLT-R2-01 | Minor | T4 recognises `init` only as a direct call; aliases, `.call/.apply`, parenthesised/comma callee, re-export wrappers, `export default init`, passing `init` as an argument escape the check | developer |
+| F2 | SEC-R2-02 | Minor | Scan skips any `generated` dir at any depth and reads only `src/` + root files; narrow skip to `src/generated` + `node_modules`, widen T3 name check repo-wide | developer |
+| F3 | QLT-R2-02 | Minor | T7 out-of-`src/` init-file check has no must-fail test | developer |
+| F4 | SEC-R2-03 | Minor (contract gap) | `SENTRY_TRACES_SAMPLE_RATE` / `SENTRY_SPOTLIGHT` / `spotlight` env & option fallbacks bypass `beforeSend`; amend architecture §8 S5/T7 + startup env check | solution-architect |
+| F5 | QLT-R2-03/04, STD-R2-07 | Info | `withSentryConfig` allowed by S2 but banned by T7; no rule on init location/count; tests tree lacks the two support files | solution-architect |
+| F6 | STD-R2-01..04 | Minor | File length > 400 (support module), noun-named builders, duplicated runtime-proof path/literals, collection-time fixtures | developer (optional, same follow-up) |
+
+Process note: reviewers saw a transient uncommitted mutation probe in `wt-s2-dev1`; tree verified clean at 40a131b before the gate. Mutation probes belong in a scratch copy, not a shared worktree.
