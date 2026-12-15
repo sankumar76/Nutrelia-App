@@ -109,7 +109,7 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
       reached.push(
         await page.evaluate(() => {
           const element = document.activeElement;
-          return `${element?.tagName ?? "none"}:${element?.getAttribute("aria-label") ?? element?.textContent?.trim() ?? ""}`;
+          return `${element?.tagName ?? "none"}:${element?.getAttribute("aria-label") ?? element?.textContent.trim() ?? ""}`;
         }),
       );
     }
