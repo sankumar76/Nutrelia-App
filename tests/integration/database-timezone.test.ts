@@ -49,6 +49,7 @@ async function storedSettings(db: DbClient): Promise<readonly string[]> {
 type GlobalWithDb = typeof globalThis & { nutreliaDb?: { $disconnect(): Promise<void> } };
 
 async function dropRuntimeClient(): Promise<void> {
+  // cast: GlobalWithDb only names the key that src/server/db.ts writes on globalThis; no data is read through it.
   const holder = globalThis as GlobalWithDb;
   await holder.nutreliaDb?.$disconnect();
   delete holder.nutreliaDb;
@@ -70,6 +71,8 @@ describe("STORY-01.12 database sessions are UTC (migrated database)", () => {
 
   /** `getDb()` exactly as the app builds it, pointed at this file's own database. */
   async function runtimeClient(): Promise<DbClient> {
+    // A singleton left by an earlier test would point at another database, and getDb() would return it.
+    await dropRuntimeClient();
     vi.resetModules();
     vi.stubEnv("APP_ENV", "ci");
     vi.stubEnv("EMAIL_TRANSPORT", "outbox");
@@ -81,6 +84,13 @@ describe("STORY-01.12 database sessions are UTC (migrated database)", () => {
   }
 
   describe("AC-2 the session zone is UTC, set by the migration", () => {
+    it("AC-2 getDb() is connected to this file's own database, so the checks below measure it", async () => {
+      const [row] = await (
+        await runtimeClient()
+      ).$queryRaw<{ name: string }[]>(Prisma.sql`SELECT current_database() AS name`);
+      expect(row?.name).toBe(database.name);
+    });
+
     it("AC-2 SHOW TIME ZONE through getDb() returns exactly UTC", async () => {
       expect(await shownZone(await runtimeClient())).toBe("UTC");
     });
@@ -143,12 +153,24 @@ describe("STORY-01.12 database sessions are UTC (migrated database)", () => {
       expect(read.createdAt.toISOString()).toBe(writtenAt.toISOString());
     });
 
+    /**
+     * One row whose instant is written as ISO text with a `Z`, cast on the server. It does not pass through the
+     * offset-less `Date` binding, so it stays the same instant in any session zone. That is what makes the
+     * `lt` comparison below sensitive to the zone (DEF-015): only the cutoff is a bound `Date`.
+     */
+    async function insertServerSide(db: DbClient, createdAt: Date, subject: string): Promise<void> {
+      await db.$executeRaw(
+        Prisma.sql`INSERT INTO email_outbox (to_address, subject, body_text, created_at)
+                   VALUES ('ana@example.test', ${subject}, 'synthetic', ${createdAt.toISOString()}::timestamptz)`,
+      );
+    }
+
     it("AC-3 a query-builder lt filter keeps the boundary row (equal) and deletes the row 1 ms older", async () => {
       const db = await runtimeClient();
       const cutoff = writtenAt;
-      await insertAt(db, new Date(cutoff.getTime() - 1), "1 ms older");
-      await insertAt(db, cutoff, "equal");
-      await insertAt(db, new Date(cutoff.getTime() + 1), "1 ms newer");
+      await insertServerSide(db, new Date(cutoff.getTime() - 1), "1 ms older");
+      await insertServerSide(db, cutoff, "equal");
+      await insertServerSide(db, new Date(cutoff.getTime() + 1), "1 ms newer");
 
       const deleted = await db.emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } });
       expect(deleted.count).toBe(1);

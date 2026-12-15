@@ -9,18 +9,35 @@ import { filesUnder, readText } from "../support/files";
 // and SQL built at run time is out of its reach (the raw-SQL allow-list in nut-12-config.test.ts
 // keeps such SQL out of these folders).
 
+// Whitespace, or a block comment, between the words of a statement (SET, comment, TIME, ZONE).
+const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/)+`;
+
 /** What a session-zone change looks like in source: SQL statements, connection parameters, environment. */
 const SESSION_ZONE_PATTERNS: readonly { readonly name: string; readonly pattern: RegExp }[] = [
-  { name: "SET TIME ZONE", pattern: /\bSET\s+(?:SESSION\s+|LOCAL\s+)?TIME\s+ZONE\b/iu },
-  { name: "SET timezone", pattern: /\bSET\s+(?:SESSION\s+|LOCAL\s+)?TIMEZONE\b/iu },
-  { name: "RESET time zone", pattern: /\bRESET\s+(?:TIME\s+ZONE|TIMEZONE)\b/iu },
-  { name: "set_config('timezone'", pattern: /\bset_config\s*\(\s*['"]timezone['"]/iu },
-  // A startup option (`?options=-c TimeZone=...`), a `-c timezone=` flag or a `TimeZone=` DSN key.
-  // `options={...}` is a JSX prop, not a connection parameter.
-  { name: "options= connection parameter", pattern: /\boptions=(?!\{)/iu },
+  {
+    name: "SET TIME ZONE",
+    pattern: new RegExp(String.raw`\bSET${GAP}(?:(?:SESSION|LOCAL)${GAP})?TIME${GAP}ZONE\b`, "iu"),
+  },
+  // The parameter name may be a quoted identifier: `SET "TimeZone" TO 'x'`.
+  {
+    name: "SET timezone",
+    pattern: new RegExp(String.raw`\bSET${GAP}(?:(?:SESSION|LOCAL)${GAP})?"?TIMEZONE\b`, "iu"),
+  },
+  {
+    name: "RESET time zone",
+    pattern: new RegExp(String.raw`\bRESET${GAP}(?:TIME${GAP}ZONE\b|"?TIMEZONE\b)`, "iu"),
+  },
+  // Every call: the name may be a bind parameter, a variable or an escape string, which a pattern cannot read.
+  { name: "set_config(", pattern: /\bset_config\s*\(/iu },
+  // A startup option: `?options=-c TimeZone=...`, `options: "--timezone=..."`, or a `TimeZone=` DSN key.
+  // `options="a"` and `options={...}` are JSX props, not connection parameters.
+  {
+    name: "options= connection parameter",
+    pattern: /[?&;]options=|\boptions=(?=["']?\s*(?:-c\b|--))/iu,
+  },
   {
     name: "TimeZone connection parameter",
-    pattern: /-c\s*time_?zone\s*=|[?&;]time_?zone=/iu,
+    pattern: /(?:-c\s*|--)time_?zone\s*=|[?&;]time_?zone=/iu,
   },
   // The DSN key keeps its spelling, so it is matched case-sensitively: `timeZone = ...` is an identifier.
   { name: "TimeZone connection parameter", pattern: /\bTimeZone=/u },
@@ -163,11 +180,31 @@ describe("AC-4 no code changes the session time zone", () => {
       ["ALTER ROLE ... SET timezone", "ALTER ROLE app SET timezone = 'UTC'", "SET timezone"],
       ["RESET TIME ZONE statement", "RESET TIME ZONE;", "RESET time zone"],
       ["RESET timezone statement", "reset timezone", "RESET time zone"],
-      ["set_config call", "SELECT set_config('timezone', 'UTC', false)", "set_config('timezone'"],
+      ["RESET with a quoted name", 'RESET "timezone"', "RESET time zone"],
+      ["SET with a quoted name", "SET \"TimeZone\" TO 'UTC'", "SET timezone"],
       [
-        "set_config call in other case",
-        "SET_CONFIG( 'TimeZone' , $1 , true )",
-        "set_config('timezone'",
+        "ALTER DATABASE ... SET with a quoted name",
+        "ALTER DATABASE x SET \"timezone\" TO 'UTC'",
+        "SET timezone",
+      ],
+      [
+        "SET TIME ZONE with a comment between the words",
+        "SET /* note */ TIME ZONE 'UTC'",
+        "SET TIME ZONE",
+      ],
+      ["SET TIME ZONE with a comment and no space", "SET/**/TIME/**/ZONE 'UTC'", "SET TIME ZONE"],
+      ["set_config call", "SELECT set_config('timezone', 'UTC', false)", "set_config("],
+      ["set_config call in other case", "SET_CONFIG( 'TimeZone' , $1 , true )", "set_config("],
+      [
+        "set_config with a bind parameter name",
+        "SELECT set_config($1, 'UTC', false)",
+        "set_config(",
+      ],
+      ["set_config with a variable name", "set_config(name, 'UTC', true)", "set_config("],
+      [
+        "set_config with an escape string name",
+        "set_config(E'timezone', 'UTC', true)",
+        "set_config(",
       ],
       [
         "options startup parameter in a URL",
@@ -190,6 +227,27 @@ describe("AC-4 no code changes the session time zone", () => {
         "TimeZone connection parameter",
       ],
       ["-c timezone flag", 'options: "-c timezone=UTC"', "TimeZone connection parameter"],
+      ["--timezone long option", 'options: "--timezone=UTC"', "TimeZone connection parameter"],
+      [
+        "--timezone long option in mixed case",
+        "{ options: '--Timezone=Asia/Kolkata' }",
+        "TimeZone connection parameter",
+      ],
+      [
+        "--TIMEZONE long option in upper case",
+        'options: "--TIMEZONE=x"',
+        "TimeZone connection parameter",
+      ],
+      [
+        "-c TimeZone flag with spaces",
+        'options: "-c   TimeZone = UTC"',
+        "TimeZone connection parameter",
+      ],
+      [
+        "options value that starts with a long option",
+        "const a = 'options=--timezone=UTC'",
+        "options= connection parameter",
+      ],
       ["TimeZone DSN key", "host=h dbname=d TimeZone=UTC", "TimeZone connection parameter"],
       ["PGTZ environment variable", "PGTZ=UTC node prisma/seed/index.ts", "PGTZ / PGOPTIONS"],
       ["PGOPTIONS environment variable", 'PGOPTIONS="-c TimeZone=UTC"', "PGTZ / PGOPTIONS"],
@@ -203,6 +261,8 @@ describe("AC-4 no code changes the session time zone", () => {
       ["a function that takes a zone", "export function todayInZone(timeZone: string) {}"],
       ["the column mapping", 'timeZone String? @map("time_zone")'],
       ["a JSX prop on a select", "<Select options={units} />"],
+      ["a JSX string prop", '<Select options="a" />'],
+      ["a JSX prop that starts with a dash", '<Select options="-" />'],
       ["an options object", "const options = { a: 1 }; call({ options: [] });"],
       ["an unrelated SET", "SET NOT NULL; SET search_path TO public; SET statement_timeout = 0"],
       ["a comment about the zone", "// the database default is UTC (STORY-01.12)"],

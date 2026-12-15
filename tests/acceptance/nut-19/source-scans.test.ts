@@ -171,7 +171,8 @@ describe("AC9-04 the profile migration is expand-only and ordered after the last
     .filter((n) => /^\d{14}_/u.test(n))
     .sort();
   // Found by name: later stories add migrations after it, so it is no longer the newest (STORY-01.12).
-  const profileIndex = migrations.findIndex((n) => /_profile$/u.test(n));
+  const profileIndex = migrations.findIndex((n) => /^\d{14}_profile$/u.test(n));
+  if (profileIndex < 0) throw new Error("AC9-04: no migration named <14 digits>_profile was found");
   const last = migrations[profileIndex] ?? "";
   const previous = migrations[profileIndex - 1] ?? "";
 
