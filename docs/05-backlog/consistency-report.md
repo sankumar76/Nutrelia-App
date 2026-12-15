@@ -342,3 +342,20 @@ Rules for the STORY-02.04 text (the scrum-master turns them into ACs and re-size
 | ux-expert | ux-spec 4.7.3 "result and header": no `Retry-After` header is delivered; reword. | Minor |
 | qa-engineer | Update QA-OQ-1, 6, 7, 8 to "answered by consistency-report 8"; Sev-2/Sev-2/Sev-3 classes as in 8.1; exact-boundary expectation = outside; keep section 9 (OQ-ARCH-15) out of NUT-97 tests, with AC5-06 flagged to flip in 02.04. | Minor |
 | master | Add the OQ-ARCH-15 residual risk and the decision to the registers. | Minor |
+
+### 8.6 NUT-149 (STORY-01.12) rulings: QA OQ-1, OQ-2 (product side), OQ-4 (product-owner, 2026-12-15)
+
+Source: `docs/07-qa/NUT-149-test-cases.md` section 11 (branch `qa/NUT-149-test-design`). Jira NUT-149 AC-4 and AC-5 are clarified in place (see "Jira edit").
+
+1. **OQ-1 (comment lines): allowed.** "Holds only the statement" (AC-1) means no other SQL: no second statement, no `SET LOCAL`, no `ALTER ROLE`. `--` comment lines are not statements. After removing `--` lines and normalising whitespace, the file must equal the expected `DO` block exactly. A short comment saying why (A-ARCH-14: owner rights, the fallback in the Dev Record) is welcome (coding-standards: comments explain why). A migration with no comments also passes; the developer's assumption is allowed, not required. LF only, final newline.
+2. **OQ-2 (guard coverage): yes, extend AC-4.** The product intent of AC-4 is "nothing in `src/`, `prisma/` or `scripts/` can change the session zone away from the database default". The guard therefore also fails on `SET LOCAL` / `SET SESSION` forms of `TIME ZONE` and `timezone`, `RESET TIME ZONE`, `RESET timezone`, and the environment forms `PGTZ` and `PGOPTIONS` (and `-c TimeZone` in an `options` value). Tests stay exempt. The migration itself contains `SET timezone`, so the guard needs an allow-list for exactly that file; whether the allow-list compares path only or also content (QA OQ-3) is a technical form left to solution-architect, with my preference for content (an edit of the allowed migration must not carry a second zone statement). A miss on a pattern outside the five named in the original AC-4 is a Sev-4 observation, not a failed AC; the listed patterns are AC-4 itself.
+3. **OQ-4 (nut-19 AC9-04): confirmed with one condition.** AC9-04 asserts `_profile` is the newest migration (`migrations.at(-1)`), which is red by construction after any later migration. Finding `_profile` by name, with the same assertions, is a necessary adaptation, not a behaviour change, and is compatible with AC-5. Condition: no assertion is dropped or loosened (QA verifies the same four assertions). Ownership: whichever of NUT-97 and NUT-149 merges second resolves the conflict, keeping the by-name form; if NUT-97 merges first its version stands and NUT-149 drops its edit. Neither PR may merge with a red AC9-04. Merge order is the orchestrator's call; no product preference.
+4. **Migration timestamp (QA OQ-6):** unique 14 digits, different from NUT-97's `20261215180000_auth_attempt`; either order deploys. No product rule beyond AC1-01.
+
+**Jira edit (NUT-149):** AC-4 gains the extra patterns and the migration allow-list; AC-5 gains "except the by-name adaptation of nut-19 AC9-04 (same assertions)". AC-1 unchanged (comments allowed per 1).
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| solution-architect | Fix the technical form of the AC-4 guard regexes and the allow-list (path plus content, QA OQ-3). | Minor |
+| developer | Implement per 1 to 4; keep AC9-04 assertions intact. | Minor |
+| qa-engineer | Mark OQ-1, OQ-2, OQ-4 answered by 8.6; verify AC9-04 not weakened. | Minor |
