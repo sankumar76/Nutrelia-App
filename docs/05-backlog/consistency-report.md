@@ -269,3 +269,65 @@ No AC IDs added; 7 ACs. Points stay 8 (the rewrite replaces a raw statement and 
 - **solution-architect:** architecture section 16 still says the C41 migration "lands in NUT-97" and the v1.0.14 version line says "It lands in NUT-97 (STORY-02.05)". D-039 (4) overrules this: the migration, test and guard land in STORY-01.12. Please correct the wording in the next edit (Minor, not blocking: D-039 is the later ruling).
 - **qa-engineer:** NUT-98 test design records the DEF-015 contract change (7.2); NUT-97 test design asserts the exact `retryAfter` per key (900 login, 3600 sign-up for all four keys including GLOBAL).
 - **master:** nothing new; G-7 stays within D-039 (1) (20 ACs, no new IDs).
+
+## 8. NUT-97 rulings (QA-OQ-1, OQ-ARCH-15) (product-owner, 2026-12-15)
+
+Answers the product questions in the QA test design of NUT-97 (`qa/NUT-97-test-design`, `docs/07-qa/NUT-97-test-cases.md` v0.1, section 2). **No new AC IDs; NUT-97 stays at 20 ACs (D-039 (1)).** Each ruling is a clarification of the AC text named in it. The scrum-master transcribes 8.1 and 8.2 into the NUT-97 description and posts the DoR note; QA-OQ-2, QA-OQ-3 and QA-OQ-4 belong to the architect and developer and are not decided here (8.3).
+
+### 8.1 QA-OQ-1: what counts toward each limit (clarifies AC-1, AC-2, AC-5, AC-6, AC-8)
+
+**Ruling: QA's assumption A-1 is adopted. Failures only, no reset, on every key.**
+
+| # | Rule | Reason |
+|---|------|--------|
+| 1 | **Counted rows.** For a given action, key type and key hash, the rows counted are those inside the window whose `success` is **not true**: earlier failures, refused attempts, rows still unresolved from requests in flight, and the attempt being decided (the row just inserted). A row with `success = true` is never counted. | AUTH-06 is "5 failures". Unresolved rows are counted so that parallel requests over-count and never under-count (insert-then-count, architecture section 8). |
+| 2 | **The limit.** An attempt is refused when that count is **greater than 5** for the `ACCOUNT` key or for the `IP` key (login), so the 6th failure-class attempt in the window is refused and the 5th is still verified. `F` = failure, `S` = success: `F F F F` then a correct password succeeds; `F F F F F` then a correct password is refused; `F F F F S F` verifies the 6th attempt. | AC-1, AC-2, AC-6 |
+| 3 | **A success never resets, removes or discounts anything**, on the `ACCOUNT` key and on the `IP` key. Ten correct log-ins in a row never lock anyone. | A reset on the `IP` key would let a person with one account of their own interleave a success between guesses and try other people's accounts without limit. A reset on the `ACCOUNT` key is not needed (only the account holder can succeed) and would add a rule that AUTH-06 does not ask for. The window is the only thing that ends a lock. |
+| 4 | **A refused attempt stays a non-success row.** Its row is written as AC-5 requires and counts in later decisions. A correct password sent while locked is refused and is not a success. | Sliding-window behaviour of the design (QA AC6-07). Hammering keeps a lock alive; this is accepted for NUT-97 and is the effect OQ-ARCH-15 (8.4) addresses. |
+| 5 | **Sign-up.** AC-9 to AC-12 are unchanged: they count as written there, and only the `GLOBAL` key counts successful sign-ups (AC-12). The exact race-safe mechanism for `GLOBAL` is QA-OQ-2 (architect). | Out of scope for this ruling. |
+
+**Defect classes for QA (confirming the two traps):** counting successes toward the limit (every attempt row counted, so ten correct log-ins lock a person) = **Sev-2**. Any reset or removal on the `IP` key after a success = **Sev-2 (security)**. A reset of the `ACCOUNT` key only = **Sev-3**, a behaviour outside the ACs, raised to the product-owner. Tests AC1-02 and AC6-03 assert rules 1 to 3; AC6-07 stays record-only for hammering (rule 4).
+
+### 8.2 Product questions in QA-OQ-6 to QA-OQ-9
+
+| QA question | Ruling (product view) |
+|-------------|----------------------|
+| **QA-OQ-6** exactly 900 s (3600 s) old | **A row exactly one window old is outside the window.** A row counts only while its age is strictly less than the window (900 s login, 3600 s sign-up). Reason: `retryAfter` promises a wait of that many seconds; someone who waits exactly that long must be able to try again. 899 s inside, 901 s outside, exactly 900 s (3600 s) outside. A mismatch at the exact second is a **Sev-4** note, not a blocker. Developer: record the comparison operator in the Dev Record. |
+| **QA-OQ-7** refused before the throttle | **Agreed with QA: not counted and not hashed.** Empty fields, over-length identifier or password and whitespace-only input are refused at the Zod step, which AC-14 puts before the throttle, so they write no row and make no Argon2id call. The key derivation never receives a string longer than `IDENTIFIER_MAX_LENGTH`. The #74 list-size decision stays in the Dev Record. |
+| **QA-OQ-8** "429 semantics", `Retry-After` | **Typed code and result only.** `RATE_LIMITED` maps to 429 in `src/lib/errors.ts` and `retryAfter` is a field of the result. **No HTTP `Retry-After` header is delivered or tested in NUT-97**, because Server Actions cannot set one. The wording "result and header" in ux-spec 4.7.3 is not a requirement of this story (ux-expert to correct, Minor, section 8.5). If a later story adds a route handler that can set the header, it gets its own AC. |
+| **QA-OQ-9** `retryAfter` only with `RATE_LIMITED` | **Not a product question, passed to the developer and architect.** Product need: no other result carries `retryAfter` (AC-18 (d)). Enforcing it by type or by convention plus a test over every result is their call; QA's AC18-18 test stands either way. |
+| QA-OQ-2 (`GLOBAL` race), QA-OQ-4 (store failure) | Architect. Product view for the record: a store failure must not turn the throttle off silently, so fail closed with the generic `INTERNAL` result is acceptable to product. The architect rules. |
+| QA-OQ-3 (HMAC input), QA-OQ-5 (User ID field when locked) | Developer Dev Record and ux-expert; no product impact. Product accepts QA's proposed handling (property tests; record the field state). |
+
+### 8.3 AC text clarifications for NUT-97 (no new IDs)
+
+- **AC-6** append: "A request counts toward a limit only if its row's `success` is not true; a successful log-in never counts and never resets or removes any row, on the account key or the IP key (consistency-report 8.1). A row exactly one window old is outside the window."
+- **AC-1** append: "The limit is exceeded when the count, including the attempt being decided, is greater than 5; the 5th failure is still verified."
+- **AC-9** append the same boundary rule: "A sign-up row exactly 3600 s old is outside the window."
+- **AC-18 (d)** append: "No HTTP `Retry-After` header is set by this story; `RATE_LIMITED` maps to 429 in `errors.ts` only."
+- Dev Context: add "Pre-throttle refusals (Zod) write no row (AC-14)."
+
+### 8.4 OQ-ARCH-15 (lockout denial of service): decided
+
+**Decision: adopt the architect's recommendation. An `IP` key that is already over its limit is refused before the account read, so a locked IP adds no further `ACCOUNT` rows. Target story: STORY-02.04 "Forgot and reset password" (NUT-118, Sprint 2 lane B). NUT-97 ships as written; no AC is added to it.**
+
+Rules for the STORY-02.04 text (the scrum-master turns them into ACs and re-sizes; ACs in that story are not under the NUT-97 cap):
+1. Login order becomes: Zod, record and count the `IP` attempt, **if the IP is over the limit refuse at once** (`RATE_LIMITED`, `retryAfter` 900, same answer and same text as today), otherwise read the account, record and count the `ACCOUNT` attempt, decide. The refused attempt still writes its `IP` row (so hammering keeps the IP locked) but writes **no** `ACCOUNT` row and makes no account read and no Argon2id call.
+2. It reveals nothing about whether an account exists, because no account has been read when the IP is refused (architecture section 8, OQ-ARCH-15 text).
+3. The shared helper applies the same order to the reset-request action, so the new flow does not start with the weakness.
+4. The NUT-97 tests that pin the old order (QA AC5-06 and the AC-4/AC-8 timing-class tests for an IP trip) are rewritten in the same story. Their change is the expected result of this decision, not a regression. The answers stay identical across keys; only the internal path of an IP trip changes.
+
+**Why STORY-02.04:** it is the story that reuses the helper and adds the "Reset my password" path next to the locked state, so the lockout and its recovery are decided together; it comes after NUT-97 in the sprint order; it is not blocked by NUT-97's 20-AC cap. A follow-up story would delay the fix and leave the reset flow exposed. **Cost note for the scrum-master:** the change is small (one early return and test updates), but 02.04 is 3 points, so re-size it (expected +1) before it is marked Ready.
+
+**Security view.** No reviewer-security finding on OQ-ARCH-15 exists in `docs/06-reviews/` (the NUT-17 security review covers the sign-up throttle only). The decision is therefore a product decision on the architect's recommendation. **Condition on STORY-02.04's Definition of Ready:** reviewer-security confirms rules 1 to 4 in a comment (owner reviewer-security, needed before 02.04 is Ready); if it objects, the story returns to the product-owner. **Residual risk until then (accepted, to the risk register by master):** one attacker IP can keep a known User ID locked while it keeps sending attempts; the 15-minute window and the invite-only v1.0 audience (D-010) limit exposure.
+
+### 8.5 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Transcribe 8.3 into NUT-97; post the DoR note; put 8.4 into STORY-02.04 (NUT-118), re-size it, and add "reviewer-security confirmation of OQ-ARCH-15 rules" to its DoR. | Major (before 02.04 Ready) |
+| solution-architect | Close OQ-ARCH-15 in section 16 with "decided: STORY-02.04, rules in consistency-report 8.4" and change "the architecture default is NUT-97 as written" to the decided order for 02.04. Rule QA-OQ-2 and QA-OQ-4. Confirm 8.1 rule 1 counts unresolved in-flight rows. | Major |
+| reviewer-security | Confirm the OQ-ARCH-15 rules (8.4) when 02.04 is refined. | Major (gate for 02.04 Ready) |
+| ux-expert | ux-spec 4.7.3 "result and header": no `Retry-After` header is delivered; reword. | Minor |
+| qa-engineer | Update QA-OQ-1, 6, 7, 8 to "answered by consistency-report 8"; Sev-2/Sev-2/Sev-3 classes as in 8.1; exact-boundary expectation = outside; keep section 9 (OQ-ARCH-15) out of NUT-97 tests, with AC5-06 flagged to flip in 02.04. | Minor |
+| master | Add the OQ-ARCH-15 residual risk and the decision to the registers. | Minor |
