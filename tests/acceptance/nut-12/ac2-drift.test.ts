@@ -177,7 +177,7 @@ describe("AC-2 / AC-1: the CI workflow wiring (data-driven over every job and st
     // Migrate and seed (in that order, see AC3-xx on the script) now run inside `vercel-build`,
     // the real preview chain, which replaced the separate migrate and seed steps (NUT-12 round 1).
     const chain = commands.indexOf("npm run vercel-build");
-    const playwright = commands.indexOf("npm run test:e2e");
+    const playwright = commands.indexOf('npm run test:e2e -- --shard="$E2E_SHARD"');
     expect(chain).toBeGreaterThan(-1);
     expect(playwright).toBeGreaterThan(chain);
   });
