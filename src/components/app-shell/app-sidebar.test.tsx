@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ usePathname }));
 vi.mock("next-intl/server", async () =>
   (await import("../../../tests/support/intl")).intlServerMock(),
 );
+vi.mock("@/actions/auth", () => ({ logoutAction: vi.fn() }));
 
 const { AppSidebar } = await import("./app-sidebar");
 const { BottomBar } = await import("./bottom-bar");
@@ -41,6 +42,7 @@ describe("AppSidebar (AC-1, AC-7)", () => {
       ">PS<",
       "priya_s",
       "Signed in",
+      "Log out",
     ].map((text) => html.indexOf(text));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -64,10 +66,25 @@ describe("AppSidebar (AC-1, AC-7)", () => {
     expect(html).toMatch(/<div aria-hidden="true"[^>]*>Track<\/div>/);
   });
 
-  it("holds only enabled items: no Foods group, no Add food button, no Settings or Log out", async () => {
+  it("holds only enabled items: no Foods group, no Add food button, no Settings, no More (AC-7)", async () => {
     const html = await sidebarHtml(true);
-    expect(html).not.toMatch(/My Foods|Add food|Settings|Log out|disabled/);
+    expect(html).not.toMatch(/My Foods|Add food|Settings|More|aria-disabled|data-disabled/);
     expect(html.match(/<li /g)).toHaveLength(1);
+  });
+
+  it("ends the user card with a Log out button in a form, hidden while the menu is the rail (AC-6, AC-7)", async () => {
+    const html = await sidebarHtml(true);
+    const form = html.match(/<form[^>]*>[\s\S]*?<\/form>/)?.[0] ?? "";
+    expect(form).toContain('type="submit"');
+    expect(form).toContain("Log out");
+    // Out of the accessibility tree and the tab order in the rail: display none, never sr-only.
+    const wrapper = html.match(/<div class="([^"]*)"><form/)?.[1] ?? "";
+    expect(wrapper).toContain("nav-rail:hidden");
+    expect(wrapper).not.toMatch(/sr-only|opacity-0/);
+    // 32 px high, and the last thing in the menu.
+    expect(form).toContain("min-h-8");
+    expect(html.indexOf("Log out")).toBeGreaterThan(html.indexOf("Signed in"));
+    expect(html).not.toMatch(/<a [^>]*logout|href="[^"]*(logout|sign-out)/i);
   });
 
   it("keeps the avatar decorative and the user's name beside it", async () => {
@@ -97,14 +114,16 @@ describe("remembered state in the server HTML (AC-9)", () => {
   });
 });
 
-describe("BottomBar (AC-3)", () => {
-  it("is a nav named Main with one tab, Diary, current, shown only below 768 px", async () => {
+describe("BottomBar (AC-3, NUT-18 AC-7)", () => {
+  it("is a nav named Main with two tabs, Diary (current) and More, shown only below 768 px", async () => {
     const html = renderToStaticMarkup(await BottomBar({ today: TODAY }));
     expect(html).toContain('<nav aria-label="Main"');
     expect(html).toContain("md:hidden");
-    expect(html.match(/<a /g)).toHaveLength(1);
-    expect(html).toContain('aria-current="page"');
+    expect(html.match(/<a /g)).toHaveLength(2);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toContain("Diary");
+    expect(html).toMatch(/<a [^>]*href="\/more"[^>]*>/);
+    expect(html).toContain("More");
     expect(html).toContain("env(safe-area-inset-bottom)");
   });
 
@@ -114,17 +133,26 @@ describe("BottomBar (AC-3)", () => {
     expect(html).toContain("h-8 w-14");
   });
 
+  it("marks More, and only More, as the current tab on /more", async () => {
+    usePathname.mockReturnValue("/more");
+    const html = renderToStaticMarkup(await BottomBar({ today: TODAY }));
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /<a [^>]*aria-current="page"[^>]*href="\/more"|<a [^>]*href="\/more"[^>]*aria-current="page"/,
+    );
+  });
+
   it("has no current tab on another page", async () => {
     usePathname.mockReturnValue("/elsewhere");
     expect(renderToStaticMarkup(await BottomBar({ today: TODAY }))).not.toContain("aria-current");
   });
 
-  it("lists the same enabled item the side menu does", () => {
-    const sidebarIds = SIDEBAR_GROUPS.flatMap((group) => group.items).filter(
-      (item) => item.enabled,
-    );
-    const barIds = BOTTOM_BAR_ITEMS.filter((item) => item.enabled);
-    expect(barIds.map((item) => item.href)).toEqual(sidebarIds.map((item) => item.href));
+  it("lists the side menu's items plus More, which only the phone bar has", () => {
+    const sidebarHrefs = SIDEBAR_GROUPS.flatMap((group) => group.items)
+      .filter((item) => item.enabled)
+      .map((item) => item.href);
+    const barHrefs = BOTTOM_BAR_ITEMS.filter((item) => item.enabled).map((item) => item.href);
+    expect(barHrefs).toEqual([...sidebarHrefs, "/more"]);
   });
 });
 

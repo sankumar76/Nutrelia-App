@@ -81,10 +81,20 @@ jobs:
         run: node scripts/check-build-trace.ts
 
   e2e:
-    name: e2e
+    name: e2e (${{ matrix.browser }})
     needs: quality
     runs-on: ubuntu-latest
+    # Each job runs one browser, so the 20-minute limit is enough again; it replaces the 35-minute
+    # stopgap that NUT-18 set for the single 3-browser job (PRF-01, RISK-014).
     timeout-minutes: 20
+    # One job per browser, run in parallel: a push to master runs Chromium, Firefox and WebKit side by
+    # side, so the wall time stays that of one browser as the screen registry grows (NUT-16 PRF-01).
+    # A pull request runs Chromium only. `fail-fast: false` lets the other browsers finish, so one
+    # run reports every browser that fails.
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ github.event_name == 'push' && fromJSON('["chromium","firefox","webkit"]') || fromJSON('["chromium"]') }}
     # Migrated and seeded before the app starts; discarded with the job.
     services:
       postgres:
@@ -101,8 +111,10 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Chromium only on pull requests; all three browsers on pushes to master.
+      # Chromium only on pull requests; all three browsers on pushes to master (one job each, see the
+      # matrix). E2E_BROWSER makes playwright.config.ts run just this job's browser.
       E2E_ALL_BROWSERS: ${{ github.event_name == 'push' && 'true' || 'false' }}
+      E2E_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,23 +147,22 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ env.E2E_ALL_BROWSERS }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - name: Install Playwright browsers
         env:
           CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
         run: |
-          if [ "$E2E_ALL_BROWSERS" = "true" ]; then browsers="chromium firefox webkit"; else browsers="chromium"; fi
           if [ "$CACHE_HIT" = "true" ]; then
-            # Browsers are cached; only the system packages must be installed on a fresh runner.
-            npx playwright install-deps $browsers
+            # The browser is cached; only the system packages must be installed on a fresh runner.
+            npx playwright install-deps "$E2E_BROWSER"
           else
-            npx playwright install --with-deps $browsers
+            npx playwright install --with-deps "$E2E_BROWSER"
           fi
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report
           retention-days: 7
 

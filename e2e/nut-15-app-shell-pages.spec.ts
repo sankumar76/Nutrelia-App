@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import { DIARY_PATH } from "./routes";
 import { waitForAppReady } from "./support/app-ready";
 import {
-  DIARY,
-  WIDTHS,
   bottomBar,
   expectTooltipLive,
   holdTooltipChunk,
   openDiary,
   sideMenu,
 } from "./support/shell";
+import { WIDTHS } from "./support/viewports";
 
 // NUT-15 (DS-01): the Diary page (AC-4), not found (AC-5), keyboard and focus (AC-7), in a real
 // browser on a production build. The menu and its widths are in nut-15-app-shell-layout.spec.ts.
@@ -141,7 +141,7 @@ test.describe("AC-7 keyboard and focus", () => {
       const chunk = await holdTooltipChunk(page);
       await page.setViewportSize(WIDTHS.site1440);
       // "domcontentloaded": the held script may keep the load event waiting until it is released.
-      await page.goto(DIARY, { waitUntil: "domcontentloaded" });
+      await page.goto(DIARY_PATH, { waitUntil: "domcontentloaded" });
       await expect.poll(chunk.requested, { message: "the tooltip code is asked for" }).toBe(1);
 
       const control = find(page);
@@ -158,14 +158,14 @@ test.describe("AC-7 keyboard and focus", () => {
     });
   }
 
-  test("Tab order on the website: skip link, logo, Diary, menu button", async ({
+  test("Tab order on the website: skip link, logo, Diary, Log out, menu button", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName === "webkit", "WebKit does not Tab to links by default");
     await openDiary(page, WIDTHS.site1440);
     const names: string[] = [];
-    for (let stop = 0; stop < 4; stop += 1) {
+    for (let stop = 0; stop < 5; stop += 1) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -180,6 +180,7 @@ test.describe("AC-7 keyboard and focus", () => {
       "Skip to main content",
       "Nutrelia, go to Diary",
       "Diary",
+      "Log out",
       "Collapse menu",
     ]);
   });

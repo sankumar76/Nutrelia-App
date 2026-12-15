@@ -15,11 +15,26 @@ export const PASSWORD_MAX_LENGTH = 128;
 export const EMAIL_MAX_LENGTH = 254;
 export const EMAIL_LOCAL_MAX_LENGTH = 64;
 
+/** A password must contain a letter and a number (AC-2, AC-5 of sign-up). Never trimmed or folded. */
+export const hasLetter = (value: string): boolean => /\p{L}/u.test(value);
+export const hasNumber = (value: string): boolean => /\p{Nd}/u.test(value);
+
+/** The sign-up format rules as one check, for code that cannot run the Zod schema (the seed). */
+export function meetsPasswordRules(value: string): boolean {
+  return (
+    value.length >= PASSWORD_MIN_LENGTH &&
+    value.length <= PASSWORD_MAX_LENGTH &&
+    hasLetter(value) &&
+    hasNumber(value)
+  );
+}
+
 /** Every message key the register contract and the register action can produce. */
 export const REGISTER_ERROR_KEYS = [
   "usernameInvalid",
   "usernameTaken",
   "emailInvalid",
+  "dateOfBirthInvalid",
   "passwordRules",
   "passwordTooLong",
   "passwordCommon",
@@ -27,7 +42,7 @@ export const REGISTER_ERROR_KEYS = [
 export type RegisterErrorKey = (typeof REGISTER_ERROR_KEYS)[number];
 
 /** The form's fields, in tab order. */
-export const REGISTER_FIELDS = ["username", "email", "password"] as const;
+export const REGISTER_FIELDS = ["username", "email", "dateOfBirth", "password"] as const;
 export type RegisterField = (typeof REGISTER_FIELDS)[number];
 
 /** The UI-facing view of a register-form error key: is it one the contract knows? */

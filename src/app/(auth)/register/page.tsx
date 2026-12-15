@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeading } from "@/components/app-shell/page-heading";
 import type { RegisterFormLabels } from "@/components/auth/register-labels";
 import { RegisterForm } from "@/components/auth/register-form";
+import { RegisterLoginLink } from "@/components/auth/register-login-link";
 import { signedInTarget } from "@/lib/safe-next";
 import { getSessionUser } from "@/server/auth/guards";
 
@@ -26,6 +26,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     usernameInvalid: t("errors.usernameInvalid"),
     usernameTaken: t("errors.usernameTaken"),
     emailInvalid: t("errors.emailInvalid"),
+    dateOfBirthInvalid: t("errors.dateOfBirthInvalid"),
     passwordRules: t("errors.passwordRules"),
     passwordTooLong: t("errors.passwordTooLong"),
     passwordCommon: t("errors.passwordCommon"),
@@ -42,6 +43,10 @@ async function loadLabels(): Promise<RegisterFormLabels> {
   return {
     username: { label: t("fields.username.label"), hint: t("fields.username.hint") },
     email: { label: t("fields.email.label") },
+    dateOfBirth: {
+      label: t("fields.dateOfBirth.label"),
+      hint: t("fields.dateOfBirth.hint"),
+    },
     password: {
       label: t("fields.password.label"),
       hint: t("fields.password.hint"),
@@ -52,6 +57,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     submitting: t("submitting"),
     summaryTitle: t("summaryTitle"),
     errors,
+    underAge: t("errors.underAge"),
     validation: t("errors.validation"),
     conflict: t("errors.conflict"),
     internal: t("errors.internal"),
@@ -77,13 +83,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
       <PageHeading>{t("title")}</PageHeading>
       <RegisterForm labels={labels} />
       <p className="text-center text-sm">
-        {t("login.prompt")}{" "}
-        <Link
-          href="/login"
-          className="text-brand-ink inline-flex min-h-(--tap) items-center font-semibold underline underline-offset-4"
-        >
-          {t("login.link")}
-        </Link>
+        {t("login.prompt")} <RegisterLoginLink>{t("login.link")}</RegisterLoginLink>
       </p>
     </>
   );

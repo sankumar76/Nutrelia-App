@@ -49,7 +49,7 @@ describe("AC-5: the seed through the command Prisma runs (prisma db seed)", () =
 
   it("AC5-08 two seeds at the same moment end in the same state as one, and neither crashes", async () => {
     const before = await snapshotDatabase(database.db);
-    const options = { cwd: ROOT, env: { DATABASE_URL_UNPOOLED: database.url } };
+    const options = { cwd: ROOT, env: { APP_ENV: "ci", DATABASE_URL_UNPOOLED: database.url } };
     const [a, b] = await Promise.all([
       runAsync(process.execPath, ["prisma/seed/index.ts"], options),
       runAsync(process.execPath, ["prisma/seed/index.ts"], options),
@@ -82,7 +82,7 @@ describe("AC-5: the runner is ready for the stories that add data", () => {
     const index = readFileSync(resolve(ROOT, "prisma", "seed", "index.ts"), "utf8");
     const preview = readFileSync(resolve(ROOT, "prisma", "seed", "preview.ts"), "utf8");
     expect(index).toMatch(/export async function runSeed/);
-    expect(index).toMatch(/await seedPreview\(db\)/);
+    expect(index).toMatch(/await seedPreview\(db(, options)?\)/);
     expect(preview).toMatch(/export async function seedPreview/);
   });
 

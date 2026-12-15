@@ -41,7 +41,7 @@ BETTER_AUTH_SECRET=
 | `npm run db:down`    | Stops it; the data stays. `docker compose down -v` also deletes the data                      |
 | `npm run db:migrate` | `prisma migrate dev`: create and apply a migration after a schema change                      |
 | `npm run db:deploy`  | `prisma migrate deploy`: apply the committed migrations (what the preview build does)         |
-| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent                                  |
+| `npm run db:seed`    | Runs `prisma/seed/index.ts`. Synthetic data only, idempotent. Needs `APP_ENV` (see below)     |
 | `npm run db:drift`   | Fails when `schema.prisma` and the migrations disagree (exit 2). Needs `SHADOW_DATABASE_URL`  |
 
 Rules (architecture section 5.3): schema changes go through Prisma Migrate only, never by hand. Migrations follow
@@ -77,6 +77,20 @@ Two probe routes (architecture section 6), both public and uncached:
   `503 { "status": "error", "db": "down" }`, with no other data. It is for people, QA, CI and incident checks, and
   must **never be monitored, polled or scheduled**: Neon suspends compute after 5 minutes idle, so a poll every few
   minutes keeps the database awake around the clock and uses up the free compute allowance.
+
+### Seed and the demo accounts
+
+The seed refuses to start unless `APP_ENV` is exactly `local`, `ci` or `preview` and the `vercel-build` guard
+(`VERCEL_ENV`, `VERCEL_TARGET_ENV`) allows the run; otherwise it exits 1 before it opens any database connection and
+writes nothing. It then creates two demo accounts, `demo_one` and `demo_two` (emails `demo1@example.test` and
+`demo2@example.test`, email marked verified), both with the password in `PREVIEW_DEMO_PASSWORD`. Set that variable in
+the Vercel **Preview** environment, never in a committed file. Generate it in a password manager: 16 to 128 characters
+with a letter and a number, used nowhere else (the seed refuses a weaker value, because the demo IDs are public and
+there is no log-in throttle until AUTH-06). If it is missing: on `local` and `ci` the demo accounts are
+skipped with one notice (so CI needs no secret); on `preview` the seed fails and names the variable. A second run changes
+nothing; if the password changed, only the demo accounts' password hash is replaced. A real user who already holds one of
+the two User IDs or emails is never touched (the seed prints `demo account skipped` and carries on). The password is never
+printed.
 
 ### Preview build (`vercel-build`)
 
@@ -127,6 +141,56 @@ Layering is enforced by ESLint (`import/no-restricted-paths`): `lib` imports not
 call `server/repositories`. User-visible strings in `src/app` and `src/components` must come from
 `src/messages/en.json` (`i18next/no-literal-string`).
 
+## Adding a screen to the matrix
+
+Every screen is checked at four widths and for accessibility by six Playwright specs that read one list,
+`e2e/routes.ts`. **Adding a row to `ROUTES` is the only change a new screen needs.** The specs, run by the CI
+`e2e` job (Chromium on pull requests, all three browsers on pushes to `master`), then cover it with:
+
+| Spec                      | What it checks for the row                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `viewport-matrix.spec.ts` | no sideways scroll (`scrollWidth <= clientWidth` on `<html>`) at 360, 767, 768, 1023, 1024 and 1440 px                   |
+| `a11y.spec.ts`            | axe finds no serious or critical violation at 360 and 1440 px, in light and dark                                         |
+| `keyboard.spec.ts`        | Tab reaches every control in DOM order with a visible focus ring, the skip link is first, Enter and Esc behave as native |
+| `reduced-motion.spec.ts`  | with `prefers-reduced-motion: reduce` no element computes an animation or a transition, and scrolling is not smooth      |
+| `signed-out.spec.ts`      | every `auth: true` row answers a guest with 307 to `/login?next=<path>` (SEC-02)                                         |
+| `required-fields.spec.ts` | rows with `requiredFields`: `aria-required` on each input and the all-required line (see "Rules for every form")         |
+
+A row has this shape (all fields are documented in `e2e/routes.ts`):
+
+```ts
+{ name: "Register", path: "/register", auth: false, mainTabOrder: ["User ID", "Email", "Date of birth", "Password", "Show password", "Create account", "Log in"] }
+{ name: "Diary", path: "/diary/2026-11-18", auth: true, mainTabOrder: [] }
+{ name: "Not found", path: "/no-such-page", auth: true, status: 404, mainTabOrder: ["Back to Diary"] }
+```
+
+- `name` and `path` are unique (a Vitest test checks the list). Give a dynamic route a concrete value, such as a fixed date.
+- `auth: true` opens the page in the project's default context, which carries the session that `e2e/global-setup.ts` saves to the git-ignored `playwright/.auth/` folder after registering a synthetic user through the form (no real account, no committed credential). `auth: false` opens it in a clean context with no cookies, which is also what a signed-in-only redirect needs. Every `auth: true` row is also opened as a guest by `e2e/signed-out.spec.ts`, which expects a 307 to `/login?next=<path>`: a signed-in screen that forgets its session guard fails there by name.
+- Every spec first checks the HTTP status (`status`, default 200) and the path the browser ends on (`finalPath`, default `path`),
+  so a typo, a 404 or a redirect to Log in fails with the row's name instead of being measured as if it were the page.
+- `mainTabOrder` pins the order of the controls inside `<main>`, so the keyboard check compares the page with a list written by a person and not only with itself. Each entry is the control's `aria-label`, else the text of its `<label>`, else its visible text (the helper does not compute the full accessible name). Use `[]` for a page with no control of its own. A status of 3xx is rejected: the browser follows redirects, so describe one with `finalPath`.
+- `requiredFields` (and `allFieldsRequired` for a form with no optional field) lists the form's required inputs by label; it feeds the form rule below.
+
+### Rules for every form
+
+These two rules come from UX spec section 4.5 (C58). A new form follows both.
+
+1. **Required fields (R-1).** Each required input exposes `aria-required="true"` (not native `required`: the forms are `noValidate`), and a form whose fields are all required says so once, in a plain visible line "All fields are required." above its first field, inside the form, that is not a live region. `required-fields.spec.ts` checks every row that has `requiredFields` (one test for the inputs, one for the line) and proves with fixtures that it can fail. **A new form meets R-1 from the start.** **Known gap, the one named exception:** only Register and Log in do not do this yet (NUT-19 QA OBS-1). The code change is NUT-107 (STORY-02.12, the line) and NUT-108 (`aria-required`), hard limit G8, and is not part of this harness. Until then those two paths are listed in `R1_ARIA_GAP_PATHS` and `R1_LINE_GAP_PATHS` (`e2e/routes.ts`) and their test is marked `test.fail`: when a form is fixed its test passes unexpectedly and the run fails until its path is removed from the set. A unit test pins both sets to those two paths. The row-lookup check always runs.
+2. **Keeping focus on press (R-2).** Use `keepFocusOnPress` (`src/components/auth/keep-focus-on-press.ts`) only on a button or link that sits below a field whose message appears on blur, and only through that helper. Never on an input, select, checkbox, tab or menu item: they need focus to work. A new form first asks whether its messages can move a target; if not, it does not use the helper. The held-press tests are the standing check for any form that shows messages on blur: `nut-17-qa-pointer-shift-links.spec.ts` (DEF-021), `nut-18-login.spec.ts` (DEF-019) and `nut-19-age-gate.spec.ts` (DEF-019, DEF-021). Do not remove or weaken them.
+
+To run the specs locally, build and start the database first, then run them for the row:
+
+```bash
+npm run build
+npx playwright test viewport-matrix a11y keyboard reduced-motion -g "Register"
+```
+
+A failure names the row and width, for example `AC-1 matrix: Register ... Register at 360 px has no sideways scroll`.
+The axe failures list every rule (`button-name (critical): ...`) with the selector and markup of each node; the full axe
+result of each scan is attached to the test report. Helpers live in `e2e/support/` (`registry`, `overflow`, `axe`, `theme`,
+`keyboard`, `motion`, `forms`, `guest`, `viewports`); do not copy their code into a spec, and never silence a violation with
+`disableRules`, `exclude` or a test marker, except the one named gap `R1_ARIA_GAP_PATHS` / `R1_LINE_GAP_PATHS` (NUT-107, NUT-108).
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pull requests and on pushes to `master` (skipped for `docs/**`-only changes;
@@ -135,7 +199,8 @@ a newer push cancels the older run):
 1. `quality`: `npm ci` (its `postinstall` generates the Prisma client, so every run proves a clean checkout builds), Prettier, ESLint, `tsc`, migration drift check, unit and integration tests
    (PostgreSQL 17 service container) with coverage gate, build.
 2. `e2e` (after `quality`): `npm run vercel-build` (the real preview chain: guard, migrate, seed, `next build`) against
-   the service container, then Playwright against `next start`.
+   the service container, then Playwright against `next start`. A pull request runs one job (Chromium); a push to `master`
+   runs one job per browser (Chromium, Firefox, WebKit) in parallel, so the wall time does not grow with the browsers.
 3. `security`: Gitleaks, `npm audit --audit-level=high`, Semgrep.
 
 CI never depends on the hosted preview, and no Vercel or Neon secret exists in this repository.

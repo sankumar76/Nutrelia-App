@@ -14,6 +14,7 @@ import { getDb } from "@/server/db";
 import { getEnv } from "@/server/config/env";
 import { hashPassword, verifyPassword } from "./argon2";
 import { buildAuthOrigins } from "./origins";
+import { registrationDatabaseHooks, withTransactionScope } from "./registration";
 
 // Better Auth 1.7.30, pinned in package.json (ADR-002, STORY-02.01). It is used as a library behind
 // our Server Actions and is never mounted as an HTTP handler: there is no `src/app/api/auth` route,
@@ -40,9 +41,13 @@ function createAuth() {
     baseURL: origins.baseURL,
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [...origins.trustedOrigins],
-    // `transaction: true`: the user and account inserts are one database transaction. Without it
-    // (the default) a failure between them leaves a user with no password (architecture 5.1).
-    database: prismaAdapter(getDb(), { provider: "postgresql", transaction: true }),
+    // `transaction: true`: the user, account and session inserts are one database transaction. Without
+    // it (the default) a failure between them leaves a user with no password (architecture 5.1). The
+    // client is wrapped so the `profile` hook below can write in that same transaction (NUT-19).
+    database: prismaAdapter(withTransactionScope(getDb()), {
+      provider: "postgresql",
+      transaction: true,
+    }),
 
     // The library limiter only ever runs in its HTTP router, which is not mounted. It is switched
     // off so every environment behaves the same; AUTH-06 (Sprint 2) is the only throttle.
@@ -99,6 +104,9 @@ function createAuth() {
     },
 
     databaseHooks: {
+      // 18+ (architecture section 5.1 rule 1, section 8 rule 2): no user outside a registration
+      // context, and the `profile` row is written before commit, in the sign-up transaction.
+      ...registrationDatabaseHooks,
       session: {
         create: {
           before: (session) =>

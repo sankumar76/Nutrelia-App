@@ -1,7 +1,10 @@
+import { isDateOfBirthText } from "@/lib/age";
 import { z } from "@/lib/zod-config";
 import {
   EMAIL_LOCAL_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
+  hasLetter,
+  hasNumber,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
@@ -19,9 +22,6 @@ import {
 // Re-exported so the server side keeps one import path for the whole contract.
 export * from "./auth-fields";
 
-const hasLetter = (value: string): boolean => /\p{L}/u.test(value);
-const hasNumber = (value: string): boolean => /\p{Nd}/u.test(value);
-
 const username = z
   .string({ error: "usernameInvalid" })
   .min(USERNAME_MIN_LENGTH, { error: "usernameInvalid" })
@@ -34,6 +34,13 @@ const email = z
   .refine((value) => (value.split("@")[0] ?? "").length <= EMAIL_LOCAL_MAX_LENGTH, {
     error: "emailInvalid",
   });
+
+// Only the part of the 18+ rule that needs no clock: a real date from 1900-01-01 on (AC-4). Whether
+// the person is 18 or older, and whether the date is in the future, is decided on the server with
+// the server's date (`registerAction`, AC-2, AC-3), never in the browser.
+const dateOfBirth = z
+  .string({ error: "dateOfBirthInvalid" })
+  .refine(isDateOfBirthText, { error: "dateOfBirthInvalid" });
 
 // Order matters: the first issue of a field is the one shown, so "too long" comes before the
 // letter and number rules. Passwords are never trimmed or normalised (WCAG 3.3.8).
@@ -48,6 +55,16 @@ const password = z
  * Input of `registerAction`. Unknown keys (`role`, `emailVerified`, ...) are dropped by the object
  * parse, so they can never reach Better Auth (AC-7).
  */
-export const registerSchema = z.object({ username, email, password });
+export const registerSchema = z.object({ username, email, dateOfBirth, password });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Whether a value has the shape of a User ID (3 to 20 letters, digits or underscores, ASCII only). */
+export function isValidUsername(value: string): boolean {
+  return username.safeParse(value).success;
+}
+
+/** Whether a value has the shape of an email address, by the same rule as sign-up. */
+export function isValidEmail(value: string): boolean {
+  return email.safeParse(value).success;
+}

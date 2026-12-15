@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate |
 | Priority | P2 |
 | Type | Product (NFR, lab-measured; master to decide) |
-| Status | Open (Jira NUT-88, GitHub #57) |
+| Status | Closed (Jira NUT-88 Done, GitHub #57 closed; C51 signed-in Diary Lighthouse pass, PR #78) |
 | Found by / date | qa-engineer, 2026-12-12 |
 | Build / commit | `9ea6128` |
 | Environment | local production build on port 3100, `@lhci/cli@0.17.0`, Chrome 158 headless, loaded developer machine |
@@ -38,4 +38,4 @@ The `/` to `/diary/<today>` redirect (one extra simulated round trip). `.github/
 | Step | By | Date | Ref |
 |------|----|------|-----|
 | Decision (accept / fix / re-measure) | master / architect | | |
-| Verified | qa-engineer | | |
+| Closed | qa-engineer | 2026-12-14 | status file updated in the NUT-16 QA pass: GitHub #57 is closed and Jira NUT-88 is Done; the Lighthouse check of the Diary is the C51 job (PR #78) |

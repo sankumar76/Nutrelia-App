@@ -93,3 +93,63 @@ reviewers vs by QA), CI duration per job (RISK-014).
 - **First-load JS is measured two ways:** the architecture section 7 method (manifest chunks, `nomodule` excluded) and the scripts the served HTML actually loads. A `noModule` attribute is rendered by React as `noModule`, so a case-sensitive match counts the 38 KiB polyfill by mistake.
 - **Framework answers:** a Server Action body that Next.js itself cannot parse or that exceeds 1 MB is answered with a bare 500 by the framework (no stack, nothing created). The replay spec requires 4xx or 5xx there, 4xx or 200 for everything our code answers.
 - **Signed-in default:** since NUT-17 the Playwright `request` fixture and `page` are signed in by default. A case about a guest must say so (`storageState: GUEST_STATE`); a fetch of `/register` as the default user measures the Diary.
+
+## 13. Additions from NUT-18 (log in, log out, seed)
+- **Real action, mocked edges:** `tests/acceptance/nut-18/ac1-ac6-login-logout.test.ts` runs the real `loginAction` and `logoutAction` on Postgres with `next/headers`, `next/navigation` and `next-intl/server` mocked. Better Auth is an externalised dependency, so `vi.mock("next/headers")` cannot see the cookie its `nextCookies()` plugin sets: cookie attributes and clearing are asserted through direct library calls (`auth.api.signInUsername({ returnHeaders: true })`, `auth.api.signOut(...)`) and in real browsers.
+- **Counting Argon2:** a call-through mock of `@node-rs/argon2` `hash` and `verify` records which operation each credential path performs (AC-3 asks for the record, not a wall-clock assertion).
+- **Seed guard proof (C24):** a counting TCP listener stands in for the database; the seed runs as a child process and the test asserts exit 1 with zero accepted connections for every refused `APP_ENV` and Vercel combination, plus a "not vacuous" check that the allowed environments do connect.
+- **Redirect oracle is independent of the code:** it asks what a browser would do (origin kept, one leading slash, and, since DEF-022, the pathname after URL normalisation must not start with `//`). A check that only compares origins misses dot segments that collapse to `//host`.
+- **Hostile-path requests:** Playwright's `request.get("//host/x")` resolves the path as a URL (host `host`); use `node:http` with the request target to send it as written.
+- **Never compare table-wide counts in a shared e2e database** (two workers log in at once); count the account's own rows.
+- **Expected failures** follow the project marker: `test.fail(true, "DEF-NNN ...")` in Playwright, `it.fails` in Vitest, removed in the fix commit; the NUT-18 source scan allows only that marker.
+- **Demo password variable:** the NUT-17 source scan forbids its name in test files, so QA files assemble it at runtime (`["PREVIEW","DEMO","PASSWORD"].join("_")`); a path allow-list for QA files would be cleaner.
+- **Load:** on a shared machine with Defender active, 30 s timeouts appear in Firefox and WebKit; re-run on a quiet machine (or `--timeout=120000` as an execution parameter) before calling a failure real, and record both runs.
+
+## 14. Additions from C51 (signed-in Diary Lighthouse pass, GitHub #70, PRF-01, RISK-019)
+
+Design: architecture v1.0.9 section 7 ("`nfr.yml` measures the signed-in Diary") as ruled by v1.0.11 section 7 ("C51 measurement ruling"). Code: PR #78; `scripts/nfr-lighthouse.ts` (entry) and `scripts/nfr/*.ts`; tests `tests/scripts/nfr/` and the G-09 checks in `tests/acceptance/nut-15/nfr-and-csp.test.ts`. The workflow header says what the job measures; this section keeps the history and the numbers.
+
+**Why.** Since NUT-17 every `(app)` page sends a guest to `/login`, so an unauthenticated Lighthouse run measured a redirect and then the login page (a false pass), and `nfr.yml` could not boot.
+
+**What the job does** (`workflow_dispatch`, about 4 minutes, `timeout-minutes: 10`):
+- Boots like the CI e2e job: Postgres 17 service, masked throwaway `BETTER_AUTH_SECRET`, `npm run vercel-build`, `next start` on 3100. No repository secret.
+- Makes one signed-in session through the real form (`e2e/nfr/session.ts`, own Playwright config, trace/screenshot/video off): a `Cookie: name=value` line in a 0600 file in `RUNNER_TEMP`, masked at once.
+- Proves the session with curl before any timing: guest `/register` 200, guest Diary 307 to `/login`, session Diary 200, session `/` 307 to `/diary/<date>`.
+- **Probes** (unthrottled, median of 10 warm requests after 2 warm-ups, 10 s timeout per request): `/register` 200, `/login` 200, unknown URL 404, signed-in Diary 200 (a 307 fails), signed-in `/` 307 to `/diary/<date>`. **Error above 600 ms** or on any other status; **warning above 200 ms**. The Diary probe minus the `/login` probe is the session-read cost NUT-17 added (information).
+- **Two Lighthouse passes** (`extraHeaders` applies to every URL of a run; mobile, `perf` preset, 3 runs per URL): guest (`/register`, `/login`, asserted by Lighthouse CI for LCP and CLS) and signed-in (the binding NFR-01 URL `/diary/2026-11-18`). LCP at most 2,000 ms and CLS at most 0.1 are errors; an LCP median above **1.2 x the runner baseline** is a warning.
+- **Guards on every run (`summary`):** the run ends on the expected path (the Diary run on exactly `/diary/2026-11-18`, never `/login`), no runtime error, 3 runs, LCP and CLS present, and the **throttling method is `devtools` with a request latency** (a preset change fails the run).
+- **Lighthouse `server-response-time` is a diagnostic only**: the `perf` preset applies devtools throttling, which adds 562.5 ms of latency to every request, so it reads 563 ms whatever the server does. Not asserted.
+- **Secrets:** Lighthouse 13 writes the Cookie value as `[REDACTED]`. The job also masks and strips every spelling of the session (whole value and token part; raw, JSON-escaped, URL-encoded, decoded), re-reads the files, and uploads only if that succeeded.
+
+**Entry point `/`** is not a Lighthouse URL: the Cookie sent through `extraHeaders` goes with the first request only (run 49291402568: `/` 307, `/diary/2026-12-14` 307, `/login` 200, in all 3 runs; the final-URL guard caught it). It is guarded by the `entry` probe (307 to a dated Diary, hop judged like every probe). Its LCP is an estimate for information only: Diary LCP median + emulated request latency + hop median. A real-browser measurement is follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79).
+
+**Runner baselines** are the LCP medians of run 49293152104 (Diary 1,353 ms, `/register` 1,379 ms, `/login` 1,340 ms), constants in `scripts/nfr/budgets.ts`. QA may lower one with a line here (run ID, reason); raising one needs reviewer-performance acceptance at that story gate.
+
+### C51 evidence, run 49302540226 (PR #78 head after the round 1 fix pass; ubuntu-latest, 2026-12-14)
+| URL | Pass | Final URL (all 3 runs) | LCP min / median / max | CLS | Warn above (1.2 x baseline) | Result |
+|---|---|---|---|---|---|---|
+| `/diary/2026-11-18` | signed in | `/diary/2026-11-18` | 1,330 / 1,338 / 1,368 ms | 0.000 | 1,624 ms | PASS (error limit 2,000 ms) |
+| `/register` | guest | `/register` | 1,367 / 1,378 / 1,628 ms | 0.000 | 1,655 ms | PASS |
+| `/login` | guest | `/login` | 1,335 / 1,336 / 1,361 ms | 0.001 | 1,608 ms | PASS |
+
+| Probe | Status | Median | Result (error above 600 ms, warning above 200 ms) |
+|---|---|---|---|
+| `/register` | 200 | 11 ms | PASS |
+| `/login` | 200 | 12 ms | PASS |
+| unknown URL | 404 | 7 ms | PASS |
+| `/diary/2026-11-18` (session) | 200 | 13 ms | PASS |
+| `/` (session) | 307 to `/diary/2026-12-14` | 7 ms | PASS |
+
+Session-read cost (Diary probe minus `/login` probe): 1.2 ms. Entry-point LCP estimate: 1,908 ms (information only). Lighthouse server response: 563 ms on every URL (diagnostic, includes the emulated latency). No Diary miss, so no Sev-2 (C38 rule). The C38 QA part stays open until PR #78 is merged and one dispatch on `master` is green.
+
+**Mobile `/login` TTFB on the runner:** unthrottled probe 12 ms (run 49293152104: 10 ms); Lighthouse mobile figure 563 ms, of which 562.5 ms is the emulated request latency.
+
+## 15. Additions from NUT-16 (four-width checks and accessibility baseline)
+- **Test the tests (mutation by injection):** `e2e/nut-16-qa-harness.spec.ts` breaks the real page in the open browser, one defect at a time (a 2000 px block, an unnamed button, a dim colour in dark only, no skip link, `tabindex=3`, a 300 ms transition under reduce, a typo in a registry path, a dead session) and runs the developer's helper on it, which must report it. It needs no rebuild and changes no file. **Inject CSS with `injectCss` (`e2e/support/nut-16-qa.ts`, a constructable stylesheet), never `<style>` or `addStyleTag`:** the app's CSP has a nonce and no `unsafe-inline`, so those are refused without an error and the "mutation" is never applied.
+- **Own oracle:** `e2e/support/nut-16-qa.ts` (screen list, overflow and clipping measure, states) and `tests/acceptance/nut-16/oracle.ts` import nothing from the developer's helpers, so a wrong helper cannot make both sides agree. The Vitest reverse-coverage test (`registry-coverage.test.ts`) fails when a `page.tsx` under `src/app` has neither a registry row nor a named exclusion, and has its own sensitivity case.
+- **States are driven by QA, not by the registry:** `STATES` in `e2e/support/nut-16-qa.ts` (Register error summary, field errors, under-18 block, strong password shown, long values; Log in empty and wrong credentials) are scanned by the matrix, axe and motion specs in both themes at 360 and 1440 px (320 and 768 for the matrix). A new auth screen adds its states there.
+- **Engine rules measured, not assumed:** whether Tab reaches links is probed per browser (WebKit does not); a native date field is one stop however many presses it takes; digits typed into a date input do not reach WebKit's value (Windows and Linux), so keyboard journeys type them and then fall back to `fill` when the value is empty (DEF-024 saw the same on Linux).
+- **A guest case must say so:** the default context is signed in, so `/register` and `/login` open as the Diary unless the test uses `storageState: GUEST` (also in a title or landmark loop: one test per screen with the right context).
+- **Local database:** the project container `nutrelia-db` must have every migration applied before the e2e suite runs (`npx prisma migrate deploy` with the local URL of `e2e/support/local-database.ts`); a stale schema shows as `register.failed username_lookup_failed` in the setup project. It is the project's own local database, not a shared environment.
+- **CI probe:** once per UI-harness story, a throwaway draft PR from the story head with one injected defect proves the `e2e` job turns red; close it and delete the branch at once (NUT-16: PR #87, run 49367655116).
+- **Known-defect marker in the NUT-16 specs:** `required-fields.spec.ts` uses `test.fail(R1_GAP_OPEN, ...)` for the open UX 4.5 R-1 gap (follow-up story NUT-107, C58). The reason string should name NUT-107; flip `R1_GAP_OPEN` to `false` when it lands.

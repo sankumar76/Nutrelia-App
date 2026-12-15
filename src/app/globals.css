@@ -381,6 +381,13 @@
     outline: 3px solid var(--brand-ink);
     outline-offset: 2px;
   }
+
+  /* WebKit never matches :focus-visible on a segmented date control (focus sits in its inner
+     fields), so the ring above would not show there; :focus-within does match. Same ring. */
+  input[type="date"]:focus-within {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 2px;
+  }
 }
 
 /* Reduced motion switches off every animation, transition and smooth scroll (UX section 8). */
