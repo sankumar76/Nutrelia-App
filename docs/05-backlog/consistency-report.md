@@ -182,3 +182,90 @@ Owner inputs, not defects: A-ARCH-13 sign-up limits (product-manager, Thu 17 Dec
 
 ### 6.5 Issues for other roles
 solution-architect: confirm the G-1 ruling. ux-expert: G-3, G-4. scrum-master: G-5, G-6; transition the five stories after master G4; NUT-118 now carries AC-A to AC-C and still needs its full AC set and DoR. master: confirm G-7 and G-8.
+
+## 7. Sprint 2 pre-start: C63 to C65 (product-owner, 2026-12-15)
+
+Closes the three product-owner conditions of the Sprint 2 G4 CONDITIONAL GO (D-039). Source of every rule: architecture v1.0.14 (section 5.3 "Database time zone", section 6 "Setting the optional fields", section 8, section 16 "Issues for other roles"), ux-spec 0.9.4 section 4.7.3, D-039. The scrum-master pastes the text below into Jira (NUT-97, NUT-98, the new enabler) and posts the DoR comment. **No new AC IDs; NUT-97 stays at 20 ACs (cap, D-039 (1)).** Text that was not touched stays as it is in Jira. "Replace" means: delete the old sentence, insert the new one.
+
+### 7.1 C63: NUT-97 (STORY-02.05) replacement text
+
+**Header paragraph, "Config values live in ..." line.** Replace with: "Config values live in `src/config/rate-limits.ts`, including `retryAfter` per action (`LOGIN` 900, `SIGNUP` 3600) as named constants. Keys are HMAC-SHA256 with `RATE_LIMIT_HMAC_SECRET`; no raw IP, email or User ID is stored or logged. Table `auth_attempt` (action LOGIN/SIGNUP, key_type ACCOUNT/EMAIL/USERNAME/IP/GLOBAL, key_hash, success, attempted_at)."
+
+**Scope note (add under "Condition lifted ..."):** "The C41 database-time-zone work is **not** in this story. It is the separate 1-point enabler STORY-01.12 (section 7.3, D-039 (4)), which must be on `master` before this story's story gate. This story's `ErrorDetails` refactor (AC-18) stays here."
+
+| AC | Replacement text (the rest of the AC is unchanged) |
+|----|----------------------------------------------------|
+| AC-1 | Replace "the response is `RATE_LIMITED` with `retryAfter`" with "the response is `RATE_LIMITED` with `retryAfter` 900". The locked-state text, disabled controls, no countdown and focus rule stay. |
+| AC-2 | Append: "The answer, including `retryAfter` 900, is identical to AC-1." |
+| AC-8 | Replace the last clause with: "and the same answer is returned whichever key tripped (ACCOUNT, IP or the unknown-identifier key), including `retryAfter` 900; the tests assert the exact value for each key." |
+| AC-9 | Replace "with `retryAfter` in whole seconds rounded up to the next minute" with "with `retryAfter` 3600, identical whichever key tripped". Delete "rounded up to the next minute" everywhere in this story (also in the Dev Context bullet "Architecture section 8"). |
+| AC-10, AC-11 | "refused the same way" now includes `retryAfter` 3600. No text change. |
+| AC-12 | Append: "When the GLOBAL key trips, `retryAfter` is still 3600 (the action's window, never the 24 h value; architecture section 8 Response)." |
+| AC-13 | Replace with: "Given the client IP, then the first value of `x-forwarded-for` is trimmed and parsed with `node:net` `isIP`; `::ffff:a.b.c.d` counts as IPv4; IPv6 is cut to /64; a value that is not an IP counts as missing. On `preview` a missing IP falls into one shared IP key (fail closed); on `local`/`ci` a missing IP yields no IP key and IP-limit e2e specs send their own header." |
+| AC-14 | No change (order is already Zod, throttle, preview address check, common-password, lookups, hash; confirmed by the architect in v1.0.14 section 8). |
+| AC-15 | Replace the copy sentences (from "The copy comes from `en.json`" to the end) with: "The copy comes from `en.json` and is final (ux-spec 4.7.3): **\"Too many sign-up attempts for now. We have not created an account. Please wait a while and try again.\"** It is used for every `RATE_LIMITED` result of the register action, whichever key tripped. It names no duration, `retryAfter` is not shown, no countdown. Place: form-level Alert at the top of the form (`role=\"alert\"`, icon plus text, announced once), never a field error or toast; the button is enabled again at once, typed values are kept, focus stays on Create account. Precedence: Zod errors (the under-18 block wins alone) first, then this text, which wins over the preview address message of NUT-98 AC-4. **Library-limiter string removed (G-4):** the old en.json string \"Too many tries in a short time. Wait a few seconds and try again.\" and every test or e2e spec that asserts it are deleted in this story (verify with a search of `src/` and `e2e/`); a 429 that is not one of our results shows the 500 text of ux-spec 4.4, never JSON or a code. The G-3 working copy and the note about T7 waiting on NUT-128 are void." |
+| AC-17 | Replace the first sentence with: "Rows older than 24 h are deleted on write by the shared helper through the Prisma query builder with a `Date` cutoff computed from an injectable `now` (no raw SQL, no raw `timestamptz` SQL); `attempted_at` defaults to `now()`. This is correct only because database sessions are UTC (C41, STORY-01.12), which must be on `master` first." The rest (no scheduler, no raw IP/email/User ID, DB test) stays. |
+| AC-18 | Replace with: "(a) The `auth_attempt` table (new: not in `prisma/schema.prisma` at e3c4df7) and its enums are added by this story's migration, following coding-standards section 10 SQL (D-018). (b) `RATE_LIMIT_HMAC_SECRET` is in the **base** env schema, required on **every** `APP_ENV`, at least `MIN_AUTH_SECRET_LENGTH` (32) characters, refused when equal to `BETTER_AUTH_SECRET` with a message that names both variables and never a value; `env.test.ts` changes its missing-variable list on purpose; CI creates a throwaway value per job as `ci.yml` and `nfr.yml` do for `BETTER_AUTH_SECRET`; Playwright, `e2e/support/next-server.ts` and Vitest use labelled non-secret constants (as `tests/support/auth-secret.ts`). (c) `src/lib/result.ts` exports `ErrorDetails = { fieldErrors?, reason?, retryAfter?, requestId? }`; `fail(code, message, details?)` and `AppError` take it, copy only keys that are set (no `undefined` keys, existing `toEqual` stays valid), and the about six call sites in `src/actions/auth.ts` and `src/server/email/email-sender.ts` change to `{ fieldErrors: { ... } }`; `reason` may be left out of the type (NUT-119 adds it); `result.test.ts` pins each field. (d) `retryAfter` is a constant per action in `src/config/rate-limits.ts`, a positive whole number, set only with `RATE_LIMITED`, never computed from the tripped key's rows." |
+| AC-19, AC-20 | No change. |
+
+**Dev Context replacements (architecture section 16, v1.0.14):**
+1. Replace the "Timestamps" bullet with: "Purge and window counts use the query builder with a `Date` cutoff from an injectable `now`. Correct because the C41 migration (STORY-01.12) is on `master` first. No raw SQL."
+2. Replace the "Verified in the repo" sentence about `ResultError` having no `retryAfter` with: "`ResultError` already declares `retryAfter?` and `requestId?`; what is missing is a way to set them: AC-18 (c)." Replace the `RATE_LIMIT_HMAC_SECRET` clause "required on `preview` and `ci`, minimum length like `BETTER_AUTH_SECRET`" with "AC-18 (b)".
+3. Delete "section 8 'Sign-up throttle' (v1.0.9)" wording about rounding up to the next minute; cite v1.0.14 ("retryAfter fixed per action").
+4. Dependencies line: add "STORY-01.12 (C41 enabler) on `master` before the story gate; A-ARCH-13 is decided (v1.0.14), values are config, no product-manager confirmation is needed for Ready (replaces the Thu 17 Dec confirmation wording)". Open items line: remove the SCR-02 copy item (G-3 closed by ux-spec 0.9.4 4.7.3).
+5. Tasks: T1 stays `auth_attempt` migration only (AC-18 (a)); the time-zone migration is not a NUT-97 task. T3 adds `retryAfter` constants (AC-1, AC-9, AC-18 (d)); T2 adds the env-schema, `.env.example` and CI wiring of AC-18 (b); T3 also carries the `ErrorDetails` refactor and call-site updates (AC-18 (c)); T7 deletes the library-limiter string and its tests (AC-15). T7 no longer waits for NUT-128. T6 asserts the exact `retryAfter` for every key.
+6. Add the C41 ordering rule: NUT-97 may start; T6 (integration tests) starts only when STORY-01.12 is Ready; the story gate needs it on `master` (C64).
+
+**Closed by this text:** G-3, G-4 (UX 0.9.4), the Dev Context gaps of architecture section 16 (items 2 to 7 of its NUT-97 list; item 1 moves to STORY-01.12).
+
+### 7.2 C65: NUT-98 (STORY-02.11) replacement text
+
+| Where | Replacement text |
+|-------|------------------|
+| Dev Context "Sources" line | Replace "architecture v1.0.13 ... unchanged since v1.0.10 for this story" with "architecture v1.0.14 (section 5.3 'Database time zone' point 5 and section 8 'Sign-up throttle' order changed for this story; C45 and C46 unchanged)". |
+| AC-5 (C42 purge) | Replace the first sentence with: "Given a send on the preview, when `OutboxStore.add` (`src/server/services/email.ts`) inserts a row, then it calls `deleteOutboxOlderThan(7)` afterwards, and `deleteOutboxOlderThan` in `src/server/repositories/email-outbox.ts` is rewritten with the query builder: `emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })`, returning `count`, with the existing `days` and `now` validation kept and no raw SQL." Rest of AC-5 (failure logged, never fails the send; README and `.env.example` SEC-05 line; `proxy.ts` option withdrawn) unchanged. |
+| AC-7 (tests), **DEF-015 contract change (recorded)** | Add: "In `tests/integration/email-outbox.test.ts` the three-zone DEF-015 case (`America/Los_Angeles`, `Asia/Kolkata`, UTC) is **replaced**, not deleted, by the same boundary rows under the enforced default: a row exactly at the cutoff is kept and a row 1 ms older is deleted. The root cause (a non-UTC session) is guarded by the C41 invariant test `tests/integration/database-timezone.test.ts` in STORY-01.12, so the contract of the DEF-015 test changes from 'correct in every zone' to 'correct because sessions are UTC'. QA records this change in the NUT-98 test design and test report; it is not a weakened assertion." |
+| D-025 (2) (d) | Add to Dev Context: "The D-025 (2) exception (d) (the outbox retention raw `DELETE`) **lapses when this story merges** (architecture section 5.3 point 5). No raw `timestamptz` SQL remains in `src/`." |
+| C44 allow-list | Add to Dev Context: "After this story merges, the C44 raw-SQL call-site allow-list is exactly `src/server/health.ts` and `prisma/seed/preview.ts`. In the same PR remove `src/server/repositories/email-outbox.ts` from it, if the C44 guard is already on `master`; if it is not, the guard is written with these two files only." The standards text change (delete clause (d), add the query-builder and UTC sentence) is Santhosh's, requested by the orchestrator (architecture section 16). |
+| Register order (AC-4 order bullet) | Already reads Zod, throttle, preview address check, common-password, lookups, hash; add: "Confirmed by the architect (v1.0.14 section 8). The attempt row holds only HMACs, so a refused preview address is still 'not saved' (D-030)." |
+| Sequencing | T4 (NUT-134, purge rewrite) starts only after STORY-01.12 and NUT-97 are on `master` (the query-builder `lt` filter is only right under UTC sessions). Dependencies line: "Blocked by NUT-97 (same `registerAction`), STORY-01.12 (C41, for T4) and NUT-114." T1 to T3 and T5 to T8 are not held by STORY-01.12. |
+
+No AC IDs added; 7 ACs. Points stay 8 (the rewrite replaces a raw statement and a test case, no net growth).
+
+### 7.3 C64: new enabler story STORY-01.12
+
+| Field | Value |
+|-------|-------|
+| Title | **STORY-01.12 Database sessions are UTC, enforced (C41, enabler)** |
+| Epic | EPIC-01 Foundation and design system (database migrations are in its goal) |
+| Points | 1 |
+| Sprint, lane | Sprint 2, lane A, rank before NUT-97's T6 (order: after #95 is merged in, in parallel with NUT-97 T1 to T5) |
+| MoSCoW, trace | Must (enabler). NFR-04 (data integrity of time-based retention and throttle windows), NFR-20; C41, QLT-R2-03, DEF-015, GitHub #61; D-025 (2), D-039 (4); architecture section 5.3 "Database time zone". No FR |
+| Splitting pattern | Enabler split out of NUT-97 (D-039 (4)), by data variation: one migration plus its test and guard; isolates the A-ARCH-14 failure mode (Neon owner rights) from the throttle story |
+| Labels | `ai-delivery`, `aiid-STORY-01.12`, `sprint-02`, `agent-product-owner` |
+
+**Story:** As the delivery lead, I want every database session to start in UTC on every environment, enforced by a migration and a test, so that every query-builder `timestamptz` window, expiry and purge compares the instant it means to, and a wrong server or restore zone cannot silently shift data.
+
+**Acceptance criteria**
+
+* **AC-1 Migration.** Given a migrated database, when `prisma migrate deploy` has run, then `prisma/migrations/<timestamp>_database_timezone_utc/migration.sql` holds only the statement `DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'UTC'); END $$;`, follows coding-standards section 10 SQL (D-018), and `prisma migrate diff --exit-code` shows no drift. A role that does not own the database makes `migrate deploy` fail, so the preview build fails closed and the previous deployment keeps running (A-ARCH-14); the fallback (Santhosh runs the statement once as owner, the developer runs `prisma migrate resolve --applied`) is written in the story's Dev Record.
+* **AC-2 `database-timezone` integration test.** Given a database migrated by `createMigratedDatabase`, when `tests/integration/database-timezone.test.ts` runs, then `SHOW TIME ZONE` through `getDb()` returns exactly `UTC`, the same through a second direct connection, and `pg_db_role_setting` for `current_database()` holds `timezone=UTC` (so a server that is merely UTC by default does not pass by accident).
+* **AC-3 Round trip and boundary.** Given the same test, when a `Date` is written through the query builder into a `timestamptz` column, then it reads back as the same instant (`to_char(col AT TIME ZONE 'UTC', ...)` equals the ISO text), and a query-builder `lt` filter on that column keeps the exact boundary row (equal kept, 1 ms older deleted).
+* **AC-4 Session-zone guard.** Given `tests/config/` (next to the C44 raw-SQL guard), when the guard runs, then it fails if any file in `src/`, `prisma/` or `scripts/` contains `SET TIME ZONE`, `SET timezone`, `set_config('timezone'`, or a `TimeZone` or `options=` connection parameter; tests may still open a zoned session on purpose (the guard's own failing example is proved by a fixture string, not by editing source).
+* **AC-5 Local and CI.** Given the CI and local Docker databases, when the full suite runs, then AC-2 and AC-3 pass on both, and no existing test changes behaviour (DEF-015's three-zone case in `email-outbox.test.ts` is left alone until NUT-98 replaces it, section 7.2).
+
+**Dev Context (quote, do not re-derive):** architecture v1.0.14 section 5.3 "Database time zone" points 1 to 4 and section 16 NUT-97 item 1 (which named this scope under NUT-97 T1; D-039 (4) moves it here). Neon's pooler cannot take a connection-string option and `ALTER ROLE` differs per environment, so both are rejected. Files: new migration, `tests/integration/database-timezone.test.ts`, one guard file in `tests/config/`. No `src/` change. The C54 (a) rule applies (merge `origin/master` containing #95 before the PR merges).
+
+**Out of scope, noted for STORY-13.03 (S6 backup enabler):** `restore.sh` sets the database time zone before `pg_restore`, and `verify.sh` fails unless `SHOW TIME ZONE` = `UTC` (architecture section 16, product-owner item). The scrum-master adds these two ACs to the STORY-13.03 notes.
+
+**Tasks:** T1 migration (AC-1); T2 integration test (AC-2, AC-3, AC-5); T3 guard and fixture (AC-4).
+
+**Dependencies:** needs #95 (C54 (a)) merged for its PR; no story dependency otherwise. Blocks: NUT-97 story gate, NUT-98 T4, STORY-02.03 (NUT-117). Risk: A-ARCH-14 (owner rights on Neon; C67 note for Santhosh).
+
+**DoR (product-owner, self-validated 2026-12-15):** story form Y; epic and NFR trace Y; value and MoSCoW Y; 5 ACs with IDs (3 to 10) Y; Given/When/Then and testable Y; negative path (non-owner role fails closed, guard failure) Y; NFR measurable (exact `UTC`, exact boundary) Y; Dev Context cites sections and files Y; data model change: migration only, no table Y; dependencies Y; no blocking open question Y (A-ARCH-14 has a written fallback); UX n/a (no user-facing change); sized (1) and tasked (3 tasks) Y. **Verdict: READY**, subject to the scrum-master creating the Jira story, linking "blocks" NUT-97 (gate), NUT-98 and NUT-117, and adding it to Jira Sprint 2 (id 71). Sprint capacity moves from 41 to 42 points (C68).
+
+### 7.4 Issues for other roles
+- **scrum-master:** paste 7.1 to 7.3 into Jira; create STORY-01.12; C68; update `sprint-02-plan.md` (42 points) and the board.
+- **solution-architect:** architecture section 16 still says the C41 migration "lands in NUT-97" and the v1.0.14 version line says "It lands in NUT-97 (STORY-02.05)". D-039 (4) overrules this: the migration, test and guard land in STORY-01.12. Please correct the wording in the next edit (Minor, not blocking: D-039 is the later ruling).
+- **qa-engineer:** NUT-98 test design records the DEF-015 contract change (7.2); NUT-97 test design asserts the exact `retryAfter` per key (900 login, 3600 sign-up for all four keys including GLOBAL).
+- **master:** nothing new; G-7 stays within D-039 (1) (20 ACs, no new IDs).
