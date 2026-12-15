@@ -22,7 +22,12 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-15 by master (Sprint 2 G4 CONDITIONAL GO, D-039). Before: master (CR Sprint 1 APPROVED recorded, D-037/D-038) |
 
-## ▶ Resume point (updated 2026-12-15 ~12:20 — **PAUSED, CRITICAL low memory** (1.81 GB) on Santhosh's instruction; do not resume until he says so)
+## ▶ Resume point (updated 2026-12-15 — **RESUMED** on Santhosh's "resume", memory 11 GB)
+
+- **Now running:** NUT-114 developer (finish checks → PR; then likely the #95 fix pass), NUT-97 developer (re-verify 83d6947 → T2/T4/T5), architect (Sentry v10/v11 contract for the #95 tripwire, QA-OQ-2, QA-OQ-4, OQ-ARCH-15), product-owner (QA-OQ-1 counting rule, OQ-ARCH-15 placement → consistency-report §8), ux-expert (QA-OQ-5 → ux-spec 0.9.5), housekeeper. #95 summary comment posted (issuecomment-7744732241), labels set (`gate:g6-changes`), NUT-19 → In Progress. Heavy ESLint now also runs through `locked3.sh`.
+- **Next:** #95 fix pass after the architect's Sentry ruling → quality + security re-review + QA re-check → story gate → merge; scrum-master transcribes PO/architect/UX rulings into NUT-97 and adds the C54 (b) whole-payload note to STORY-01.08; NUT-149 when a developer slot frees. C8 question to Santhosh Thu 17 Dec.
+
+### At the critical-memory pause (~12:20, kept for history)
 
 - **At pause:** orchestrator stopped the NUT-114 developer's ESLint run (PID 23140, ~1.4 GB) in `wt-s2-dev2`; memory back to 4.04 GB. Both developers told to stop, commit WIP and push. No build, e2e or Next server ran this run. `build-lock-3` not taken.
 - **WIP heads (both pushed, no PRs yet, no processes running):** NUT-114 `feat/NUT-114-e2e-sharding` **30c8403** (ci.yml matrix, env, artifacts, six CI-shape tests made stricter; pre-commit lint passed; remaining: tsc, lint, unit `--maxWorkers=1`, draft PR + Dev Record, PR CI, In Review). NUT-97 `feat/NUT-97-login-lockout-signup-throttle` **83d6947** (T1 `AuthAttempt` model + migration, AC-18 (c) `ErrorDetails`; committed with `--no-verify` during the stop, so unverified until the full G5 loop; remaining T2–T9; T3 waits for #95 on master, T6 for NUT-149; scratch DBs `nutrelia_shadow_nut97`, `nutrelia_main_nut97` to drop when done). Jira: NUT-114 and NUT-97 In Progress.
