@@ -166,16 +166,20 @@ describe("AC7-05 / AC7-07 nothing on the register path reports or traces the dat
   );
 });
 
-describe("AC9-04 the migration is expand-only and ordered after the last NUT-18 migration", () => {
+describe("AC9-04 the profile migration is expand-only and ordered after the last NUT-18 migration", () => {
   const migrations = readdirSync(join(ROOT, "prisma/migrations"))
     .filter((n) => /^\d{14}_/u.test(n))
     .sort();
-  const last = migrations.at(-1) ?? "";
+  // Found by name: later stories add migrations after it, so it is no longer the newest (STORY-01.12).
+  const profileIndex = migrations.findIndex((n) => /_profile$/u.test(n));
+  const last = migrations[profileIndex] ?? "";
+  const previous = migrations[profileIndex - 1] ?? "";
 
-  it("is the newest migration, named _profile, with a timestamp after the auth tables", () => {
+  it("is the migration named _profile, directly after the auth tables, with a later timestamp", () => {
+    expect(profileIndex).toBeGreaterThan(0);
     expect(last).toMatch(/_profile$/u);
-    expect(migrations.at(-2)).toMatch(/_auth_tables$/u);
-    expect(last.slice(0, 14) > (migrations.at(-2) ?? "").slice(0, 14)).toBe(true);
+    expect(previous).toMatch(/_auth_tables$/u);
+    expect(last.slice(0, 14) > previous.slice(0, 14)).toBe(true);
   });
 
   it("contains only CREATE TYPE, CREATE TABLE and ADD CONSTRAINT (no DROP, RENAME, SET NOT NULL, or data statement)", () => {
