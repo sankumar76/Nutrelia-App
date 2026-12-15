@@ -884,6 +884,29 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Decisions recorded:** D-031 (D-027 superseded; D-026 (6) re-ruled).
 **Effect on schedule:** none. The C45 work and the hardening story stay as planned for S2.
 
+### NUT-13 story gate — post-merge addendum 3 (2026-12-15, fork synced to `fa4ef99`; Production Branch corrected)
+
+- **Decision:** the NUT-13 **CONDITIONAL GO stands**; nothing is reopened. The sync is the delivery lead's decision and **breaches no hard stop**. HS-1..HS-5 hold. **C59 (interim preview rule) is new.** Reasons are in D-034.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Evidence:** Santhosh's report of 2026-12-15, relayed by the main session (not seen first-hand, D-002a). `git grep` at `fa4ef99`: `getEmailSender()` defined at `src/server/services/email.ts:23`, imported nowhere else; `scripts/vercel-build.ts` `decideBuild` refuses `VERCEL_ENV` / `VERCEL_TARGET_ENV` = production before any step.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| PM-9 | HS-1 trigger present at `fa4ef99` | ✅ not present | No caller of `getEmailSender()`, no reachable `email_outbox` writer; addendum 1 allowed the S1 sync on this basis |
+| PM-10 | HS-4 (nothing in Production) | ✅ held | The Production build was refused by the guard; Production Branch now `release`, branch not created |
+| PM-11 | Production Branch matched §9.5 before 15 Dec | ❌ fact | It was `master`. Whether an earlier sync left a READY Production deployment is not in evidence → C59 (d) |
+| PM-12 | C47 re-confirmed for this sync (HS-5, D-032 (1)) | ⚠️ not in evidence | Last confirmation 2026-12-13 → C59 (d) |
+| PM-13 | C23 / H-checks | ⚠️ advanced, not closed | Hosted guard refusal = AC-4 evidence; preview READY = part of H-01. H-01 log order, QLT-10, H-02..H-08, SEC-12, C19 still open |
+
+**Conditions (new)**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C59 | **Santhosh** (settings, confirmations); product-owner (package lines); orchestrator (restates) | Vercel project (Preview env); `docs/08-sprint-reviews/sprint-01-review.md` | Interim preview rule: (a) `EMAIL_TRANSPORT=outbox` on Preview; Resend key may be stored, transport not switched; never `RESEND_DEBUG` / `RESEND_BASE_URL`. (b) Synthetic/test addresses only; only Santhosh registers (D-032 (5)). (c) No bypass, Shareable Link, Exception, custom domain or `release` branch. (d) Package ticks: C47 line for the `fa4ef99` sync; D-032 (5) line; "Production environment has no READY deployment" (remove one if found, HS-4) | (d) in the Sprint 1 review package (CR). (a)–(c) end when C45 and the C42 purge are on `master` and synced; HS-1..HS-5 continue after that |
+
+**Risks:** RISK-020 unchanged at P2 × I4 = 8 🟡, note added (Production Branch near-miss; guard held).
+**Decisions recorded:** D-034.
+**Effect on schedule:** none. H3 still gates Sprint 2 (D-020).
+
 ## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-02.01 · NUT-17 — 2026-12-13
 
 - **Decision:** **CONDITIONAL GO** (attempt 1). Merge after pre-merge step P1 and merge steps M1–M5. Conditions C48–C52 apply. SEC-01 (Major) is **accepted under D-013 with condition C48** (preview hard stop HS-5). The same ruling covers **NUT-18 SEC-01** (below) for reuse at the NUT-18 gate. Reasons are in D-032.
