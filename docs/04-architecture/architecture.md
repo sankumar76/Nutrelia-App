@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.17 (2026-12-15: five short rulings. **#101 F4 (NUT-19 SEC-R2-03):** the SDK takes settings from the environment that bypass `beforeSend` (checked in `@sentry/node@11.27.0` `build/esm/sdk/index.js`: `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE_LIFECYCLE`, `SENTRY_SPOTLIGHT`, `SENTRY_DEBUG` and more). New §8 S6: the env schema refuses every `SENTRY_*` or `NEXT_PUBLIC_SENTRY_*` variable except `SENTRY_DSN`, at build and at boot, before any Sentry import; S3 adds `spotlight: false` and `debug: false` to every `init`; T5, T7 and T8 extended. **#101 F5 (QLT-R2-03, QLT-R2-04, STD-R2-07):** `withSentryConfig` is out of scope for v1.0, so S2 now agrees with T7; T4 pins the init to one call in `src/sentry.server.config.ts`, with `init` referenced only as that call's callee (this also settles SEC-R2-01 and SEC-R2-02 as contract rules); the §10 tests tree adds `sentry-contract.ts` and `sentry-source.ts`. **NUT-114 PRF-04:** the §9.2 shard floor is judged on an engine's slowest shard on a green `master` push run, never on one shard; the end-of-S2 forecast is quoted as a range. **NUT-114 STD-06:** the stale `playwright.config.ts:7` comment is fixed by the next story that touches that file (§16). **NUT-149 OQ-2, OQ-3:** the session-zone guard also covers `SET LOCAL`/`SET SESSION` forms, `RESET` forms, `PGTZ` and `PGOPTIONS`; the migration allow-list matches path and normalised content (§5.3 rule 2). No FR, NFR target, scope, AC or date change) |
-| Previous | 1.0.16 (2026-12-15: applies reviewer-security's design conditions on OQ-ARCH-15 / NUT-118 AC-D (`docs/06-reviews/NUT-118-design/security.md`, 5181c46). **SEC-01:** the v1.0.15 claim "one IP then cannot keep another person's login locked" and the "5 or more IPs" residual were wrong. AC-D stops one IP from locking more than one account per window. One IP can still keep one known account's login and reset request locked indefinitely, and IPv6 /64 rotation makes more IPs cheap. That residual is acceptable only while every deployment that runs login or reset is behind Vercel Authentication; it is reviewed again before any such deployment is reachable without it, including the production domain (HS-6, D-040, RISK-022; §15, §16). **SEC-02:** corrected AC-D testable statement, cases (a) to (d) (§16). **SEC-03:** new §8 "Reset-request throttle": every request counts on each key it reaches, the `EMAIL` key is the submitted normalised email and never an account id, and the account is read only after the throttle decision. **SEC-04:** §8 rule 4 and "Login throttle order" reworded for the `IP` short-circuit from STORY-02.04. SEC-05 and SEC-06 become STORY-02.04 Dev Context lines (§16); SEC-08 and the pre-launch pair-key option go in §15. Residual wording aligned with master's D-040 (1). No FR, NFR target, scope or date change) |
+| Version | 1.0.18 (2026-12-15: NUT-117 blocking rulings and four routed items. **OQ-1 (NUT-117):** the UX and ADR-002 hold: an unverified user may sign in and browse, and diary writes answer `EMAIL_UNVERIFIED`. Checked in Better Auth 1.7.30 (the `package-lock.json` pin: `api/routes/sign-in.mjs:341`, `plugins/username/index.mjs:200`, `api/routes/sign-up.mjs:155-156`) and its current docs: `requireEmailVerification: true` refuses every email and User ID sign-in with 403 `EMAIL_NOT_VERIFIED`, while the uniform sign-up answer is also switched on by `autoSignIn: false`. So `requireEmailVerification` stays `false` and `autoSignIn` becomes `false`; the v1.0.9 §16 line is superseded. **Verification token:** in 1.7.30 it is a stateless HS256 JWT that carries the email and is never stored; the link carries it in the URL fragment and the page posts it to a Server Action, so no address reaches a request line or log, and earlier links stay valid until expiry. **OQ-2:** SCR-03 renders in place from the register form's client state; a reload falls back to the "Send a new link" state; no cookie, no URL parameter. **UX Q30 (ux-spec 0.9.7):** replacing an unverified account by registering again is rejected; "Wrong email?" becomes a change-email step that asks for the password, runs the existing login path and then Better Auth `changeEmail`. All in the new §8 "Email verification". **NUT-116 A-01:** confirmed, `x-vercel-id` read only on Vercel (§9.3). **NUT-149 SEC-03, QLT-05:** the session-zone guard widens to root config inputs, GitHub [#106](https://github.com/sankumar76/Nutrelia-App/issues/106) (§5.3 rule 2). **NUT-149 STD-06, SEC-05:** the A-ARCH-14 fallback runbook, with a `pg_db_role_setting` check before `resolve --applied`, now lives in §5.3 rule 1. **NUT-97 STD-01:** §4 C15 and the §10 tree place the throttle in `services/throttle.ts` and `repositories/auth-attempt-repository.ts`. No FR, NFR target, scope or date change; NUT-117 AC wording goes to the product-owner (§16)) |
+| Previous | 1.0.17 (2026-12-15: five short rulings. **#101 F4 (NUT-19 SEC-R2-03):** the SDK takes settings from the environment that bypass `beforeSend` (checked in `@sentry/node@11.27.0` `build/esm/sdk/index.js`: `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE_LIFECYCLE`, `SENTRY_SPOTLIGHT`, `SENTRY_DEBUG` and more). New §8 S6: the env schema refuses every `SENTRY_*` or `NEXT_PUBLIC_SENTRY_*` variable except `SENTRY_DSN`, at build and at boot, before any Sentry import; S3 adds `spotlight: false` and `debug: false` to every `init`; T5, T7 and T8 extended. **#101 F5 (QLT-R2-03, QLT-R2-04, STD-R2-07):** `withSentryConfig` is out of scope for v1.0, so S2 now agrees with T7; T4 pins the init to one call in `src/sentry.server.config.ts`, with `init` referenced only as that call's callee (this also settles SEC-R2-01 and SEC-R2-02 as contract rules); the §10 tests tree adds `sentry-contract.ts` and `sentry-source.ts`. **NUT-114 PRF-04:** the §9.2 shard floor is judged on an engine's slowest shard on a green `master` push run, never on one shard; the end-of-S2 forecast is quoted as a range. **NUT-114 STD-06:** the stale `playwright.config.ts:7` comment is fixed by the next story that touches that file (§16). **NUT-149 OQ-2, OQ-3:** the session-zone guard also covers `SET LOCAL`/`SET SESSION` forms, `RESET` forms, `PGTZ` and `PGOPTIONS`; the migration allow-list matches path and normalised content (§5.3 rule 2). No FR, NFR target, scope, AC or date change) |
+| Earlier | 1.0.16 (2026-12-15: applies reviewer-security's design conditions on OQ-ARCH-15 / NUT-118 AC-D (`docs/06-reviews/NUT-118-design/security.md`, 5181c46). **SEC-01:** the v1.0.15 claim "one IP then cannot keep another person's login locked" and the "5 or more IPs" residual were wrong. AC-D stops one IP from locking more than one account per window. One IP can still keep one known account's login and reset request locked indefinitely, and IPv6 /64 rotation makes more IPs cheap. That residual is acceptable only while every deployment that runs login or reset is behind Vercel Authentication; it is reviewed again before any such deployment is reachable without it, including the production domain (HS-6, D-040, RISK-022; §15, §16). **SEC-02:** corrected AC-D testable statement, cases (a) to (d) (§16). **SEC-03:** new §8 "Reset-request throttle": every request counts on each key it reaches, the `EMAIL` key is the submitted normalised email and never an account id, and the account is read only after the throttle decision. **SEC-04:** §8 rule 4 and "Login throttle order" reworded for the `IP` short-circuit from STORY-02.04. SEC-05 and SEC-06 become STORY-02.04 Dev Context lines (§16); SEC-08 and the pre-launch pair-key option go in §15. Residual wording aligned with master's D-040 (1). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.15 (2026-12-15: four Sprint 2 rulings. **Sentry: adopt v11, do not pin v10** (NUT-19 SEC-01, QLT-01, QLT-05; PR #95): new §8 "Sentry contract" S1 to S5 (exact pin of `@sentry/nextjs` 11; Node.js runtime only, no client or Edge init; the all-`false` `dataCollection` `satisfies ExhaustiveDataCollection` in every `init`; an allow-list `beforeSend: scrubSentryEvent`; tracing, logs and metrics off) and tripwire rules T1 to T8, which the C54 (a) fix pass implements. Option names checked against the `@sentry/core@11.27.0` type definitions and MIGRATION.md. NFR-04 row (§7), B3 threat row (§8), error surfaces, §10 tree and §11 updated. **QA-OQ-2:** `GLOBAL` is race-safe by a `success: true` reservation that is released on any outcome other than a created user; strict cap, no schema change. **QA-OQ-4:** throttle storage failure fails closed (`INTERNAL`, 0 Argon2id, no session, user or email); bookkeeping failures after the decision are logged and never change the outcome. **OQ-ARCH-15:** recommend an `IP` short-circuit in the shared helper, landing as one AC in STORY-02.04 (product-owner decides); residual distributed lockout in §15. QA-OQ-1 architecture view for the product-owner in §16. No FR, NFR target, scope, AC or date change) |
 | Earlier | 1.0.14 (2026-12-15: Sprint 2 architecture rulings due Thu 17 Dec. **C41 (NUT-13 QLT-R2-03, #61): database sessions are UTC, enforced.** A migration sets the database default (`ALTER DATABASE <current database> SET timezone TO 'UTC'`), so every new session, pooled or direct, on every environment starts in UTC. An integration test asserts `SHOW TIME ZONE` = `UTC` through `getDb()`, `restore.sh` re-applies the setting and `verify.sh` checks it, and no code may change the session zone. It ships as a separate 1-point C41 enabler, STORY-01.12 (D-039 (4); amended by C66, next row), on `master` before NUT-97's story gate and before NUT-98 T4 (§5.3 "Database time zone"). **D-025 raw `DELETE`: returns to the query builder** in NUT-98 (STORY-02.11), which already edits the purge path. The D-025 (2) exception (d) lapses when NUT-98 merges, and the DEF-015 three-zone test is replaced by the invariant test. **A-ARCH-13 (sign-up limits): decided** as the architecture default, values unchanged, config only. `retryAfter` becomes a fixed value per action (the window length), never computed from the key that tripped, so it cannot show which key tripped (§8 "Sign-up throttle", §6). **NUT-97 Dev Context gaps:** `RATE_LIMIT_HMAC_SECRET` joins the env schema, required on every `APP_ENV`, at least 32 characters, never equal to `BETTER_AUTH_SECRET`. `ResultError.retryAfter` already exists in `src/lib/result.ts`; what is missing is a way to set it, so `fail` and `AppError` take one details object `{ fieldErrors?, reason?, retryAfter?, requestId? }` (§6). NUT-98's register order (Zod, throttle, preview address check, common-password, lookups, hash) is confirmed (§8). **C45 decision part:** already final in v1.0.9 (drop, typed `VALIDATION`, fixed log line); no change. **C55, C56:** decided in v1.0.12, nothing more from the architect; implementation stays with C57 (NUT-119), and the C56 hard limits sit in the DoR of the stories that trigger them. **C39 (NUT-15 STD-15, STD-16):** the §10 tree adds `components/common/label-tooltip*.tsx`, `theme-init-script.tsx` and `theme-constants.ts`, and records the one allowed `ui → common` import (§10 UI rule 6). Also §9.7, §15, §16. No FR, NFR target, scope or date change) |
 | Change (C66) | 1.0.14 amended 2026-12-15 for G4 condition C66 (D-039 (4), consistency G-1). **G-1 written confirmation:** the login order is one indexed account read without hashing, the `IP` attempt recorded before it and the `ACCOUNT` attempt after it, both before any password verification, and an unknown identifier keyed on its normalised form; it matches the register order of UX 4.7.1, NUT-97 AC-14 and NUT-98 AC-4 (§8 "Login throttle order"). §8 rule 4 now says a throttled login refusal makes zero Argon2id operations (NUT-97 AC-5). **C41 placement:** the migration, the `database-timezone` integration test and the session-zone guard move out of NUT-97 into a separate 1-point C41 enabler, STORY-01.12 "Database sessions are UTC, enforced" (EPIC-01), on `master` before NUT-97's story gate and before NUT-98 T4; the `restore.sh`/`verify.sh` re-apply belongs to STORY-13.03 (S6). Touches §5.3, §8, §9.7, §15, §16. No FR, NFR target, scope or date change |
@@ -112,7 +113,7 @@ Layering (enforced, §10): `app` (routes, pages, components) → `actions` / rou
 | C12 | Nutrition math | `src/lib/nutrition` | Scaling, unit conversion, rounding for display (LOG-12, FDB-03) |
 | C13 | Text and strings | `src/lib/text`, `src/messages/en.json` | `toTitleCase()` (UI-CAP), normalisation for search keys, all UI strings (NFR-10; one recorded exception for root error boundaries, §10) |
 | C14 | Email | `src/server/email` | `EmailSender` port; `resend` and `outbox` adapters (`EMAIL_TRANSPORT`); when `APP_ENV=preview` a message is copied to the outbox **only when its recipient is synthetic**, and a real-looking recipient is refused for both transports (v1.0.9, C45; §8 "Preview outbox"); templates from `en.json` |
-| C15 | Platform services | `src/proxy.ts`, `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit` | Request ID, CSP nonce and security headers, the `/dev/*` key gate (v1.0.9, C46; §8 "Developer pages"), Zod-validated env, structured redacting logger, Sentry init (`instrumentation.ts` `onRequestError`), `global-error.tsx` and the `/dev/fail` probe (STORY-01.08, v1.0.6), `auth_attempt` throttle |
+| C15 | Platform services | `src/proxy.ts`, `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit`, `src/server/services/throttle.ts`, `src/server/repositories/auth-attempt-repository.ts` | Request ID, CSP nonce and security headers, the `/dev/*` key gate (v1.0.9, C46; §8 "Developer pages"), Zod-validated env, structured redacting logger, Sentry init (`instrumentation.ts` `onRequestError`), `global-error.tsx` and the `/dev/fail` probe (STORY-01.08, v1.0.6), `auth_attempt` throttle. **Throttle placement (v1.0.18, NUT-97 STD-01):** `rate-limit/` holds the pure and request-reading parts only (`keys.ts` HMAC key derivation, `client-ip.ts`, `request-ip.ts`); the decision, record, count and purge-on-write live in `services/throttle.ts`, the only caller of `repositories/auth-attempt-repository.ts`, because the ESLint layering zone lets only `src/server/services` import repositories |
 | C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days. Because this job never runs on the preview, the outbox and `auth_attempt` also purge **on write** (v1.0.9, C42; §8) |
 
 **TGT-07 safety rule (D-007, BR-014; S3).** One pure function in C05, `evaluateTargetSafety(profile)` in
@@ -308,9 +309,25 @@ into a fresh database or a new Neon project would silently shift every instant (
      on a database without it. Server connections that the pooler opened earlier report `GMT`, which has the same
      zero offset.
    - ASSUMPTION A-ARCH-14: the role that runs migrations owns the database (Neon creates `neondb_owner` as the
-     owner, and the local and CI role is the superuser). If not, `migrate deploy` fails, the preview build fails
-     closed and the previous deployment keeps running. Santhosh then runs the same statement once in the Neon SQL
-     editor as the owner, and the developer marks the migration applied with `prisma migrate resolve --applied`.
+     owner, and the local and CI role is the superuser). If not, `migrate deploy` fails with `must be owner of
+     database`, the preview build fails closed and the previous deployment keeps running. Prisma records the failed
+     migration, so every later build stops with **P3009** until it is resolved.
+   - **A-ARCH-14 fallback runbook (v1.0.18; NUT-149 STD-06, SEC-05).** This is the durable home of the procedure;
+     §9.7 and the STORY-13.03 `ops/backup/README.md` link here and do not copy it. Santhosh runs it; agents never
+     touch a shared database.
+     1. In the Neon SQL editor, connected to the preview database as its owner (`neondb_owner`), run the rule 1
+        statement exactly as written above.
+     2. In the same owner session, run
+        `SELECT setconfig FROM pg_db_role_setting s JOIN pg_database d ON d.oid = s.setdatabase WHERE d.datname = current_database() AND s.setrole = 0;`
+        and confirm that the array contains `TimeZone=UTC`. `SHOW TIME ZONE` alone is not enough: Neon's `GMT`
+        default looks the same. **Stop here if the row is missing**; marking the migration applied without the
+        setting would record a change that never happened.
+     3. From a machine whose environment (never a committed file) holds the preview's `DATABASE_URL_UNPOOLED`, run
+        `npx prisma migrate resolve --applied <folder name>`, where the folder name is the migration's
+        (`20261215190000_database_timezone_utc` in NUT-149). `--rolled-back` first is not needed: `--applied`
+        resolves the failed row directly (QA rehearsal AC1-09, NUT-149).
+     4. Redeploy the latest `master` build; `migrate deploy` reports no pending migration. On a fresh connection,
+        `SHOW TIME ZONE` returns `UTC`.
 2. **Asserted by a test through the runtime path.** `tests/integration/database-timezone.test.ts` (STORY-01.12):
    - on a migrated test database, `SHOW TIME ZONE` through `getDb()` (the runtime client, pointed at that database)
      returns exactly `UTC`. Because a server whose own default is already UTC would pass that check too, the test
@@ -340,8 +357,20 @@ into a fresh database or a new Neon project would silently shift every instant (
        comments and collapsing whitespace, must equal the rule 1 statement exactly (block comments are not removed,
        so they fail). A match anywhere else, a second file in that folder or any added text in that file fails and
        names the file. A missing or renamed migration fails the guard; it never widens it.
-     - Scan roots stay `src/`, `prisma/` and `scripts/`, skipping only `src/generated`. `ops/backup/` joins with
+     - Scan roots are `src/`, `prisma/` and `scripts/` (whole folders), skipping only `src/generated`, plus the
+       root config inputs below. `ops/backup/` joins with
        STORY-13.03, and the `ALTER DATABASE` in `restore.sh` (rule 3) becomes a second path-and-content entry.
+     - **Root config inputs join (v1.0.18; NUT-149 SEC-03, QLT-05; GitHub
+       [#106](https://github.com/sankumar76/Nutrelia-App/issues/106)).** `pg` reads `PGOPTIONS` from the environment
+       and libpq tools read `PGTZ`, so every file that sets the environment or startup options of a runtime, test,
+       seed or database session is in scope. The same patterns apply to: the values of `package.json` `scripts`
+       (parsed as JSON, so dependency names are not scanned), root `*.config.{ts,mts,mjs,js}`, `.env.example`,
+       `docker-compose.yml`, `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml`. Not scanned:
+       `node_modules`, `.next`, lockfiles and Markdown. One flagged fixture per new input kind; the scan floor counts
+       them. It is built by the next story that edits `tests/config/session-zone-guard.test.ts`, and by STORY-13.03
+       at the latest, not in NUT-149. Until then the rule 2 runtime test catches a zone that reaches the integration
+       run through a workflow's test-job environment or the `test` script; a zone set only for `start`, `dev` or a
+       seed script is the gap #106 closes (Minor: it needs a reviewed code change).
 3. **Restore keeps it (§9.7).** `pg_dump` without `--create` does not carry database settings, and
    `_prisma_migrations` comes back with the data, so the migration would not run again. `restore.sh` therefore runs
    the same `ALTER DATABASE` on its target before `pg_restore`, and `verify.sh` asserts `SHOW TIME ZONE` = `UTC` on a
@@ -412,7 +441,7 @@ units: [{ key, label, grams }], defaultUnitKey }`: everything the three-line row
 
 | Server Action (`src/actions/*`) | Input (Zod) | Effect |
 |---------------------------------|-------------|--------|
-| `register`, `signIn`, `signOut`, `resendVerification`, `requestPasswordReset`, `resetPassword`, `changePassword` | form schemas per UX SCR-02..05, 20 | ADR-002; uniform responses for unknown email |
+| `register`, `signIn`, `signOut`, `verifyEmail`, `resendVerification`, `changeUnverifiedEmail`, `requestPasswordReset`, `resetPassword`, `changePassword` | form schemas per UX SCR-02..05, 20; `verifyEmail` takes `{ token }` from the link fragment; `changeUnverifiedEmail` takes `{ username, password, newEmail }` (v1.0.18) | ADR-002; uniform responses for unknown email; verification per §8 "Email verification" (v1.0.18) |
 | `saveOnboardingStep`, `updateProfile` | step schema, UX §6 ranges | Writes profile, starting weight; returns next step |
 | `previewTargets`, `saveTargets`, `resetTargets` | grams/percent, guideline | Pure calc in `lib/targets`; saves a new `target` row |
 | `createFood`, `updateFood`, `deleteFood` | editor schema (SCR-15) | Personal catalogue only; delete keeps diary snapshots |
@@ -868,7 +897,10 @@ reset identifiers are stored **hashed**. Better Auth's default is plain, so **ST
 issues a token) sets `verification: { storeIdentifier: "hashed" }`**, and so does any later story that changes the
 Better Auth config. An integration test asserts that no `auth_verification` row contains the token from the emailed
 link in plain text. Without this, a database or backup read gives a working reset link, which means account takeover
-within 30 minutes. **Input validation:** Zod at
+within 30 minutes. *(v1.0.18: in Better Auth 1.7.30 the email-verification token is a stateless signed JWT that is never
+stored, so this rule binds reset identifiers and any later stored identifier; STORY-02.03 still sets the option, and its
+test asserts that verification writes no `auth_verification` row at all. See "Email verification" below.)*
+**Input validation:** Zod at
 every boundary (actions, routes, env, CSV seed); output encoding by React; no `dangerouslySetInnerHTML`. **Audit
 logging:** security events (login success/failure, lockout, password change/reset, deletion scheduled/cancelled/purged,
 export) logged as structured events with user ID and request ID, no PII; `audit_log` table for public-DB changes in
@@ -1178,6 +1210,91 @@ account rule lives in one place, our Server Actions, and no HTTP route reaches B
    a missing file, so a CI test after `next build` asserts that each such route's `.nft.json` lists it. Loading fails
    closed: if the list is missing, registration is refused with the generic `INTERNAL` result and an error log.
 
+**Email verification (AUTH-03, STORY-02.03 / NUT-117; v1.0.18, NUT-117 OQ-1 and OQ-2, ux-spec 0.9.7 Q30).** Checked
+against Better Auth **1.7.30**, the exact pin in `package-lock.json`: source `api/routes/sign-in.mjs:341-353`,
+`plugins/username/index.mjs:200-211`, `api/routes/sign-up.mjs:155-264`, `api/routes/email-verification.mjs` and
+`api/routes/update-user.mjs` (`changeEmail`), and the current docs (Context7 `/better-auth/better-auth`: "Require Email
+Verification", "Email Enumeration Protection", `emailAndPassword` options). The Context7 pages are from 1.7.15 and agree
+with the 1.7.30 source.
+1. **OQ-1: an unverified user may sign in.** ADR-002 ("`requireEmailVerification: false`, sign-in allowed"), ux-spec
+   SCR-09/SCR-28 and EPIC-02 EAC-1 hold. `requireEmailVerification: true` makes `signInEmail` **and** `signInUsername`
+   refuse an unverified account with 403 `EMAIL_NOT_VERIFIED` and no session, so the SCR-09 banner could never show and
+   UJ-01 ("sign in and browse, not log food") would break. The uniform sign-up answer does not need it: in 1.7.30 the
+   library returns its generic duplicate answer when `requireEmailVerification || autoSignIn === false`. Config in
+   `src/server/auth/auth.ts` from STORY-02.03:
+   - `emailAndPassword`: `requireEmailVerification: false` (unchanged), **`autoSignIn: false`** (new). Sign-up then never
+     creates a session, for a new or an existing email. A duplicate email gets the synthetic success with `token: null`,
+     after an Argon2id hash on that path too, so the timing gap NUT-17 SEC-05 measured closes.
+   - `emailVerification`: `sendVerificationEmail`, **`sendOnSignUp: true`** (it must be explicit: its default follows
+     `requireEmailVerification`, so it would be off), `expiresIn: 86400`, `autoSignInAfterVerification: false` (a mailed
+     link never acts as a login credential). `sendOnSignIn` is not set; it applies only when sign-in is refused.
+   - `user.changeEmail: { enabled: true, updateEmailWithoutVerification: true }`, for rule 4 only; no
+     `sendChangeEmailConfirmation` in v1.0. The library route is not mounted (§8 "Sign-up and sign-in surface"), so only
+     our actions call it.
+   - `registerAction` answers both cases with one constant success `Result`: no user id, no token, nothing copied from the
+     library response, no `Set-Cookie`. The new-account path writes three more rows (user, account, profile) than the
+     duplicate path; that residual gap of a few milliseconds is accepted behind the sign-up throttle (5 per hour per
+     email key) and is part of the B1 row.
+   - EAC-1 is a live state, not only defence in depth: `requireVerifiedUser()` (`server/auth/guards.ts`) answers
+     `EMAIL_UNVERIFIED` on every diary write, and the SCR-09 banner reads `emailVerified` from `getSessionUser()`
+     (database session, no cookie cache, so it changes on the first request after verification).
+   - This supersedes the v1.0.9 §16 line "with `requireEmailVerification: true`, a duplicate email gets a synthetic
+     success". That line described the library's mechanism, not a required setting.
+2. **The verification token, as built in 1.7.30.** It is a stateless HS256 JWT signed with `BETTER_AUTH_SECRET`, payload
+   `{ email, userId, iat, exp }`, and it is never written to `auth_verification`. So:
+   - **The link carries the token in the URL fragment**, `<base URL>/verify-email#token=<jwt>`. The JWT payload is
+     base64url, not encrypted: in a query string the address would reach Vercel's request logs (NFR-04). A fragment is
+     never sent to a server. The `sendVerificationEmail` callback builds this URL from its `token` argument and ignores
+     the library's `url`. The `(auth)/verify-email` page is a small client component that reads `location.hash`, removes
+     it with `history.replaceState`, and posts the token to `verifyEmailAction`; with no fragment it shows the "Send a new
+     link" state. Mail link scanners that prefetch the URL therefore verify nothing.
+   - `verifyEmailAction`: Zod checks the token shape (three base64url parts, at most 2,048 characters), then calls
+     `auth.api.verifyEmail({ query: { token } })` **without request headers**, so the outcome does not depend on who is
+     signed in (NUT-117 AC-3 "in any browser"; the library reads a session only for change-of-email tokens). Success and
+     "already verified" give the confirmed page. `TOKEN_EXPIRED`, `INVALID_TOKEN`, `USER_NOT_FOUND` and any other
+     `APIError` give the one expired-link page with the same status (AC-4, AC-5). The log line is a fixed event name and
+     the request ID, never the token or the library's error code.
+   - **Several links can be live at once.** Each send signs a new JWT and earlier ones stay valid until their own expiry,
+     because nothing is stored to revoke. This is accepted: a link can only verify the address it was sent to, and only
+     while the account still has that address (the library compares the bound user's current email with the token's).
+     NUT-117 AC-6 "one live link" cannot be built on 1.7.30 and goes back to the product-owner (§16).
+   - Expiry is the JWT `exp`, computed from `Date.now()` inside `jose`. Tests control it with Vitest fake timers
+     (`vi.setSystemTime`), not the app clock. No database timestamp is involved, so C41 does not apply to this token.
+   - The `storeIdentifier: "hashed"` option is still set (the "Tokens" rule above, for STORY-02.04 reset links). The
+     NUT-117 integration test asserts that issuing and using a verification link writes no `auth_verification` row.
+   - **Mail leaves the request path.** `sendVerificationEmail` schedules the send with `after()` from `next/server` and
+     returns at once, on sign-up, resend and change of email alike, so a provider round trip never shows in the response
+     time of one branch only. `after()` is best effort and not retried; a lost send is recovered by "Send the link again".
+     The C43 idempotency key, the 20,000-byte cap and the C45 recipient rule apply inside the scheduled send.
+3. **OQ-2: the Check email screen gets the address from the form, nothing else.** The register form keeps the submitted
+   email in client state. On the uniform success answer it renders SCR-03 **in place** at `/register` (no navigation;
+   title and focus per ux-spec 4.8) and clears the password from state. "Send the link again" posts that email in the
+   action body to `resendVerificationAction`. A reload, a new tab or a direct visit to `/verify-email` loses the state
+   and shows the "Send a new link" state, which asks for the email and gives the same uniform answer. No cookie (the
+   §8 cookie inventory is unchanged), no URL parameter, no `sessionStorage`. A signed-in unverified user (SCR-09
+   banner) resends for the session's email, and the action ignores any email in the body. `resendVerificationAction`
+   order: Zod, the `VERIFY_RESEND` throttle (`IP`, then the `EMAIL` key of the submitted normalised address; NUT-97
+   helper; before any account read), then `auth.api.sendVerificationEmail`, whose no-session path already pads every
+   answer to a 500 ms floor; one answer for unknown, verified and unverified addresses.
+4. **Q30: "Wrong email?" changes the email of the person's own unverified account, with the password.**
+   - Option (a), a new register replacing an unverified account's email and password, is **rejected**: anyone who knows
+     or guesses a User ID could take over an unverified account, including profile data entered after an unverified
+     sign-in (rule 1), or squat on it. Option (b), purging never-verified accounts, does not fix this flow; it stays a
+     product-owner backlog option (§16).
+   - Chosen, option (c): SCR-03's "Wrong email?" opens an in-place step with **New email** and **Password**; the User ID
+     comes from the form state and is shown, not editable. ux-spec 4.8.2 changes accordingly (it no longer returns to
+     the Register form).
+   - `changeUnverifiedEmailAction`: Zod, then the **existing login path** (`services/login-service.ts`, with the NUT-97
+     `LOGIN` throttle, timing class and uniform failure; no second credential check is written), which leaves a session.
+     If the account is already verified, nothing changes and the answer is the normal post-login redirect. Otherwise:
+     the C45 preview address check on the new email, the `VERIFY_RESEND` throttle (`IP`, `EMAIL` of the new address),
+     then `auth.api.changeEmail({ body: { newEmail }, headers })`. For an unverified session user, 1.7.30 updates the
+     email directly and sends a link to the new address; when the new email already belongs to another account it
+     changes nothing and answers the same `status: true`. The action shows SCR-03 for the new address either way.
+   - Links sent to the wrong address stop working at once: the token's email no longer matches the account.
+   - Size: an action, a form step and their tests. The product-owner decides whether this stays in NUT-117 or becomes
+     its own story; until it ships, "Wrong email?" is not shown and the person can register again with another User ID.
+
 **Login throttle order (AUTH-06, NUT-97; G-1 confirmed in writing, v1.0.14 amended, C66; `IP` short-circuit from
 STORY-02.04, v1.0.16, NUT-118 AC-D and SEC-04).** **After the schema parse, the login action records and counts the
 `IP` attempt; from STORY-02.04, if the `IP` key is over its limit the attempt is refused there. Otherwise it makes one
@@ -1424,7 +1541,7 @@ Reviewers flag any `redirects()` entry as a Major finding.
 | B1 | Targeted lockout of a known account's login and reset request (v1.0.16, NUT-118 SEC-01) | D | `IP` short-circuit (STORY-02.04) limits one IP to one locked account per window; residual (one IP, one account, indefinitely) accepted only behind Vercel Authentication, HS-6 re-review trigger (D-040, RISK-022; §15, §16 OQ-ARCH-15) |
 | B1 | Session theft, CSRF | S, T | HttpOnly Secure SameSite=Lax cookies; origin checks on actions and Better Auth; CSP with nonce |
 | B1 | IDOR: reading another user's diary or food | I | `userId` from session in every repository; `NOT_FOUND` for others' IDs; cross-user test per function |
-| B1 | Account / email enumeration | I | Uniform register/reset responses; login error does not say which field |
+| B1 | Account / email enumeration | I | Uniform register/reset responses; login error does not say which field. **v1.0.18:** sign-up uniformity comes from `autoSignIn: false` (hash on both paths, no session either way); residual few-ms row-write gap accepted behind the sign-up throttle; resend and change-email answer alike for every address (§8 "Email verification") |
 | B1 | XSS via food names | T, E | React escaping; Zod length/charset limits; CSP |
 | B1 | Abuse of search/match (cost) | D | Session required; 30-item cap; WAF rule fallback; Vercel DDoS mitigation |
 | B1 | Mass registration: Argon2 CPU and memory, Neon storage, User ID or email squatting (v1.0.9, NUT-17 SEC-01) | D, S | Sign-up throttle per IP, per email, per User ID and a hosted global cap, before any lookup or hash (above); Vercel Authentication on the preview until both throttles merge (D-013 extended); a Vercel WAF rule on `POST /register` as an interim fallback |
@@ -1679,6 +1796,14 @@ and match. Uptime monitor on the DB-free `/api/live` (§6 probe rule; v1.0.4, NU
 queries Neon) is used by hand or by QA, never on a schedule. A database outage shows as Sentry 5xx alerts on real
 requests. SLO for v1.0 preview: none formal; NFR-08 availability measured from launch.
 
+**Request ID (v1.0.18; NUT-116 AC-1 assumption A-01, confirmed).** `proxy.ts` sets `x-request-id` on every response.
+The value is `x-vercel-id` when that header matches `^[A-Za-z0-9:_-]{8,128}$` over its whole length (ASCII only, no
+trimming), otherwise `crypto.randomUUID()`. Vercel's value lists the regions the request passed, for example
+`sin1::iad1::<id>-<ms>-<hex>`, which fits the pattern. `x-vercel-id` is read **only when `VERCEL` is `1`**: on Vercel
+the platform sets it, while on `local` and `ci` it would be whatever the client sent, so there the ID is always
+generated. A client-sent `x-request-id` is never read or echoed. The ID is used only in log lines, the response header
+and the Sentry report (as §8 "Sentry contract" allows), never in HTML or a URL, so the character set also rules out log and header injection.
+
 ### 9.4 Free-tier validation and upgrade triggers (C5 a)
 Figures checked on 2026-12-03 at neon.com/pricing, vercel.com/docs/plans/hobby and the Vercel cron docs. **Correction
 to PRD NFR-12 / A-06: Neon Free storage is now 1 GB per project (not 0.5 GB).**
@@ -1899,7 +2024,9 @@ src/
     global-error.tsx         root-layout fault page (STORY-01.08; §8 error surfaces; same message file as error.tsx)
     dev/components/          shadcn component gallery (NUT-14; 404 unless APP_ENV is local, ci or preview; never production)
   actions/                   Server Actions per feature (thin: auth guard → Zod → service → Result);
-                             auth.ts (registerAction, NUT-17; login and logout from NUT-18)
+                             auth.ts (registerAction, NUT-17; login and logout from NUT-18; verifyEmailAction,
+                             resendVerificationAction and changeUnverifiedEmailAction from STORY-02.03, §8
+                             "Email verification", v1.0.18)
   components/ui/             shadcn/ui (CLI-generated only; local edits per ADR-005)
   components/<feature>/      app-shell, diary, food, auth, targets, account
   components/auth/           (NUT-17, NUT-18, NUT-19; tree updated in v1.0.12) register-form.tsx and login-form.tsx
@@ -1943,12 +2070,15 @@ src/
                              (mailbox gate, `isSyntheticRecipient` C45), create-email-sender.ts (transport choice and
                              preview routing), outbox-adapter.ts, resend-adapter.ts),
                              services/ (auth-service.ts, login-service.ts (NUT-18), email.ts (`OutboxStore`, purge
-                             on write), outbox.ts),
-                             repositories/ (user-repository.ts, email-outbox.ts),
+                             on write), outbox.ts, throttle.ts (NUT-97, v1.0.18 STD-01: decision, record, count and
+                             purge on write of `auth_attempt`; generic in action and limits, §8 "Sign-up throttle";
+                             here and not in rate-limit/ because only services may import repositories, ESLint zone)),
+                             repositories/ (user-repository.ts, email-outbox.ts, session-repository.ts,
+                             auth-attempt-repository.ts (NUT-97; called only by services/throttle.ts)),
                              log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17; `key_type` from
                              NUT-97; sentry-scrub.ts: `scrubSentryEvent` allow-list, STORY-01.08, §8 "Sentry
-                             contract"), rate-limit/ (NUT-97: HMAC key derivation, client IP parsing, record, count and
-                             purge on write; generic in action and limits, §8 "Sign-up throttle")
+                             contract"), rate-limit/ (NUT-97: keys.ts HMAC key derivation, client-ip.ts parsing,
+                             request-ip.ts reads `x-forwarded-for`; no database access)
   config/                    traced-files.ts (files traced into password-setting routes, §8 rule 5; NUT-17),
                              rate-limits.ts (S2: AUTH-06 and sign-up limits, §8),
                              nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts,
@@ -2373,6 +2503,30 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.18 (2026-12-15; Jira NUT-116, NUT-117, NUT-149, NUT-97; GitHub #106; ux-spec 0.9.7 Q30).**
+  - **product-owner (NUT-117 ACs, before Ready):** OQ-1 is answered "(b) without its cost": unverified users **can**
+    sign in, and the uniform sign-up answer comes from `autoSignIn: false`, not `requireEmailVerification` (§8 "Email
+    verification" rule 1). AC-1 keeps "no session cookie is set" (now true because sign-up never signs in) and drops
+    the "(OQ-1 (a))" tag. AC-2: replace "no `auth_verification` row contains the token" with "issuing and using a link
+    writes no `auth_verification` row; `storeIdentifier: \"hashed\"` is set". AC-3: the link opens with the token in the
+    URL fragment. AC-6: drop "one live link" (rule 2: not buildable on 1.7.30; earlier unexpired links still verify the
+    same address). AC-7: EAC-1 is a live state, so the SCR-09 banner state is in scope wherever the story shows the
+    signed-in shell; size it. Q30 (rule 4): decide whether the change-email step stays in NUT-117 or is split out;
+    re-size the story either way. Option (b), purging never-verified accounts after N days, is yours to add or not.
+  - **ux-expert:** ux-spec 4.8.2 "Wrong email? Go back" becomes the in-place change-email step (New email, Password,
+    User ID shown read-only; §8 rule 4); the OQ-1-dependent line of 4.8 (verified page, signed-in visitor) resolves to
+    "signed-in unverified visitors exist". Q30 can close.
+  - **scrum-master (NUT-117 Dev Context; quote):** "Better Auth 1.7.30: `requireEmailVerification: false`,
+    `autoSignIn: false`, `emailVerification { sendOnSignUp: true, expiresIn: 86400, autoSignInAfterVerification: false }`,
+    `user.changeEmail { enabled: true, updateEmailWithoutVerification: true }`, `verification { storeIdentifier:
+    \"hashed\" }`. Link `/verify-email#token=<jwt>` (fragment, built from the callback's `token`); `verifyEmailAction`
+    calls `auth.api.verifyEmail` without headers; mail sent through `after()`; SCR-03 in place from form state (§8
+    'Email verification' rules 1 to 4)." Replace the Dev Context line "this story sets `requireEmailVerification:
+    true`".
+  - **developer (NUT-116 A-01, confirmed):** §9.3 "Request ID". **developer / qa-engineer (NUT-149):** SEC-03 and QLT-05
+    are not NUT-149 changes; they are GitHub #106 (§5.3 rule 2). STD-06 and SEC-05 are answered by the §5.3 rule 1
+    runbook; QA's AC1-09 rehearsal adds the `pg_db_role_setting` step. **developer (NUT-97 STD-01):** the placement is
+    the architecture now (§4 C15, §10); fix the two code comments as the finding says.
 - **v1.0.17 (2026-12-15; Jira NUT-1, NUT-19, NUT-114, NUT-149; GitHub #101).**
   - **developer (#101 fix, before any `@sentry/*` dependency, i.e. before NUT-116 / STORY-01.08 adds one):**
     implement the amended T4 (one init in `src/sentry.server.config.ts`, imported only by `src/instrumentation.ts`;
