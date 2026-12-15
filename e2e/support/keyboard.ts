@@ -47,6 +47,8 @@ interface PageHelpers {
   readonly ringOf: (element: Element) => boolean;
   readonly visible: (element: Element) => boolean;
   readonly stops: Stop[];
+  /** Records the focused control when the focus events missed it (see `installPageHelpers`). */
+  readonly reconcile: () => void;
 }
 
 declare global {
@@ -106,17 +108,36 @@ async function installPageHelpers(page: Page): Promise<void> {
     };
     const multiPartTypes = ["date", "time", "datetime-local", "month", "week"];
     const stops: Stop[] = [];
-    document.addEventListener("focusin", (event) => {
-      const target = event.target;
-      if (!(target instanceof Element) || target === document.body) return;
+    let current: Element | null = null;
+    const record = (target: Element): void => {
+      current = target;
       stops.push({
         label: labelOf(target),
         ring: ringOf(target),
         inMain: target.closest("main") !== null,
         multiPart: target instanceof HTMLInputElement && multiPartTypes.includes(target.type),
       });
+    };
+    document.addEventListener("focusin", (event) => {
+      const target = event.target;
+      if (target instanceof Element && target !== document.body) record(target);
     });
-    window.nutKeyboard = { labelOf, ringOf, visible, stops };
+    document.addEventListener(
+      "focusout",
+      () => {
+        current = null;
+      },
+      true,
+    );
+    // WebKit on Linux focuses a segmented date field without firing focusin (it fires focus only).
+    // After each press, a focused control the events missed is recorded from the page's own state.
+    const reconcile = (): void => {
+      const active = document.activeElement;
+      if (active instanceof Element && active !== document.body && active !== current) {
+        record(active);
+      }
+    };
+    window.nutKeyboard = { labelOf, ringOf, visible, stops, reconcile };
   }, MIN_FOCUS_RING_PX);
 }
 
@@ -155,7 +176,10 @@ export async function armFocusRecorder(page: Page, linksTabbable: boolean): Prom
 
 /** The focus changes recorded since `armFocusRecorder`. */
 export async function recordedStops(page: Page): Promise<Stop[]> {
-  const stops = await page.evaluate(() => window.nutKeyboard?.stops);
+  const stops = await page.evaluate(() => {
+    window.nutKeyboard?.reconcile();
+    return window.nutKeyboard?.stops;
+  });
   if (stops === undefined) throw new Error("the focus recorder is not armed");
   return stops;
 }
