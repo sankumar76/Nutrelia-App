@@ -5,15 +5,15 @@
 | Dates | **Wed 16 Dec 2026 to target Wed 23 Dec; outer limit Sat 26 Dec** (see Capacity). Midpoint check Mon 21 Dec (D-020). Review package on the last day. Release plan v0.6 still shows "Sun 13 to Thu 17 Dec": not edited here, the C8 re-forecast (Thu 17 Dec) replaces it |
 | Sprint goal | A tester can register with consent and the health disclaimer, verify the email, reset a forgotten password and be protected by login and sign-up throttles, on a preview that holds test data only |
 | Method | agile-customer-review, non-blocking customer review (D-003); Jira sprint "NUT Sprint 2" (if the sprint cannot be set by tool, label `sprint-02` carries it) |
-| Capacity | **41 points, 10 stories.** Assumption: S1 delivered 43 points / 9 stories in 13 calendar days, of which 4 were lost to an environment pause (about 9 effective days, 4.8 points or 1.0 story per effective day). S2 plans 41 points, below the 43 proven. S2 is the first sprint with two developer slots; the planning rate is 1.25 stories per day (target end Wed 23 Dec), the proven rate 1.0 per day gives the outer limit Sat 26 Dec. Build and e2e runs stay serialised through the build lock and the memory guard, which caps the gain from the second slot |
+| Capacity | **42 points, 11 items** (the 41 points of the ten stories below plus the C41 enabler STORY-01.12, 1 pt, D-039 (4), C64). Assumption: S1 delivered 43 points / 9 stories in 13 calendar days, of which 4 were lost to an environment pause (about 9 effective days, 4.8 points or 1.0 story per effective day). S2 plans 42 points, below the 43 proven. S2 is the first sprint with two developer slots; the planning rate is 1.25 stories per day (target end Wed 23 Dec), the proven rate 1.0 per day gives the outer limit Sat 26 Dec. Build and e2e runs stay serialised through the build lock and the memory guard, which caps the gain from the second slot |
 | Facilitator | scrum-master |
-| Status | Draft until the product-owner validates the first wave (DoR). C49 is satisfied by the PO section in EPIC-02 |
+| Status | **Wave 1 Ready for Dev on 2026-12-15** (G4 CONDITIONAL GO, D-039; NUT-114, 97, 98, 107, 108, 115). Wave 2 (NUT-116 to 120) stays Draft until its own DoR. Jira sprint 71 is not started. C49 closed (PO section in EPIC-02). **G-5:** the table below ranks 02.12 (rank 2) before 01.10 (rank 3), but execution order is 01.10 first (NUT-115 blocks NUT-107 in Jira, lane plan rule 2); Jira links govern, rank numbers are kept as written |
 
 ## Must finish before the sprint starts (not a story)
 
 | Item | Owner | What | Where |
 |------|-------|------|-------|
-| **C54 (a) Sentry tripwire** | developer | Replace the `it.todo` in `tests/config/age-gate-redaction.test.ts` with the real tripwire test (no `@sentry/*` import or init may reach `master` while the register path can emit a date of birth). Tiny, no Jira item by convention | GitHub [#82](https://github.com/sankumar76/Nutrelia-App/issues/82). Must be on `master` before the first S2 branch is cut; also gates STORY-01.08 (C54 (c)) |
+| **C54 (a) Sentry tripwire** | developer | Replace the `it.todo` in `tests/config/age-gate-redaction.test.ts` with the real tripwire test (no `@sentry/*` import or init may reach `master` while the register path can emit a date of birth). Tiny, no Jira item by convention | GitHub [#82](https://github.com/sankumar76/Nutrelia-App/issues/82), PR #95. **Re-ruled by D-039 (3): it gates the merge of every S2 story PR, not branch creation or the sprint start.** NUT-97 merges `origin/master` containing #95 before T3 (same test file). Also gates STORY-01.08 (C54 (c)) |
 
 ## Committed stories (in rank order)
 
@@ -30,7 +30,7 @@
 | 8 | STORY-03.02 Health disclaimer at sign-up (PROF-03) | NUT-120 | 2 | B | 02.07 | C57, C30 |
 | 9 | STORY-02.04 Forgot and reset password (AUTH-04) | NUT-118 | 3 | B (or A if A is free), after 02.03 | 02.03 (mail path); NUT-97 (`RESET_REQUEST` key) | C43, C45, C29; `outputFileTracingIncludes` for the common-password list (architecture section 8, rule 5) |
 
-**Total 41 points, 10 stories** (01.11 at 1, a 0.5-story chore sized up for the CI diff and its three-engine proof). NUT-97 and NUT-98 are the two largest and open lane A; this is deliberate (SEC-01 and HS-1 gate everything after them).
+**Total 41 points on these ten rows, plus STORY-01.12 (C41 enabler, 1 pt, lane A, on `master` before the NUT-97 story gate and before NUT-98 T4) = 42 points, 11 items.** Rows: ten stories (01.11 at 1, a 0.5-story chore sized up for the CI diff and its three-engine proof). NUT-97 and NUT-98 are the two largest and open lane A; this is deliberate (SEC-01 and HS-1 gate everything after them).
 
 Moved to Sprint 3 (nothing silent): STORY-06.01 (displaced by 01.11), 02.06, 01.07, 03.03, 03.04, 06.02. See `backlog.md` and `c8-reforecast.md`.
 
@@ -90,8 +90,8 @@ Not cuttable: NUT-97 (D-013, C48), NUT-98 (HS-1), NUT-107/108 (G8 blocker), 01.1
 ## Impediments
 | ID | Description | Impact | Owner | Action | Target | Status |
 |----|-------------|--------|-------|--------|--------|--------|
-| IMP-S2-01 | C54 (a) tripwire (#82) not on `master` | Blocks sprint start and 01.08 | developer | Replace the `it.todo` | before the first S2 branch | Open |
-| IMP-S2-02 | C41 and A-ARCH-13 decisions | 02.03 cannot be Ready; NUT-97 limits unconfirmed | architect, product-manager | Decide | Thu 17 Dec | Open |
+| IMP-S2-01 | C54 (a) tripwire (#82, PR #95) not on `master` | Blocks every S2 story merge and 01.08, not branching (D-039 (3)) | developer | Merge PR #95 | before the first S2 merge | Open |
+| IMP-S2-02 | C41 and A-ARCH-13 | Both decided in architecture v1.0.14 (C41 as its own enabler, D-039 (4)); 02.03 Ready needs the enabler on `master` | architect | Commit v1.0.14 (C66) | before NUT-97 In Progress | Decided; C66 commit pending |
 | IMP-S2-03 | AC-4 message copy for NUT-98 (UX/PM) | NUT-98 DoR open item; a proposed line is in the story | ux-expert | Confirm or change | before NUT-98 starts (day 7) | Open |
 | IMP-S2-04 | H3 done; `EMAIL_TRANSPORT=outbox` stays until NUT-98 is synced (C59) | Real mail not tested on preview | Santhosh | Switch after NUT-98 sync and C47 re-confirmation | after NUT-98 | Open |
 
