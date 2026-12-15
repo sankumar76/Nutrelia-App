@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.15 (2026-12-15: four Sprint 2 rulings. **Sentry: adopt v11, do not pin v10** (NUT-19 SEC-01, QLT-01, QLT-05; PR #95): new §8 "Sentry contract" S1 to S5 (exact pin of `@sentry/nextjs` 11; Node.js runtime only, no client or Edge init; the all-`false` `dataCollection` `satisfies ExhaustiveDataCollection` in every `init`; an allow-list `beforeSend: scrubSentryEvent`; tracing, logs and metrics off) and tripwire rules T1 to T8, which the C54 (a) fix pass implements. Option names checked against the `@sentry/core@11.27.0` type definitions and MIGRATION.md. NFR-04 row (§7), B3 threat row (§8), error surfaces, §10 tree and §11 updated. **QA-OQ-2:** `GLOBAL` is race-safe by a `success: true` reservation that is released on any outcome other than a created user; strict cap, no schema change. **QA-OQ-4:** throttle storage failure fails closed (`INTERNAL`, 0 Argon2id, no session, user or email); bookkeeping failures after the decision are logged and never change the outcome. **OQ-ARCH-15:** recommend an `IP` short-circuit in the shared helper, landing as one AC in STORY-02.04 (product-owner decides); residual distributed lockout in §15. QA-OQ-1 architecture view for the product-owner in §16. No FR, NFR target, scope, AC or date change) |
-| Previous | 1.0.14 (2026-12-15: Sprint 2 architecture rulings due Thu 17 Dec. **C41 (NUT-13 QLT-R2-03, #61): database sessions are UTC, enforced.** A migration sets the database default (`ALTER DATABASE <current database> SET timezone TO 'UTC'`), so every new session, pooled or direct, on every environment starts in UTC. An integration test asserts `SHOW TIME ZONE` = `UTC` through `getDb()`, `restore.sh` re-applies the setting and `verify.sh` checks it, and no code may change the session zone. It ships as a separate 1-point C41 enabler, STORY-01.12 (D-039 (4); amended by C66, next row), on `master` before NUT-97's story gate and before NUT-98 T4 (§5.3 "Database time zone"). **D-025 raw `DELETE`: returns to the query builder** in NUT-98 (STORY-02.11), which already edits the purge path. The D-025 (2) exception (d) lapses when NUT-98 merges, and the DEF-015 three-zone test is replaced by the invariant test. **A-ARCH-13 (sign-up limits): decided** as the architecture default, values unchanged, config only. `retryAfter` becomes a fixed value per action (the window length), never computed from the key that tripped, so it cannot show which key tripped (§8 "Sign-up throttle", §6). **NUT-97 Dev Context gaps:** `RATE_LIMIT_HMAC_SECRET` joins the env schema, required on every `APP_ENV`, at least 32 characters, never equal to `BETTER_AUTH_SECRET`. `ResultError.retryAfter` already exists in `src/lib/result.ts`; what is missing is a way to set it, so `fail` and `AppError` take one details object `{ fieldErrors?, reason?, retryAfter?, requestId? }` (§6). NUT-98's register order (Zod, throttle, preview address check, common-password, lookups, hash) is confirmed (§8). **C45 decision part:** already final in v1.0.9 (drop, typed `VALIDATION`, fixed log line); no change. **C55, C56:** decided in v1.0.12, nothing more from the architect; implementation stays with C57 (NUT-119), and the C56 hard limits sit in the DoR of the stories that trigger them. **C39 (NUT-15 STD-15, STD-16):** the §10 tree adds `components/common/label-tooltip*.tsx`, `theme-init-script.tsx` and `theme-constants.ts`, and records the one allowed `ui → common` import (§10 UI rule 6). Also §9.7, §15, §16. No FR, NFR target, scope or date change) |
+| Version | 1.0.16 (2026-12-15: applies reviewer-security's design conditions on OQ-ARCH-15 / NUT-118 AC-D (`docs/06-reviews/NUT-118-design/security.md`, 5181c46). **SEC-01:** the v1.0.15 claim "one IP then cannot keep another person's login locked" and the "5 or more IPs" residual were wrong. AC-D stops one IP from locking more than one account per window. One IP can still keep one known account's login and reset request locked indefinitely, and IPv6 /64 rotation makes more IPs cheap. That residual is acceptable only while every deployment that runs login or reset is behind Vercel Authentication; it is reviewed again before any such deployment is reachable without it, including the production domain (HS-4) (§15, §16). **SEC-02:** corrected AC-D testable statement, cases (a) to (d) (§16). **SEC-03:** new §8 "Reset-request throttle": every request counts on each key it reaches, the `EMAIL` key is the submitted normalised email and never an account id, and the account is read only after the throttle decision. **SEC-04:** §8 rule 4 and "Login throttle order" reworded for the `IP` short-circuit from STORY-02.04. SEC-05 and SEC-06 become STORY-02.04 Dev Context lines (§16); SEC-08 and the pre-launch pair-key option go in §15. No FR, NFR target, scope or date change; master still records the perimeter-bound acceptance) |
+| Previous | 1.0.15 (2026-12-15: four Sprint 2 rulings. **Sentry: adopt v11, do not pin v10** (NUT-19 SEC-01, QLT-01, QLT-05; PR #95): new §8 "Sentry contract" S1 to S5 (exact pin of `@sentry/nextjs` 11; Node.js runtime only, no client or Edge init; the all-`false` `dataCollection` `satisfies ExhaustiveDataCollection` in every `init`; an allow-list `beforeSend: scrubSentryEvent`; tracing, logs and metrics off) and tripwire rules T1 to T8, which the C54 (a) fix pass implements. Option names checked against the `@sentry/core@11.27.0` type definitions and MIGRATION.md. NFR-04 row (§7), B3 threat row (§8), error surfaces, §10 tree and §11 updated. **QA-OQ-2:** `GLOBAL` is race-safe by a `success: true` reservation that is released on any outcome other than a created user; strict cap, no schema change. **QA-OQ-4:** throttle storage failure fails closed (`INTERNAL`, 0 Argon2id, no session, user or email); bookkeeping failures after the decision are logged and never change the outcome. **OQ-ARCH-15:** recommend an `IP` short-circuit in the shared helper, landing as one AC in STORY-02.04 (product-owner decides); residual distributed lockout in §15. QA-OQ-1 architecture view for the product-owner in §16. No FR, NFR target, scope, AC or date change) |
+| Earlier | 1.0.14 (2026-12-15: Sprint 2 architecture rulings due Thu 17 Dec. **C41 (NUT-13 QLT-R2-03, #61): database sessions are UTC, enforced.** A migration sets the database default (`ALTER DATABASE <current database> SET timezone TO 'UTC'`), so every new session, pooled or direct, on every environment starts in UTC. An integration test asserts `SHOW TIME ZONE` = `UTC` through `getDb()`, `restore.sh` re-applies the setting and `verify.sh` checks it, and no code may change the session zone. It ships as a separate 1-point C41 enabler, STORY-01.12 (D-039 (4); amended by C66, next row), on `master` before NUT-97's story gate and before NUT-98 T4 (§5.3 "Database time zone"). **D-025 raw `DELETE`: returns to the query builder** in NUT-98 (STORY-02.11), which already edits the purge path. The D-025 (2) exception (d) lapses when NUT-98 merges, and the DEF-015 three-zone test is replaced by the invariant test. **A-ARCH-13 (sign-up limits): decided** as the architecture default, values unchanged, config only. `retryAfter` becomes a fixed value per action (the window length), never computed from the key that tripped, so it cannot show which key tripped (§8 "Sign-up throttle", §6). **NUT-97 Dev Context gaps:** `RATE_LIMIT_HMAC_SECRET` joins the env schema, required on every `APP_ENV`, at least 32 characters, never equal to `BETTER_AUTH_SECRET`. `ResultError.retryAfter` already exists in `src/lib/result.ts`; what is missing is a way to set it, so `fail` and `AppError` take one details object `{ fieldErrors?, reason?, retryAfter?, requestId? }` (§6). NUT-98's register order (Zod, throttle, preview address check, common-password, lookups, hash) is confirmed (§8). **C45 decision part:** already final in v1.0.9 (drop, typed `VALIDATION`, fixed log line); no change. **C55, C56:** decided in v1.0.12, nothing more from the architect; implementation stays with C57 (NUT-119), and the C56 hard limits sit in the DoR of the stories that trigger them. **C39 (NUT-15 STD-15, STD-16):** the §10 tree adds `components/common/label-tooltip*.tsx`, `theme-init-script.tsx` and `theme-constants.ts`, and records the one allowed `ui → common` import (§10 UI rule 6). Also §9.7, §15, §16. No FR, NFR target, scope or date change) |
 | Change (C66) | 1.0.14 amended 2026-12-15 for G4 condition C66 (D-039 (4), consistency G-1). **G-1 written confirmation:** the login order is one indexed account read without hashing, the `IP` attempt recorded before it and the `ACCOUNT` attempt after it, both before any password verification, and an unknown identifier keyed on its normalised form; it matches the register order of UX 4.7.1, NUT-97 AC-14 and NUT-98 AC-4 (§8 "Login throttle order"). §8 rule 4 now says a throttled login refusal makes zero Argon2id operations (NUT-97 AC-5). **C41 placement:** the migration, the `database-timezone` integration test and the session-zone guard move out of NUT-97 into a separate 1-point C41 enabler, STORY-01.12 "Database sessions are UTC, enforced" (EPIC-01), on `master` before NUT-97's story gate and before NUT-98 T4; the `restore.sh`/`verify.sh` re-apply belongs to STORY-13.03 (S6). Touches §5.3, §8, §9.7, §15, §16. No FR, NFR target, scope or date change |
 | Earlier | 1.0.13 (2026-12-15: sets the **CI time budget** (NUT-16 PRF-02, NUT-112 PRF-01, RISK-014, GitHub [#88](https://github.com/sankumar76/Nutrelia-App/issues/88)) before Sprint 2 adds e2e tests. Baseline master push run 49495335035: e2e Firefox 16m17s, WebKit 11m11s, Chromium 8m09s against `timeout-minutes: 20`. **One rule for every CI job:** Green up to 60% of its `timeout-minutes`, **Warn above 60%** (e2e 12 min), **Act above 70%** (e2e 14 min, stop the line for e2e-adding stories), and the timeout is never raised to absorb growth. **Tactics in order:** T1 shard each engine (`browser × shard` matrix, standing authority to add a shard), T2 engine-agnostic tests run once on Chromium (existing convention), T3 per-test cost hygiene, T4 architect review. Removing or sampling tests, assertions, viewports, registry rows or engines, more workers, fewer cross-browser runs and longer timeouts are not budget tactics. **Who checks:** reviewer-performance at each story gate that adds e2e tests or changes CI; QA in every sprint regression with a next-sprint forecast. Firefox is already in Act, so a **ci.yml enabler is needed now** (Chromium 2, WebKit 3, Firefox 4 shards), before the first Sprint 2 story that adds e2e tests merges (§9.2 "CI time budget", §7 NFR-07, §13, §15, §16). Also §9.5 action 1 names the Vercel setting by its new name, "Enable access to System Environment Variables" (formerly "Automatically expose System Environment Variables"; NUT-12 SEC-12). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
@@ -466,7 +467,7 @@ text. When one `code` covers outcomes that the client must handle differently, t
 
 **Rate limits (v1.0):** login per AUTH-06; **sign-up per §8 "Sign-up throttle" (v1.0.9)**; verification resend 60 s
 cooldown; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
-separately through its `action` column). **`retryAfter` per action (v1.0.14):** the action's window in seconds, a
+separately through its `action` column; order and counting rule in §8 "Reset-request throttle", v1.0.16). **`retryAfter` per action (v1.0.14):** the action's window in seconds, a
 constant in `src/config/rate-limits.ts`: `LOGIN` 900, `SIGNUP` 3600, `RESET_REQUEST` 3600, `VERIFY_RESEND` 60. It is
 never computed from the rows of the key that tripped (§8 "Sign-up throttle", Response).
 Search and match: no app limit in v1.0 (session required); Vercel WAF custom rule available if abused. **Pagination:** search page size 20 with "Show more" (offset; ≤ 20,000 rows).
@@ -1098,10 +1099,14 @@ account rule lives in one place, our Server Actions, and no HTTP route reaches B
    wrong password, correct password) performs exactly **one** Argon2id operation with the production parameters
    (m = 19 MiB, t = 2, p = 1). The primitive may be `verify` against a fixed dummy hash made at module load, or `hash`;
    the PR records which. A counting spy on `src/server/auth/argon2.ts` proves it. Zero operations on any of these paths
-   fails. **Amended v1.0.14 (C66, G-1; NUT-97 AC-5):** a login refused by the throttle (from S2) performs **zero**
-   Argon2id operations, for known and unknown identifiers alike. Both take the same indexed read and the same two
-   attempt rows before the refusal ("Login throttle order" below), so they stay in one timing class and existence is
-   not revealed. This replaces the earlier wording "and locked from S2 on" in the list of one-operation outcomes:
+   fails. **Amended v1.0.14 (C66, G-1; NUT-97 AC-5); reworded v1.0.16 (NUT-118 SEC-04):** a login refused by the
+   throttle (from S2) performs **zero** Argon2id operations, for known and unknown identifiers alike. **From
+   STORY-02.04 (NUT-118 AC-D):** an IP over its limit is refused after the `IP` row only (no `app_user` read, no
+   `ACCOUNT` row, 0 Argon2id). Below the IP limit, known and unknown identifiers take one path and one timing class:
+   the same indexed read and the same two attempt rows before any decision ("Login throttle order" below), so
+   existence is not revealed. The shorter IP-trip path depends only on the caller's own IP counter, which the caller
+   already knows (SEC-07). Until STORY-02.04 merges, NUT-97 as written applies: an IP trip also takes the read and
+   both rows. This replaces the earlier wording "and locked from S2 on" in the list of one-operation outcomes:
    spending a hash on a refused attempt would undo the CPU protection the throttle exists for.
 5. **The common-password list ships with the function.** The list is read from `data/auth/common-passwords.txt` at
    run time, so add `outputFileTracingIncludes` in `next.config.ts` for every route that runs a password-setting action
@@ -1109,8 +1114,10 @@ account rule lives in one place, our Server Actions, and no HTTP route reaches B
    a missing file, so a CI test after `next build` asserts that each such route's `.nft.json` lists it. Loading fails
    closed: if the list is missing, registration is refused with the generic `INTERNAL` result and an error log.
 
-**Login throttle order (AUTH-06, NUT-97; G-1 confirmed in writing, v1.0.14 amended, C66).** **After the schema parse,
-the login action records and counts the `IP` attempt, then makes one indexed read of `app_user` by the normalised
+**Login throttle order (AUTH-06, NUT-97; G-1 confirmed in writing, v1.0.14 amended, C66; `IP` short-circuit from
+STORY-02.04, v1.0.16, NUT-118 AC-D and SEC-04).** **After the schema parse, the login action records and counts the
+`IP` attempt; from STORY-02.04, if the `IP` key is over its limit the attempt is refused there. Otherwise it makes one
+indexed read of `app_user` by the normalised
 identifier (trimmed, lower-cased; no hashing; the same read for known and unknown identifiers), then records and counts
 the `ACCOUNT` attempt (keyed on the account's id when the read finds one, so User ID case variants and the email share
 one key, and on the normalised identifier when it finds none), so that both attempts are recorded before any password
@@ -1120,15 +1127,37 @@ the register order of UX 4.7.1, NUT-97 AC-14 and NUT-98 AC-4 (Zod → throttle �
 - Each attempt row is inserted in its own autocommit statement and then counted (insert-then-count, as for sign-up
   below). `success` is set once the outcome is known. Over either limit means `RATE_LIMITED` with `retryAfter` 900
   (§6) and the same answer whichever key tripped.
-- Every attempt that passed the schema takes all three steps (both rows and the read) before the decision, so known
-  and unknown identifiers, and an `IP` or `ACCOUNT` trip, follow one path and one timing class (AC-4, AC-8).
-  Refusing an over-limit `IP` earlier, before the read, would stop a locked IP from adding failures to other people's
-  accounts. That is a behaviour change, so it is not part of NUT-97 (D-039 (1)); see §16 OQ-ARCH-15.
+- **Paths and timing classes (reworded v1.0.16, NUT-118 SEC-04).** From STORY-02.04: an IP over its limit is refused
+  after the `IP` row only (no read, no `ACCOUNT` row, 0 Argon2id). Below the IP limit, known and unknown identifiers
+  take one path and one timing class: both rows and the read before the decision, whether the outcome is an
+  `ACCOUNT` trip or a password check (AC-4, AC-8). The IP-trip path is shorter, but it reveals only that the caller's
+  own IP is over its limit, never whether an account exists (SEC-07). NUT-97 AC-5 and AC-8, where they describe the
+  IP-trip path, are superseded by NUT-118 AC-D (rule 4: the NUT-97 tests that pin the old order are rewritten in
+  STORY-02.04). Until STORY-02.04 merges, every attempt that passed the schema takes all three steps (NUT-97 as
+  written, D-039 (1)). See §16 OQ-ARCH-15 for what the short-circuit does and does not stop.
 - The read is a lookup on the unique `username` or `email` index (`uq_app_user_username`, `uq_app_user_email`; both
   columns are kept lower-case by a CHECK). It never hashes the identifier or the password. The `ACCOUNT` key input is
   the account id, or the normalised identifier when no account matches, never the raw input. Identifiers longer than
   `IDENTIFIER_MAX_LENGTH` are already refused before this point (`login-service.ts`; the #74 decision stays in
   NUT-97's Dev Record).
+
+**Reset-request throttle (`RESET_REQUEST`; AUTH-04 STORY-02.04, NUT-118 AC-D rule 3; v1.0.16, NUT-118 SEC-03).** The
+counting rule is fixed here so that the throttle itself cannot become an enumeration oracle (CWE-204):
+- **Order:** Zod parse → `IP` row recorded and counted → **refuse if over** (no `EMAIL` row, no read, no mail) →
+  `EMAIL` row recorded and counted → **refuse if over** → only then the `app_user` read and, for a known email, the
+  mail (C43 idempotency key, C45 synthetic recipients). Nothing reads `app_user` before the throttle decision.
+- **Key input:** the `EMAIL` key is the HMAC of the **submitted** email, trimmed and lower-cased. It is never an account
+  id and never derived from a read, unlike the login `ACCOUNT` key.
+- **Counting:** every request that passed Zod counts on each key it reaches (the `IP` row always; the `EMAIL` row
+  unless the `IP` key refused first), whether the email exists, the mail was sent or the request was refused. The
+  count is every row of the action and key in the sliding 60-minute window; **`success` is not read** for
+  `RESET_REQUEST` (unlike `LOGIN`, which counts `success = false` rows only). Limits: 5 per key; refused when the
+  count is greater than 5, as for login.
+- **Answers:** a refusal is the identical `RATE_LIMITED` answer with `retryAfter` 3600 (§6), whichever key tripped. An
+  accepted request gives the identical answer for a known and an unknown email (EAC-2). Insert-then-count, fail
+  closed, purge on write and logging (`key_type` only, no IP or email) are as for the other actions on the helper.
+- **Below the throttle**, a known and an unknown email must also share one timing class (SEC-06; STORY-02.04 Dev
+  Context in §16).
 
 **Sign-up throttle (v1.0.9, NUT-17 SEC-01; S2, built next to AUTH-06).** AUTH-06 counts failed logins only, so on its
 own it never limits registration. Each accepted sign-up costs one Argon2id hash (about 19 MiB and 70–140 ms of CPU,
@@ -1328,6 +1357,7 @@ Reviewers flag any `redirects()` entry as a Major finding.
 | Boundary | Threat | STRIDE | Mitigation |
 |----------|--------|--------|------------|
 | B1 browser ↔ app | Credential stuffing / brute force | S | AUTH-06 throttle per account + IP; common-password list; generic login error |
+| B1 | Targeted lockout of a known account's login and reset request (v1.0.16, NUT-118 SEC-01) | D | `IP` short-circuit (STORY-02.04) limits one IP to one locked account per window; residual (one IP, one account, indefinitely) accepted only behind Vercel Authentication, HS-4 re-review trigger (§15, §16 OQ-ARCH-15) |
 | B1 | Session theft, CSRF | S, T | HttpOnly Secure SameSite=Lax cookies; origin checks on actions and Better Auth; CSP with nonce |
 | B1 | IDOR: reading another user's diary or food | I | `userId` from session in every repository; `NOT_FOUND` for others' IDs; cross-user test per function |
 | B1 | Account / email enumeration | I | Uniform register/reset responses; login error does not say which field |
@@ -2140,7 +2170,8 @@ the sprint in every cell matches the PRD.
 | JS budget creep (NUT-14 PRF-01; updated v1.0.8) | The floor shared by every route is 170.34 KiB of 200 (NUT-17 head 24202b9), so a route has about 30 KiB for its own code. `/register` was 225.35 KiB before the lazy-schema rule | Measurement in §7; lazy form schemas (§7 "Form routes"); compiled `cn` tables cut the floor by about 19 KiB; CI check with the Zod-in-first-load assertion | [#35](https://github.com/sankumar76/Nutrelia-App/issues/35) (first S2 enabler); [#47](https://github.com/sankumar76/Nutrelia-App/issues/47) (before the first S2 Diary client-code story) |
 | Preview test mailbox readable after Vercel's perimeter is passed (NUT-13 SEC-PM-01, Major from STORY-02.03; RISK-020) | Takeover of preview accounts through live reset links; real addresses exposed | C45 synthetic recipients only, C46 `DEV_PAGES_KEY` gate, C42 retention and backup exclusion, C47 checklist line; HS-1 to HS-3 (§8, v1.0.9) | EPIC-02 "Preview outbox hardening" enabler before STORY-02.03; [#67](https://github.com/sankumar76/Nutrelia-App/issues/67), [#68](https://github.com/sankumar76/Nutrelia-App/issues/68), [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
 | Registration not throttled until S2 (NUT-17 SEC-01, Major accepted under D-013) | Argon2 CPU and memory exhaustion, Neon storage fill, User ID or email squatting | Sign-up throttle (§8, v1.0.9) with AUTH-06; preview behind Vercel Authentication until both merge | product-owner places it in S2 (STORY-02.05 or its own story) |
-| Distributed lockout of a known account: 5 or more IPs keep it locked in 15-minute windows (v1.0.15, OQ-ARCH-15 residual) | A tester cannot log in while the attack lasts | Invite-only preview behind Vercel Authentication; the `IP` short-circuit (§16 OQ-ARCH-15) removes the single-IP case | Review before any public launch (product-manager, reviewer-security) |
+| Targeted lockout of a known account (OQ-ARCH-15 residual; **corrected v1.0.16, NUT-118 SEC-01**; the v1.0.15 "5 or more IPs" wording was wrong). `LOGIN` `IP` and `ACCOUNT` limits are equal (5 per 15 min), so **one IP** keeps one known account's login locked indefinitely: 5 wrong passwords per window, repeated as the rows age out together, and the victim's own refused attempts extend the lock. `RESET_REQUEST` (5 per hour per `IP` and per `EMAIL`) lets the same IP block the "Reset my password" way out (NUT-118 AC-B). k IPs, or k IPv6 /64s (a host often holds a /56 = 256 or a /48 = 65,536 of them), lock k accounts. The `IP` short-circuit (NUT-118 AC-D) only stops one IP from locking more than one account per window | The victim cannot log in or request a reset while the attack lasts | **Accepted only while every deployment that runs login or reset is behind Vercel Authentication** (Standard Protection, D-031): no outside party can reach `/login` or `/forgot-password`. **Pre-launch design option (SEC-01 (3); product-owner decides, an AUTH-06 interpretation; not a condition for STORY-02.04):** replace the single `ACCOUNT` key with an `ACCOUNT_IP` pair key (account id plus IP or IPv6 /64, 5 per 15 min) and add a per-account key across all IPs with a higher limit (config, for example 20 per 15 min); optionally a completed password reset starts a fresh account window. Cost: new `key_type` values (an enum migration), no new table | **Re-review trigger:** before any deployment that runs login or reset becomes reachable without Vercel Authentication, including the production domain (HS-4, §9.5), not only "before public launch" (reviewer-security, product-owner; master records the perimeter-bound acceptance in the risk register and decision log) |
+| Shared `ACCOUNT` key links a User ID and an email (v1.0.16, NUT-118 SEC-08; pre-existing in NUT-97, not caused by AC-D). An attacker with 2 IPs alternates 3 + 3 attempts on a User ID and an email; the 6th refusal shows that both belong to one existing account. A single IP stays masked by its own `IP` key | Links two identifiers of one account; the victim's account is locked as a side effect | Same perimeter acceptance as the row above; the `ACCOUNT_IP` pair-key option above narrows it | Same trigger as the row above (pre-launch review) |
 | Throttle and outbox rows on the preview are never purged by the daily job (Vercel cron runs on production only) | `auth_attempt` and `email_outbox` grow; old links linger | Purge on write for both tables; read filter on the outbox (§8, v1.0.9) | The S2 throttle story and the hardening story |
 | Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
 
@@ -2173,8 +2204,8 @@ support? The architecture default, if nothing is decided, is the block message o
 
 **OQ-ARCH-15 (v1.0.14 amended, C66; owner product-owner with reviewer-security; needed before STORY-02.04 is Ready,
 not a NUT-97 blocker).** AUTH-06 locks per account as well as per IP. Under NUT-97 AC-5 every attempt records its
-`ACCOUNT` row, even when its IP is already over the limit. So one IP can keep a known User ID locked indefinitely
-(a lockout denial of service, threat B1). The architecture recommends refusing an over-limit `IP` before the account
+`ACCOUNT` row, even when its IP is already over the limit. So one IP can keep any number of known accounts locked
+indefinitely (a lockout denial of service, threat B1). The architecture recommends refusing an over-limit `IP` before the account
 read, so that a locked IP adds no further `ACCOUNT` rows. This reveals nothing about existence, because no account has
 been read. It is a behaviour change, so it goes into a later story (STORY-02.04 reuses the helper) or a follow-up, never
 as a new NUT-97 AC (D-039 (1)). The architecture default, if nothing is decided, is NUT-97 as written.
@@ -2183,15 +2214,51 @@ helper, for every action whose first key is `IP` (`LOGIN`, `SIGNUP`, and `RESET_
 inserts and counts the `IP` row first. When that row is over its limit, the attempt is refused at once with the
 action's identical answer and fixed `retryAfter`: no account read, no `ACCOUNT`, `EMAIL`, `USERNAME` or `GLOBAL` row,
 and 0 Argon2id. Existence stays hidden, because nothing has been read. The only thing the shorter timing reveals is
-that the caller's own IP is over its limit, which the caller already knows. One IP then cannot keep another person's
-login, reset request or sign-up locked. The same denial would otherwise arrive with `RESET_REQUEST`'s `EMAIL` key.
-Testable statement: from an IP that is over its limit, 20 further attempts against a known account add 0 `ACCOUNT`
-rows and that account still logs in from another IP. **Recommended landing:** one AC in STORY-02.04, which adds
+that the caller's own IP is over its limit, which the caller already knows. ~~One IP then cannot keep another
+person's login, reset request or sign-up locked.~~ **Corrected v1.0.16 (NUT-118 SEC-01):** the short-circuit stops one
+IP from locking **more than one** account per window; it does not stop one IP from locking one known account (§15).
+The same many-account denial would otherwise arrive with `RESET_REQUEST`'s `EMAIL` key.
+~~Testable statement: from an IP that is over its limit, 20 further attempts against a known account add 0 `ACCOUNT`
+rows and that account still logs in from another IP.~~ (Superseded by the v1.0.16 statement below, SEC-02: it fails
+when the IP went over its limit against that same account.) **Recommended landing:** one AC in STORY-02.04, which adds
 `RESET_REQUEST` to the same helper and would otherwise ship the same denial. Fallback: a 1-point follow-up enabler
-in the same sprint as STORY-02.04. Never a NUT-97 AC (D-039 (1)). The NUT-97 login order stays as written. **Residual
-risk:** an attacker with 5 or more IPs can still keep a known account locked in 15-minute windows. This is inherent
-in a per-account lock. It is accepted for the invite-only v1.0 behind Vercel Authentication, and it is reviewed
-before any public launch (§15).
+in the same sprint as STORY-02.04. Never a NUT-97 AC (D-039 (1)). The NUT-97 login order stays as written.
+~~Residual risk: an attacker with 5 or more IPs can still keep a known account locked in 15-minute windows … reviewed
+before any public launch.~~ (Superseded by the v1.0.16 residual below.)
+
+**v1.0.16 status (2026-12-15).** Placed by the product-owner as NUT-118 AC-D (consistency-report §8.4).
+reviewer-security confirmed rules 1 to 4 with conditions (`docs/06-reviews/NUT-118-design/security.md`, 5181c46: no
+existence oracle, no timing leak of existence, no bypass, SEC-07). The architecture part of those conditions is
+below; the AC-D text is the scrum-master's, the consistency report the product-owner's, and the risk acceptance
+master's.
+
+**Residual risk (corrected v1.0.16, SEC-01).** AC-D limits one IP to locking **one** account per window, instead of
+any number. The residual: **one IP can keep one known account's login and reset request locked indefinitely**, with 5
+attempts per window (login 15 min, reset 60 min), because the `IP` and per-account limits are equal and their rows age
+out together; k IPs lock k accounts, and IPv6 /64 rotation makes that cheap. It is **acceptable only while every
+deployment that runs login or reset is behind Vercel Authentication** (Standard Protection, D-031). **Re-review
+trigger:** before any deployment that runs login or reset becomes reachable without Vercel Authentication, including
+the production domain (HS-4), not "before public launch". The pre-launch design option and SEC-08 are in §15.
+
+**Corrected AC-D testable statement (v1.0.16, SEC-02; replaces the v1.0.15 statement; for the scrum-master to quote
+in NUT-118 AC-D).** Limits as configured: `LOGIN` `IP` and `ACCOUNT` 5 per 15 min, `RESET_REQUEST` `IP` and `EMAIL`
+5 per 60 min, refused when the count is greater than 5; an injectable clock moves the window.
+- **(a) Short-circuit (login).** IP A makes 5 failed login attempts against identifiers other than known account K (a
+  mix of known and unknown). Then 20 further login attempts from A against K each return the identical
+  `RATE_LIMITED` answer (`retryAfter` 900, the NUT-97 AC-1 text), add 20 `IP` rows and 0 `ACCOUNT` rows, and make 0
+  `app_user` reads and 0 Argon2id calls. K then logs in with the correct password from IP B.
+- **(b) Residual pinned, not a defect (login).** IP A makes 5 failed login attempts against K. K's correct password
+  from IP B is then refused with the identical `RATE_LIMITED` answer while A's 5 rows are in the window, and is
+  accepted once they have left it.
+- **(c) Parallel.** 10 simultaneous login attempts from one fresh IP make at most 5 `app_user` reads and write at
+  most 5 `ACCOUNT` rows.
+- **(d) Reset request, the same cases.** (a) IP A makes 5 reset requests for other emails (known and unknown); 20
+  further requests from A for K's email each return the identical `RATE_LIMITED` answer (`retryAfter` 3600), add 20
+  `IP` rows and 0 `EMAIL` rows, make 0 `app_user` reads and send no mail; a request for K's email from IP B is then
+  accepted. (b) 5 requests from A for K's email; a request for K's email from IP B is refused while A's rows are in the
+  window. (c) Known versus unknown email (SEC-03): 6 requests for a known email and 6 for an unknown email, each
+  request from its own fresh IP: requests 1 to 5 of each get the identical accepted answer, request 6 of each gets the
+  identical `RATE_LIMITED` answer (`retryAfter` 3600), and each email key then holds 6 rows.
 
 **Open questions:** OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
 formats are as in ADR-006 (by 22 Dec).
@@ -2225,6 +2292,28 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.16 (2026-12-15; Jira NUT-118; reviewer-security design review 5181c46).**
+  - **scrum-master (NUT-118 / STORY-02.04):** replace the AC-D testable statement with the §16 "Corrected AC-D
+    testable statement" (a) to (d), and the AC-D residual-risk line with the §16 "Residual risk (corrected v1.0.16)"
+    text (SEC-01, SEC-02). Add to AC-D rule 3 the §8 "Reset-request throttle" order and counting rule (SEC-03). Add
+    these Dev Context lines (quote, do not re-derive):
+    1. "**No `IP` key, no short-circuit (SEC-05):** when the request has no `IP` key (`local`, `ci`, header absent or
+       not an IP), there is no short-circuit and the attempt goes to the account step (login) or the `EMAIL` step
+       (reset); a missing key is never treated as over the limit. When the preview's shared fallback `IP` key is used,
+       log one `auth.throttle.ip_fallback` event (fixed name; request ID and the existing fields only, no IP and no
+       identifier), so a header misconfiguration that turns the short-circuit into a global refusal is visible in the
+       logs and Sentry. A `ci` test covers the no-IP path for `LOGIN` and `RESET_REQUEST`."
+    2. "**Reset request, one timing class below the throttle (SEC-06, EAC-2):** a known and an unknown email take one
+       timing class, not only one response text. Either the send (outbox row or Resend call) runs off the response
+       path, or both paths do equal work. QA records the medians for both, as for NUT-97 AC4-05. C45 synthetic
+       recipients still apply."
+    3. "**§8 wording (SEC-04):** §8 rule 4 and 'Login throttle order' (v1.0.16) already describe the `IP`
+       short-circuit; NUT-97 AC-5 and AC-8, where they describe the IP-trip path, are superseded by AC-D."
+  - **product-owner:** consistency-report §8.4, restate the AC-D claim and residual as in §16 (SEC-01 (1)). Re-accept
+    the corrected residual, or choose the §15 `ACCOUNT_IP` pair-key option now (SEC-01 (3); not needed for 02.04).
+  - **master:** risk register and decision log entry for the corrected residual, accepted only while every deployment
+    that runs login or reset is behind Vercel Authentication, with the HS-4 re-review trigger (SEC-01 (2)).
+  - **qa-engineer:** cases (a) to (d) above; SEC-06 timing medians; AC5-06 flips as AC-D rule 4 says.
 - **v1.0.15 (2026-12-15; Jira NUT-1, NUT-19, NUT-97; PR #95).**
   - **developer (PR #95 fix pass, C54 (a)):** implement §8 "Sentry contract" rules T1 to T8 exactly as written. They
     replace the fix-list rows #1 (SEC-01), #2 (QLT-01), #4 (SEC-03), #5 (SEC-04) and #8 (QLT-05). Row #3 (QLT-02,
