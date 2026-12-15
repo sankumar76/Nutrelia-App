@@ -38,7 +38,7 @@ describe("AC-5: coverage gate on src/lib/**", () => {
     expect(failed).toEqual({ ok: false, error: { code: "VALIDATION", message: "Invalid" } });
     // exactOptionalPropertyTypes: an absent field must be absent, not `undefined`
     expect("fieldErrors" in (failed.ok ? {} : failed.error)).toBe(false);
-    const withFields = fail("VALIDATION", "Invalid", { email: ["required"] });
+    const withFields = fail("VALIDATION", "Invalid", { fieldErrors: { email: ["required"] } });
     expect(withFields.ok ? null : withFields.error.fieldErrors).toEqual({ email: ["required"] });
   });
 
@@ -49,7 +49,7 @@ describe("AC-5: coverage gate on src/lib/**", () => {
   });
 
   it("AC5-07 failFromError carries code, message and field errors from the typed error", () => {
-    const error = new AppError("CONFLICT", "Already exists", { name: ["taken"] });
+    const error = new AppError("CONFLICT", "Already exists", { fieldErrors: { name: ["taken"] } });
     expect(failFromError(error)).toEqual({
       ok: false,
       error: { code: "CONFLICT", message: "Already exists", fieldErrors: { name: ["taken"] } },

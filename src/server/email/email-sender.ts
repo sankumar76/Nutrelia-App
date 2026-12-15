@@ -81,7 +81,9 @@ export function validateMessage(input: unknown): Result<EmailMessage> {
     return fail(
       "VALIDATION",
       messages.Email.invalidMessage,
-      Object.fromEntries(fields.map((field) => [field, ["Email.fieldInvalid"]])),
+      {
+        fieldErrors: Object.fromEntries(fields.map((field) => [field, ["Email.fieldInvalid"]])),
+      },
     );
   }
   return ok(parsed.data);

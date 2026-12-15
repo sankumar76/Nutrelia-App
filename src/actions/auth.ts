@@ -40,9 +40,9 @@ function refusal(failure: RegisterFailure, t: Translate): Result<never> {
     case "underage":
       return underAge(t);
     case "password_common":
-      return fail("VALIDATION", t("validation"), { password: [t("passwordCommon")] });
+      return fail("VALIDATION", t("validation"), { fieldErrors: { password: [t("passwordCommon")] } });
     case "username_taken":
-      return fail("VALIDATION", t("validation"), { username: [t("usernameTaken")] });
+      return fail("VALIDATION", t("validation"), { fieldErrors: { username: [t("usernameTaken")] } });
     case "account_conflict":
       // One code, one status, one text, no field: the same for an email that already has an account
       // and for any rejection that belongs to no field.
@@ -58,7 +58,7 @@ function refusal(failure: RegisterFailure, t: Translate): Result<never> {
 
 /** The block message (AC-2): form-level text, also on the date field so a client can tell it apart. */
 function underAge(t: Translate): Result<never> {
-  return fail("VALIDATION", t("underAge"), { dateOfBirth: [t("underAge")] });
+  return fail("VALIDATION", t("underAge"), { fieldErrors: { dateOfBirth: [t("underAge")] } });
 }
 
 /** The submitted date of birth as the schema will read it, without trusting the input's shape. */
@@ -94,7 +94,7 @@ export async function registerAction(input: unknown): Promise<Result<never>> {
       errors["dateOfBirth"] === undefined && check === "invalid"
         ? { ...errors, dateOfBirth: [t("dateOfBirthInvalid")] }
         : errors;
-    return fail("VALIDATION", t("validation"), withDate);
+    return fail("VALIDATION", t("validation"), { fieldErrors: withDate });
   }
 
   const outcome = await registerUser(parsed.data, today);
@@ -129,11 +129,9 @@ export async function loginAction(input: unknown): Promise<Result<never>> {
   const t = await getTranslations("Auth.login.errors");
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(
-      "VALIDATION",
-      t("validation"),
-      toTexts(zodFieldErrors(parsed.error), t, isLoginErrorKey),
-    );
+    return fail("VALIDATION", t("validation"), {
+      fieldErrors: toTexts(zodFieldErrors(parsed.error), t, isLoginErrorKey),
+    });
   }
 
   const outcome = await loginUser(parsed.data);

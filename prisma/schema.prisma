@@ -169,3 +169,43 @@ model EmailOutbox {
   @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_email_outbox_created_at_id")
   @@map("email_outbox")
 }
+
+enum AuthAttemptAction {
+  LOGIN
+  SIGNUP
+  RESET_REQUEST
+  VERIFY_RESEND
+
+  @@map("auth_attempt_action")
+}
+
+enum AuthAttemptKeyType {
+  ACCOUNT
+  EMAIL
+  USERNAME
+  IP
+  GLOBAL
+
+  @@map("auth_attempt_key_type")
+}
+
+/// One throttled attempt (AUTH-06 and the sign-up throttle, architecture sections 5.1 and 8). The key
+/// is an HMAC-SHA256 of the account id, email, User ID or client IP: no raw value is ever stored.
+/// Rows older than 24 hours are deleted on write by `src/server/rate-limit`; the table is keyed by
+/// value, not by user, so there is no foreign key by design.
+model AuthAttempt {
+  id          Int                @id @default(autoincrement())
+  action      AuthAttemptAction
+  keyType     AuthAttemptKeyType @map("key_type")
+  /// Hex HMAC-SHA256 of the key input; never the input itself.
+  keyHash     String             @map("key_hash")
+  /// Set once the outcome is known; `false` while the attempt is in flight or when it failed.
+  success     Boolean            @default(false)
+  attemptedAt DateTime           @default(now()) @map("attempted_at") @db.Timestamptz(3)
+
+  // The window count: one key, newest first.
+  @@index([action, keyType, keyHash, attemptedAt(sort: Desc)], map: "idx_auth_attempt_action_key_type_key_hash_attempted_at")
+  // The purge on write.
+  @@index([attemptedAt], map: "idx_auth_attempt_attempted_at")
+  @@map("auth_attempt")
+}

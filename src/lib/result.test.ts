@@ -14,17 +14,56 @@ describe("result (AC-5)", () => {
   });
 
   it("includes fieldErrors when given", () => {
-    expect(fail("VALIDATION", "Invalid", { name: ["too_long"] })).toEqual({
+    expect(fail("VALIDATION", "Invalid", { fieldErrors: { name: ["too_long"] } })).toEqual({
       ok: false,
       error: { code: "VALIDATION", message: "Invalid", fieldErrors: { name: ["too_long"] } },
     });
   });
 
+  it("includes retryAfter and requestId when given, and no other optional key (NUT-97 AC-18 c)", () => {
+    expect(fail("RATE_LIMITED", "Wait", { retryAfter: 900 })).toEqual({
+      ok: false,
+      error: { code: "RATE_LIMITED", message: "Wait", retryAfter: 900 },
+    });
+    expect(fail("INTERNAL", "Oops", { requestId: "req-1" })).toEqual({
+      ok: false,
+      error: { code: "INTERNAL", message: "Oops", requestId: "req-1" },
+    });
+    const all = fail("RATE_LIMITED", "Wait", {
+      fieldErrors: { a: ["b"] },
+      retryAfter: 60,
+      requestId: "req-2",
+    });
+    expect(all).toEqual({
+      ok: false,
+      error: {
+        code: "RATE_LIMITED",
+        message: "Wait",
+        fieldErrors: { a: ["b"] },
+        retryAfter: 60,
+        requestId: "req-2",
+      },
+    });
+  });
+
+  it("copies no key that is not set, so a serialised result holds no undefined (AC-18 c)", () => {
+    const result = fail("NOT_FOUND", "Missing", {});
+    expect(Object.keys(!result.ok ? result.error : {})).toEqual(["code", "message"]);
+  });
+
   it("converts a typed error into a failed result", () => {
-    const error = new AppError("CONFLICT", "Already exists", { id: ["duplicate"] });
+    const error = new AppError("CONFLICT", "Already exists", { fieldErrors: { id: ["duplicate"] } });
     expect(failFromError(error)).toEqual({
       ok: false,
       error: { code: "CONFLICT", message: "Already exists", fieldErrors: { id: ["duplicate"] } },
+    });
+  });
+
+  it("passes the retryAfter and requestId of a typed error through unchanged", () => {
+    const error = new AppError("RATE_LIMITED", "Wait", { retryAfter: 3600, requestId: "req-3" });
+    expect(failFromError(error)).toEqual({
+      ok: false,
+      error: { code: "RATE_LIMITED", message: "Wait", retryAfter: 3600, requestId: "req-3" },
     });
   });
 

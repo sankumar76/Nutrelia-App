@@ -61,9 +61,11 @@ describe("outcomeOf for the register form", () => {
 
   it("maps field errors to messages in tab order and focuses the first (AC-2, AC-5)", () => {
     const result = fail("VALIDATION", "Check the form.", {
-      password: ["Use at least 8 characters with a letter and a number."],
-      username: ["That User ID is taken. Try another."],
-      unknown: ["ignored"],
+      fieldErrors: {
+        password: ["Use at least 8 characters with a letter and a number."],
+        username: ["That User ID is taken. Try another."],
+        unknown: ["ignored"],
+      },
     });
     expect(registerOutcome({ result })).toEqual({
       kind: "fields",
@@ -76,7 +78,7 @@ describe("outcomeOf for the register form", () => {
   });
 
   it("uses the first message of a field", () => {
-    const result = fail("VALIDATION", "x", { email: ["first", "second"] });
+    const result = fail("VALIDATION", "x", { fieldErrors: { email: ["first", "second"] } });
     expect(registerOutcome({ result })).toMatchObject({
       messages: [{ field: "email", message: "first" }],
     });
@@ -93,7 +95,7 @@ describe("outcomeOf for the register form", () => {
   it.each([
     ["an INTERNAL result", fail("INTERNAL", "Something went wrong.")],
     ["a VALIDATION result without field errors", fail("VALIDATION", "x")],
-    ["a VALIDATION result with only unknown fields", fail("VALIDATION", "x", { other: ["y"] })],
+    ["a VALIDATION result with only unknown fields", fail("VALIDATION", "x", { fieldErrors: { other: ["y"] } })],
     ["an unauthenticated result", fail("UNAUTHENTICATED", "x")],
   ])("maps %s to the server-failure summary", (_name, result) => {
     expect(registerOutcome({ result })).toEqual({ kind: "internal" });
@@ -114,8 +116,10 @@ describe("outcomeOf for the log-in form (AC-1, AC-3, AC-4, UX 4.4)", () => {
 
   it("maps field errors to the first field in tab order, focus on it (AC-4)", () => {
     const result = fail("VALIDATION", "x", {
-      password: ["Enter your password."],
-      identifier: ["Enter your User ID or email."],
+      fieldErrors: {
+        password: ["Enter your password."],
+        identifier: ["Enter your User ID or email."],
+      },
     });
     expect(loginOutcome({ result })).toEqual({
       kind: "fields",
@@ -164,12 +168,14 @@ describe("isSummaryVisible", () => {
 
 describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
   it("is the block when the date field carries the block sentence, whatever else came with it", () => {
-    const result = fail("VALIDATION", UNDER_AGE, { dateOfBirth: [UNDER_AGE] });
+    const result = fail("VALIDATION", UNDER_AGE, { fieldErrors: { dateOfBirth: [UNDER_AGE] } });
     expect(registerOutcome({ result })).toEqual({ kind: "underage" });
   });
 
   it("is an ordinary field error when the date field carries another sentence (AC-4)", () => {
-    const result = fail("VALIDATION", "Check.", { dateOfBirth: ["Enter a valid date of birth."] });
+    const result = fail("VALIDATION", "Check.", {
+      fieldErrors: { dateOfBirth: ["Enter a valid date of birth."] },
+    });
     expect(registerOutcome({ result })).toEqual({
       kind: "fields",
       focus: "dateOfBirth",
@@ -179,9 +185,7 @@ describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
 
   it("lists the date of birth between email and password in tab order", () => {
     const result = fail("VALIDATION", "Check.", {
-      password: ["p"],
-      dateOfBirth: ["d"],
-      email: ["e"],
+      fieldErrors: { password: ["p"], dateOfBirth: ["d"], email: ["e"] },
     });
     expect(registerOutcome({ result })).toMatchObject({
       messages: [
