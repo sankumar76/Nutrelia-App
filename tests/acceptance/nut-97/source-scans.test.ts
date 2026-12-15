@@ -146,7 +146,7 @@ describe("AC17-02 the query builder only", () => {
     expect(
       offenders(
         THROTTLE_FILES,
-        /\$queryRaw|\$executeRaw|\$queryRawUnsafe|\$executeRawUnsafe|Prisma\.sql|Prisma\.raw/,
+        /\$queryRaw|\$executeRaw|Prisma\.sql|Prisma\.raw/,
       ),
     ).toEqual([]);
     expect(
