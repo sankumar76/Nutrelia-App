@@ -64,12 +64,24 @@ export function parseClientIp(forwardedFor: string | null | undefined): string |
     .join(":")}::/64`;
 }
 
+/** The /64 prefix of `::1` (and `::`), the form `parseClientIp` gives the IPv6 loopback address. */
+const IPV6_LOOPBACK_PREFIX = "0:0:0:0::/64";
+
+/** True for 127.0.0.0/8 and the IPv6 loopback prefix: a request from the machine itself. */
+function isLoopback(parsed: string): boolean {
+  return parsed.startsWith("127.") || parsed === IPV6_LOOPBACK_PREFIX;
+}
+
 /**
  * What the `IP` key hashes. On `local` and `ci`, which nobody else can reach, a missing address
- * means no `IP` key. On the preview it falls into one shared key, so removing the header never
- * removes the limit (fail closed).
+ * means no `IP` key, and so does a loopback address: `next start` and `next dev` fill in the
+ * socket address (`::1` or `127.0.0.1`) when a request carries none, so without this every
+ * browser test and every developer would share one key. A header that a test sets itself to a
+ * non-loopback address is used as given. On the preview, where the platform sets the header, a
+ * missing address falls into one shared key, so removing the header never removes the limit (fail
+ * closed), and a loopback address is a normal key.
  */
 export function clientIpKeyInput(parsed: string | undefined, appEnv: AppEnv): string | undefined {
-  if (parsed !== undefined) return parsed;
-  return appEnv === "preview" ? MISSING_IP_KEY_INPUT : undefined;
+  if (appEnv === "preview") return parsed ?? MISSING_IP_KEY_INPUT;
+  return parsed === undefined || isLoopback(parsed) ? undefined : parsed;
 }

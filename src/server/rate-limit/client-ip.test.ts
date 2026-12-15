@@ -70,6 +70,21 @@ describe("clientIpKeyInput (NUT-97 AC-13)", () => {
     expect(clientIpKeyInput("203.0.113.7", "preview")).toBe("203.0.113.7");
   });
 
+  it("gives no IP key for a loopback address on local and ci, the address the Next server fills in itself", () => {
+    for (const env of ["local", "ci"] as const) {
+      expect(clientIpKeyInput("127.0.0.1", env)).toBeUndefined();
+      expect(clientIpKeyInput("127.1.2.3", env)).toBeUndefined();
+      expect(clientIpKeyInput(parseClientIp("::1"), env)).toBeUndefined();
+      expect(clientIpKeyInput(parseClientIp("::ffff:127.0.0.1"), env)).toBeUndefined();
+    }
+  });
+
+  it("keeps a loopback address as a normal key on the preview, and other private ranges everywhere", () => {
+    expect(clientIpKeyInput("127.0.0.1", "preview")).toBe("127.0.0.1");
+    expect(clientIpKeyInput("10.0.0.5", "ci")).toBe("10.0.0.5");
+    expect(clientIpKeyInput("198.18.4.4", "local")).toBe("198.18.4.4");
+  });
+
   it("gives no IP key when the address is missing on local and ci", () => {
     expect(clientIpKeyInput(undefined, "local")).toBeUndefined();
     expect(clientIpKeyInput(undefined, "ci")).toBeUndefined();
