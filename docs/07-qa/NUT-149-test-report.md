@@ -44,10 +44,10 @@ Before: `last = migrations.at(-1)` must be `_profile`, `at(-2)` must be `_auth_t
 ## 3. Regression and quality checks
 | Suite | Command | Total | Passed | Failed | Notes |
 |-------|---------|-------|--------|--------|-------|
-| QA acceptance, final head | `npx vitest run tests/acceptance/nut-149 --maxWorkers=2` | see section 9 | | | |
+| QA acceptance, final tests (0645404) | `npx vitest run tests/acceptance/nut-149 --maxWorkers=2` | 4 files, 56 tests | 56 | 0 | 279 s |
 | Full suite on `3b867be` | `npm test -- --maxWorkers=2` | 148 files, 3398 tests | 3397 | 0 | 1 todo (pre-existing). Coverage gate met, `src/lib` lines 99.26 %. 727 s on a busy machine. Developer's baseline 144 files, 3341 tests; QA adds 4 files, 56 tests |
-| Type check | `npx tsc --noEmit` | | exit 0 | | final head |
-| Lint | `npm run lint` via `locked3.sh` | | exit 0 | | final head, section 9 |
+| Type check | `npx tsc --noEmit` | | exit 0 | | head 0645404 |
+| Lint | `npm run lint` via `locked3.sh` | | exit 0 | | head 0645404 (ESLint and Prettier) |
 | Build | not run | | | | no `src/` change; the CI e2e job runs `vercel-build` (migration applied) |
 | e2e | not run | | | | none added, no shared e2e infrastructure touched (NF-1: `git diff origin/master -- src package.json package-lock.json .github` is empty) |
 
@@ -100,4 +100,4 @@ Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 1.
 | H-3 | Only if H-2 failed: after the owner statement and `prisma migrate resolve --applied 20261215190000_database_timezone_utc`, the next build is green | Build log |
 
 ## 10. Final head and CI
-(filled in after the push)
+QA tests and this report were pushed to `feat/NUT-149-db-timezone-utc`; the head of the test code is `0645404`. **CI run [49653704723](https://github.com/sankumar76/Nutrelia-App/actions/runs/49653704723) on 0645404: success**, jobs quality ([152933157651](https://github.com/sankumar76/Nutrelia-App/actions/runs/49653704723/job/152933157651), full suite with the new tests and the drift check), security ([152933158005](https://github.com/sankumar76/Nutrelia-App/actions/runs/49653704723/job/152933158005)) and e2e (chromium) ([152935805650](https://github.com/sankumar76/Nutrelia-App/actions/runs/49653704723/job/152935805650), `vercel-build` applies the migration). The commit that adds the CI figures to this report changes documents only.
