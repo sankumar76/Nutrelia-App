@@ -261,8 +261,9 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
     const tables = await database.db.$queryRaw<{ tablename: string }[]>(Prisma.sql`
       SELECT tablename FROM pg_tables WHERE schemaname = 'public'`);
     const names = tables.map((table) => table.tablename);
-    expect(names).not.toContain("auth_attempt");
-    // `profile` arrives with NUT-19 (STORY-03.01); later stories' tables are still absent.
+    // `profile` arrives with NUT-19 (STORY-03.01) and `auth_attempt` with NUT-97 (STORY-02.05);
+    // later stories' tables are still absent.
+    expect(names).toContain("auth_attempt");
     expect(names).not.toContain("weight_entry");
   });
 
@@ -287,14 +288,16 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
     );
   });
 
-  it("AC1-09 ten parallel sign-ups with one User ID: exactly one account, nine clean refusals, no 500, no half user", async () => {
+  // Five, not ten: the sign-up throttle (NUT-97) answers a sixth attempt on one User ID or email within the hour, and
+  // concurrent attempts may all be counted before any decision, so five is the most that always reaches the unique index.
+  it("AC1-09 five parallel sign-ups with one User ID: exactly one account, four clean refusals, no 500, no half user", async () => {
     const username = `Race_${made().username.slice(-8)}`;
     const results = await Promise.all(
-      Array.from({ length: 10 }, () => register({ ...made(), username })),
+      Array.from({ length: 5 }, () => register({ ...made(), username })),
     );
     expect(results.filter((entry) => entry.redirected !== undefined)).toHaveLength(1);
     const refusals = results.filter((entry) => entry.result !== undefined);
-    expect(refusals).toHaveLength(9);
+    expect(refusals).toHaveLength(4);
     for (const { result } of refusals) {
       expect(result.error?.code, JSON.stringify(result)).not.toBe("INTERNAL");
       expect(["VALIDATION", "CONFLICT"]).toContain(result.error?.code);
@@ -306,10 +309,10 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
     await expectNoHalfUsers();
   });
 
-  it("AC1-09 ten parallel sign-ups with one email: exactly one account and the others get the generic conflict", async () => {
+  it("AC1-09 five parallel sign-ups with one email: exactly one account and the others get the generic conflict", async () => {
     const email = made().email;
     const results = await Promise.all(
-      Array.from({ length: 10 }, () => register({ ...made(), email })),
+      Array.from({ length: 5 }, () => register({ ...made(), email })),
     );
     expect(results.filter((entry) => entry.redirected !== undefined)).toHaveLength(1);
     for (const { result } of results.filter((entry) => entry.result !== undefined)) {

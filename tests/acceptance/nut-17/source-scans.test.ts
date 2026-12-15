@@ -211,7 +211,9 @@ describe("AC9-09 secrets and configuration", () => {
     expect(schema).toMatch(/BETTER_AUTH_SECRET:\s*z\.string\(\)\.min\(MIN_AUTH_SECRET_LENGTH\)/);
     expect(schema).toMatch(/MIN_AUTH_SECRET_LENGTH\s*=\s*32/);
     // Deliberate change (NUT-97 AC-18 b): the throttle key joins the base object, required everywhere.
-    expect(schema).toMatch(/RATE_LIMIT_HMAC_SECRET:\s*z\.string\(\)\.min\(MIN_AUTH_SECRET_LENGTH\)/);
+    expect(schema).toMatch(
+      /RATE_LIMIT_HMAC_SECRET:\s*z\.string\(\)\.min\(MIN_AUTH_SECRET_LENGTH\)/,
+    );
   });
 
   it(".env.example lists BETTER_AUTH_SECRET with an empty value (git blob, never the working copy)", () => {
@@ -313,6 +315,8 @@ describe("X-03 / X-04 layers, codes, types", () => {
       "INTERNAL",
       "UNAUTHENTICATED",
       "EMAIL_UNVERIFIED",
+      // NUT-97: the sign-up throttle (architecture section 6 lists it for the throttled actions).
+      "RATE_LIMITED",
     ]);
     const providerCodes = new Set([
       "USER_ALREADY_EXISTS",

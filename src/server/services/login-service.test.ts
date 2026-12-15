@@ -99,15 +99,17 @@ describe("loginUser: the throttle (NUT-97)", () => {
     expect(mocks.findAccountId).toHaveBeenLastCalledWith("email", "qa.user@example.test");
   });
 
-  it("does not fold the case of a malformed identifier, so a look-alike never reaches an account (AC-3)", async () => {
+  it("does not read the database for a malformed identifier, so a look-alike or a control character never reaches an account (AC-3)", async () => {
     mocks.throttleLogin.mockImplementation(
       async ({ findAccountId }: { findAccountId: () => Promise<unknown> }) => {
-        await findAccountId();
+        expect(await findAccountId()).toBeUndefined();
         return ALLOWED;
       },
     );
-    await loginUser({ identifier: "\u212Aelvin", password: "pw" }, CLIENT);
-    expect(mocks.findAccountId).toHaveBeenLastCalledWith("username", "\u212Aelvin");
+    for (const identifier of ["\u212Aelvin", "san\u0000kumar", "san\nkumar"]) {
+      await loginUser({ identifier, password: "pw" }, CLIENT);
+    }
+    expect(mocks.findAccountId).not.toHaveBeenCalled();
   });
 
   it("an allowed correct log-in settles the rows as a success and signs in once (AC-5)", async () => {

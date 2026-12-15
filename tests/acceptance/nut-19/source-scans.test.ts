@@ -62,7 +62,10 @@ describe("AC3-06 wiring: the server decides what today is, once per request", ()
   it("registerAction reads today from todayInZone(DEFAULT_TIME_ZONE) exactly once and passes it on", () => {
     expect(action.match(/todayInZone\(/gu)).toHaveLength(1);
     expect(action).toMatch(/todayInZone\(DEFAULT_TIME_ZONE\)/u);
-    expect(action).toMatch(/registerUser\(parsed\.data, today\)/u);
+    // The client address (NUT-97) is the third argument; today is still the one read above.
+    expect(action).toMatch(
+      /registerUser\(parsed\.data, today, \{ clientIp: await readClientIp\(\) \}\)/u,
+    );
   });
 
   it("the age check comes before the schema parse and before the service call in registerAction", () => {
@@ -170,12 +173,15 @@ describe("AC9-04 the migration is expand-only and ordered after the last NUT-18 
   const migrations = readdirSync(join(ROOT, "prisma/migrations"))
     .filter((n) => /^\d{14}_/u.test(n))
     .sort();
-  const last = migrations.at(-1) ?? "";
+  // The profile migration is the one under test; later stories add migrations after it (NUT-97: auth_attempt).
+  const profileIndex = migrations.findIndex((n) => n.endsWith("_profile"));
+  const last = migrations[profileIndex] ?? "";
 
-  it("is the newest migration, named _profile, with a timestamp after the auth tables", () => {
+  it("is named _profile, directly after the auth tables migration, with a later timestamp", () => {
+    expect(profileIndex).toBeGreaterThan(0);
     expect(last).toMatch(/_profile$/u);
-    expect(migrations.at(-2)).toMatch(/_auth_tables$/u);
-    expect(last.slice(0, 14) > (migrations.at(-2) ?? "").slice(0, 14)).toBe(true);
+    expect(migrations[profileIndex - 1]).toMatch(/_auth_tables$/u);
+    expect(last.slice(0, 14) > (migrations[profileIndex - 1] ?? "").slice(0, 14)).toBe(true);
   });
 
   it("contains only CREATE TYPE, CREATE TABLE and ADD CONSTRAINT (no DROP, RENAME, SET NOT NULL, or data statement)", () => {

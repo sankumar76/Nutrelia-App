@@ -19,6 +19,11 @@ const { redirect } = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next-intl/server", async () => (await import("../support/intl")).intlServerMock());
+// The action reads the client address from the request headers (NUT-97); there is no request here,
+// and the throttle treats a missing address as no IP key on `ci`.
+vi.mock("../../src/server/rate-limit/request-ip", () => ({
+  readClientIp: () => Promise.resolve(undefined),
+}));
 
 type GlobalWithDb = typeof globalThis & { nutreliaDb?: { $disconnect(): Promise<void> } };
 const errors = messages.Auth.register.errors;
@@ -62,6 +67,16 @@ async function submit(
 }
 
 const tables = async () => (await snapshotDatabase(database.db)).tables;
+
+/**
+ * Every table except `auth_attempt`. The sign-up throttle (NUT-97) records an attempt before the
+ * account is written and keeps the row when the write fails: a failed attempt still counts, by design.
+ */
+const tablesWithoutThrottle = async () => {
+  return Object.fromEntries(
+    Object.entries(await tables()).filter(([name]) => name !== "auth_attempt"),
+  );
+};
 
 interface Orphans {
   usersWithoutProfile: number;
@@ -493,7 +508,7 @@ describe("AC1-05, AC1-06, AC7-04 failure injection with real SQL: all or nothing
   it.each(["profile", "auth_account", "auth_session"])(
     "a failure inserting into %s leaves zero rows in every table, a generic INTERNAL answer with no SQL, no date and no value, and no half-state",
     async (table) => {
-      const before = await tables();
+      const before = await tablesWithoutThrottle();
       const canary = "1987-06-05";
       const remove = await injectFault(table);
       const input = form({ dateOfBirth: canary });
@@ -520,7 +535,7 @@ describe("AC1-05, AC1-06, AC7-04 failure injection with real SQL: all or nothing
       ]) {
         expect(text, secret).not.toContain(secret);
       }
-      expect(await tables()).toEqual(before);
+      expect(await tablesWithoutThrottle()).toEqual(before);
       // No half-state blocks the User ID or the email afterwards.
       expect(await submit(input)).toBe("redirected");
       expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });

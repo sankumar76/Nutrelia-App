@@ -103,10 +103,14 @@ export async function loginUser(
     decision = await throttleLogin({
       clientIp: client.clientIp,
       identifier: routed.value,
-      // Only a well-formed identifier is case-folded, so a look-alike (the Kelvin sign) never
-      // reaches an account; the read is the same single statement either way.
+      // A malformed value (a look-alike such as the Kelvin sign, a control character) can never
+      // belong to an account, and the database would refuse some of them (NUL), so it is not read.
+      // Format is public, so this tells nobody whether an account exists. A well-formed one is
+      // one indexed read, the same statement for a known and an unknown identifier (AC-3).
       findAccountId: () =>
-        findAccountId(routed.path, routed.wellFormed ? routed.value.toLowerCase() : routed.value),
+        routed.wellFormed
+          ? findAccountId(routed.path, routed.value.toLowerCase())
+          : Promise.resolve(undefined),
     });
   } catch (error) {
     // The throttle logged `auth.throttle.failed` already; anything else is logged here.

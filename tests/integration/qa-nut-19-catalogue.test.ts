@@ -200,8 +200,12 @@ describe("AC9-05 the migration on a database that already has users", () => {
         .$executeRaw`INSERT INTO auth_account (id, account_id, provider_id, user_id, password, updated_at)
         VALUES (${`acc_${id}`}, ${id}, 'credential', ${id}, ${hash}, now())`;
     }
-    for (const statement of statements(folders[profile] ?? ""))
-      await database.db.$executeRaw(Prisma.sql([statement]));
+    // The profile migration is the one under test; the migrations after it (NUT-97 adds auth_attempt,
+    // which the log-in throttle reads and writes) are applied too, as every real database has them.
+    for (const folder of folders.slice(profile)) {
+      for (const statement of statements(folder))
+        await database.db.$executeRaw(Prisma.sql([statement]));
+    }
 
     vi.resetModules();
     vi.stubEnv("APP_ENV", "ci");
