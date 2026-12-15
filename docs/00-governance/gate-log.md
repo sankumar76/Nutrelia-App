@@ -1418,3 +1418,13 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - All four reviewers approve, all three round 1 Majors are fixed and confirmed by the reviewers who raised them, both QA defects are verified fixed with mutation evidence, and the code head reviewed is the code merged.
 - The remaining gaps belong to a dormant control; a hard stop before the first Sentry dependency protects users fully and costs nothing now, while another fix round would hold every Sprint 2 merge.
 - The #99 flake is unrelated to this diff; D-023 (1) handles it without blocking this story.
+
+---
+
+## Story gate (lean G6+G7) · NUT-114 e2e sharding per browser (PRF-02) · PR #98 — **GO, auto-pass (lean rule)**
+
+- **Date:** 2026-12-15 · **Recorded by:** orchestrator (lean §3.6 auto-pass) · **Head reviewed:** 193d4bf (code); 6056702 adds QA docs only
+- **Verdicts:** standards APPROVE WITH COMMENTS (r2 `standards-r2.md` e475e9c: 0/0/0/1/3, STD-01 Major fixed); quality APPROVE WITH COMMENTS (r1: QLT-01/02 Minor, fixed in 193d4bf); performance APPROVE WITH COMMENTS (r1, PRF-01 Info); security APPROVE (r1); QA **ACCEPT** (round 2, 0 defects).
+- **Auto-pass conditions:** every verdict APPROVE/AWC ✅ · 0 open Blocker/Critical/Major ✅ · QA ACCEPT, every AC passed or explicitly post-merge (AC-1 push half, AC-2 Firefox/WebKit, AC-3 ≤12 min, >8 min tripwire) ✅ · regression green: G5 at 193d4bf (tsc 0, lint 0, unit 141 files / 3,159 passed), PR CI 49625922982 green (Chromium 1,226 passed / 11 skipped = baseline) ✅ · no rebuttal pending (STD-06 settled by architect v1.0.17 §9.2; PRF-04 floor wording amended) ✅
+- **Merge steps:** (1) C74 (#99 AC6-10 flake fix) on `master` first (D-041 (3)); (2) `git merge origin/master` into the branch, CI green on the new head with a scope re-check (`ci.yml`, tests, README only); (3) squash subject `ci(e2e): shard the e2e job per browser (PRF-02) [NUT-114]` with a clean body (STD-04); (4) QA reads the first green `master` push run for the post-merge ACs.
+- **Accepted as-is:** STD-04 handled at squash; STD-05/08/09 Info; PRF-01 imbalance (watch R-3 on first push run).
