@@ -3,9 +3,9 @@
 | Field | Value |
 |-------|-------|
 | Owner | qa-engineer |
-| Version | 0.1 (2026-12-15, design only: no code written, no build, no test and no server was run; every case is a plan) |
-| Story | NUT-115, ACs AC-1..AC-10 (the ux-expert's Q29-AC-1..10 word for word; Jira is the source), Sprint 2, 2 points, Ready for Dev (G4 CONDITIONAL GO, D-039). Executes first in lane B; NUT-115 blocks NUT-107 (one worktree). Branch of this document: `qa/NUT-115-NUT-107-test-design` (documents only) |
-| Based on | Jira NUT-115 (description, Dev Context, PO comment 15146 with its binding amendments); ux-spec 0.9.6 sections 4.1, 4.4, 4.5 R-1, **4.6**, 7 (`--fs-input`), 8; `docs/07-qa/test-plan.md` (sections 10, 12, 13, 15); NUT-114 sharding (PRF-02). Repository facts below were read on `origin/master` 1e312b5 (read-only) |
+| Version | 0.2 (2026-12-15, design only; adds AC-11 and AC-12 and the landscape half of AC-8 per PO assumption **A-PO-115** and ux-spec 0.9.8 section 4.6.1; closes OQ-1 and OQ-2; no code written, no build, test or server was run). 0.1 was the AC-1..AC-10 design |
+| Story | NUT-115, ACs AC-1..AC-12 (Q29-AC-1..10 word for word from the ux-expert; AC-11 and AC-12 are assumption A-PO-115, pending Santhosh; Jira is the source), Sprint 2, 2 points, Ready for Dev (G4 CONDITIONAL GO, D-039). Executes first in lane B; NUT-115 blocks NUT-107 (one worktree). Branch of this document: `qa/NUT-115-NUT-107-test-design` (documents only) |
+| Based on | Jira NUT-115 (description, Dev Context, PO comment 15146 with its binding amendments); ux-spec 0.9.8 sections 4.1, 4.4, 4.5 R-1, **4.6, 4.6.1**, 7 (`--fs-input`), 8; Jira NUT-115 as re-validated by the PO (AC-5 and AC-10 clarifications, **AC-11, AC-12, AC-8 widened to portrait and landscape**, comment 15280); `docs/07-qa/test-plan.md` (sections 10, 12, 13, 15); NUT-114 sharding (PRF-02). Repository facts below were read on `origin/master` 1e312b5 (read-only) |
 | Companion | `docs/07-qa/NUT-107-test-cases.md` (same components; section 5 here is the shared overlap rule) |
 | Next step | Execution after the developer's G5: capture the baseline on the merge-base, automate exactly these cases, run all three engines and the full regression, write `docs/07-qa/NUT-115-test-report.md`. **AC-8 is recorded "pending human check, owner Santhosh", never PASS** (G-8, D-039 (2), C69) |
 
@@ -47,7 +47,10 @@
 | R-6 | Tailwind `md` (48 rem) and the `--tap` query (768 px) disagree for a person who raised the browser's default font size | Medium x Low | AC2-06 (static), EXP-1 (Firefox pref), recorded not gating |
 | R-7 | `maximum-scale` or `user-scalable=no` is added to "fix" zoom, breaking WCAG 1.4.4 | High x Low | AC7-01, AC7-02, M5 |
 | R-8 | The pin tests (F-5) are loosened wholesale instead of allowing the one exception | High x Medium | Section 9 mutation set P-1..P-5 |
-| R-9 | iPhone in **landscape** is 667 to 932 CSS px wide; most current models are wider than 767 px there, so fields are 14 px and iOS Safari still zooms on focus. AC-2 requires 14 px from 768 px, AC-8 does not name the orientation | High x Medium | AC8-04 records it; Open question OQ-2 (not a defect against the ACs) |
+| R-9 | iPhone in **landscape** is 667 to 932 CSS px wide; most current models are wider than 767 px there. **Ruled (4.6.1, A-PO-115):** `--fs-input` is also 16 px under `(pointer: coarse) and (max-height: 500px)`. The risk now is that the new condition is wrong: later in the cascade than the `min-width: 768px` block so it loses; copied per component; matching tablets or desktops; or not matching in WebKit or Firefox | High x Medium | AC11-00..09, AC12-01..05, M11..M13 |
+| R-13 | **Landscape box height:** at 844 x 390 the width rule gives a 40 px box, but 16 px text has a 24 px line: 24 + padding 16 + border 2 = 42 px under `py-2`, so the box grows to 42 (44 when invalid) unless vertical padding is reduced under the new condition (4.6.1 says the 24 px line "fits in 40 px" only with reduced padding) | Medium x High | AC11-04 (prediction, confirm in the baseline), OQ-8 |
+| R-14 | **Emulation limits:** Playwright's Firefox does not support `isMobile`; in Chromium `(pointer: coarse)` is driven by `isMobile`, not by `hasTouch` alone; WebKit behaviour is not established. A case can pass vacuously if the media condition never matched | High x High | AC11-00 precondition guard on every context, per-engine evidence labels |
+| R-15 | **Soft keyboard on an Android tablet** shrinks the layout viewport (landscape 1280 x 800 can drop under 500 px high while a field is focused), so text could flip 14 to 16 px while typing; the ruling assumed tablets stay at 768 px high or more | Low x Medium | AC12-05, EXP-6 (observation) |
 | R-10 | The size is set per screen (`className="text-sm"` on a field) instead of through the shared component | Medium x Medium | AC9-01..05 |
 | R-11 | A placeholder or long value widens the field or wraps, or is cut at 320 px | Medium x Low | AC3-02, AC6-04, AC7-02 |
 | R-12 | NUT-97 (PR #100) disables the password input in the locked state; a disabled control may skip a rule (`disabled:` variants, `opacity`) and compute another size | Medium x Medium | CMB-03 |
@@ -95,7 +98,9 @@ Each AC is read as Given the control at the stated width and state, When rendere
 | AC1-07 | The same measure in each of the three engines | cross-engine | E3 | 1 | identical values; any engine difference is a Sev-2 defect (D-022) |
 | AC1-08 | **Registry-driven:** for every route in `e2e/routes.ts` (guest and signed-in, as `contextOptionsFor` says), enumerate typed-text controls (`input` except hidden, checkbox, radio, button, submit, image, range, color, file; plus `textarea`, `select`, `[role=combobox]`) inside `main`; at 360 each is `16px`, at 1280 each is `14px` | data-driven | E3 | 1 | later forms are covered by adding a registry row, as in NUT-16. Sensitivity case: a fixture page with a 14 px input at 360 is reported (the check can fail) |
 
-### AC-2 (Q29-AC-2): 14 px at 768 and 1280 px; 767 to 768 is the only switch point
+### AC-2 (Q29-AC-2): 14 px at 768 and 1280 px; 767 to 768 is the only width switch point
+
+Read as the amended AC says, in a **normal (mouse, tall) window**: every AC-2 case runs in the default desktop context (fine pointer). The one other exception is AC-11; its contexts are in the AC-11 section.
 
 | ID | Case | Technique | Level | P | Expected |
 |----|------|-----------|-------|---|----------|
@@ -171,7 +176,46 @@ QA records **"human check pending, owner Santhosh, on the Sprint 2 review packag
 | AC8-01 | T5 (NUT-148) text is in the review package checklist and contains the steps of section 8, including portrait, landscape, both screens and the device facts to record | review | 1 | complete |
 | AC8-02 | Preview prerequisite: the preview deployment serves the story head (commit SHA in the deployment equals the merged SHA; QA reads it from the deployment, not from memory) | review | 1 | same SHA |
 | AC8-03 | Result recorded in the Dev Record or the sprint review checklist, with device, iOS version, browser, orientation and the 6 fields | review | 1 | present before C62 is closed |
-| AC8-04 | Landscape and wide iPhones (R-9): the same steps in landscape; if zoom occurs there it is **not** an AC failure (AC-2 mandates 14 px from 768) but a gap in the ruling, raised as OQ-2 | H | 2 | recorded |
+| AC8-04 | **Landscape is a pass criterion (AC-8 widened, ux-spec 4.6.1).** The landscape step of section 8 on `/register` (4 fields) and `/login` (2 fields): a zoom in landscape is an AC-8 failure, not an open question. The landscape half rests on A-PO-115: if Santhosh declines, AC-8 reverts to portrait only and a landscape zoom is a known limit in the review package. QA records the two halves separately (portrait, landscape) so either outcome is readable | H | 1 | pending human check; each orientation recorded |
+| AC8-05 | Optional, only if an iPad is at hand (4.6.1 says iPadOS Safari does not zoom on focus and asks the delivery lead to confirm it on this device check): tap a field in portrait and landscape at 14 px and record. A zoom there would make the ruling's tablet assumption false and is raised to ux-expert, not failed against AC-8 | H | 3 | recorded |
+
+### AC-11 (Q29-AC-11, assumption A-PO-115): 16 px on touch phones in landscape
+
+The rule (4.6.1): `--fs-input` is also 16 px under `@media (pointer: coarse) and (max-height: 500px)`, written once where the token is defined. Decision table (expected text size; box height stays by width):
+
+| Width | Pointer | Height | Size | Example context |
+|-------|---------|--------|------|-----------------|
+| below 768 | any | any | 16 | 360 x 740, 667 x 375 touch, 767 x 900 mouse |
+| 768 or more | coarse | 500 or less | **16** | 844 x 390, 932 x 430, 800 x 500 touch |
+| 768 or more | coarse | above 500 | 14 | 1024 x 768 touch, 844 x 501 touch |
+| 768 or more | fine | any height | 14 | 1280 x 800, 1280 x 400, 768 x 1024 mouse |
+
+Contexts are created inside the test with `browser.newContext({ viewport, isMobile: true, hasTouch: true })` (touch) or the default context (mouse), with `storageState: GUEST`. In Chromium `isMobile` is what makes `(pointer: coarse)` match (`hasTouch` alone does not), and Playwright's Firefox does not support `isMobile` (R-14).
+
+| ID | Case | Technique | Level | P | Expected |
+|----|------|-----------|-------|---|----------|
+| AC11-00 | **Precondition guard on every touch context, before any size is read:** `matchMedia("(pointer: coarse)").matches` and `matchMedia("(pointer: coarse) and (max-height: 500px)").matches` equal the table's expectation. If an engine cannot produce a coarse pointer (Firefox: `isMobile` unsupported; WebKit: to be established at execution), the 844 and 932 contexts are reported "not emulable in this engine", a documented engine limit as in `keyboard.ts`, never a silent skip and never counted as a pass; that engine's evidence is then AC11-06 (static) plus AC11-02 (the width rule at 667 x 375, which needs no pointer) | vacuity guard | E3 | 1 | guard true, or reported |
+| AC11-01 | Touch contexts **844 x 390** and **932 x 430** (the new condition, width 768 or more): every in-scope control of `/register` and `/login` computes exactly `16px` (default, filled, focused, error, password revealed; line height `24px`) | decision table | E3 (Chromium, WebKit if emulable) | 1 | `16px` |
+| AC11-02 | Touch context **667 x 375** (the width rule, below 768): `16px`; also one page rotated 667 x 375 to 844 x 390 and back (live media query) | EP | E3 | 1 | `16px` in both |
+| AC11-03 | **Boundaries of the height condition** (touch, width 844): heights 499, 500 (16 px) and 501 (14 px); of the width rule at height 390: 767 and 768 (both 16 px); at height 501: 767 (16) and 768 (14). Also every integer height 380 to 520 in one test (resize, no reload) | BVA on two axes | E3 | 1 | 16 for height 500 or less, 14 above, at width 768 or more |
+| AC11-04 | Box geometry in the AC-11 contexts: height by width (**40 px** at 844 and 932, since width is 768 or more; 44 px at 667), text not clipped (`scrollHeight <= clientHeight`, and line height + padding + border <= height), no layout shift on focus (AC6-05 method). **Prediction (R-13, OQ-8): 42 px (invalid 44) if vertical padding is not reduced under the condition**; if so Sev-2 against AC-12's "heights stay as AC-6" | oracle | E3 | 1 | 40 / 44 as stated |
+| AC11-05 | Placeholder (injected as in AC3-01) follows the size in the landscape contexts; labels, hints, errors and the line keep their AC-5 sizes there (the new condition changes field text only) | regression | E3 | 2 | placeholder 16 px, others per AC-5 |
+| AC11-06 | **Static (A), once per run:** parse `globals.css` with `tests/design/css-tokens.ts`: `--fs-input` is declared at `:root` (16px), in `@media (min-width: 768px)` (14px) and in a block whose normalised prelude is `@media (pointer: coarse) and (max-height: 500px)` (16px); **the coarse block comes after the `min-width` block** (cascade order, M11); `--tap` is not changed by the new block; whitespace and the `(max-height:500px)` spelling are normalised before comparing. Sensitivity: strings with the blocks reversed, with `(max-height: 600px)`, or without `pointer: coarse` are each reported | decision | A | 1 | holds |
+| AC11-07 | **Written once:** no `pointer: coarse`, `max-height` or `[@media(...)]` variant text in any component under `src/` (the AC9 scan extended); components read only `--fs-input` | scan | A | 1 | none outside `globals.css` |
+| AC11-08 | Gallery: the same states (default, invalid, disabled) on `/dev/components` at 844 x 390 touch | EP | E3 | 2 | `16px` |
+| AC11-09 | Engines: Chromium is the binding engine for the emulated contexts; WebKit runs the same contexts and its guard result (AC11-00) is recorded; Firefox runs the 667 x 375 width case and the static case only | cross-engine | E3 | 1 | evidence labelled per engine ("emulated", "width rule only", "static only") |
+
+### AC-12 (Q29-AC-12, assumption A-PO-115): tablets and desktops stay at 14 px
+
+| ID | Case | Technique | Level | P | Expected |
+|----|------|-----------|-------|---|----------|
+| AC12-01 | Touch context **1024 x 768** (coarse pointer, height above 500): controls compute exactly `14px`, box 40, line height `21px`; the guard asserts `(pointer: coarse)` is true and `(max-height: 500px)` false | decision table | E3 | 1 | `14px` |
+| AC12-02 | Mouse contexts **768 x 1024** and **1280 x 800** (and the AC-2 widths 768 and 1280): exactly `14px`, box 40 | decision table | E3 | 1 | `14px` |
+| AC12-03 | **Short mouse window:** 1280 x 400, 1280 x 300 and 900 x 500 with the default fine pointer (a desktop window keeps 14 px at any height); the guard asserts `(pointer: fine)` | negative | E3 | 1 | `14px` |
+| AC12-04 | Box heights stay as AC-6 in all AC-12 contexts: 40 px, text not clipped, no shift on focus | oracle | E3 | 1 | as AC-6 |
+| AC12-05 | Tablet soft-keyboard forecast (R-15): touch 1280 x 800 context, focus a field, resize to 1280 x 450 and back; read size, height and rect shift. **Observation**, not asserted against the ACs: it shows whether text changes size mid-typing | exploratory | E3 | 3 | recorded (EXP-6) |
+
+Gate treatment: AC-11 and AC-12 are labelled **A-PO-115** in the report. They run and are reported with their own result; if Santhosh declines the assumption they become not applicable and the other AC-2 cases stay (AC12-01..03 would still hold). Whether an unconfirmed assumption holds the story gate is the orchestrator's and master's decision, not QA's.
 
 ### AC-9 (Q29-AC-9): one source, `--fs-input` only
 
@@ -214,9 +258,10 @@ The AC presupposes NUT-107/108 are in place, but the plan runs NUT-115 first (Ji
 |----|---|---|
 | CMB-01 | `aria-required="true"` on exactly the required inputs, and the line present once, **at 360, 768 and 1280**, in all three engines, **with the fields at 16 / 14 px**; the line sits above the first field in a form whose fields are now larger | E3 |
 | CMB-02 | The line is `14px` at 360, 767, 768, 1280 (AC5-04) and not field text (it must not become 16 px below 768 because it lives near the fields) | E3 |
-| CMB-03 | **With NUT-97 merged:** locked log-in state: the disabled password input computes `16px` below 768 and `14px` from 768 (R-12), keeps `aria-required="true"`; DOM order is Alert, line, first field; one `role="alert"`; the line is not inside it | E3 |
+| CMB-03 | **With NUT-97 merged:** locked log-in state: the disabled password input computes `16px` below 768 and in the AC-11 touch landscape contexts, and `14px` from 768 in a normal window (R-12), keeps `aria-required="true"`; DOM order is Alert, line, first field; one `role="alert"`; the line is not inside it | E3 |
 | CMB-04 | Register refusal (sign-up throttle, NUT-97 AC-15) and the under-18 Alert: order summary, line, fields; line count 1; no size change | E3 |
 | CMB-05 | Whole-form geometry at 360 with the line, summary and 16 px fields: no sideways scroll, submit button still reachable, nothing clipped | E3 |
+| CMB-06 | Landscape phone (844 x 390, touch) with both stories in place: fields `16px`, the line `14px` (it is not field text), `aria-required` intact, summary, line and fields in order, no sideways scroll, the form reachable by scrolling in the short viewport | E3 |
 
 **NUT-97 file overlap (read from `gh api pulls/100/files`, 80+ files).** Direct text conflicts expected where NUT-115 or NUT-107 touch the same file: `src/components/auth/password-field.tsx` (97 adds `lockedBy` and `disabled`), `src/components/auth/login-form.tsx` (97 adds `id`/`lockedBy` props on the summary and fields; 107 adds the line between the summary and the first field), `src/messages/en.json` (both add strings), `src/components/auth/login-form.test.tsx` and `register-form.test.tsx`, `e2e/nut-18-login*.spec.ts`. NUT-115 itself only touches `input.tsx`, `globals.css`, the gallery, tests and (by inheritance) `PasswordField` and `AuthTextField`, so its textual risk is low; its **semantic** overlap is CMB-03 and the baseline: whichever of #100 and NUT-115 merges second must re-measure. Per the scrum-master, NUT-97 does its UI task last and merges `origin/master` first, so the conflict is expected to land on the NUT-97 side; QA runs CMB-01..05 after whichever story merges last.
 
@@ -226,7 +271,8 @@ The AC presupposes NUT-107/108 are in place, but the plan runs NUT-115 first (Ji
 |----|---------|-------|-----------------|
 | EXP-1 | Browser default font size and breakpoint drift (R-6) | Firefox with `firefoxUserPrefs` setting the default size to 20 px (a `test.use({ launchOptions })` describe), then Chromium via a changed default size if available; read size and `--tap` at 768 to 960 | whether text size and box height switch at different widths; recorded, not gating |
 | EXP-2 | States mashing | error, revealed password, long values, autofill (Chromium autofill preview), paste, IME, browser back and forward, bfcache, resize while focused | size or height changes, field widening |
-| EXP-3 | Landscape phone and tablets | 667 x 375, 844 x 390, 932 x 430, 820 x 1180, 1024 x 768 | the width at which text turns 14 px vs what a phone user sees (R-9); input to OQ-2 |
+| EXP-3 | Landscape phone and tablets | 667 x 375, 844 x 390, 932 x 430, 820 x 1180, 1024 x 768, touch and mouse | which size each shows; the cascade order of the two media blocks; anything the AC-11/12 table does not cover |
+| EXP-6 | Soft keyboard shrinking the viewport (R-15) | touch tablet context 1280 x 800: focus a field, `setViewportSize` to 1280 x 450 and back; a phone portrait 390 x 844 to 390 x 400 | text flipping size mid-typing, clipping, shift, focus loss; an observation for ux-expert (OQ-9) |
 | EXP-4 | The date field per engine | Chromium, Firefox, WebKit; keyboard entry of a year; picker; clipped segments at 16 px in 44 px | clipping, height, focus ring (NUT-113) |
 | EXP-5 | Text-only zoom and OS text scaling | browser minimum font size, 200 % text zoom | clipping of 24 px line inside 44 px box |
 
@@ -245,10 +291,11 @@ Device and build facts to record first: iPhone model, iOS version, browser (Safa
 5. Repeat steps 2 and 4 on `/login` (User ID or email, Password).
 6. After each tap, if the page did zoom, note which field, and whether you had to pinch to get back (that is a failure of AC-8).
 7. **Baseline (optional, strengthens the result):** if an earlier preview (Sprint 1 build) is still available, tap one field there first; Q29 came from the zoom seen at the Sprint 1 review, so it should zoom there and not here. Without it the result still counts.
-8. **Landscape (AC8-04):** rotate and repeat step 2 on both screens. Record what you see; a zoom in landscape is reported as an open question, not as an AC-8 failure.
+8. **Landscape (AC8-04), a pass criterion:** rotate the phone, reload so the page is laid out in landscape, and repeat steps 2 to 4 on both screens (Register: User ID, Email, Date of birth, Password; Log in: both fields). **A zoom in landscape is an AC-8 failure.** Record portrait and landscape as two separate results. (The landscape half depends on assumption A-PO-115; if Santhosh declines it, AC-8 is portrait only and a landscape zoom is accepted as a known limit.)
+8a. Optional, with an iPad: step 2 in portrait and landscape; record it (AC8-05).
 9. Optional precise check for someone with a Mac: Safari Web Inspector on the phone, `window.visualViewport.scale` stays `1` after each focus.
 
-Recording template: `AC-8 | date | tester | device | iOS | browser | portrait: register 4/4 no zoom, login 2/2 no zoom | landscape: ... | PASS / FAIL`.
+Recording template: `AC-8 | date | tester | device | iOS | browser | portrait: register 4/4 no zoom, login 2/2 no zoom | landscape: register 4/4, login 2/2 | iPad (optional): ... | PASS / FAIL`.
 
 ## 9. Pins that must change on purpose, and how QA proves each still bites
 
@@ -265,27 +312,29 @@ Found by grep at 1e312b5. Rule from the story and D-038: change **to allow the o
 
 ## 10. Mutation set (scratch clone, never committed)
 
-M1 `text-base md:text-sm` on Input (R-1) must fail AC1-01. M2 `--text-base: var(--fs-input)` must fail AC5-05. M3 `--fs-input: 16px` at every width must fail AC2-01. M4 switch at 767 (`max-width: 767px`) and at 769 must fail AC2-02/03. M5 `maximumScale: 1` in the viewport export must fail AC7-01/02. M6 `py-3` on Input must fail AC6-03/01. M7 token removed from `Input` must fail AC1, AC4-01, AC9. M8 `className="text-sm"` on a field in a page must fail AC9-01. M9 `placeholder:text-sm` must fail AC3-01 (Chromium). M10 line height changed to 1.25 must fail AC1-05/AC6-03.
+M1 `text-base md:text-sm` on Input (R-1) must fail AC1-01. M2 `--text-base: var(--fs-input)` must fail AC5-05. M3 `--fs-input: 16px` at every width must fail AC2-01. M4 switch at 767 (`max-width: 767px`) and at 769 must fail AC2-02/03. M5 `maximumScale: 1` in the viewport export must fail AC7-01/02. M6 `py-3` on Input must fail AC6-03/01. M7 token removed from `Input` must fail AC1, AC4-01, AC9. M8 `className="text-sm"` on a field in a page must fail AC9-01. M9 `placeholder:text-sm` must fail AC3-01 (Chromium). M10 line height changed to 1.25 must fail AC1-05/AC6-03. M11 the `(pointer: coarse) and (max-height: 500px)` block placed **before** the `min-width: 768px` block (same specificity, later wins) must fail AC11-01 at 844 x 390 and AC11-06. M12 the condition written as `(max-height: 500px)` without `pointer: coarse` must fail AC12-03 (a mouse window of 1280 x 400 turns 16 px). M13 the condition copied into `Input` as a per-component class instead of the one token declaration must fail AC11-07 and AC9.
 
 ## 11. Execution plan (to be run at the execution phase; nothing was run for this design)
 
 1. Baseline: check out the merge-base, `npm ci`, `npm run build`, run the measure spec with `--grep @baseline`, store goldens.
 2. Story head: `npm run build` (hold the shared build lock), `npx vitest run tests/acceptance/nut-115`, then `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-*.spec.ts --retries=0` (use `--workers=2` on a loaded machine and record both runs).
 3. Full regression: `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run test:e2e` (Chromium) and the all-browser run. Review the six pins of section 9 in the diff.
-4. S-level mutations M1..M10 in a scratch clone. M-level screenshots. Exploratory charters. Report and defects (Jira Bug linked to NUT-115 plus a GitHub issue, DEF numbers checked on every branch first, test-plan section 11).
+4. S-level mutations M1..M13 in a scratch clone. M-level screenshots. Exploratory charters. Report and defects (Jira Bug linked to NUT-115 plus a GitHub issue, DEF numbers checked on every branch first, test-plan section 11).
 5. Severity guide: AC-1/2/6/7 failing in any engine Sev-2; AC-9 scan finding Sev-3 (also a review finding); engine difference Sev-2; text clipping Sev-2; AC-5 drift of a non-field element Sev-2; ellipsis (OQ-5) and invalid height (OQ-7) Sev-4 observations.
 
 ## 12. Open questions and issues for other roles
 
 | ID | To | Question or issue | QA treatment meanwhile |
 |----|----|-------------------|------------------------|
-| OQ-1 | product-owner | AC-10 reads "NUT-107/108 behaviour is unchanged", but NUT-115 lands first (Jira: NUT-115 blocks NUT-107). At NUT-115's head there is no `aria-required` or line to keep. Confirm the two-half reading (AC10-01 now, AC10-02 in the combined run) | Half A recorded PASS or FAIL on its own, half B "pending combined run" |
-| OQ-2 | ux-expert, product-owner | iPhone landscape is 667 to 932 px wide; widths of 768 px and more get 14 px, which iOS still zooms. AC-2 and AC-8 as written do not cover it (R-9) | Recorded in AC8-04 and EXP-3, never failed against the AC; the ruling may need a coarse-pointer condition, which is theirs to decide |
+| OQ-1 | product-owner | **CLOSED: the PO confirmed the two-half reading of AC-10 and AC-5 (Jira, 2026-12-15).** Original question: AC-10 reads "NUT-107/108 behaviour is unchanged", but NUT-115 lands first (Jira: NUT-115 blocks NUT-107). At NUT-115's head there is no `aria-required` or line to keep. Confirm the two-half reading (AC10-01 now, AC10-02 in the combined run) | Half A recorded PASS or FAIL on its own, half B "pending combined run" |
+| OQ-2 | ux-expert, product-owner | **CLOSED by ux-spec 0.9.8 4.6.1 and Jira AC-11, AC-12 and AC-8 (landscape).** Remaining condition: the ruling is assumption A-PO-115 until Santhosh confirms | AC-11 and AC-12 cases run and are labelled "A-PO-115" in the report; if declined they are removed as not applicable and AC-8 is portrait only |
 | OQ-3 | product-owner, developer | AC-3 has no real subject on the in-scope screens (F-4). Suggest a placeholder sample in the gallery so the rule has a standing instance | QA injects a placeholder (AC3-01) |
 | OQ-4 | ux-expert | AC-4: should a native `<select>` option follow the select's 16 px or stay 14 px? The OS popup ignores both | Recorded per engine |
 | OQ-5 | ux-expert, developer | ux-spec 4.6 "Width impact" says long values and placeholders end with an ellipsis. `Input` sets no `text-overflow`; a focused input scrolls instead | Observation only (AC3-02) |
 | OQ-6 | developer (via PO) | Dev Context suggests `text-base md:text-sm`, which gives 14 px in this repo (F-1); the token must be applied some other way (a `text-(length:--fs-input)` utility, an `@utility`, or a rule in `globals.css`) | Flagged now so it does not cost a review round |
 | OQ-7 | product-owner | Baseline invalid inputs may be 41 px high at 768 px and more (F-2, prediction) which is 1 px over the AC-6 figure, and the 1 px growth on invalid is a small shift | Confirmed or dropped by AC5-00 / AC6-02; pre-existing, not charged to NUT-115 |
+| OQ-8 | product-owner, developer | R-13: under the new condition AC-12 and 4.6.1 say box heights stay as AC-6 (40 px at 844 x 390, by width), but with `py-2` the natural height of a 24 px line is 42 px (44 when invalid). The developer must reduce vertical padding under the same condition (4.6: "padding reduced to fit, never added") or the box-height criterion fails | AC11-04 reads the height; predicted failure if the padding is unchanged |
+| OQ-9 | ux-expert | R-14 and R-15: the 4.6.1 ruling can be verified by emulation in Chromium (and in WebKit only if a coarse pointer can be matched there); Firefox cannot emulate `isMobile`. Android tablets with the soft keyboard open may cross 500 px high | Per-engine evidence labels in the report; EXP-6 observation |
 
 ## 13. Traceability
 
@@ -298,9 +347,11 @@ M1 `text-base md:text-sm` on Input (R-1) must fail AC1-01. M2 `--text-base: var(
 | AC-5 | AC5-00..06, CMB-02 |
 | AC-6 | AC6-01..08, CMB-05, M6, M10 |
 | AC-7 | AC7-01..05, M5 |
-| AC-8 | AC8-01..04 and section 8 (pending human check) |
+| AC-8 | AC8-01..05 and section 8 (pending human check; portrait and landscape recorded separately) |
+| AC-11 (A-PO-115) | AC11-00..09, CMB-03, CMB-06, M11, M13 |
+| AC-12 (A-PO-115) | AC12-01..05, M12 |
 | AC-9 | AC9-01..06, M7, M8 |
-| AC-10 | AC10-01..03, CMB-01 |
+| AC-10 | AC10-01..03, CMB-01 (two halves confirmed by the PO) |
 | Also (axe, ring, target, contrast, NUT-16) | NF1-01..07 |
 
 ### Proposed additions to `docs/07-qa/test-plan.md` (to merge at execution, section 16)
