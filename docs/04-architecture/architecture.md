@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.13 (2026-12-15: sets the **CI time budget** (NUT-16 PRF-02, NUT-112 PRF-01, RISK-014, GitHub [#88](https://github.com/sankumar76/Nutrelia-App/issues/88)) before Sprint 2 adds e2e tests. Baseline master push run 49495335035: e2e Firefox 16m17s, WebKit 11m11s, Chromium 8m09s against `timeout-minutes: 20`. **One rule for every CI job:** Green up to 60% of its `timeout-minutes`, **Warn above 60%** (e2e 12 min), **Act above 70%** (e2e 14 min, stop the line for e2e-adding stories), and the timeout is never raised to absorb growth. **Tactics in order:** T1 shard each engine (`browser × shard` matrix, standing authority to add a shard), T2 engine-agnostic tests run once on Chromium (existing convention), T3 per-test cost hygiene, T4 architect review. Removing or sampling tests, assertions, viewports, registry rows or engines, more workers, fewer cross-browser runs and longer timeouts are not budget tactics. **Who checks:** reviewer-performance at each story gate that adds e2e tests or changes CI; QA in every sprint regression with a next-sprint forecast. Firefox is already in Act, so a **ci.yml enabler is needed now** (Chromium 2, WebKit 3, Firefox 4 shards), before the first Sprint 2 story that adds e2e tests merges (§9.2 "CI time budget", §7 NFR-07, §13, §15, §16). Also §9.5 action 1 names the Vercel setting by its new name, "Enable access to System Environment Variables" (formerly "Automatically expose System Environment Variables"; NUT-12 SEC-12). No FR, NFR target, scope or date change) |
-| Previous | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
+| Version | 1.0.14 (2026-12-15: Sprint 2 architecture rulings due Thu 17 Dec. **C41 (NUT-13 QLT-R2-03, #61): database sessions are UTC, enforced.** A migration sets the database default (`ALTER DATABASE <current database> SET timezone TO 'UTC'`), so every new session, pooled or direct, on every environment starts in UTC. An integration test asserts `SHOW TIME ZONE` = `UTC` through `getDb()`, `restore.sh` re-applies the setting and `verify.sh` checks it, and no code may change the session zone. It lands in NUT-97 (STORY-02.05), the first story whose query-builder `timestamptz` windows depend on it (§5.3 "Database time zone"). **D-025 raw `DELETE`: returns to the query builder** in NUT-98 (STORY-02.11), which already edits the purge path. The D-025 (2) exception (d) lapses when NUT-98 merges, and the DEF-015 three-zone test is replaced by the invariant test. **A-ARCH-13 (sign-up limits): decided** as the architecture default, values unchanged, config only. `retryAfter` becomes a fixed value per action (the window length), never computed from the key that tripped, so it cannot show which key tripped (§8 "Sign-up throttle", §6). **NUT-97 Dev Context gaps:** `RATE_LIMIT_HMAC_SECRET` joins the env schema, required on every `APP_ENV`, at least 32 characters, never equal to `BETTER_AUTH_SECRET`. `ResultError.retryAfter` already exists in `src/lib/result.ts`; what is missing is a way to set it, so `fail` and `AppError` take one details object `{ fieldErrors?, reason?, retryAfter?, requestId? }` (§6). NUT-98's register order (Zod, throttle, preview address check, common-password, lookups, hash) is confirmed (§8). **C45 decision part:** already final in v1.0.9 (drop, typed `VALIDATION`, fixed log line); no change. **C55, C56:** decided in v1.0.12, nothing more from the architect; implementation stays with C57 (NUT-119), and the C56 hard limits sit in the DoR of the stories that trigger them. **C39 (NUT-15 STD-15, STD-16):** the §10 tree adds `components/common/label-tooltip*.tsx`, `theme-init-script.tsx` and `theme-constants.ts`, and records the one allowed `ui → common` import (§10 UI rule 6). Also §9.7, §15, §16. No FR, NFR target, scope or date change) |
+| Previous | 1.0.13 (2026-12-15: sets the **CI time budget** (NUT-16 PRF-02, NUT-112 PRF-01, RISK-014, GitHub [#88](https://github.com/sankumar76/Nutrelia-App/issues/88)) before Sprint 2 adds e2e tests. Baseline master push run 49495335035: e2e Firefox 16m17s, WebKit 11m11s, Chromium 8m09s against `timeout-minutes: 20`. **One rule for every CI job:** Green up to 60% of its `timeout-minutes`, **Warn above 60%** (e2e 12 min), **Act above 70%** (e2e 14 min, stop the line for e2e-adding stories), and the timeout is never raised to absorb growth. **Tactics in order:** T1 shard each engine (`browser × shard` matrix, standing authority to add a shard), T2 engine-agnostic tests run once on Chromium (existing convention), T3 per-test cost hygiene, T4 architect review. Removing or sampling tests, assertions, viewports, registry rows or engines, more workers, fewer cross-browser runs and longer timeouts are not budget tactics. **Who checks:** reviewer-performance at each story gate that adds e2e tests or changes CI; QA in every sprint regression with a next-sprint forecast. Firefox is already in Act, so a **ci.yml enabler is needed now** (Chromium 2, WebKit 3, Firefox 4 shards), before the first Sprint 2 story that adds e2e tests merges (§9.2 "CI time budget", §7 NFR-07, §13, §15, §16). Also §9.5 action 1 names the Vercel setting by its new name, "Enable access to System Environment Variables" (formerly "Automatically expose System Environment Variables"; NUT-12 SEC-12). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
 | Earlier | 1.0.10 (2026-12-13: records two delivery-lead answers, no redesign. **OQ-ARCH-13 closed (D-030):** answered YES; on the preview the sign-up form accepts test domains only (C45 predicate); A-ARCH-12 is decided behaviour, built in the EPIC-02 "Preview outbox hardening" enabler per PRD v0.8; interim per D-032 (5) (§8 "Preview outbox", §16). **Standard Protection scope (D-031):** covers preview and generated deployment URLs, not production domains; the production `.vercel.app` domain and any custom domain are public, so HS-4 applies (§9.5 rows "Production Branch = `release`" and "Vercel Authentication on"). Also: merged `origin/master` (v1.0.8, PR #63) into PR #31; this file kept v1.0.9 whole per gate-log NUT-17 story gate ruling 9, which already contains v1.0.8. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.9 (2026-12-13: closes the architecture follow-ups of the NUT-13 post-merge ruling (D-026) and the NUT-17 reviews. **C45:** on the preview only synthetic recipients are stored, shown or sent, for both transports. A real-looking recipient is dropped (no send, no row) with a typed `VALIDATION` result and one fixed log line; it is never redacted and kept. Reserved-domain mail goes to the outbox only, never to Resend. Read path filters too (§4 C14, §5.1, §8 "Preview outbox"). **C46:** `DEV_PAGES_KEY` HTTP Basic gate on `/dev/*` in `proxy.ts`, required by the env schema on the preview, SHA-256 + `timingSafeEqual`; **OQ-ARCH-12 closed** (§8 "Developer pages", §9.5, §16). **C42 amended:** purge on write plus a 7-day read filter plus backup table-data exclusion; no scheduler (§4 C16, §9.7). **NUT-17 SEC-03:** §8 no longer says session tokens are stored hashed; `verification.storeIdentifier: "hashed"` binds STORY-02.03 (§8, §5.2). **NUT-17 SEC-01:** sign-up throttle designed next to AUTH-06: per IP, per email and per User ID, plus a hosted global cap, in `auth_attempt` with a new `action` column (§8 "Sign-up throttle", §5.1, §6). **STD-07:** §10 tree carries the NUT-13 and NUT-17 files. **PRF-01:** `nfr.yml` measures the Diary with a signed-in session in a second Lighthouse pass; `/` at warn level with a 2,600 ms entry-point budget (closes the D-024 (3) architect ruling) (§7). Carries v1.0.8 unchanged. No FR, NFR target, scope or date change; one product question (OQ-ARCH-13)) |
@@ -281,6 +282,65 @@ The raw SQL sits inside the Prisma migration file in each case. Changes follow *
 the code no longer uses the column, so a Vercel rollback never meets an incompatible schema. Merged migrations are
 never edited. CI fails on drift (`prisma migrate diff --exit-code` against the migrations on a shadow DB).
 
+**Database time zone: sessions are UTC, enforced (v1.0.14, C41; NUT-13 QLT-R2-03, DEF-015, #61).** `@prisma/adapter-pg`
+binds a JS `Date` without an offset, so PostgreSQL reads it in the **session** time zone. Every `timestamptz`
+written or compared through the query builder is therefore right only when the session zone is UTC. This applies to
+Better Auth's `expires_at` writes, the S2 throttle windows, the outbox purge and every later retention filter, not
+just one statement. Today no row is wrong: Neon's default is `GMT` (Neon date-and-time docs, checked 2026-12-15) and
+the local and CI Docker image starts in UTC. Nothing *enforces* it, though. A local server in another zone, a restore
+into a fresh database or a new Neon project would silently shift every instant (DEF-015 showed wrong deletions under
+`America/Los_Angeles` and `Asia/Kolkata`). The rule:
+1. **The database default, set by a migration.** NUT-97 adds `prisma/migrations/<timestamp>_database_timezone_utc/migration.sql`
+   with only this statement (raw SQL inside a migration file, as in this section):
+   `DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'UTC'); END $$;`
+   - It is a per-database setting, so it reaches every new session on that database, pooled through Neon's PgBouncer
+     or direct, on local, CI test databases (each one is migrated by `createMigratedDatabase`), the shadow database
+     and the preview. Neon's pooler cannot take a per-connection startup option (the `statement_timeout` note in
+     `src/server/db.ts`), so a connection-string option is **rejected**. A per-role setting (`ALTER ROLE`) is also
+     rejected: the role name differs per environment.
+   - It runs inside the migration transaction, which is allowed for `ALTER DATABASE … SET`. It takes effect for
+     sessions opened afterwards. `vercel-build` runs `migrate deploy` before `next build`, so no deployed code runs
+     on a database without it. Server connections that the pooler opened earlier report `GMT`, which has the same
+     zero offset.
+   - ASSUMPTION A-ARCH-14: the role that runs migrations owns the database (Neon creates `neondb_owner` as the
+     owner, and the local and CI role is the superuser). If not, `migrate deploy` fails, the preview build fails
+     closed and the previous deployment keeps running. Santhosh then runs the same statement once in the Neon SQL
+     editor as the owner, and the developer marks the migration applied with `prisma migrate resolve --applied`.
+2. **Asserted by a test through the runtime path.** `tests/integration/database-timezone.test.ts` (NUT-97):
+   - on a migrated test database, `SHOW TIME ZONE` through `getDb()` (the runtime client, pointed at that database)
+     returns exactly `UTC`. Because a server whose own default is already UTC would pass that check too, the test
+     also reads `pg_db_role_setting` for `current_database()` and expects `timezone=UTC` there, which only the
+     migration writes;
+   - the same through a second, direct connection;
+   - a `Date` written through the query builder into a `timestamptz` column reads back as the same instant
+     (`to_char(col AT TIME ZONE 'UTC', …)` equals the ISO text), and a query-builder `lt` filter on that column keeps
+     the exact boundary row (equal is kept, 1 ms older is deleted);
+   - a guard in `tests/config/` (with the C44 raw-SQL guard) fails if `src/`, `prisma/` or `scripts/` contain
+     `SET TIME ZONE`, `SET timezone`, `set_config('timezone'` or a `TimeZone` / `options=` connection parameter.
+     Tests may still open a zoned session on purpose.
+3. **Restore keeps it (§9.7).** `pg_dump` without `--create` does not carry database settings, and
+   `_prisma_migrations` comes back with the data, so the migration would not run again. `restore.sh` therefore runs
+   the same `ALTER DATABASE` on its target before `pg_restore`, and `verify.sh` asserts `SHOW TIME ZONE` = `UTC` on a
+   fresh connection. A recovery into a new Neon project or branch is covered the same way.
+4. **Code never changes the session zone.** No `SET`, no startup option, no per-query zone. Domain days are computed
+   in the user's zone in code (`lib/dates.ts`, `todayInZone`), never by the database session. `date` columns
+   (`profile.date_of_birth`) stay zone-free and keep their own zone tests (NUT-19).
+5. **The D-025 raw `DELETE` returns to the query builder (ruling asked by D-025 (2)).** With the invariant enforced and
+   tested, the explicit-instant SQL no longer protects anything that the rest of the schema does not already depend
+   on: if UTC were lost, every Better Auth expiry and throttle window would be wrong too. One raw `timestamptz`
+   statement would be the odd one out, a standards exception and a pattern to copy. So:
+   - NUT-98 (STORY-02.11), which already edits the purge path (C42), rewrites `deleteOutboxOlderThan` as
+     `emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })` and returns `count`. The `days` and `now`
+     validation stays as it is, and the cutoff stays a `Date` computed in code. It may do this only once the C41
+     migration is on `master`. NUT-97 comes first in the same lane, so that holds.
+   - The DEF-015 three-zone case in `tests/integration/email-outbox.test.ts` changes from "the same rows whatever the
+     session zone" to "the same rows under the enforced default". The C41 invariant test above guards the root
+     cause. This is a recorded change of contract, not a weaker test: a session in another zone is now a
+     configuration that point 2 refuses.
+   - The D-025 (2) exception (d) **lapses when NUT-98 merges**. The C44 call-site guard's allow-list then becomes
+     `src/server/health.ts` and `prisma/seed/preview.ts`. Any later raw `timestamptz` comparison still needs an
+     architecture ruling.
+
 **Sequencing at the data boundary (input to C12).** The first story that writes diary rows (S5, LOG-18 quick-add) creates
 `diary_entry` with **all** snapshot columns (`food_name`, `serving_label`, 13 nutrients, `source_path`, `origin_record_id`).
 `addEntries` writes the snapshot and the source path from that first entry, so BR-005 holds from S5 with no back-fill.
@@ -333,6 +393,24 @@ units: [{ key, label, grams }], defaultUnitKey }`: everything the three-line row
 (also used for another user's resource, never revealing existence), `CONFLICT` 409, `PAYLOAD_TOO_LARGE` 413,
 `RATE_LIMITED` 429 (with `retryAfter`), `INTERNAL` 500 (generic message + request ID). Messages come from `en.json`.
 
+**Setting the optional fields (v1.0.14; NUT-97 Dev Context gap).** `ResultError` already declares `retryAfter?` and
+`requestId?` (`src/lib/result.ts`), but `fail(code, message, fieldErrors?)` and `AppError` can set only `fieldErrors`.
+One shape for all optional fields, so that NUT-97 (`retryAfter`) and C57 / NUT-119 (`reason`) do not each add a
+positional parameter:
+- `src/lib/result.ts` exports `ErrorDetails = { fieldErrors?, reason?, retryAfter?, requestId? }`.
+  `fail(code, message, details?: ErrorDetails)` copies only the keys that are set, so the serialised object holds no
+  `undefined` keys and the existing `toEqual` assertions stay valid. `failFromError` passes the error's details
+  through unchanged.
+- `AppError` takes the same `details` as its third argument and exposes `fieldErrors`, `reason` and `retryAfter`.
+  `requestId` is added at the action boundary by STORY-01.08, never by a service.
+- NUT-97 makes the change (it lands first in lane A) and updates the existing call sites: about six in
+  `src/actions/auth.ts` and `src/server/email/email-sender.ts`, from `fail(c, m, { field: [...] })` to
+  `fail(c, m, { fieldErrors: { field: [...] } })`. NUT-97 adds `retryAfter`. C57 (NUT-119) adds `reason` and the
+  `ErrorReason` type to the same object, as §6 "Refusal reason" says. Where v1.0.12 says "`fail` and `AppError` accept
+  it", it means this object.
+- `retryAfter` is a positive whole number of seconds, set only with `RATE_LIMITED`. `result.test.ts` pins `fail` with
+  each field, and the throttle tests pin code and value together.
+
 **Refusal reason (v1.0.12, C55; NUT-19 QLT-02, STD-08).** A client never works out what happened by comparing display
 text. When one `code` covers outcomes that the client must handle differently, the server adds a `reason`:
 - **Shape.** `ResultError` gains `reason?: ErrorReason`. `ErrorReason` is a closed union in `src/lib/errors.ts`, next
@@ -377,8 +455,10 @@ text. When one `code` covers outcomes that the client must handle differently, t
 
 **Rate limits (v1.0):** login per AUTH-06; **sign-up per §8 "Sign-up throttle" (v1.0.9)**; verification resend 60 s
 cooldown; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
-separately through its `action` column). Search and match: no app limit in v1.0 (session required); Vercel WAF
-custom rule available if abused. **Pagination:** search page size 20 with "Show more" (offset; ≤ 20,000 rows).
+separately through its `action` column). **`retryAfter` per action (v1.0.14):** the action's window in seconds, a
+constant in `src/config/rate-limits.ts`: `LOGIN` 900, `SIGNUP` 3600, `RESET_REQUEST` 3600, `VERIFY_RESEND` 60. It is
+never computed from the rows of the key that tripped (§8 "Sign-up throttle", Response).
+Search and match: no app limit in v1.0 (session required); Vercel WAF custom rule available if abused. **Pagination:** search page size 20 with "Show more" (offset; ≤ 20,000 rows).
 
 ## 7. NFR tactics
 
@@ -922,8 +1002,22 @@ NUT-17 PRF-06) and three rows, and it can squat a User ID or an email address. A
 extends its `auth_attempt` table, so no new ADR is needed.
 - **Storage:** the AUTH-06 table, with the new `action` column (§5.1). Keys are HMAC-SHA256 with
   `RATE_LIMIT_HMAC_SECRET`. No raw IP address, email or User ID is stored.
-- **Keys and limits** (in `src/config/rate-limits.ts`, next to AUTH-06's 5 failures per 15 min; ASSUMPTION A-ARCH-13
-  on the values):
+- **The HMAC key (v1.0.14, NUT-97 Dev Context gap).** `RATE_LIMIT_HMAC_SECRET` joins the base object of
+  `src/server/config/env-schema.ts`, so it is **required on every `APP_ENV`** (local, ci, preview), like
+  `BETTER_AUTH_SECRET`. The throttle's identifier keys run everywhere, and a built-in fallback key would be a
+  hard-coded secret. It must be at least `MIN_AUTH_SECRET_LENGTH` (32) characters, and a refinement refuses a value equal
+  to `BETTER_AUTH_SECRET` (key separation), naming both variables and never echoing a value. CI creates a throwaway
+  value per job exactly as `ci.yml` does for `BETTER_AUTH_SECRET` (also `nfr.yml`). Playwright and
+  `e2e/support/next-server.ts` fall back to a labelled e2e constant, and Vitest to a labelled constant in
+  `tests/support/` (next to `auth-secret.ts`). `.env.example` keeps the name with an empty value and the generate
+  command. Rotating the secret only resets counters (rows age out in 24 h), so no rotation procedure is needed.
+  Santhosh set it in Preview in H2. Re-confirm before the first sync, because a preview without it now fails
+  `vercel-build` (§9.2 rule 2), naming the variable.
+- **Keys and limits** (in `src/config/rate-limits.ts`, next to AUTH-06's 5 failures per 15 min). **A-ARCH-13 is
+  decided (v1.0.14)** with the values below unchanged. They suit an invite-only preview with a handful of testers:
+  Santhosh can register 10 test users an hour from home, and a script cannot run more than 30 Argon2 sign-ups a day.
+  They are config, so a change asked for by the product-manager (for example before a public launch) is a config edit
+  and a story AC, not an architecture change:
 
   | Key (`key_type`) | Input to the HMAC | Counts | Limit |
   |------------------|-------------------|--------|-------|
@@ -937,19 +1031,33 @@ extends its `auth_attempt` table, so no new ADR is needed.
   else can reach, the header is trusted as sent: when it is absent there is no `IP` key, and e2e specs that test the
   IP limit send their own value. On the preview a missing header falls into one shared `IP` key (fail closed). The
   `GLOBAL` key is off on `local` and `ci`, so the e2e suite, which registers many unique users, is not throttled. The
-  identifier keys apply everywhere.
+  identifier keys apply everywhere. **Parsing (v1.0.14):** the first `x-forwarded-for` value is trimmed and checked
+  with `node:net` `isIP`. An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) counts as its IPv4 address, and IPv6 is cut
+  to its /64. A value that is not an IP counts as missing (shared key on the preview, no key on local and ci).
 - **Order in `registerUser`:** Zod parse (in the action) → throttle → common-password check → User ID lookup → Better
-  Auth (Argon2id). The throttle comes before every lookup and before the hash. Counting is race-safe:
-  insert-then-count. The attempt row is inserted in its own statement (autocommit), then the rows in the window are
+  Auth (Argon2id). The throttle comes before every lookup and before the hash. **With NUT-98 (v1.0.14 confirms
+  its AC-4 order):** Zod → throttle → preview address check (C45 predicate, preview only) → common-password → lookups
+  → hash. A refused preview address still counts for the `IP`, `EMAIL` and `USERNAME` keys, so the check cannot be
+  used to probe without limit. This is still "nothing written" in the D-030 sense: the attempt row holds only keyed
+  HMACs, never the address, and it is purged within 24 h. When both apply, the throttle answer wins.
+  Counting is race-safe: insert-then-count. The attempt row is inserted in its own statement (autocommit), then the rows in the window are
   counted, including that row. Over the limit means refused. Concurrent requests may over-count, which fails closed. The
   row's `success` is set after the outcome is known.
 - **Response:** `RATE_LIMITED` (HTTP semantics 429) with `retryAfter` in whole seconds, rounded up to the next minute,
   and the AUTH-06 copy from `en.json`. The answer is the same whichever key tripped, so it never shows whether an email
-  or User ID was tried before. No user row, no hash, no email. One structured log event, `auth.signup.throttled`, with
-  `key_type` only: no IP address and no identifier.
+  or User ID was tried before. **v1.0.14 (A-ARCH-13):** "the same answer" includes `retryAfter`. It is the action's
+  fixed window (`SIGNUP` 3600 s, `LOGIN` 900 s; §6), never the time until the oldest row of the tripped key ages out.
+  A computed value would differ between the `EMAIL`, `USERNAME`, `IP` and `GLOBAL` keys. A caller with a fresh IP
+  could then tell that someone else tried this email within the hour, and a 24 h value would mark the `GLOBAL` cap.
+  The fixed value is an upper bound for the sliding windows (`GLOBAL` may last longer, which is acceptable on an
+  invite-only preview), and the UX shows no countdown. Tests assert the exact value for each key.
+  No user row, no hash, no email. One structured log event, `auth.signup.throttled`, with `key_type` only: no IP
+  address and no identifier.
 - **Purge:** rows older than 24 h are deleted **on write**, by the same helper that AUTH-06 uses. The daily job
-  (C16) never runs on the preview. This uses the query builder once C41 (UTC sessions enforced) is in; before that, a
-  raw `timestamptz` comparison needs a ruling (D-025 (2)).
+  (C16) never runs on the preview. It uses the query builder (`deleteMany` with `attemptedAt: { lt: cutoff }`, cutoff a
+  `Date` from an injectable `now`). That is correct only because database sessions are UTC (C41, §5.3 "Database time
+  zone"), and the C41 migration ships in the same story (v1.0.14). `attempted_at` defaults to `now()` in the
+  database. Window counts use the same query-builder comparison. No raw SQL.
 - **Tests (QA):** from one IP, N+1 submits within the window; the (N+1)th answers `RATE_LIMITED` and creates no
   `app_user` row, and the Argon2 spy counts 0 calls for it. The same for one email across different IPs, and for one
   User ID. The window slides (timestamps are moved, never slept). The same answer whichever key tripped. No raw IP
@@ -1006,7 +1114,8 @@ verification and reset links. On the preview, the code, not the testers' discipl
 **Outbox retention without a scheduler (v1.0.9, C42 amended).** Vercel cron never runs on the preview, and a GitHub
 Actions purge would need a database write secret in CI (§9.2 forbids it). So:
 1. **Purge on write:** the `OutboxStore.add` in `src/server/services/email.ts` inserts the row, then calls
-   `deleteOutboxOlderThan(7)` (the D-025 (2) statement). A purge failure logs one fixed line and never fails the send.
+   `deleteOutboxOlderThan(7)` (the D-025 (2) statement until NUT-98 rewrites it with the query builder, v1.0.14, §5.3
+   "Database time zone" point 5). A purge failure logs one fixed line and never fails the send.
    Mail is sent a few times a day at most, so the indexed delete costs nothing measurable.
 2. **Read filter:** the page never lists a row older than 7 days (above), so a quiet week cannot leave old links on
    show.
@@ -1453,6 +1562,11 @@ cannot prove this against Neon, which is one reason H6a must come early.
 
 **Restore.** `restore.sh --key <file> --target-url <url> [--clean]`: `age -d` → `pg_restore --no-owner --no-privileges
 --exit-on-error` (`--clean --if-exists` only in a real recovery into the existing database) → `verify.sh`.
+**Time zone (v1.0.14, C41):** before `pg_restore`, `restore.sh` runs the §5.3 statement
+(`ALTER DATABASE <target> SET timezone TO 'UTC'`) on the target, because a dump without `--create` does not carry
+database settings and the restored `_prisma_migrations` stops the migration from running again. `verify.sh` opens a
+fresh connection and fails unless `SHOW TIME ZONE` returns `UTC`. The S6 backup enabler adds both to its ACs, and the
+`selftest` job covers them.
 `restore-drill.sh --key <file>` (H6c) does the following:
 1. Finds the latest successful `backup.yml` run with `gh run list` and downloads its artifact with `gh run download` into `.claude/tmp/restore-drill/`.
 2. Starts a scratch `postgres:17-bookworm` container with a random password and no volume.
@@ -1538,7 +1652,10 @@ src/
                              password-strength.tsx (meter view), register-labels.ts, login-labels.ts,
                              logout-button.tsx, register-login-link.tsx + keep-focus-on-press.ts (DEF-021, NUT-19);
                              values only from contracts/*-fields.ts, never a Zod schema (§7 "Form routes" rule 1)
-  components/common/         theme-provider, logo, style-nonce/ (CSP nonce bridges, §8)
+  components/common/         theme-provider, theme-init-script.tsx and theme-constants.ts (pre-paint theme script),
+                             logo, style-nonce/ (CSP nonce bridges, §8), label-tooltip.tsx + label-tooltip-impl.tsx
+                             (provider-less tooltip loaded on demand from 768 px; also used by ui/sidebar.tsx, §10 UI
+                             rule 6; v1.0.14, C39)
   components/dev/            parts of the /dev pages only (never imported outside src/app/dev)
   i18n/request.ts            next-intl request config
   lib/                       PURE domain code, no I/O, shared with the browser (≥ 80% coverage):
@@ -1570,7 +1687,9 @@ src/
                              services/ (auth-service.ts, login-service.ts (NUT-18), email.ts (`OutboxStore`, purge
                              on write), outbox.ts),
                              repositories/ (user-repository.ts, email-outbox.ts),
-                             log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17), rate-limit/ (S2)
+                             log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17; `key_type` from
+                             NUT-97), rate-limit/ (NUT-97: HMAC key derivation, client IP parsing, record, count and
+                             purge on write; generic in action and limits, §8 "Sign-up throttle")
   config/                    traced-files.ts (files traced into password-setting routes, §8 rule 5; NUT-17),
                              rate-limits.ts (S2: AUTH-06 and sign-up limits, §8),
                              nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts,
@@ -1704,6 +1823,13 @@ four strings back), so it is recorded here, not in an ADR.
    production, A-ARCH-07), so no running server can reach the 404 branch of the `/dev/*` gates. Unit tests with a
    mocked env prove those branches, which is accepted. The story that adds a production `APP_ENV` value must add a
    running-server 404 test for every `/dev/*` route.
+6. **`ui` may import from `common` in one recorded case (v1.0.14, C39; NUT-15 STD-16).** `components/ui` is
+   CLI-generated, and its files normally import only other `ui` files and `@/lib/utils`. The vendored shadcn
+   `ui/sidebar.tsx` imports `LabelTooltip` from `components/common/label-tooltip`. This is intended: the generated
+   sidebar would mount Radix Tooltip and its provider on every route (rule 4), and `LabelTooltip` loads it only from
+   768 px (NUT-15 PRF-02). It is a documented local edit under ADR-005, so `shadcn add sidebar` must re-apply it.
+   Nothing else in `ui` imports `common`. A second case needs the same note here, and `common` never imports
+   `app-shell` or a feature folder.
 
 ## 11. Technology stack
 
@@ -1832,6 +1958,7 @@ the sprint in every cell matches the PRD.
 
 | Risk / debt | Impact | Mitigation | Addressed by |
 |-------------|--------|------------|--------------|
+| Database session zone not UTC (v1.0.14, C41; DEF-015, #61) | Every query-builder `timestamptz` write and filter shifts: wrong session and token expiry, wrong throttle windows, wrong purges | Migration sets the database default to UTC; integration test through `getDb()` plus a `pg_db_role_setting` check; no code changes the zone (config guard); `restore.sh` re-applies it and `verify.sh` checks it (§5.3, §9.7) | NUT-97 (migration and tests), NUT-98 (outbox `DELETE` back to the query builder), S6 backup enabler (restore steps); [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
 | Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
 | GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule). **Update 2026-12-15 (v1.0.13, #88):** the binding limit is now job wall time, not minutes. Firefox e2e took 16m17s of 20 min (run 49495335035) and would be killed after about 3 more stories. The §9.2 "CI time budget" sets bands (Warn above 60%, Act above 70% of `timeout-minutes`) and per-engine sharding as the response, with the "CI e2e sharding (PRF-02)" enabler due before the first Sprint 2 story that adds e2e tests merges |
 | IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
@@ -1868,8 +1995,12 @@ Docker Desktop (already used for local development) and an authenticated `gh` CL
 gives him the two install commands · **A-ARCH-12 (v1.0.9): DECIDED in v1.0.10 (D-030), no longer an assumption.** On
 the preview the register action refuses a real-looking email with a field error before anything is written (same
 predicate as C45); production is unaffected; built in the EPIC-02 "Preview outbox hardening" enabler (PRD v0.8) · **A-ARCH-13
-(v1.0.9)** sign-up limits: 10 per hour per IP, 5 per hour per email and per User ID, 30 successful per 24 h on hosted
-environments (§8); tuneable in `src/config/rate-limits.ts` without an architecture change.
+(v1.0.9): DECIDED in v1.0.14, no longer an assumption.** Sign-up limits: 10 per hour per IP, 5 per hour per email and
+per User ID, 30 successful per 24 h on hosted environments (§8), with a fixed `retryAfter` per action (§6). They can be
+changed in `src/config/rate-limits.ts` without an architecture change. The product-manager may still change the values
+through a story AC (config only), so this does not hold up NUT-97's Ready · **A-ARCH-14 (v1.0.14)** the role that runs
+`prisma migrate deploy` owns its database on every environment (Neon `neondb_owner`; the local and CI superuser), so the
+C41 `ALTER DATABASE … SET timezone` migration succeeds. If not, the build fails closed and the §5.3 fallback applies.
 
 **OQ-ARCH-14 (v1.0.12, C56; owner product-owner; needed before the first story that writes `date_of_birth` after
 sign-up is Ready, S3 at the latest).** An existing user enters an under-18 date of birth in a later edit. The
@@ -1909,6 +2040,85 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.14 (2026-12-15; Jira NUT-1, NUT-97, NUT-98, NUT-117, NUT-119; GitHub #61, #67). Exact lines for the
+  scrum-master to add to each story's Dev Context. Quote them; do not re-derive.**
+  - **NUT-97 (STORY-02.05):**
+    1. "**C41, database sessions are UTC (architecture §5.3 'Database time zone', v1.0.14):** this story ships the
+       migration `<timestamp>_database_timezone_utc` (one `DO` block: `ALTER DATABASE` current database
+       `SET timezone TO 'UTC'`), `tests/integration/database-timezone.test.ts` (`SHOW TIME ZONE` = `UTC` through
+       `getDb()` and through a direct connection; `pg_db_role_setting` holds `timezone=UTC`; a query-builder `Date`
+       round trip and an `lt` boundary on a `timestamptz` column), and a `tests/config/` guard that no file in
+       `src/`, `prisma/` or `scripts/` sets the session zone (`SET TIME ZONE`, `SET timezone`,
+       `set_config('timezone'`, a `TimeZone` or `options=` connection parameter). Task T1."
+    2. Replace the Dev Context line "Timestamps: … no raw `timestamptz` SQL until C41 is ruled (D-025 (2))" and the
+       AC-17 words "(no raw SQL, so C41 is not needed)" with: "Purge and window counts use the query builder with a
+       `Date` cutoff from an injectable `now`; `attempted_at` defaults to `now()`. This is correct because of the C41
+       migration in this story, which must be in the same PR. No raw SQL."
+    3. "**`RATE_LIMIT_HMAC_SECRET` (§8 'The HMAC key'):** add to the **base** env schema, required on every
+       `APP_ENV` (not only preview and ci), at least `MIN_AUTH_SECRET_LENGTH`, refused when equal to
+       `BETTER_AUTH_SECRET` (message names both variables, never a value). CI makes a throwaway value per job as
+       `ci.yml` and `nfr.yml` do for `BETTER_AUTH_SECRET`. Playwright, `e2e/support/next-server.ts` and Vitest use
+       labelled non-secret constants (as `tests/support/auth-secret.ts`). Update `env.test.ts`, whose
+       missing-variable list changes on purpose. Santhosh re-confirms the Preview value before the first sync:
+       without it `vercel-build` fails."
+    4. Replace "`ResultError` in `src/lib/result.ts` has no `retryAfter` yet (add it…)" with: "`ResultError` already
+       declares `retryAfter?` and `requestId?`. What is missing is a way to set them: per §6 'Setting the optional
+       fields', change `fail` and `AppError` to take one `ErrorDetails` object `{ fieldErrors?, reason?, retryAfter?,
+       requestId? }` (`reason` is typed by C57 in NUT-119; this story may leave it out of the type). Update the about
+       6 existing call sites in `src/actions/auth.ts` and `src/server/email/email-sender.ts`. `fail` copies only keys
+       that are set."
+    5. "**`retryAfter` is fixed per action (§6, §8 Response, A-ARCH-13 decided):** `LOGIN` 900, `SIGNUP` 3600 (also
+       when `GLOBAL` trips), constants in `src/config/rate-limits.ts`, never computed from the tripped key's rows.
+       Tests assert the exact value for every key." For the product-owner: AC-1 and AC-9 read "with `retryAfter` 900"
+       and "with `retryAfter` 3600, identical whichever key tripped".
+    6. "**Client IP parsing (§8):** first `x-forwarded-for` value, trimmed, `node:net` `isIP`; `::ffff:a.b.c.d`
+       counts as IPv4; IPv6 cut to /64; a non-IP value counts as missing."
+    7. Dependencies line: "A-ARCH-13 is decided (architecture v1.0.14); values are config; no product-manager
+       confirmation is needed for Ready."
+  - **NUT-98 (STORY-02.11):**
+    1. "**C41 ruling on the D-025 raw `DELETE` (architecture §5.3 'Database time zone' point 5):** rewrite
+       `deleteOutboxOlderThan` in `src/server/repositories/email-outbox.ts` with the query builder
+       (`emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })`, return `count`). Keep the `days` and `now`
+       validation. Start only after NUT-97 (C41 migration) is on `master`. In `tests/integration/email-outbox.test.ts`,
+       replace the three-zone DEF-015 case with the same boundary rows under the enforced default (the C41 invariant
+       test in NUT-97 guards the root cause). Remove `src/server/repositories/email-outbox.ts` from the C44 raw-SQL
+       call-site allow-list in the same PR, if that guard is already on `master`."
+    2. "**Register order confirmed (§8, v1.0.14):** Zod → throttle → preview address check → common-password →
+       lookups → hash. The attempt row holds only HMACs, so a refused preview address is still 'not saved' (D-030)."
+    3. Sources line: "architecture v1.0.14" instead of "v1.0.13 … unchanged since v1.0.10 for this story" (§5.3 point 5
+       and §8 'Sign-up throttle' order changed for this story; C45 and C46 are unchanged).
+  - **NUT-117 (STORY-02.03):**
+    1. Replace "NOT READY until C41 is ruled" with: "**C41 ruled (architecture v1.0.14 §5.3 'Database time zone'):**
+       database sessions are UTC, enforced by NUT-97's migration and invariant test. Better Auth's `expires_at`
+       writes and any expiry or cooldown filter in this story use the query builder with `Date` values. No raw
+       `timestamptz` SQL and no session-zone change (config guard). NUT-97 must be merged first (it is already a
+       dependency)."
+    2. "**C44 guard:** after NUT-98 merges, the raw-SQL call-site allow-list is exactly `src/server/health.ts` and
+       `prisma/seed/preview.ts` (D-025 (2) (d) lapsed, §5.3 point 5)."
+    3. "**Resend cooldown:** `VERIFY_RESEND` uses the NUT-97 helper; a refusal is `RATE_LIMITED` with `retryAfter` 60
+       (fixed, §6), set through `fail(..., { retryAfter })`."
+  - **NUT-119 (STORY-02.07):**
+    1. "**C55 implementation uses the §6 `ErrorDetails` object from NUT-97 (v1.0.14):** add `reason?: ErrorReason` to
+       `ErrorDetails` and `ResultError`; the minor answer is `fail("VALIDATION", t("underAge"), { reason: "UNDERAGE" })`,
+       with no `fieldErrors`. Do not add a positional parameter to `fail` or `AppError`."
+    2. "**C56:** this story writes no `date_of_birth` after sign-up and creates no credential account outside sign-up,
+       so §5.1 rule 2 'Every later write' and §8 rule 2 'Credential accounts created outside sign-up' do not apply.
+       If a task changes that, stop: the story is not Ready without quoting them."
+  - **product-owner:** NUT-97 AC-1, AC-9 and AC-17 wording above (items 2 and 5). The S6 backup enabler (§9.7) gains
+    two ACs: `restore.sh` sets the database time zone before `pg_restore`, and `verify.sh` fails unless
+    `SHOW TIME ZONE` = `UTC`.
+  - **qa-engineer:** C44 guard allow-list as above (three files until NUT-98 merges, then two). The session-zone
+    guard sits next to it (NUT-97). The test design for NUT-97 asserts the exact `retryAfter` per key.
+  - **orchestrator → Santhosh (C44 standards text, `docs/standards/coding-standards.md` §10):** apply the D-025 (2)
+    line now as written. When NUT-98 merges, delete clause "(d) the outbox retention `DELETE` …" and add: "All
+    `timestamptz` values go through the query builder; database sessions are UTC (architecture §5.3, C41) and code
+    never changes the session zone." Re-confirm `RATE_LIMIT_HMAC_SECRET` in Vercel Preview before the first sync
+    after NUT-97 merges.
+  - **master:** C41 met (decision, enforcement and test owner set; the code lands with NUT-97). The D-025 (2)
+    revisit is answered (back to the query builder in NUT-98; the exception lapses when it merges). C45's decision
+    part was met in v1.0.9. C55 and C56 were met in v1.0.12, with implementation and hard limits in story DoRs. The
+    architect parts of C39 (tree and STD-16) are met here; Santhosh's standards lines remain. Please record D-025's
+    lapse in the decision log when NUT-98 merges.
 - **v1.0.13 (2026-12-15; Jira NUT-1; GitHub #88; PRF-02, RISK-014):**
   - **scrum-master → developer:** put the "CI e2e sharding (PRF-02)" enabler (§9.2 "CI time budget", change and 4 ACs)
     first in Sprint 2. It must merge before any Sprint 2 story that adds e2e tests merges. Until it merges, every e2e
