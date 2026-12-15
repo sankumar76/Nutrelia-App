@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (the tripwire's acceptance condition is not met) |
 | Priority | P2 |
 | Type | Test (tripwire code in `tests/config/age-gate-redaction.test.ts`; no production code) |
-| Status | Open |
+| Status | Closed (verified 2026-12-15 on ffdad2c) |
 | Found by / date | qa-engineer, 2026-12-15 (same gaps as reviewer-quality QLT-01 and QLT-02, referenced not duplicated) |
 | Build / commit | 8af7a04 on `test/NUT-19-c54a-sentry-tripwire` |
 | Environment | Windows 11, Node 24, Vitest 5.1.2, single test file |
@@ -36,6 +36,6 @@ Both: `Test Files 1 passed, Tests 39 passed (39)`.
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added (detector tests for both shapes) | developer | | |
-| Verified (rerun P8 and P9, expect red; compliant probe, expect green) | qa-engineer | | |
+| Fixed | developer | 2026-12-15 | ffdad2c (per-init syntax-tree check, T4 to T6; only `beforeSend: scrubSentryEvent` passes) |
+| Regression test added (detector tests for both shapes) | developer | 2026-12-15 | ffdad2c: `tests/config/sentry-contract.test.ts` T4 (P7, P8), T6 (P9) |
+| Verified (rerun P8 and P9, expect red; compliant probe, expect green) | qa-engineer | 2026-12-15 | P7, P8, P9 fixtures red on the named rule and file; P3 green; 160 tests passed (`--maxWorkers=1`); first-init-only mutant killed by the P7 fixture. See report, Round 2 |

@@ -6,7 +6,7 @@
 | Build / commit | `8af7a04` on `test/NUT-19-c54a-sentry-tripwire` (one file: `tests/config/age-gate-redaction.test.ts`) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2; worktree `wt-s2-dev1`; synthetic placeholders only; no build, no e2e (test-only change, memory guard) |
 | Date | 2026-12-15 |
-| **Recommendation** | **REJECT** (2 open defects: DEF-027 Sev-2, DEF-028 Sev-4). Fix is small; re-verify with the same probes |
+| **Recommendation** | Round 1 (`8af7a04`): REJECT (DEF-027 Sev-2, DEF-028 Sev-4). **Round 2 (`ffdad2c`): ACCEPT**, 0 open defects (see "Round 2" at the end) |
 
 ## Summary
 The tripwire does what the PR claims in the simple shapes: green on the real repository (no `@sentry/*` exists), red when a dependency or a Sentry import appears without scrubbing, green for a compliant init, and the 11 detector tests catch every mutation of the detector I tried except one. It does not yet meet the acceptance condition of D-033 (1) ("fails as soon as a Sentry dependency is added without that scrubbing"): a fully scrubbed init plus a bare init in another file passes, and `delete event.request?.data` is counted as dropping the whole request. Both gaps were also found by reviewer-quality (QLT-01, QLT-02); I reproduced them with probes. The first is the standard Next.js layout (client, server, edge inits), so it is not exotic.
@@ -70,3 +70,53 @@ Charter: break the detector with realistic Sentry setups, 30 minutes. Found: the
 - Full `npm test` not re-run by QA: the orchestrator reported low commit memory (3.5 GB, below the 4 GB guard) and asked for single-file runs. Basis for regression: G5 run (3,167 passed) and CI run 49563538892, both on 8af7a04; the change is one test file, whose 39 tests QA ran.
 - Even after the fix the tripwire is a backstop. D-033 (1) still needs the STORY-01.08 runtime test and the reviewer-security `package.json` check before any `@sentry/*` PR merges.
 - To accept after fix: rerun P8, P9, P7, P5 (expect red), P3 (green), the target file and CI on the new head.
+
+---
+
+# Round 2: re-verification on `ffdad2c` (2026-12-15)
+
+| Field | Value |
+|-------|-------|
+| Build / commit | `ffdad2c` on `test/NUT-19-c54a-sentry-tripwire` (tests only: `tests/config/sentry-contract.test.ts`, `tests/support/sentry-contract.ts`, `tests/support/sentry-source.ts`, `tests/config/age-gate-redaction.test.ts`) |
+| Contract | architecture v1.0.15 section 8 "Sentry contract", rules T1 to T8 |
+| Method | Probes re-verified through the committed in-memory fixtures (no scratch files). Repo-level check: one uncommitted edit to the tracked `package.json`, reverted with `git checkout -- package.json`. Nothing created in `src/` or the repo root |
+| **Recommendation** | **ACCEPT** (DEF-027 and DEF-028 verified fixed; 0 open defects; regression green) |
+
+## Probe re-verification
+Each fixture asserts the rule and the file named in the problem (`expectProblem`), so a red result for another reason does not count.
+
+| Probe | Round 1 | Fixture in `tests/config/sentry-contract.test.ts` | Asserts | Round 2 |
+|-------|---------|-------------------------------------------------|---------|---------|
+| P3 compliant, expect green | green | T1 "stays green on the compliant repository (probe P3)": `@sentry/nextjs` 11.27.0 pinned, lock 11.27.0, init with the S3 block `satisfies ExhaustiveDataCollection` and `beforeSend: scrubSentryEvent`, runtime proof present; also the T2, T6 and T7 "accepts" tests | `sentryContractProblems(...)` equals `[]` | Pass |
+| P7 compliant init plus bare second init in one file | green (DEF-027) | T4 "a compliant init plus a bare second init in one file (QLT-01, P7)" | T5 problem on that file | Pass (red) |
+| P8 compliant file plus bare init in root `sentry.server.config.ts` | green (DEF-027) | T4 "a compliant init file plus a bare init in another file (P8)" | T5 problem on `sentry.server.config.ts` | Pass (red) |
+| P9 `delete event.request?.data` | green (DEF-027) | T6 "a partial delete with optional chaining (probe P9)"; also "a v10 style beforeSend that deletes event.request" | T6 problem (only `beforeSend: scrubSentryEvent` imported from the allow-list module passes) | Pass (red) |
+| P5 `"errs": "npm:@sentry/nextjs@^11.0.0"` | green (DEF-028) | T1 "activates on an npm: alias value (probe P5)" and "an npm: alias in overrides"; T2 "an alias of @sentry/nextjs under another name (probe P5)" and the spec `npm:@sentry/nextjs@11.27.0` | Tripwire activates; T2 problem on `package.json` | Pass (red) |
+
+Also present and checked by name: aliased init (`import { init as start }`), bracket init (`S["init"]`), non-literal init argument, comment-only `beforeSend`, SEC-01 spread plus `as` cast, T3 client and Edge files, T7 names and namespace members, T8 proof cases, and failure messages that never name `sendDefaultPii` as the fix.
+
+**Repo-level check of P5** (real `package.json`, `errs` added, then reverted): `npx vitest run tests/config/age-gate-redaction.test.ts --maxWorkers=1` gave 1 failed / 28 passed with three problems: `T2 ... dependencies has "errs": "npm:@sentry/nextjs@^11.0.0"; @sentry/nextjs is the only direct Sentry dependency`, `T2 ... @sentry/nextjs is not a direct dependency`, `T8 ... tests/integration/sentry-envelope.test.ts: the file does not exist`. After `git checkout -- package.json`: `git status` empty, `git diff --quiet` true.
+
+**Mutation check** (edits to the tracked support file, each reverted with `git checkout`): an alias regex that never matches kills 2 tests (the T1 alias activation tests); analysing only the first `init` per file kills the P7 fixture. Observation, not a defect: the T2 alias fixture alone does not discriminate, because it also fails on "no direct @sentry/nextjs dependency"; the T1 fixtures and the repo-level run above carry the alias coverage.
+
+## Results
+| Suite | Command | Total | Passed | Failed |
+|-------|---------|-------|--------|--------|
+| Tripwire files (QA) | `npx vitest run tests/config/sentry-contract.test.ts tests/config/age-gate-redaction.test.ts --maxWorkers=1` | 160 (131 + 29) | 160 | 0 |
+| Full unit suite (orchestrator G5, not re-run by QA) | `npm test` | 3,288 in 142 files | 3,288 | 0 |
+| Lint, type-check (G5) | `npm run lint`, `npx tsc --noEmit` | | exit 0, exit 0 | |
+| CI run 49620068209 on `ffdad2c` | quality, security, e2e | green | | AC6-10 pool-size test failed on the first run and passed on re-run |
+
+Regression basis is the G5 run plus CI, as instructed (no full suite, build or e2e by QA). The AC6-10 pool-size intermittent failure is outside this PR's diff (tests only, no src change) and is tracked as follow-up #99. It is not a defect of this PR: nothing links it to the tripwire files.
+
+## Defects
+| ID | Status |
+|----|--------|
+| DEF-027 (NUT-150, #96) | Verified fixed, closed |
+| DEF-028 (NUT-151, #97) | Verified fixed, closed |
+
+Open defects: 0 (Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 0).
+
+## Residual risks
+- Still a source-level tripwire. The runtime proof (C54 (b)/(c), `tests/integration/sentry-envelope.test.ts`, STORY-01.08) is required by T8 once Sentry appears; T8 fails closed until it exists.
+- Files outside `src/` and root source files (for example `scripts/`) are not scanned (round 1 P6; by design). Test files (`*.test.*`) are excluded from the scan.

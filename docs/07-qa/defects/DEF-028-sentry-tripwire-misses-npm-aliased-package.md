@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test (tripwire coverage) |
-| Status | Open |
+| Status | Closed (verified 2026-12-15 on ffdad2c) |
 | Found by / date | qa-engineer, 2026-12-15 |
 | Build / commit | 8af7a04 on `test/NUT-19-c54a-sentry-tripwire` |
 | Environment | Windows 11, Node 24, Vitest 5.1.2 |
@@ -28,6 +28,6 @@ The tripwire arms (fails without scrubbing).
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-15 | ffdad2c (T1 activates on `npm:@sentry/` values; T2 rejects aliases) |
+| Regression test added | developer | 2026-12-15 | ffdad2c: T1 "activates on an npm: alias value (probe P5)", T2 alias fixtures |
+| Verified | qa-engineer | 2026-12-15 | Fixtures green; real `package.json` with an `errs` alias went red (T2, T8) and was reverted; alias-regex mutant killed. See report, Round 2 |
