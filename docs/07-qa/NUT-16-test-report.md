@@ -120,3 +120,32 @@ None raised (no defect number was used; the next free number is DEF-025, DEF-024
 - `tests/acceptance/nut-16/{oracle.ts, registry-coverage.test.ts, ci-wiring.test.ts}`.
 - `e2e/support/nut-16-qa.ts`, `e2e/nut-16-qa-{matrix,axe,harness,keyboard,motion,wcag22,explore}.spec.ts`.
 - Logs (not committed): `.claude/tmp/nut16qa/` (build, e2e, JSON reports, probe log).
+
+## Round 2 re-verification (story head f78e81b, QA merge of 2026-12-14)
+
+Scope: the developer's round 2 fix pass (R2-1 narrowed R-1 waiver, R2-3 per-stop Tab budget, R2-4 visible
+all-required line, R2-5 `registryProblems` split, README) and master's DEF-024 test-only fix (PR #85).
+`src/` is unchanged since 454b2b5, so the earlier build stays valid.
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| AC-3 the scan can fail | Pass | QA mutation set M1 to M7 (`nut-16-qa-harness`, 12 tests per browser) still reports every injected fault with the changed helpers, on all three browsers. The developer's own negative cases for the R-1 line (hidden, outside the form, below the first field, inside an alert) also pass. |
+| AC-4 keyboard | Pass | The developer's `keyboard.spec` (including the new "a control that swallows one Tab press is reported by name" fixture) passes on all three browsers. QA's independent `nut-16-qa-keyboard` (17 tests) passes with the new `pressTab` budget: Chromium and Firefox 17 of 17; WebKit see "Load timeout" below. |
+| AC-6 adding a screen | Pass | `playwright test --list` after adding only a registry row (`QA sample`, `requiredFields`, `allFieldsRequired`) lists 18 tests across matrix (6), axe (4), keyboard (3), motion (2) and required-fields (3, none waived because the path is not in the pinned sets). The row was reverted. The reverse-coverage and wiring Vitest cases (45) still pass. |
+| O-1 closed | Closed | The `test.fail` reasons now name NUT-107 and NUT-108. The waiver is two pinned sets, `R1_ARIA_GAP_PATHS` and `R1_LINE_GAP_PATHS`, each exactly `/register` and `/login`, pinned by `tests/e2e-harness/routes.test.ts`; one rule flips independently of the other; a new form cannot be waived without editing the pin. |
+| DEF-024 (master CI red) | Verified | PR #85 merged as fa4ef99; the master push run on fa4ef99 has `quality`, `security`, `e2e` all success; GitHub #84 closed. Status file updated. |
+| DEF-013 (Lighthouse LCP) | Closed | GitHub #57 closed and Jira NUT-88 Done (C51 signed-in Diary Lighthouse, PR #78). Status file updated. |
+
+Commands and results (Windows, production build of the unchanged `src/`):
+
+- `npx tsc --noEmit` clean; `npm run lint` exit 0; `npx vitest run tests/acceptance/nut-16 tests/e2e-harness` 4 files, 63 tests pass.
+- Locked Playwright run, 3 browsers (`E2E_ALL_BROWSERS=true`, 2 workers, retries 0) of viewport-matrix, a11y, keyboard, reduced-motion, required-fields, signed-out, `nut-16-qa-*` and the Register / Log in specs that the name filters also match (`nut-18-login-a11y`, `nut-19-qa-age-gate`): 1,602 tests, 534 per browser. Chromium 534 pass; Firefox 534 pass; WebKit 508 pass, 20 skipped (WebKit does not Tab to links, existing rule), 6 failed. Total 1,576 pass, 20 skip, 6 fail, 1.1 h.
+- The 6 WebKit failures were all `Test timeout of 30000ms exceeded` on tests that register or log in (QA keyboard journey, QA fluid sweep on Log in, `nut-18-login-a11y` axe, two `nut-19-qa-age-gate` cases). Re-run alone on WebKit at 1 worker: 10 of 11 pass, so five of the six are load timeouts. The keyboard journey timed out again in that re-run, then passed alone 1 of 1 (11.6 s) and 4 of 4 with `--repeat-each=4` (about 13 s each). Conclusion: load-dependent timeout in QA's own test (not a product or harness defect, assertions never failed); the test now calls `test.slow()` (3x budget) with a comment. No assertion changed.
+- Second WebKit batch re-run (22:14 to 22:21, 11 tests, 1 worker) failed 8 of 11 with the same timeout class, including tests that had just passed: WebKit on this machine was slow at that time. Alone, the two QA fluid sweeps take 22 to 24 s and the `nut-18-login-a11y` axe test 1.0 m (all pass with a 120 s limit). The QA sweeps now also call `test.slow()`. The `nut-18` and `nut-19-qa` tests belong to other stories, passed in master CI (fa4ef99) and are not changed by NUT-16.
+- `npm test -- --maxWorkers=3`: first run 1 file failed, 3,145 pass, 2 todo (the failing test name was not captured because only the tail of the output was kept; the two suspect integration files, `qa-nut-19-register` and `age-gate-atomic`, pass alone, 60 of 60). Second full run: 140 of 140 files, 3,146 pass, 2 todo, coverage gate met, exit 0. One unexplained one-off; no repeat in the second run.
+
+Load timeout: all six occurred in one 64-minute, 2-worker run on a machine that also ran the full suite earlier; they are WebKit-only and register or log in related (the slowest flow), the pattern recorded in round 1 (O-6). Not raised as a defect; if it recurs in CI it is a test defect (type: test) to log.
+
+Round 2 recommendation: ACCEPT stays. No open Sev-1 or Sev-2 defect; no new defect.
+
+Final confirmation (22:26 to 22:28): the two QA fluid sweeps and the keyboard journey, with `test.slow()`, pass on WebKit, 3 of 3 (2.1 m, 2 workers). Not re-run to green with the default timeout in the same batch: the `nut-18-login-a11y` axe test and the `nut-19-qa-age-gate` cases (other stories; see above). Round 2 recommendation: ACCEPT for NUT-16; the story branch was not fast-forwarded (the delivery lead paused the run before a fully green single batch).

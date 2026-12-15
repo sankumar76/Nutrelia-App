@@ -110,7 +110,7 @@ describe("AC6-01 the README tells a developer what to do", () => {
   });
 });
 
-describe("AC6-03 the four specs iterate the registry and hard-code no screen", () => {
+describe("AC6-03 the registry specs iterate the registry and hard-code no screen", () => {
   for (const spec of REGISTRY_SPECS) {
     it(`${spec} loops over ROUTES and names no screen path`, () => {
       const source = read(spec);
@@ -145,7 +145,7 @@ describe("AC2-03 the axe helper does not narrow the scan", () => {
     }
     expect(source).toMatch(/new Set\(\["serious", "critical"\]\)/u);
   });
-  it("never disables a rule or narrows the page, in the helper or in the four specs", () => {
+  it("never disables a rule or narrows the page, in the helper or in the registry specs", () => {
     for (const forbidden of [".disableRules(", ".exclude(", ".include(", ".withRules("]) {
       expect(source).not.toContain(forbidden);
       expect(specs).not.toContain(forbidden);

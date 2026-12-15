@@ -39,7 +39,7 @@ export function urlOf(file: string): string {
   return `/${folder}`;
 }
 
-/** The four registry-driven specs the README promises cover a new row. */
+/** The registry-driven specs the README promises cover a new row. */
 export const REGISTRY_SPECS = [
   "e2e/viewport-matrix.spec.ts",
   "e2e/a11y.spec.ts",

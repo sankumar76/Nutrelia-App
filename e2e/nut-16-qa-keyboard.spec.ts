@@ -284,6 +284,9 @@ test.describe("AC4-08/09 the whole journey with the keyboard only", () => {
   test("register, land on the Diary, log out from the shell, log in again: no mouse used", async ({
     page,
   }) => {
+    // Register, log out and log in is the longest flow in the suite (about 13 s alone on WebKit); it
+    // timed out at 30 s twice in a loaded run and passed 5 of 5 alone, so it gets the 3x budget.
+    test.slow();
     const c = uniqueCredentials("qa16");
     await openScreen(page, screenOf("/register"), 1440);
     await tabTo(page, "User ID");

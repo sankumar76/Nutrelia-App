@@ -62,6 +62,9 @@ test.describe("AC1-06 fluid sweep on Register and Log in (no reload)", () => {
     test(`${screen.name}: from 320 to 1600 px nothing overflows; the column is at most 400 px, centred from 768, 16 px side padding below`, async ({
       page,
     }) => {
+      // The sweep resizes the window about 60 times; on WebKit (Windows) it takes 22 to 24 s alone, so it
+      // gets the 3x budget rather than a 30 s limit it can miss on a loaded machine. Nothing else changes.
+      test.slow();
       await openScreen(page, screen, 320);
       const failures: string[] = [];
       for (const width of SWEEP) {
