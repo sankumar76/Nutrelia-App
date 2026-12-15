@@ -143,12 +143,9 @@ describe("AC15-01 sign-up refusal copy, and the library string stays gone", () =
 
 describe("AC17-02 the query builder only", () => {
   it("no raw SQL in the throttle code", () => {
-    expect(
-      offenders(
-        THROTTLE_FILES,
-        /\$queryRaw|\$executeRaw|Prisma\.sql|Prisma\.raw/,
-      ),
-    ).toEqual([]);
+    expect(offenders(THROTTLE_FILES, /\$queryRaw|\$executeRaw|Prisma\.sql|Prisma\.raw/)).toEqual(
+      [],
+    );
     expect(
       offenders(THROTTLE_FILES, /\b(SELECT|INSERT INTO|DELETE FROM|UPDATE)\b\s+["\w]/),
     ).toEqual([]);
