@@ -4,6 +4,9 @@ import { LOCAL_DATABASE_URL } from "./e2e/support/local-database";
 
 const PORT = process.env["E2E_PORT"] ?? "3100";
 const allBrowsers = process.env["E2E_ALL_BROWSERS"] === "true";
+// CI runs one job per browser and names it here; unset (a developer's machine) runs every project
+// that E2E_ALL_BROWSERS selects.
+const onlyBrowser = process.env["E2E_BROWSER"];
 
 // Re-exported so e2e/nut-15-app-shell-preview.spec.ts keeps importing it from here; the one copy of the
 // URL lives in e2e/support/local-database.ts.
@@ -36,11 +39,13 @@ export default defineConfig({
             { name: "webkit", use: { ...devices["Desktop Safari"] } },
           ]
         : []),
-    ].map(({ name, use }) => ({
-      name,
-      // Signed in as the user that `e2e/global-setup.ts` registered.
-      use: { ...use, storageState: AUTH_STATE_PATH },
-    })),
+    ]
+      .filter(({ name }) => onlyBrowser === undefined || onlyBrowser === "" || name === onlyBrowser)
+      .map(({ name, use }) => ({
+        name,
+        // Signed in as the user that `e2e/global-setup.ts` registered.
+        use: { ...use, storageState: AUTH_STATE_PATH },
+      })),
   ],
   webServer: {
     command: `npm run start -- --port ${PORT}`,

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { settleAfterLoad, waitForAppReady } from "./support/app-ready";
 import { cookieWithSession, setupUsername } from "./support/auth";
+import { DIARY_PATH } from "./routes";
+import { WIDTHS } from "./support/viewports";
 import {
   BOTTOM_BAR_PX,
-  DIARY,
   SIDEBAR_COOKIE,
   SIDE_MENU_EXPANDED_PX,
   SIDE_MENU_RAIL_PX,
-  WIDTHS,
   bottomBar,
   cookieValue,
   expectTooltipLive,
@@ -157,12 +157,12 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
     baseURL,
   }) => {
     const html = await (
-      await request.get(DIARY, {
+      await request.get(DIARY_PATH, {
         headers: { cookie: cookieWithSession(`${SIDEBAR_COOKIE}=false`) },
       })
     ).text();
     expect(html).toContain('data-nav-desktop="collapsed"');
-    const fresh = await (await request.get(DIARY)).text();
+    const fresh = await (await request.get(DIARY_PATH)).text();
     expect(fresh).toContain('data-nav-desktop="expanded"');
 
     // In a browser the rail is there at the first frame after a reload, with scripts delayed.
@@ -176,14 +176,14 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await route.continue();
     });
-    await page.goto(DIARY, { waitUntil: "domcontentloaded" });
+    await page.goto(DIARY_PATH, { waitUntil: "domcontentloaded" });
     expect(await widthOf(sideMenu(page))).toBe(SIDE_MENU_RAIL_PX);
   });
 
   test("website: any cookie value other than false means expanded", async ({ request }) => {
     for (const value of ["true", "", "0", "FALSE", "garbage", "<script>"]) {
       const html = await (
-        await request.get(DIARY, {
+        await request.get(DIARY_PATH, {
           headers: { cookie: cookieWithSession(`${SIDEBAR_COOKIE}=${value}`) },
         })
       ).text();
@@ -228,7 +228,7 @@ test.describe("AC-2 AC-9 collapsing the menu", () => {
   test("the server names the menu button 'Menu' and gives it no state, because the width is unknown (QLT-04)", async ({
     request,
   }) => {
-    const html = await (await request.get(DIARY)).text();
+    const html = await (await request.get(DIARY_PATH)).text();
     const button = /<button[^>]*aria-controls[^>]*>/.exec(html)?.[0] ?? "";
     expect(button).toContain('aria-label="Menu"');
     expect(button).not.toContain("aria-expanded");

@@ -11,7 +11,8 @@ import {
   uniqueCredentials,
   type Credentials,
 } from "./support/auth";
-import { WIDTHS, bottomBar, sideMenu } from "./support/shell";
+import { bottomBar, sideMenu } from "./support/shell";
+import { WIDTHS } from "./support/viewports";
 
 // NUT-18 QA, shell and layout of the new surface: the two-tab bottom bar and the More page across
 // widths (AC7-01, AC7-02, AC7-05 as corrected by the UX ruling of Jira comment 14921, AC7-08), the

@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (master CI red: `e2e` and `security` jobs) |
 | Priority | P1 |
 | Type | Test (two test-file causes; no product change) |
-| Status | Fixed (awaiting PR CI and merge) |
+| Status | Verified (fix merged as fa4ef99, PR #85; master CI green) |
 | Found by / date | qa-engineer (relayed by the orchestrator after the master push run), 2026-12-14 |
 | Build / commit | 4ea7415 (squash merge of PR #80), master push run 49335651201 |
 | Environment | GitHub Actions ubuntu runner: Playwright WebKit (e2e), Gitleaks 8.24.3 push scan of the last commit (security) |
@@ -40,4 +40,4 @@ Both jobs green on every engine; the keyboard-typed date reaches the control as 
 |------|----|------|---------------------|
 | Fixed | qa-engineer (test files only) | 2026-12-14 | branch `fix/NUT-111-master-ci-webkit-gitleaks`: (1) `typeDate` tries "segments", "separated-segments" (`mm/dd/yyyy`) and "text" in turn and accepts a route only when the control reports exactly the intended date; the `toHaveValue` assertions are unchanged and no engine is skipped; on total failure the error lists each route and the value it left. Checked on the Linux image for 1987-06-05, 2008-12-15, 2000-02-29, 2008-01-31 in Chromium (segments), Firefox (segments) and WebKit (separated-segments). (2) The fixture uses `TEST_AUTH_SECRET`; the exact fingerprint (one line, no pattern, no path) is added to `.gitleaksignore` because 4ea7415 stays in history. (3) The lock-technique test keeps the adult sign-up promise and awaits it after the lock is released, so it finishes before the next test; no assertion changed. |
 | Regression test added | qa-engineer | 2026-12-14 | the two existing QLT-03 tests are the regression tests; Gitleaks in CI is the regression check for the fixture |
-| Verified | qa-engineer | | pending: PR CI (three jobs) green on the fix PR, then master CI green after merge |
+| Verified | qa-engineer | 2026-12-15 | PR #85 merged (fa4ef99); the master push run on fa4ef99 has `quality`, `security` and `e2e` all success; GitHub #84 closed |

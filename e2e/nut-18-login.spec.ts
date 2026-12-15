@@ -12,7 +12,8 @@ import {
   type Credentials,
 } from "./support/auth";
 import { DIARY_URL, registerElsewhere, submit, t } from "./support/nut-18";
-import { WIDTHS, sideMenu } from "./support/shell";
+import { sideMenu } from "./support/shell";
+import { WIDTHS } from "./support/viewports";
 
 // NUT-18 / STORY-02.02 in a real browser on a production build, part 1: log in by User ID or email
 // (AC-1), the one wrong-credentials answer (AC-3), empty fields (AC-4) and no open redirect (AC-5).

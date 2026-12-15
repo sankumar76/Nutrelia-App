@@ -1,23 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { DIARY_PATH } from "../routes";
 import { waitForAppReady } from "./app-ready";
 
 // Shared by the NUT-15 app-shell specs (layout, pages, preview banner). Widths come from UX
 // section 4.3: phone below 768 px, tablet 768 to 1023 px, website from 1024 px.
 
-export const DIARY = "/diary/2026-11-18";
 export const SIDEBAR_COOKIE = "sidebar_state";
 export const SIDE_MENU_EXPANDED_PX = 224;
 export const SIDE_MENU_RAIL_PX = 64;
 export const BOTTOM_BAR_PX = 64;
-
-export const WIDTHS = {
-  phone360: { width: 360, height: 740 },
-  phone767: { width: 767, height: 900 },
-  tablet768: { width: 768, height: 900 },
-  tablet1023: { width: 1023, height: 800 },
-  site1024: { width: 1024, height: 800 },
-  site1440: { width: 1440, height: 900 },
-} as const;
 
 /** The menu wrapper, whose width is the menu's width because the menu sits in the page flow. */
 export function sideMenu(page: Page): Locator {
@@ -44,7 +35,7 @@ export async function openDiary(
   size: { readonly width: number; readonly height: number },
 ): Promise<void> {
   await page.setViewportSize(size);
-  await page.goto(DIARY);
+  await page.goto(DIARY_PATH);
   await waitForAppReady(page);
 }
 

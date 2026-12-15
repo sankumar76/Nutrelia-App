@@ -9,7 +9,8 @@ import {
   type Credentials,
 } from "./support/auth";
 import { DIARY_URL, registerElsewhere } from "./support/nut-18";
-import { WIDTHS, bottomBar, sideMenu } from "./support/shell";
+import { bottomBar, sideMenu } from "./support/shell";
+import { WIDTHS } from "./support/viewports";
 
 // NUT-18 / STORY-02.02 in a real browser on a production build, part 2: log out (AC-6) and the More
 // page and the user card (AC-7).
