@@ -7,7 +7,7 @@ import type * as AuthServiceModule from "../../../src/server/services/auth-servi
 import { Prisma } from "../../../src/generated/prisma/client";
 import { routeIdentifier } from "../../../src/lib/login-identifier";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../../support/adult-registration";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "../../integration/setup";
 import messages from "../../../src/messages/en.json";
 
@@ -144,6 +144,7 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", database.url);
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+  vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
   actions = await import("../../../src/actions/auth");
   argon = await import("@node-rs/argon2");
   const service = await import("../../../src/server/services/auth-service");

@@ -3,7 +3,7 @@ import type * as ActionsModule from "../../src/actions/auth";
 import messages from "../../src/messages/en.json";
 import { Prisma } from "../../src/generated/prisma/client";
 import { addDays, yearsBefore } from "../acceptance/nut-19/age-oracle";
-import { TEST_AUTH_SECRET } from "../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, connect, snapshotDatabase, type TestDatabase } from "./setup";
 
 // QA integration tests for NUT-19 through the real `registerAction`, the real service, Better Auth,
@@ -93,6 +93,7 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", database.url);
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+  vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
   actions = await import("../../src/actions/auth");
 });
 

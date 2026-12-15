@@ -6,7 +6,7 @@ import type * as GuardsModule from "../../../src/server/auth/guards";
 import type * as ServiceModule from "../../../src/server/services/auth-service";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { createMigratedDatabase, type TestDatabase } from "../../integration/setup";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import { ADULT_TODAY, asAdultRegistration } from "../../support/adult-registration";
 import { count, counts, fingerprint, rowsContaining, userByEmail } from "./helpers";
 import { ARGON2_PREFIX, MESSAGES, SESSION_SECONDS, made } from "./oracle";
@@ -82,6 +82,7 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", database.url);
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+  vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
   registerAction = (await import("../../../src/actions/auth")).registerAction as Action;
   getAuth = (await import("../../../src/server/auth/auth")).getAuth;
   guards = await import("../../../src/server/auth/guards");
@@ -793,6 +794,7 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
     vi.stubEnv("DATABASE_URL", database.url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+    vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
   });
 
   it("AC9-01 over http the cookie has no Secure flag and no prefix, and sets exactly one session cookie", async () => {

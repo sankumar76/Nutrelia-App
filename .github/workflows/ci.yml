@@ -124,13 +124,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      # A throwaway signing key for this job only (BETTER_AUTH_SECRET, 32 characters or more): made
-      # here, masked, and gone with the runner. CI holds no real secret (architecture 9.2).
+      # Throwaway keys for this job only (BETTER_AUTH_SECRET and RATE_LIMIT_HMAC_SECRET, 32 characters
+      # or more each, never equal): made here, masked, and gone with the runner. CI holds no real
+      # secret (architecture 9.2).
       - name: Generate a throwaway auth secret
         run: |
           secret=$(openssl rand -hex 32)
           echo "::add-mask::$secret"
           echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+          rate_limit_secret=$(openssl rand -hex 32)
+          echo "::add-mask::$rate_limit_secret"
+          echo "RATE_LIMIT_HMAC_SECRET=$rate_limit_secret" >> "$GITHUB_ENV"
       # The real preview chain from a clean checkout (architecture 9.2, OQ-3): guard, environment
       # check, migrate, seed, then next build. VERCEL_ENV is unset in CI, so it runs. The app then
       # boots against a migrated and seeded database, as on the preview.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvValidationError, parseEnv, type EnvSource } from "../../../src/server/config/env";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import { git, readText } from "./helpers";
 
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
@@ -9,8 +9,11 @@ const DATABASE_URLS = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@localhost:5432/app",
 } as const;
-// BETTER_AUTH_SECRET became required in STORY-02.01 (NUT-17).
-const AUTH = { BETTER_AUTH_SECRET: TEST_AUTH_SECRET } as const;
+// BETTER_AUTH_SECRET became required in STORY-02.01 (NUT-17), RATE_LIMIT_HMAC_SECRET in NUT-97.
+const AUTH = {
+  BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
+} as const;
 const valid: EnvSource = { APP_ENV: "local", EMAIL_TRANSPORT: "outbox", ...DATABASE_URLS, ...AUTH };
 
 function failureOf(source: EnvSource): EnvValidationError {
@@ -141,7 +144,6 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
 
   it("AC6-07 variables owned by later stories are ignored when absent, present or malformed", () => {
     const later = {
-      RATE_LIMIT_HMAC_SECRET: "",
       PREVIEW_DEMO_PASSWORD: "x",
       RESEND_API_KEY: "x",
       EMAIL_FROM: "not-an-address",
@@ -163,6 +165,7 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
       "DATABASE_URL",
       "DATABASE_URL_UNPOOLED",
       "EMAIL_TRANSPORT",
+      "RATE_LIMIT_HMAC_SECRET",
     ]);
   });
 
@@ -244,6 +247,7 @@ describe("AC-6: validation runs at boot through src/instrumentation.ts (QLT-02 g
     vi.stubEnv("DATABASE_URL", DATABASE_URLS.DATABASE_URL);
     vi.stubEnv("DATABASE_URL_UNPOOLED", DATABASE_URLS.DATABASE_URL_UNPOOLED);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+    vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
     vi.resetModules();
     const { register } = await import("../../../src/instrumentation");
     await expect(register()).resolves.toBeUndefined();

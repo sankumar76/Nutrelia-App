@@ -10,8 +10,14 @@ export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
-/** Shortest accepted `BETTER_AUTH_SECRET`: 32 characters, as in the Better Auth guidance (256 bits as hex). */
+/**
+ * Shortest accepted `BETTER_AUTH_SECRET` and `RATE_LIMIT_HMAC_SECRET`: 32 characters, as in the
+ * Better Auth guidance (256 bits as hex).
+ */
 export const MIN_AUTH_SECRET_LENGTH = 32;
+
+/** The rule a refinement of the base object reports, so the error can say which two names clash. */
+const KEY_SEPARATION_RULE = "key-separation";
 
 /**
  * Longest `EMAIL_FROM` value: the 254-character address limit of RFC 5321 plus room for a display
@@ -40,21 +46,35 @@ const senderAddress = z
  * Environment contract. Variables owned by later stories are not listed here and become required
  * in the story that first uses them.
  */
-const envSchema = z.object({
-  APP_ENV: z.enum(APP_ENVS),
-  EMAIL_TRANSPORT: z.enum(EMAIL_TRANSPORTS),
-  /** Pooled connection, used by the runtime client (src/server/db.ts). */
-  DATABASE_URL: postgresUrl,
-  /** Direct connection, used by migrations and the seed. Never by the runtime. */
-  DATABASE_URL_UNPOOLED: postgresUrl,
-  /** Signs and encrypts what Better Auth issues (STORY-02.01). Never logged or printed. */
-  BETTER_AUTH_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH),
-  // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
-  // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
-  VERCEL_URL: z.string().optional(),
-  VERCEL_BRANCH_URL: z.string().optional(),
-  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
-});
+const envSchema = z
+  .object({
+    APP_ENV: z.enum(APP_ENVS),
+    EMAIL_TRANSPORT: z.enum(EMAIL_TRANSPORTS),
+    /** Pooled connection, used by the runtime client (src/server/db.ts). */
+    DATABASE_URL: postgresUrl,
+    /** Direct connection, used by migrations and the seed. Never by the runtime. */
+    DATABASE_URL_UNPOOLED: postgresUrl,
+    /** Signs and encrypts what Better Auth issues (STORY-02.01). Never logged or printed. */
+    BETTER_AUTH_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH),
+    /**
+     * Keys the HMAC of every throttle row (NUT-97, architecture section 8 "The HMAC key"). Required on
+     * every environment, because the identifier keys run everywhere and a built-in fallback would be a
+     * hard-coded secret. Never logged or printed; never equal to `BETTER_AUTH_SECRET` (key separation).
+     */
+    RATE_LIMIT_HMAC_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH),
+    // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
+    // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
+    VERCEL_URL: z.string().optional(),
+    VERCEL_BRANCH_URL: z.string().optional(),
+    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
+  })
+  .superRefine((env, context) => {
+    if (env.RATE_LIMIT_HMAC_SECRET !== env.BETTER_AUTH_SECRET) return;
+    // One issue per variable, so both names are reported; no value is ever part of the issue.
+    for (const name of ["BETTER_AUTH_SECRET", "RATE_LIMIT_HMAC_SECRET"]) {
+      context.addIssue({ code: "custom", path: [name], params: { rule: KEY_SEPARATION_RULE } });
+    }
+  });
 
 /**
  * Required only when `EMAIL_TRANSPORT=resend` (NUT-13 AC-7). No provider-specific prefix is
@@ -88,11 +108,18 @@ export type EnvSource = Readonly<Record<string, string | undefined>>;
 export class EnvValidationError extends Error {
   readonly variables: readonly string[];
 
-  constructor(variables: readonly string[], missing: readonly string[]) {
+  constructor(
+    variables: readonly string[],
+    missing: readonly string[],
+    notes: readonly string[] = [],
+  ) {
     const detail = variables
       .map((name) => `${name} (${missing.includes(name) ? "missing" : "invalid"})`)
       .join(", ");
-    super(`Invalid environment configuration: ${detail}. See .env.example for the expected names.`);
+    const extra = notes.map((note) => ` ${note}`).join("");
+    super(
+      `Invalid environment configuration: ${detail}.${extra} See .env.example for the expected names.`,
+    );
     this.name = "EnvValidationError";
     this.variables = variables;
   }
@@ -128,7 +155,16 @@ export function parseEnv(source: EnvSource): Env {
       ]),
     ];
     const missing = names.filter((name) => cleaned[name] === undefined);
-    throw new EnvValidationError(names, missing);
+    const clash =
+      !base.success &&
+      base.error.issues.some(
+        (issue) => issue.code === "custom" && issue.params?.["rule"] === KEY_SEPARATION_RULE,
+      );
+    throw new EnvValidationError(
+      names,
+      missing,
+      clash ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."] : [],
+    );
   }
 
   const { EMAIL_TRANSPORT, ...rest } = base.data;

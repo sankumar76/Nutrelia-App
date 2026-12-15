@@ -210,7 +210,8 @@ describe("AC9-09 secrets and configuration", () => {
     const schema = code("src/server/config/env-schema.ts");
     expect(schema).toMatch(/BETTER_AUTH_SECRET:\s*z\.string\(\)\.min\(MIN_AUTH_SECRET_LENGTH\)/);
     expect(schema).toMatch(/MIN_AUTH_SECRET_LENGTH\s*=\s*32/);
-    expect(schema).not.toMatch(/RATE_LIMIT_HMAC_SECRET:\s*z\./);
+    // Deliberate change (NUT-97 AC-18 b): the throttle key joins the base object, required everywhere.
+    expect(schema).toMatch(/RATE_LIMIT_HMAC_SECRET:\s*z\.string\(\)\.min\(MIN_AUTH_SECRET_LENGTH\)/);
   });
 
   it(".env.example lists BETTER_AUTH_SECRET with an empty value (git blob, never the working copy)", () => {
