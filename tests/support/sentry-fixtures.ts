@@ -1,0 +1,82 @@
+import type { Repository } from "./sentry-contract";
+import type { SourceFile } from "./sentry-source";
+
+// Fixture builders for the Sentry contract tripwire tests (tests/config/sentry-contract*.test.ts).
+// No fixture holds a real DSN, key or personal data.
+
+export const SERVER_CONFIG = "src/sentry.server.config.ts";
+export const INSTRUMENTATION = "src/instrumentation.ts";
+export const IMPORTS = [
+  'import { init, type ExhaustiveDataCollection } from "@sentry/nextjs";',
+  'import { scrubSentryEvent } from "@/server/log/sentry-scrub";',
+].join("\n");
+export const DATA_COLLECTION = `dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [],
+    urlQueryParams: false,
+    graphQL: { document: false, variables: false },
+    genAI: { inputs: false, outputs: false },
+    mcp: { inputs: false, outputs: false },
+    databaseQueryData: false,
+    queues: false,
+    stackFrameVariables: false,
+    frameContextLines: 5,
+  } satisfies ExhaustiveDataCollection,`;
+export const BEFORE_SEND = "beforeSend: scrubSentryEvent,";
+/** S6: the two options that an explicit `false` keeps from falling back to the environment. */
+export const SAFE_FLAGS = "spotlight: false,\n  debug: false,";
+/** The runtime proof T8 asks for: `registerAction`, a stub transport and the two S6 variables. */
+export const PROOF = [
+  'import { registerAction } from "@/actions/auth";',
+  "const transport = stubTransport();",
+  'const hostile = { SENTRY_TRACES_SAMPLE_RATE: "1", SENTRY_SPOTLIGHT: "http://127.0.0.1:1" };',
+].join("\n");
+
+export function makeFile(path: string, source: string): SourceFile {
+  return { path, source };
+}
+
+interface InitFileOptions {
+  readonly imports?: string;
+  readonly path?: string;
+  /** What follows `body` in the `init` argument; the S6 flags unless a test removes them. */
+  readonly tail?: string;
+}
+
+/** A file that calls `init({ dsn, <body> <tail> })`. */
+export function makeInitFile(body: string, options: InitFileOptions = {}): SourceFile {
+  const { imports = IMPORTS, path = SERVER_CONFIG, tail = SAFE_FLAGS } = options;
+  return makeFile(path, `${imports}\n\ninit({ dsn: env.sentryDsn, ${body}\n  ${tail} });\n`);
+}
+
+/** The contract's `init`: the one call that every other fixture departs from. */
+export const COMPLIANT = makeInitFile(`${DATA_COLLECTION}\n  ${BEFORE_SEND}`);
+
+/** `src/instrumentation.ts` as the contract has it: the one importer of the init file. */
+export const INSTRUMENTATION_FILE = makeFile(
+  INSTRUMENTATION,
+  'export async function register() {\n  await import("./sentry.server.config");\n}\n',
+);
+
+export function makeRepository(overrides: Partial<Repository> = {}): Repository {
+  return {
+    manifest: { dependencies: { "@sentry/nextjs": "11.27.0" } },
+    lock: { packages: { "node_modules/@sentry/nextjs": { version: "11.27.0" } } },
+    files: [COMPLIANT],
+    paths: [],
+    runtimeProof: PROOF,
+    ...overrides,
+  };
+}
+
+/** The repository with these files in place of the compliant init file. */
+export function repositoryWith(...files: SourceFile[]): Repository {
+  return makeRepository({ files });
+}
+
+/** The repository with these files added beside the compliant init file. */
+export function addFiles(...files: SourceFile[]): Repository {
+  return makeRepository({ files: [COMPLIANT, ...files] });
+}
