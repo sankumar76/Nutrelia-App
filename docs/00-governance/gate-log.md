@@ -395,3 +395,876 @@ What remains:
 - A ledger file that must be dropped from the PR before the squash.
 
 None of these puts users, data, security or correctness at risk. Holding the merge would delay S1's critical path (NUT-14 and NUT-15 depend on this story) and gain nothing.
+
+### NUT-12 condition update — 2026-12-06 (after the NUT-12 story gate)
+
+| # | Status | Evidence |
+|---|--------|----------|
+| C22 (coding-standards §10 SQL) | ✅ Closed 2026-12-06 | `docs/standards/coding-standards.md` §10 "SQL (PostgreSQL via Prisma)" now carries the D-018 text. It was squash-merged to `master` as f0f33c5 (PR #36, docs-only, MERGE_POLICY all-auto, authorised by Santhosh; CI ignores `docs/**`, so no checks ran, as expected). The diff is one line (line 92). Master compared it with the replacement text proposed in D-018 (`decision-log.md` line 36): the two are byte-identical (481 bytes). They cover (a) pg_trgm search, (b) the constant `SELECT 1` probe in the health check and seed, (c) test-harness catalogue queries and DDL on local/CI only, always through `Prisma.sql`, and `Prisma.raw`/`*Unsafe` only in allow-listed test files for test-generated identifiers. No other line in the file conflicts. §5 line 39 ("parameterised queries only") still holds, because the only non-parameterised form left is a test-generated identifier, with no untrusted input |
+
+**Effect on reviews:** standards and security reviewers apply coding-standards §10 directly. D-018 stays the authority behind it and settles any reading question, with the static allow-list in `tests/config/nut-12-config.test.ts` as the enforced boundary. **Still open from the NUT-12 story gate:** C23, C24, C25, C26, C27, C28. No new decision or risk: the C13 precedent applies (closure recorded here only), and C22 had no risk attached.
+
+### G4 condition update — 2026-12-10 (C14 mid-sprint check)
+
+| # | Status | Evidence |
+|---|--------|----------|
+| C14 (S1 mid-sprint check) | ✅ Closed 2026-12-10 | `sprint-01-plan.md` §"Mid-sprint check 10 Dec (C14)" (8c62e0d; NUT-1 14658). Trigger fired (2 of 9 through the gate). Cut order presented as proposals only; product-owner and Santhosh decide (NUT-1 14660) |
+| C8 (re-forecast) | Open, basis changed | Thu 17 Dec on S1 actuals, repeated at the S2 midpoint (D-020) |
+
+Recorded by master: D-020; RISK-015 → 12 🟡; RISK-001 → 20 🔴 (escalated); RISK-008 note (H2 Done per D-016; C23 still open).
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.04 · NUT-14 — 2026-12-11
+
+- **Decision:** NO-GO for merge (attempt 1), with a short fix list and a recorded conversion rule. When exit criteria E1–E6 below are all met, the gate becomes **CONDITIONAL GO** with conditions C29–C34, and the orchestrator records that without calling master again (see "Conversion").
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** four Sev-3/4 defects are open, standards Minors need a fix-or-defer decision, and QA's cross-browser run is red on the matrix that runs on push to `master`.
+- **Artefacts evaluated:**
+  - [PR #32](https://github.com/sankumar76/Nutrelia-App/pull/32) at head `b8a7bde`: open, ready, `MERGEABLE`. Code head is `c50c7ec`, the reviewed head. `git diff --stat c50c7ec b8a7bde` over `src scripts prisma .github package*.json eslint.config.mjs next.config.ts playwright.config.ts vitest.config.ts` is empty, so everything after review is tests and docs only.
+  - `docs/06-reviews/NUT-14/{standards,quality,security}.md` (round 2 on `c50c7ec`), `performance.md` (round 1 on `2d8960d`, not re-run per lean §3.5) and `consolidated.md`.
+  - `docs/07-qa/NUT-14-test-report.md` (ACCEPT, 2026-12-10) and `docs/07-qa/defects/DEF-004..DEF-007`.
+  - CI run 48717347070 on `b8a7bde` (pull_request, Chromium only): security, quality and e2e all success. The last two `master` push runs (a0e600f, 45bc8c8) were green on all three browsers. `playwright.config.ts:16` sets `retries: 1` in CI. `.github/workflows/ci.yml:101` sets `E2E_ALL_BROWSERS` only on push.
+  - Jira NUT-14 (In Review), NUT-77..NUT-80 (To Do). GitHub #35 and #37–#40. Architecture v1.0.5 (`ec1d1ad`, ledger branch) for C26.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Standards, quality and security give APPROVE WITH COMMENTS in round 2 (`c50c7ec`). Performance gave APPROVE WITH COMMENTS in round 1 and requested no changes, so lean §3.5 does not re-run it |
+| G6-2 | Zero open Blocker/Critical findings | ✱ | ✅ | Every round-2 table shows 0 Blocker and 0 Critical. Round-1 QLT-01 (Critical) is fixed and proven by the e2e ring assertions in both themes (`quality.md` previous-findings table) |
+| G6-3 | Major findings fixed or explicitly accepted | | ✅ | No Major is open. STD-01 is resolved by the architect's ruling (§11 v1.0.5). QLT-02 and QLT-03 are fixed (`quality.md`, `standards.md`). None was accepted unfixed |
+| G6-4 | Findings cite file:line | | ✅ | For example STD-14 `e2e/nut-14-design-tokens.spec.ts` (564 lines), STD-15 `gallery-text-field.tsx:9`, QLT-13 `globals.css:417-421,438-443`, QLT-14 `globals.css:383…439`, SEC-02 `checkbox.tsx:7-27`, PRF-01 `ci.yml`, PRF-03 `layout.tsx:12-20` |
+| G6-5 | No code change after the reviewed head | | ✅ | The diff above is empty for code. `e5aaa00`, `b87eaa6`, `daa2548`, `2ac7130`, `3755df4` and `b8a7bde` are QA tests and docs |
+| G7-1 | Every AC has a verification result with evidence | ✱ | ⚠️ | AC-1..AC-9 pass in Chromium in both themes, against QA's own oracle and mutation proofs (test report AC matrix). **AC-4 ("no flash") does not hold reliably.** DEF-006: in dark mode the early frame is light in 3 of 4 Firefox runs, and it was also seen once on CI Chromium (run 48715651074). Firefox is a supported browser (NFR-07). The AC has evidence, but the evidence shows an intermittent failure |
+| G7-2 | No open Sev-1/Sev-2 defects | ✱ | ✅ | Open: DEF-005, DEF-006 and DEF-007 (Sev-3) and DEF-004 (Sev-4). Sev-1 and Sev-2: 0 |
+| G7-3 | Regression result recorded and green | ✱ | ❌ | The PR regression is green: lint, tsc, unit 753 + 1 expected fail, build, e2e Chromium 244 pass / 1 skip, CI 48717347070. **The regression that runs when this merges is not green.** QA's Firefox + WebKit run had 4 failures in 386 tests. DEF-007 is 3 of them and fails every time (developer spec, lines 215, 219 and 553). DEF-006 is the fourth and fails intermittently, about 0.75 per attempt in Firefox, so it would fail about 0.56 of pushes even with 1 retry. `ci.yml:101` runs all three browsers on every push to `master`, so a merge now would almost certainly turn `master` red. `master` has been green on all browsers until now |
+| G7-4 | Exploratory testing notes present | | ✅ | EXP-1 and EXP-2 were covered by automation and found DEF-004, DEF-005 and DEF-006. What was not done is listed. Santhosh owns H-01..H-05 and AC8-07 at the sprint review (D-019 pattern) |
+| G7-5 | Accessibility checks for UI stories | | ⚠️ | axe found 0 serious or critical issues and 0 `color-contrast` issues. Keyboard, reduced motion, forced colours, reflow and 1.4.12 were checked. Two gaps remain. DEF-005 is WCAG 2.2.1 (Level A): a toast closes while it has keyboard focus. It is gallery-only today, and no product screen raises a toast. DEF-004 is a latent second ring |
+| G7-6 | Non-functional checks | | ✅ | NFR-04: no third-party requests. CSP: exactly the 3 ADR-007 `style-src-attr` events. NFR-06: no horizontal scroll from 320 to 1440 px in all three engines. `npm audit`: 0 high. Bundle: `/` is 150.3 KB gzip by the performance review (PRF-01) |
+| X-1 | Previous decisions applied consistently | | ✅ | D-012a: the gradient appears only on the logo (AC-8 scan). D-019 pattern: hosted checks H-01..H-05 do not block. D-017 scope rule: the PR carries no `docs/project-state.md` and no out-of-scope docs (`git diff --name-only origin/master...b8a7bde`). The C28 precedent applies to the QA-owned file-length items (C34) |
+| X-2 | C26 (NUT-12 gate) verified | | ✅ | All five parts are in architecture v1.0.5 (`ec1d1ad`, ledger branch, PR #31). (1) STD-09: the §10 tree lists `tests/config`, `tests/scripts`, `tests/support`, `server/health.ts` and `api/…live`. (2) QLT-07: the §5.3 migration wording, "Each object that needs raw SQL arrives with the migration that creates its table". (3) STD-18: `pg-connection-string` 2.14.1 is approved in the §11 test dev dependencies. (4) QLT-10: the §9.2 rule 3 watch item covers npm 11 `allow-scripts`. (5) SEC-12: §9.2 rule 1 says "Message names the variable that triggered it". **C26 closed.** The code half of SEC-12 is the developer's, under #30 / C27 |
+
+**Fix before merge: one developer pass (about half a day), then delta re-verification**
+| # | Item | Owner | Required change | Re-verified by |
+|---|------|-------|-----------------|----------------|
+| F1 | DEF-006 (NUT-79/#39) | developer | Make the first frame match the system theme before any app script runs. Options include a nonce'd theme script in `<head>` or a CSS default from `prefers-color-scheme` that the class overrides. The choice is the developer's, within these limits: no `unsafe-inline`, no CSP relaxation, the nonce stays out of response headers (NUT-11 AC8-11), and AC-1 "each token declared once" still holds. If no option meets all of these, **stop and escalate** to solution-architect through the orchestrator. **Do not mark the test `fixme` or `fail`.** QA's AC4-03 case stays as it is | quality; **security as well if** the fix adds or moves any script, nonce or CSP code; QA |
+| F2 | DEF-007 (NUT-80/#40) + STD-14 | developer | In `e2e/nut-14-design-tokens.spec.ts`: accept the three engine wordings of the Radix `style-src-attr` violation; assert on `securitypolicyviolation` events, as QA's spec does; count Radix violations per engine with every other violation still fatal (SEC-03 must not weaken); normalise `""`/`"none"` for WebKit `box-shadow`. Move the toast tests (about lines 395–564) to `e2e/nut-14-toast.spec.ts` with shared helpers, so both files are ≤ 400 lines. No assertion may be removed: the test count before and after goes in the PR | standards (split, count), security (SEC-03 strictness), QA |
+| F3 | DEF-004 (NUT-78/#38) | developer | `src/components/ui/field.tsx:99`: delete the three `has-[>[data-slot=field]]:has-[:focus-visible]:…` ring/border classes. Change `it.fails` "AC7-02 DEF-004…" to `it` and remove the `field.tsx` allowance. Record the local edit in the PR (ADR-005) | quality, QA |
+| F4 | QLT-14 | developer | Change `[data-styled]` to `[data-styled="true"]` in every toast-look selector in `globals.css`. Add a test that `toast.custom(...)` renders with Sonner's unstyled padding | quality, QA |
+| F5 | STD-09, STD-15 | developer | Re-wrap at 100 characters: `tests/design/contrast-ac5.test.ts:86`, `src/components/ui/tooltip.tsx:52`, `src/components/dev/gallery-feedback.tsx:33`. Rename `TextFieldProps` to `GalleryTextFieldProps` | standards |
+| F6 | STD-16 (developer part), QLT-13 interim | developer | Edit the PR body: deviation 2 becomes "Approved, architecture v1.0.5 §11". Note that `closeButton` is for the gallery only until the C33 ruling. Give the §7 (v1.0.5) first-load JS figure for `/` and `/dev/components` at the new head | standards |
+| F7 | Regression | qa-engineer | Verify DEF-004, DEF-006 and DEF-007 fixed and fill in their Fix & Verification rows. Then run: AC4-03 dark `--repeat-each=10 --workers=1` on Firefox **and** Chromium with 0 failures; the **full** e2e suite with `E2E_ALL_BROWSERS=true` on chromium, firefox and webkit with 0 unexpected failures (DEF-005's `test.fail` stays); full unit regression; AC-1..AC-9 re-confirmed. Then add a round-3 addendum to the test report | — |
+
+DEF-005 is **not** in the pass: it is deferred (C29). Performance is not re-run, because nothing in F1–F6 adds client JS beyond an inline script of a few hundred bytes, and F6 reports the figure.
+
+**Exit criteria (all required for the conversion)**
+- E1: the orchestrator runs G5 on the new head: lint, tsc, unit and build green.
+- E2: reviewer-quality and reviewer-standards each give APPROVE or APPROVE WITH COMMENTS on the delta. reviewer-security does too, if F1 touches script, nonce or CSP code, and always on F2's SEC-03 strictness.
+- E3: QA has done everything in F7 and recommends ACCEPT.
+- E4: PR CI is green on the final head.
+- E5: no new finding of Minor or higher, no new defect, and no test removed or weakened (the test count does not go down).
+- E6: the round count stays within the lean loop limit (3).
+
+**Conversion:** if E1–E6 all hold, the orchestrator appends "NUT-14 story gate converted to CONDITIONAL GO per master's 2026-12-11 record" with the evidence links. It then follows M1–M4 below. If anything differs (a fix not achievable, a new Minor, DEF-006 still intermittent, a new defect), master is called.
+
+**Accepted and deferred (reasons in D-022)**
+| ID | Sev | Decision | Tracking |
+|----|-----|----------|----------|
+| DEF-005 (NUT-77/#37) | Sev-3 | Deferred. No product screen raises a toast yet (the gallery is not served in production, AC-9 env gate), and a fix through Sonner internals is uncertain in size | C29 |
+| SEC-02 | Minor | Deferred by ruling: ADR-007 `style-src-attr` in NUT-15, server `z.literal(true)` consent in NUT-17 | C30, #41 |
+| SEC-07 | Info | First story with Dialog, Sheet, Popover or Select | C30 |
+| PRF-01 | Minor | CI budget check | #35, C31 |
+| PRF-02 | Minor | Mount or lazy-load `<Toaster>` only where toasts are raised | C31, #41 |
+| PRF-03 | Minor | CLS / LCP render-delay assertions when the Diary route exists | C32, #41 |
+| QLT-13, QLT-15, deviation (b) | Minor / Info | Needs a ux-expert ruling; `closeButton` is gallery-only until then (F6) | C33, #41 |
+| STD-16 (QA part) | Info | QA e2e files over 400 lines (`nut-14-qa-tokens-theme` 676, `nut-14-qa-focus-motion` 421); two lint-rule suites overlap; test-cases file names the removed `tokens.test.ts` | C34 |
+| SEC-09, SEC-10 | Info | Optional hardening (dynamic `import()` lint selector; `watchPage` around toast tests). SEC-10 may ride along with F2 | #41 |
+| QLT-05 (zod half), STD-12, PRF-04..06, SEC-05, SEC-08, QLT-16, STD-13 | Info | As in consolidated §C; no action here | report files |
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C29 | scrum-master (AC) → developer | Dev Context and AC of the **first story that raises a toast in a user-facing screen** (the LOG Undo story at the latest); NUT-77 / #37 stay open | Add the DEF-005 fix as an AC. A toast must not close while it or a control in it has keyboard focus, and it gets the rest of its 5 s after focus leaves (UX A-07, WCAG 2.2.1). QA switches `test.fail` "AC3-14 DEF-005" to `test`. **That story's gate is blocked without it**, and G8 is blocked if any product toast ships without it | Ready (DoR) of that story; check at its story gate |
+| C30 | scrum-master (Dev Context) → developer | NUT-15 and NUT-17 (Jira) Dev Context | Quote SEC-02 in both: NUT-15 relaxes `style-src-attr` per ADR-007; NUT-17 checks consent on the server with `z.literal(true)` and does not trust the hidden Radix input. **Any story gate that puts a Checkbox inside a production `<form>` before both are in place is blocked.** Quote SEC-07 (`get-nonce` `setNonce`) in the first story that uses Dialog, Sheet, Popover or Select | NUT-15 / NUT-17 Ready; checked at their story gates |
+| C31 | product-owner (place #35) → developer; scrum-master (PRF-02 in NUT-15) | #35; NUT-15 Dev Context | #35, the CI check for the 200 KB per-route JS budget (method in architecture §7 v1.0.5), lands no later than the first S2 story gate. Until then, reviewer-performance reports the §7 figure for each changed route at every story gate. NUT-15 mounts or lazy-loads `<Toaster>` only where toasts are raised and measures again | #35: first S2 story gate. PRF-02: NUT-15 story gate |
+| C32 | qa-engineer | `nfr.yml` Lighthouse run; test plan | Add CLS ≤ 0.1 and an LCP render-delay assertion for `/` and the Diary route (PRF-03, Inter `preload: false`) | Story gate of the first story that renders the Diary route |
+| C33 | ux-expert | UX spec §7 | Decide where the toast close button sits and the colour of its ring (QLT-13 and developer deviation (b)), and whether the toaster region gets a ring or the Alt+T hotkey is turned off (QLT-15) | Before any story turns `closeButton` on, and at the latest before the LOG Undo story is Ready |
+| C34 | qa-engineer | `e2e/nut-14-qa-tokens-theme.spec.ts`, `e2e/nut-14-qa-focus-motion.spec.ts`, `tests/acceptance/nut-14/lint-guards.test.ts` vs `tests/lint/vendor-imports.test.ts`, `NUT-14-test-cases.md` | Bring the files to ≤ 400 lines (coding-standards §1) or justify them inline. Decide which lint-rule suite stays, with no assertion lost. Correct the stale `tokens.test.ts` reference | QA's next edit of the NUT-14 files, at the latest Thu 17 Dec 2026; not merge-blocking |
+
+**Merge steps (after the conversion; MERGE_POLICY all-auto)**
+- **M1 (orchestrator):** all required checks are green on the final head, and the PR still carries no `docs/project-state.md` (D-017 scope rule).
+- **M2 (orchestrator):** labels: `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`. Remove `review:standards-changes-requested`, `review:quality-changes-requested` and `gate:g6-changes`.
+- **M3 (orchestrator):** squash title `feat(design): design tokens and base components (DS-01) [NUT-14]`. The body summarises fix rounds 1 and 2. Exclude local user files (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`).
+- **M4 (orchestrator):** watch the first `master` push run, which covers all browsers. If it is red, raise a Sev-2 defect against NUT-14 at once and fix forward before any other story merges, then inform master (RISK-018). QA sets NUT-14 to Done after the merge; NUT-79, NUT-80 and NUT-78 close with QA's verification.
+
+**Schedule note:** the pass and its re-verification cost about 1 day of the D-021 window (S1 ends 16–21 Dec). The rest of Sprint 1 may continue in parallel. The developer can branch NUT-15 from the NUT-14 head after F1–F6 and rebase once NUT-14 merges. This changes no quality step.
+
+**Risks registered:** RISK-018 is new: PR CI runs Chromium only, so cross-browser failures surface only after the merge (9 🟡). RISK-015 gets a note about this pass's cost. Nothing changes for RISK-016.
+**Decisions recorded:** D-022 (NUT-14 story-gate rulings and the no-known-red-merge rule).
+
+**Rationale:**
+- The story's design system is sound. All four reviewers approve, every AC passes in Chromium against an independent oracle, and no Blocker, Critical or Major is open.
+- A merge now would put a known red, and partly random, cross-browser run on `master`. Every later story would branch from that state, and their CI would hide new regressions.
+- DEF-006 also shows that the AC-4 "no flash" promise is not reliable in a supported browser.
+- Both problems are small and local (one spec file, one first-frame fix). Fixing them now costs about a day. A red trunk would cost every later story.
+- The trivial Minors (DEF-004, QLT-14, STD-09/14/15) ride along at almost no extra review cost.
+- Everything with no user exposure today is deferred with an owner and a gate that blocks: the toast focus pause, the Checkbox-in-form gap, the budget check and the close-button ruling.
+
+## Story gate (lean: G6 + G7) — STORY-01.04 · NUT-14 — attempt 2 — 2026-12-11
+
+- **Decision:** **CONDITIONAL GO**. Conditions C29–C35 apply. Merge after pre-merge step P1 and merge steps M1–M4.
+- **Decided by:** master. The orchestrator did not self-record the conversion, because E5 does not hold literally.  ·  **Human override:** none
+- **Artefacts evaluated:** PR #32, head `4039487`.
+  - Code head `c65aa58`. The commits from `c023f80` to `c65aa58` are the F1–F6 fixes. `49a758e` is QA: a test fix and `docs/07-qa`. `4039487` holds the round 3 review reports.
+  - Round 3 reviews (`docs/06-reviews/NUT-14/{quality,standards,security}.md`, delta `c337f1e..c65aa58`).
+  - The test report's "Round 3 addendum", plus DEF-004, DEF-006, DEF-007 and DEF-008.
+  - CI 48738075469 on `c65aa58` and 48757900264 on `49a758e`, both green. CI 48758920286 on `4039487` was in progress when this was decided.
+  - GitHub #42 (open, `follow-up`) and #43 (DEF-008, closed).
+
+| # | Exit criterion | Result | Evidence |
+|---|----------------|--------|----------|
+| E1 | G5 on the new head | ✅ | At `c65aa58`: lint 0, tsc 0, unit 764/764, CI 48738075469 green. At `4039487`: lint 0 and tsc 0, run again by the orchestrator |
+| E2 | Delta reviewers approve | ✅ | Quality, standards and security all give APPROVE WITH COMMENTS, with 0 Blocker, Critical or Major. Security signed off F1: the `<head>` script is a fixed string with only a constant interpolated, and there is no CSP, header or dependency change. Security also confirmed F2 keeps SEC-03 at full strength: exactly 3 events on Chromium and WebKit, every other `[csp]` entry fatal, and a 1–3 range on Firefox only (SEC-12, Info) |
+| E3 | QA F7 and ACCEPT | ✅ | AC4-03 dark passed 10/10 on Firefox and 10/10 on Chromium. Its sensitivity case still detects the defect in all three browsers. DEF-004, DEF-006 and DEF-007 are verified fixed. AC-1..AC-9 pass. All-browser e2e (`--workers=3`): Chromium 244 pass, 1 fail (DEF-008, since fixed), 1 skip; Firefox 225/2F/19S; WebKit 226/1F/19S. The non-NUT-14 failures are under #42. Recommendation: ACCEPT |
+| E4 | PR CI green on the final head | ✅ / M1 | 48757900264 on `49a758e` is green. `4039487` is docs only, but its run is still in progress, and P1 adds one more head anyway → M1 |
+| E5 | No new Minor or higher, no new defect, no test weakened | ⚠️ (decided below) | Three deviations: (a) **STD-17**, a new Minor: a 101-character comment at `e2e/nut-14-design-tokens.spec.ts:213`. (b) **DEF-008**, a new Sev-4 test defect in QA's AC3-12, already fixed. (c) **#42**, a Firefox `networkidle` flake. No test was removed or weakened: the split went from 20 to 17 + 3 cases, with the QLT-14 case added (standards); DEF-004's `it.fails` is now `it`; the SEC-03 strength check is above |
+| E6 | Within the loop limit | ✅ | Round 3 of 3 |
+
+**Rulings on E5**
+1. **STD-17 is fixed before merge (P1).** One comment line is re-wrapped, the same rule applied in STD-09. It costs one CI run and no re-review: the orchestrator confirms the diff touches only that comment. The STD-16 residual (Info, PR wording) is a PR-body edit in the same step.
+2. **DEF-008 is accepted without a re-review.** Master read the diff: `49a758e` adds 3 lines to `e2e/nut-14-qa-components.spec.ts` that call the existing `waitForHydration` helper before counting inputs. The helper is already used at lines 261 and 278 and in the contrast spec. The assertion is unchanged, so the test is stricter, not weaker. QA verified 40/40 and the whole file 45/45. It is a QA-owned test defect in QA's own file, and it is closed (NUT-81, #43).
+3. **#42 does not block this merge. It blocks the next story merge (C35).** D-022 rule 1 is clarified in D-023: a "known failure" is a case expected to leave the push run red after CI's one retry. That means it is deterministic, or it has failed twice in a row in a measured run, or its measured per-attempt failure rate is ≥ 10 %. For comparison, DEF-006 was about 75 % per attempt, and DEF-007 failed every time. #42 is 7 of 330 attempts (2.1 %) on this machine, with no case failing twice. NUT-12 AC6-05 already shows as "flaky" on `master` itself (run 47537212231), so it is not this story's. QA's estimate that the first post-merge run goes red is under 5 %. The rate difference against `master` (0/330, p ≈ 0.01) is real but has no mechanism, so #42 must be fixed before more code lands on `master`, and M4 still applies.
+4. **DEF-005 is deferred by master.** It was deferred at attempt 1 (D-022 (4), condition C29). It stays **Open** (NUT-77, #37), and QA updates the DEF-005 status line to say "Open, deferred by master: D-022 / C29". C29 blocks the first story that raises a toast in a product screen, and G8.
+5. **C30 reading confirmed** (scrum-master, NUT-1 14670). NUT-17 has no Checkbox, so its `z.literal(true)` consent rule is a forward rule. C30 still blocks any story gate that puts a Checkbox inside a production `<form>` before both halves are in place. Those halves are ADR-007 `style-src-attr` in NUT-15, and a server-side `z.literal(true)` check that does not trust the hidden Radix input, in that story. The scrum-master quotes the second half in the Dev Context of the first story with a Checkbox in a form.
+6. **New Info items, no action before merge.** QLT-17 and QLT-18 = SEC-11: wrap the whole head script in `try` and share the theme settings. They are reachable only once a theme switcher or a corrupt stored value exists, and are done with the theme-switcher story. QLT-19 is praise. STD-18 and STD-19 are Info. SEC-12 is accepted (Firefox count range; CI keeps the exact count). All of these are added to #41.
+
+| # | Check (G6/G7) | Mandatory | Result | Evidence |
+|---|---------------|-----------|--------|----------|
+| G6-1/2/3 | Four reports, 0 Blocker or Critical, Majors handled | ✱ | ✅ | Round 3 delta reports above. Performance (round 1, approve with comments) needed no re-run: F6 reports 146.9 KB for `/` under the §7 method |
+| G7-1 | Every AC verified | ✱ | ✅ | 9/9. AC-4 now holds in all three browsers (DEF-006 verified) |
+| G7-2 | No Sev-1/Sev-2 | ✱ | ✅ | Open: DEF-005 (Sev-3, deferred, C29) only |
+| G7-3 | Regression green | ✱ | ✅ | PR CI green. All-browser run: DEF-007 fixed, and the remaining first-attempt flakes are below the D-023 threshold and tracked in #42 / C35 |
+| G7-5 | Accessibility | | ⚠️ | DEF-005 (WCAG 2.2.1) is deferred under C29; no product toast exists yet |
+
+**Pre-merge step**
+- **P1 (developer):**
+  - Re-wrap `e2e/nut-14-design-tokens.spec.ts:213` at 100 characters, in a comment-only commit.
+  - Edit the PR body for the STD-16 residual (the 4 wording points in `standards.md`).
+  - The orchestrator confirms `git diff 4039487..HEAD` changes only that comment, then continues with M1–M4.
+
+**Conditions** (C29–C34 as recorded at attempt 1, now in force)
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C35 | qa-engineer (specs) with developer | #42: `e2e/security-headers*`, `nut-11-ac8-headers-extended`, `nut-11-a11y-basics`, NUT-12 AC6-05 spec | Replace `waitForLoadState("networkidle")` with `load` plus an explicit app-ready signal (e.g. `window.next`). Guard `app?.stop()` in the NUT-12 `afterAll`. **No assertion weakened.** Then repeat QA's Firefox measurement (33 tests × 5 × 2) with 0 failures. Use a separate test-only PR (D-017 scope rule) | Merged **before the next story PR merges to `master`**. That merge waits for it |
+| C29–C34 | as at attempt 1 | | Unchanged. C30 is clarified in ruling 5 | as at attempt 1 |
+
+**Merge steps:** M1–M4 as at attempt 1. On M2, the labels are now `review:*-approved`, `gate:g6-pass` and `gate:g7-pass`. M4: if the first `master` push run is red after its retry, raise a Sev-2 defect against NUT-14 and fix forward before any other merge. A "flaky" note for #42 or AC6-05 cases is expected and is not red. After the merge, QA sets NUT-14 to Done.
+
+**Risks:** RISK-018 note: the first measured cross-browser pass worked (DEF-006 and DEF-007 were caught before the merge), and #42 is the residual. The score is unchanged at 9 🟡.
+**Decisions recorded:** D-023 (D-022 rule 1, what counts as a "known failure"; E5 rulings).
+
+**Rationale:**
+- Every fix from attempt 1 is in and verified. Security signed off the new `<head>` script. All nine ACs hold in every supported browser.
+- What is left is small: a one-line comment fix, a QA test defect already fixed by making a test stricter, and a low-rate flake tracked to a deadline.
+- Holding the story back for the flake would protect `master` less than C35 and M4 do, and would cost the Sprint 1 critical path (NUT-15 depends on this story).
+
+## Story gate (lean: G6 + G7) — C35 / PR #44 (NUT-14 condition, #42, test-only) — 2026-12-11
+
+**Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 8e6696f (code 9aedc13 + QA AC8-13b).
+
+| Check | Result | Evidence |
+|---|---|---|
+| G5 build/lint/type/unit | Pass | orchestrator at 9aedc13 (lint 0, tsc 0, unit 764/764) |
+| 4 reviewer verdicts | standards AWC, quality AWC (round 2), performance AWC, security AWC (round 2) | `docs/06-reviews/NUT-14-C35/*.md` |
+| Open Blocker/Critical/Major | 0 (SEC-01, QLT-01 Major closed round 2) | same |
+| Security condition (AC8-13b catches late request, 3 browsers, retries 0) | Met: new helper 0/10 misses per browser; old helper misses Chromium 10/10, WebKit 1/40, Firefox 0/40 (control discriminates mainly on Chromium; noted, not blocking) | `docs/07-qa/NUT-14-test-report.md` §"C35 round-2 QA" |
+| QA recommendation | ACCEPT; full run 700 passed / 41 designed skips / 0 failed / 0 flaky, retries 0 | same; NUT-14 14704 |
+| CI | Green, run 48812865428 at 8e6696f | PR #44 |
+| Rebuttal pending | None | — |
+
+**Deferred Minors:** QLT-07, QLT-08 (and SEC-06 residual = QLT-08) → #41 tech debt. Optional: 1 s-delay AC8-13b variant to discriminate on Firefox/WebKit (QA offer) → #41.
+**C35:** closed on merge of PR #44.
+
+## Story gate (lean: G6 + G7) — DEF-024 / NUT-111 / PR #85 (Sev-2 fix-forward of NUT-19 M4, test-only) — 2026-12-14
+
+**Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 832bd32.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Defect + root cause | Master push run 49335651201 red: (1) WebKit keyboard-date helper picked one route from a sanitisation probe, Linux WebKit needs `MM/DD/YYYY`; (2) Gitleaks generic-api-key on a synthetic fixture (NUT-19 SEC-06); (3) AC6-05 race found on the PR | `docs/07-qa/defects/DEF-024-*.md`; NUT-111, #84 |
+| G5 lint/type/unit + targeted e2e | QA: eslint, prettier, tsc clean; vitest 53 + 7; locked 3-engine QLT-03 6/6 (Windows); Linux Playwright 1.65.2 image probe 3 engines × 4 dates | PR #85 comments |
+| 4 reviewer verdicts | standards AWC, quality AWC (QLT-01/02 fixed in 832bd32), performance APPROVE, security AWC | `docs/06-reviews/NUT-111/*.md` |
+| Open Blocker/Critical/Major | 0 | same |
+| CI | Green, run 49363439462 at 832bd32 (PR CI is chromium-only; Linux WebKit first runs on the master push, QLT-04) | PR #85 |
+| Rebuttal pending | None | — |
+
+**Deferred:** STD-02 (named constant for the 750 ms route window) → #83. Security SEC-02 (PR Gitleaks scans first 30 commits) → #86. SEC-01 (quoted value in NUT-19 security report) redacted 3dbbf6b.
+**After merge:** the master push run must be green on 3 engines + Gitleaks; that closes NUT-19 M4 and DEF-024. If a QLT-03 WebKit test fails, DEF-024 reopens (Sev-2, no other merge).
+
+## Story gate (lean: G6 + G7) — C51 / PR #78 (NUT-18 gate condition, #70, test/CI-only) — 2026-12-14
+
+**Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 0d7eb58.
+
+| Check | Result | Evidence |
+|---|---|---|
+| G5 lint/type/unit | Pass (QA author: prettier, eslint, tsc clean; vitest `tests/scripts` + nfr-and-csp; quality re-ran 149/149) | PR #78 comment 7702057277 |
+| 4 reviewer verdicts | round 2: standards AWC, quality AWC, performance AWC, security APPROVE | `docs/06-reviews/C51-PR78/*-r2.md` |
+| Open Blocker/Critical/Major | 0 (STD-01, PRF-01..03 Major closed round 2 per architecture v1.0.11 §7 R1–R6) | same; `consolidated.md` |
+| Measurement (C51 widened) | Met: signed-in Diary ends on exactly `/diary/2026-11-18` in 3/3 runs; LCP median 1,338 ms, CLS 0; probes 7–13 ms; mobile `/login` TTFB recorded (563 ms throttled = 562.5 emulated; 12 ms unthrottled) | nfr.yml 49302540226; #70 comment 7702053762 |
+| Secret hygiene | Gitleaks hit on synthetic fixture in d391c83: security confirmed synthetic, `.gitleaksignore` exact fingerprints accepted (SEC-07) | security-r2.md |
+| CI | Green, run 49305159441 at 0d7eb58 | PR #78 |
+| Rebuttal pending | None | — |
+
+**Deferred Minors/Info:** QLT-09 (= PRF-10), STD-14..18, Info items → #81. STD-10 (branch prefix) accepted for this PR.
+**C51:** closed on merge of PR #78. **C38:** architect part settled (v1.0.11, no rewrite of `/`, follow-up #79); QA part closes after one green `nfr.yml` dispatch on `master`. **For master:** RISK-019 triggers → 1,620 ms LCP and 200 ms probe warn (architect ruling); DEF-013 closure (QA + master).
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.05 · NUT-15 — 2026-12-12
+
+- **Decision:** **NO-GO for merge (attempt 1)**, with a short fix pass and a recorded conversion. When exit criteria E1–E6 below all hold, the gate becomes **CONDITIONAL GO** with conditions C36–C39. The orchestrator records the conversion without calling master again (the NUT-14 pattern, D-022 (3)).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** QA recommends ACCEPT *with conditions*, and five Sev-3/4 defects need a fix-or-defer ruling.
+- **Artefacts evaluated:**
+  - [PR #46](https://github.com/sankumar76/Nutrelia-App/pull/46) at head `679b6c1`: open, `MERGEABLE`. Code head `16cb9f3`. `git diff --stat 16cb9f3 679b6c1` over `src scripts prisma .github package*.json *.config.*` shows only `.github/workflows/nfr.yml` (+55) and `.github/lighthouserc.json` (+23), which are QA's C32 files.
+  - `docs/06-reviews/NUT-15/{standards,quality,performance,security}.md` (round 1 at `a6b14bf`/`5eb25ce`, round 2 at `9036e58`, committed in `c12adb6`) and `consolidated.md`. The standards "Round 3" check of QA's test delta was still running.
+  - `docs/07-qa/NUT-15-test-report.md` and `docs/07-qa/defects/DEF-009..DEF-013` (head `679b6c1`).
+  - **CI run 48957310410 on `679b6c1`: FAILED.** `quality` › `npm test`: `tests/acceptance/nut-12/ac8-config.test.ts:75,91`, both AC8-04 cases: `expected [ '.github/workflows/nfr.yml' ] to deeply equal []`. Vitest: 2 failed / 1070 passed / 1 skipped. Build and e2e did not run. CI 48945063911 on `16cb9f3` was green. `master` push runs 48760655660 (`731cac8`) and 48814102429 (`d6727c9`) are green on all three browsers.
+  - Jira NUT-15 (hand-offs 14747–14803), NUT-82..85 and NUT-88. GitHub #47 and #50–#53, #57. Architecture v1.0.6/v1.0.7 §7 and §10, and PRD NFR-01 (on the PR branch).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Round 2 verdicts: security APPROVE; standards, quality and performance APPROVE WITH COMMENTS. All four reports are in `docs/06-reviews/NUT-15/` |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Every round-2 summary shows 0 Blocker and 0 Critical |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | QLT-01/02/03 fixed and covered by unit and e2e tests. PRF-01 fixed: `/diary/[date]` 179.39 KiB, 20.6 KiB of headroom. STD-01 was accepted as a recorded exception in architecture v1.0.7 §10 and is guarded by `tests/config/message-files.test.ts`; it is now recorded in D-024 (1) |
+| G6-4 | Findings cite file:line | | ✅ | For example STD-14 `src/server/redirect-to-today.ts:1`, QLT-10 `label-tooltip.tsx:41-42`, PRF-03 `src/lib/utils.ts:12-18`, SEC-01 `e2e/nut-15-app-shell-layout.spec.ts:286-334` |
+| G6-5 | Post-review code change reviewed | | ⚠️ | `16cb9f3` (QLT-10/PRF-07 focus restore, STD-14 `server-only`) came after the round-2 review at `9036e58`. It is covered by QA's run on `16cb9f3` and by its own new e2e test (3 browsers), but no reviewer has read the diff yet. That review goes into E2 |
+| G7-1 | Every AC verified with evidence | ✱ | ⚠️ | AC1–AC10 pass on 3 engines (test-report matrix). Two ACs pass only partly: AC5-06 says hostile paths never 5xx, but `/diary/%…` answers 500 (DEF-009); AC7-09 needs a 24 px skip-link target and it is 21 px (DEF-010). Both are fixed in this pass |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | Open defects: DEF-009, 010, 011 and 013 (Sev-3); DEF-012 (Sev-4); DEF-005 (Sev-3, deferred C29) |
+| G7-3 | Regression recorded and green | ✱ | ❌ | **The PR CI is red at the head QA recommends** (run 48957310410, above). The failure is deterministic: QA's `nfr.yml` names `DATABASE_URL` and `DATABASE_URL_UNPOOLED` and is not on the NUT-12 AC8-04 reader allow-list. QA's local Vitest excluded `tests/acceptance/nut-12/**` "for want of a database", but AC8-04 is a static file scan that needs no database. QA's Jira hand-off (14803) said "CI green", but that was true only of `16cb9f3`. The local e2e is otherwise acceptable: run 2 had 1130 passed / 40 failed, all classified (1 environment, about 15 QA spec defects fixed, about 24 load timeouts); runs 3–5 then passed every NUT-14/NUT-15 spec on 3 browsers |
+| G7-4 | Exploratory notes | | ✅ | EXP-1, EXP-2 and EXP-4 found DEF-009..011. EXP-3 and the screen-reader pass are Santhosh's (D-019 pattern) |
+| G7-5 | Accessibility for UI stories | | ⚠️ | axe found 0 serious or critical issues at 3 widths × 2 themes, and the keyboard walk and route-focus checks pass. DEF-010 (WCAG 2.5.8, AA) is fixed in this pass |
+| G7-6 | Non-functional | | ⚠️ | CSP is exact (G-01..G-03). The JS budget passes: `/` 170.34 KiB, Diary 179.39 KiB. CLS is 0. Playwright LCP: `/` 984 ms, Diary 852 ms (mobile). Lighthouse mobile on a loaded machine: Diary 1888 ms (pass), `/` 2644 ms (fails the v1.0.6 error-level assertion) = DEF-013, ruled below |
+| X-1 | Previous rulings applied | | ✅ | D-012a: no new gradient or glass. D-017: the PR carries no `project-state.md`. The architecture, ADR and UX changes come from the NUT-15 reviews; the NUT-17/19 prep in v1.0.7 and ADR-002 is accepted in this PR (D-024 (5)). D-022/D-023: all-browser run present. C30 (NUT-15 half): ADR-007 `style-src-attr` landed and was checked in a real browser (G-01) |
+| X-2 | A6 (G5, WebKit `nut-14-toast` close button) | | ✅ | This is DEF-005 showing under load, not NUT-15: `master` 9/148 against branch 10/148 under the same load, with the same signature (developer 14752, quality 14757). The `master` push matrix is green on all browsers, and QA's 2-worker run 3 passed every NUT-14 spec. Under D-024 (3) it is not a known failure |
+
+**Fix before merge: one pass, about half a day, then delta re-verification**
+| # | Item | Owner | Required change | Re-verified by |
+|---|------|-------|-----------------|----------------|
+| F1 | **DEF-014 (new; QA-owned; breaks CI)** | qa-engineer | Record DEF-014 (Jira Bug + GitHub `bug`): QA's `nfr.yml` breaks NUT-12 AC8-04. In `tests/acceptance/nut-12/ac8-config.test.ts`, add `".github/workflows/nfr.yml": "migration"` to **both** `UNPOOLED_ALLOWED` and `POOLED_ALLOWED`, the same scope as `ci.yml`. Change nothing else in that file. This is not a weakening: AC8-04 lists CI files as allowed readers, and `nfr.yml` is a CI workflow with placeholder credentials. Also edit the `test.fail` reasons for DEF-011 and DEF-012 so that each names its DEF ID, Jira key and condition (C36, C37); see ruling (b) | Orchestrator: confirm the diff of that file is exactly the 2 added lines. Standards round 3 covers the rest |
+| F2 | **DEF-009** (NUT-82 / #50), Sev-3 | developer | `/diary/<malformed percent-encoding>` must answer the same 404 not-found page as every other unknown path. Catch only the decode failure (`URIError`) of the date segment, or validate the raw segment before decoding. Never catch broadly or swallow other errors. Add a unit test for the decode path. QA removes the two `test.fail` markers in `nut-15-qa-routes.spec.ts` AC5-06 | reviewer-security (SEC-05, request-path parsing) and reviewer-quality; QA re-runs all 14 hostile paths |
+| F3 | **DEF-010** (NUT-83 / #51), Sev-3 | developer | `src/components/app-shell/skip-link.tsx`: apply the padding in the focus state (`focus:px-4 focus:py-2` or equivalent) so the focused link is at least 24 × 24 px. QA removes the marker in `nut-15-qa-keyboard-a11y.spec.ts:82` | reviewer-quality; QA |
+| F4 | DEF-011 (NUT-84 / #52), optional | developer | Fix it in this pass **only if** the F2 change resolves it as a side effect (for example, invalid segments rejected before render, so the not-found page streams like `/diary/2026-11-18/extra`). Otherwise it is deferred under C36. The `test.fail` marker shows which case applies: a passing marked test fails the run, and then QA removes the marker | as F2 |
+| F5 | Regression | qa-engineer | Verify DEF-009, DEF-010 and DEF-014 (and DEF-011 if F4 lands). Fill in their Fix & Verification rows. **Before ACCEPT, cite a green PR CI run on the exact head you recommend.** Run Vitest with every suite that can run without a database; suites excluded locally are named in the report together with the CI run that covers them. Run the full e2e suite with `E2E_ALL_BROWSERS=true` and at most 2 workers: 0 unexpected failures, classified per D-023/D-024 (3). Then add a "Round 2 addendum" to the test report | — |
+
+**Exit criteria (all required for the conversion; materiality bar per the NUT-14 lesson)**
+- E1: G5 on the new head: lint, tsc, unit and build green (the orchestrator runs them).
+- E2: delta reviews give APPROVE or APPROVE WITH COMMENTS with 0 Blocker/Critical/Major. Quality reviews the code delta `9036e58..<new head>` (QLT-10/PRF-07 in `16cb9f3`, F2, F3). Security reviews F2. Standards gives its Round 3 verdict on QA's tests plus F1–F3.
+- E3: QA completes F5 and recommends ACCEPT, with every AC passing apart from the deferred DEF-011/DEF-012 parts.
+- E4: PR CI is green on the final head: quality, security and e2e.
+- E5: no new Major or higher, no new Sev-1/Sev-2 defect, and no test removed or weakened (the count may drop only by the removed `test.fail` markers, which become plain passing tests). A new Minor or Info in comments, docs or test code is fixed in the pass or added to #58 by the orchestrator, without calling master.
+- E6: this is round 3 of 3 (lean loop limit).
+
+**Conversion:** if E1–E6 all hold, the orchestrator appends "NUT-15 story gate converted to CONDITIONAL GO per master's 2026-12-12 record" with the evidence links, then follows M1–M4. Anything else goes back to master: a fix that cannot be done, a new Major, a new Sev-1/2, or a red CI.
+
+**Per-defect rulings (reasons in D-024)**
+| ID | Sev | Ruling | Owner · due |
+|----|-----|--------|-------------|
+| DEF-009 (NUT-82/#50) | Sev-3 | **Fix now (F2).** A 5xx on a hostile path breaks AC5-06 and SEC-05, and every hit will be a false error alarm once STORY-01.08 reports 500s. The fix is small | developer · this pass |
+| DEF-010 (NUT-83/#51) | Sev-3 | **Fix now (F3).** It is an AA accessibility failure in an explicit AC (AC7-09), and the fix is one class | developer · this pass |
+| DEF-011 (NUT-84/#52) | Sev-3 | **Defer (C36)** unless F4 resolves it. Status, title and rendered content are correct in all 3 engines. Only no-JS clients and crawlers see an empty body, the app needs JS, and the size of a fix is uncertain (streaming plus `notFound()`) | developer via scrum-master · STORY-01.08 story gate; blocks G8 |
+| DEF-012 (NUT-85/#53) | Sev-4 | **Defer (C37).** It is latent: no user-entered text is rendered in `main` yet, and the 80-character name case passes | developer via scrum-master · gate of the first story that renders user-entered text in `main`; blocks G8 |
+| DEF-013 (NUT-88/#57) | Sev-3 | **Defer with a ruling (C38).** NFR-01 measures the Diary document, and the Diary passes. `/` gets an architect decision and a measurement on a GitHub runner | solution-architect · Thu 17 Dec; qa-engineer · runner result before the next story merge |
+| DEF-014 (new) | QA, breaks CI | **Fix now (F1)** | qa-engineer · this pass |
+
+**Rulings on the questions put to master**
+- **(a) DEF-013 target URL.** The binding NFR-01 target is the **Diary document `/diary/<date>`** (PRD NFR-01: "Diary LCP p75 ≤ 2.0 s"). In-app links already point straight at `/diary/<today>` (PRF-04, built on the server). `/` is a separate figure, an entry point that includes one redirect round trip. Users who type the bare domain do pay that round trip, so it is not waved away. By **Thu 17 Dec**, the architect amends §7 and chooses one of two options: (i) keep `/` at error level and remove the round trip (for example, serve the Diary at `/` through a proxy rewrite); or (ii) assert `/` at warn level with a stated entry-point budget, and say that NUT-17's post-sign-in redirect and any start URL target `/diary/<today>` directly. QA then aligns `.github/lighthouserc.json`. Master recommends (ii) now and (i) only if a runner measurement shows `/` above about 3 s. **Authoritative figure:** within one working day after the merge, QA dispatches `nfr.yml` on a GitHub runner. If the **Diary** median LCP is above 2,000 ms or the server response is above 600 ms, that is an NFR-01 miss (Major per architecture §7). It is raised as Sev-2 against NUT-15 and blocks the next story merge until it is fixed forward. The local figures come from a loaded machine (4 of 6 runs warned of a slow CPU), so they are not authoritative either way.
+- **(b) `test.fail` markers and D-022/D-023.** D-022 (1) allows a `test.fail` marker **only** for a deterministic, deferred product defect that has a condition. So: the DEF-009 and DEF-010 markers are removed in this pass, and the PR does not merge while they remain. The DEF-011 marker (C36) and the DEF-012 marker (C37) are allowed: both defects are deterministic, deferred and conditioned. Each reason string must name the DEF ID, the Jira key and the condition (F1). DEF-013 needs no marker, because timing assertions do not run in the default CI (architecture §7). DEF-005 is unchanged (C29). The standards Round 3 check confirms the strings.
+- **(c) STD-01 exception:** recorded as D-024 (1), with replacement text for coding-standards §10 (Santhosh, C39).
+- **(d) C31 / #35:** the **PRF-02 half of C31 is closed.** `<Toaster>` is not in the root layout (G-06), and Radix Tooltip is lazy-loaded and never reaches phones (PRF-02 verified). **The #35 half stays open, with a tighter due date:** #35 is part of the Definition of Ready of the **first S2 story that adds client code to `/diary/[date]`**, and at the latest the first S2 story gate. Headroom is 20.6 KiB, and the Undo toaster alone is about 10 KiB (PRF-01 round 2). #35 reports in KiB (204,800 B, architecture v1.0.7 §7) and adds an information column for lazy chunks per route (PRF-06 addendum, #58). Until then, reviewer-performance states the §7 figure at every story gate. The coding-standards §7 "200 KB" text goes to Santhosh under C39.
+
+**Conditions (in force on conversion)**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C36 | scrum-master (AC) → developer | STORY-01.08 Dev Context; NUT-84 / #52 stay open | DEF-011: the bad-date not-found page (`/diary/not-a-date`, `/diary/2026-13-45`, `/diary/2026-02-29`) is complete in the server HTML (one `main`, the H1). QA marks all three paths and flips the markers when fixed | STORY-01.08 story gate; blocks G8. Void if F4 fixes it |
+| C37 | scrum-master (AC) → developer | Dev Context of the first story that renders user-entered text in `main`; NUT-85 / #53 open | DEF-012: `min-w-0` on the main flex child and `overflow-wrap: anywhere` on user text; the AC10-04 marker flips | That story's DoR, checked at its gate; blocks G8 |
+| C38 | solution-architect; qa-engineer | Architecture §7, `.github/lighthouserc.json`; NUT-88 / #57 | Ruling (a): §7 amendment by Thu 17 Dec and QA config alignment. QA dispatches `nfr.yml` on a runner within 1 working day of the merge and records the figures on NUT-88. A Diary miss is Sev-2 and blocks the next merge | Architect: Thu 17 Dec. Runner result: before the next story PR merges |
+| C39 | solution-architect; orchestrator → **Santhosh** | Architecture §10; `docs/standards/coding-standards.md` §7 and §10 | Architect (v1.0.8): STD-15 tree lines (`lib/lazy-module.ts`, `lib/route-focus.ts`, `lib/breakpoints.ts`, `components/common/label-tooltip*.tsx`, `server/redirect-to-today.ts`, `e2e/support/*`) and the STD-16 `ui → common` note. Santhosh: apply the D-024 (1) §10 line and the §7 KiB wording | Thu 17 Dec; not merge-blocking |
+| C31 (revised) | product-owner → developer | #35 | As in ruling (d) | DoR of the first S2 story that adds client code to the Diary; at the latest the first S2 gate |
+| C32 | — | — | **Closed on merge.** `nfr.yml` asserts CLS ≤ 0.1, LCP ≤ 2,000 ms and server response ≤ 600 ms. Render delay is a diagnostic (architecture v1.0.6); the Playwright perf spec is delivered. The LCP result carries on as C38 | — |
+| C30 | — | — | NUT-15 half met (ADR-007 at G-01). Still open for the first Checkbox in a production form and the first `react-remove-scroll` component (SEC-03, v1.0.7) | as before |
+
+**Accepted and deferred, no action before merge:** PRF-03 → #47 (now labelled `tech-debt`). STD-17, STD-18, QLT-11, QLT-12, PRF-06 addendum, PRF-08, SEC-06 → [#58](https://github.com/sankumar76/Nutrelia-App/issues/58). STD-09..13, QLT-08/09, PRF-05, SEC-02..05: Info, as in the reports. SEC-04 (sign-in check for `(app)`) → NUT-59.
+
+**Merge steps (after the conversion; MERGE_POLICY all-auto)**
+- **M1 (orchestrator):** all required checks are green on the final head, and the PR carries no `docs/project-state.md` and no `docs/00-governance/**`.
+- **M2:** labels `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(shell): responsive app shell and empty Diary (DS-01) [NUT-15]`. Exclude local user files (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`). Architecture v1.0.7 lands on `master` with this PR. When ledger PR #31 is next rebased, keep v1.0.7 for `docs/04-architecture/**` (it already carries v1.0.5).
+- **M4:** watch the first `master` push run, which covers all browsers. If it is still red after its retry, raise a Sev-2 against NUT-15 and fix forward before any other merge (RISK-018). Then run the C38 runner dispatch. QA sets NUT-15 to Done; NUT-82, NUT-83 and the DEF-014 Bug close with QA's verification.
+
+**Risks:** RISK-019 is new: NFR-01 has thin margins and is measured only by a manual dispatch (9 🟡). RISK-015 gets a note for this pass (about half a day). RISK-018 is unchanged.
+**Decisions recorded:** D-024 (STD-01 exception, NUT-15 rulings, the load-measurement clarification of D-023, the QA CI-citation rule).
+
+**Rationale:**
+- The story is sound. All four reviewers approve, no Blocker, Critical or Major is open, every AC holds on three engines, and the CSP and JS budget both hold.
+- It cannot merge on a red PR CI. The failure is deterministic and costs two lines to fix.
+- The pass is needed for DEF-014 anyway, so the two cheap user-facing defects go into it: a 500 on hostile input, and an AA target-size failure.
+- Items that are latent, or uncertain in size with no user exposure (DEF-011, DEF-012), are deferred to the stories that make them matter. Both carry blocking conditions.
+- The LCP question is settled on the NFR as written, the Diary document, and checked on a runner rather than on a loaded laptop.
+
+### NUT-15 story gate — amendment 1 (2026-12-12, standards Round 3 on QA's delta)
+
+The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES**, Majors STD-22 and STD-23 (`docs/06-reviews/NUT-15/standards.md` Round 3; Jira NUT-15 14805). The decision (NO-GO attempt 1, recorded conversion) is unchanged. The fix pass is extended as follows.
+
+| Finding | Sev | Ruling | Owner · where |
+|---------|-----|--------|---------------|
+| STD-22 | Major | This is DEF-014 / G7-3. It is fixed by **F1** (the 2 allow-list lines) | qa-engineer · F1 |
+| STD-23 | Major | Resolved by ruling (b), with no new deferral. **DEF-009 and DEF-010 are fixed now** (F2, F3), and their markers are removed. Standards' concern about deferring DEF-009 without security does not arise, and security reviews F2 anyway. **DEF-011 is deferred under C36** (fixed in this pass only if F4 fixes it as a side effect). **DEF-012 is deferred under C37.** Their marker reasons name DEF, Jira key and C-number (F1). DEF-011 stays deferred: "cheap" is not shown (streaming plus `notFound()`), and no JS-enabled user is affected. QA also aligns `docs/07-qa/test-plan.md` §10 with D-022 (1) and D-024 (4) | qa-engineer (markers, test plan) · F1; developer · F2, F3 |
+| STD-24 | Minor | Fix in this pass: remove the 4 `as` casts in `tests/acceptance/nut-15/ac6-error-page.test.ts` (type guards, as in STD-08) | qa-engineer · F1 |
+| STD-25 | Minor | Fix in this pass: add `.lighthouseci/` and `lhci-reports/` to `.gitignore` and `.prettierignore` | qa-engineer · F1 |
+| STD-26 | Minor | Fix in this pass: import the shell locators from `e2e/support/qa-shell.ts` instead of re-declaring them | qa-engineer · F1 |
+| STD-27, STD-28 | Info | No action; the orchestrator adds them to #58 | orchestrator |
+
+**E2 amended:** reviewer-standards re-reviews F1–F3 (Round 4, delta only) and must give APPROVE or APPROVE WITH COMMENTS with STD-22..26 resolved. All other exit criteria are unchanged. The loop count is unchanged: this is still round 3 of 3 for the code, and the standards Round 3 was the review of QA's delta in the same wave.
+
+### NUT-15 story gate converted to CONDITIONAL GO per master's 2026-12-12 record
+
+- **Recorded by:** orchestrator, 2026-12-12, without a new master call (conversion clause, D-022 (3), D-024). Conditions C36–C39 apply as recorded above.
+- **Final head:** `4527b22` (QA docs only on top of code head `b758187`). PR #46 is `MERGEABLE`/`CLEAN` and carries no `docs/project-state.md` and no `docs/00-governance/**`.
+
+| # | Exit criterion | Result | Evidence |
+|---|---|---|---|
+| E1 | G5 on the new head | ✅ | Orchestrator at `4527b22`: `npm run lint` exit 0 and `npx tsc --noEmit` exit 0. QA at `b758187`: `npm run build` passed; Vitest 1120/1121, and the one miss (nut-12 AC3-04, a 68 s timeout under machine load) passed 47/47 when its file was re-run alone |
+| E2 | Delta reviewers approve | ✅ | Standards R4 + addendum AWC (STD-22..26 resolved), quality R3 + addendum AWC, security R3 + addendum APPROVE, performance R3 addendum APPROVE. Reports committed at `b758187` |
+| E3 | QA F5 and ACCEPT | ✅ | `docs/07-qa/NUT-15-test-report.md` Round 2 addendum: ACCEPT with conditions. Every AC passes apart from the deferred DEF-011 (C36) and DEF-012 (C37) parts. DEF-009, DEF-010 and DEF-014 verified. All-browser e2e with 2 workers: 1175 passed / 12 failed / 220 skipped. All 12 were 30 s load timeouts and passed on a 1-worker re-run, giving 1187 passed / 0 failed (Jira NUT-15 14839) |
+| E4 | PR CI green on the final head | ✅ | 48972778241 on `b758187` (code head) and 48996648133 on `4527b22`: success, covering quality, security and e2e |
+| E5 | No new Major+, no new Sev-1/2, no test weakened | ✅ | No new finding at Minor or above; no new defect. No `test.fail` marker was added or removed this round. STD-27/28 are in #58 |
+| E6 | Loop limit | ✅ | Round 3 of 3 |
+
+**Next:** M1–M4 as recorded above (squash title `feat(shell): responsive app shell and empty Diary (DS-01) [NUT-15]`).
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.03 · NUT-13 — 2026-12-12
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after pre-merge steps P1–P3 and merge steps M1–M4. Conditions C40–C44 apply.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** an open Sev-3 (DEF-016) needs a deferral ruling, and the reviewers left a raw-SQL exception, the AC-5 reading (QLT-05) and architect items for master.
+- **Artefacts evaluated:**
+  - [PR #48](https://github.com/sankumar76/Nutrelia-App/pull/48) at head `78f4a03`: open, not draft. Code head `f082aef`. `git diff --stat f082aef 78f4a03`: QA docs plus 3 lines in `e2e/nut-14-qa-components.spec.ts` (DEF-017). The PR carries no `docs/project-state.md`, no `docs/00-governance/**` and no local user files (checked with `git diff --name-only origin/master...78f4a03`).
+  - **CI 48997138937 on `78f4a03`: success** (quality, security, e2e). 48972703237 on `f082aef`: success. Both heads checked with `gh run view`.
+  - `docs/06-reviews/NUT-13/{standards,quality,performance,security,consolidated}.md`; `docs/07-qa/NUT-13-test-report.md` (round 2 addendum); `docs/07-qa/defects/DEF-015..017`. Jira NUT-13 14840 (QA hand-off, cites CI on `78f4a03`, D-024 (7) met) and 14841 (brief).
+  - **Base moved during the gate:** PR #46 (NUT-15) merged as `c979b6c`, and its `master` push run is still in progress. `git merge-tree origin/master 78f4a03` reports 3 conflicts: `docs/07-qa/test-plan.md`, `playwright.config.ts`, `tests/acceptance/nut-14/ac3-components.test.ts`. This is handled by P2.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Round 2: standards, quality, performance, security all APPROVE WITH COMMENTS; quality round 3 AWC at `25fcf09` |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Each round-2 summary: 0 Blocker, 0 Critical |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | STD-01 (index `map:`), STD-02 (explicit `select`) and PRF-01 (linear trim, 98 s → 0.6 ms) are fixed and verified in round 2. No Major is open. Open Minors: SEC-03, SEC-04 (architect; C42, #61) and QLT-05 (#49; C40) |
+| G6-4 | Findings cite file:line | | ✅ | For example STD-02 `email-outbox.ts:29-35`, PRF-01 `linkify.ts:11-24`, SEC-04 `page.tsx:34`, QLT-R2-03 `email-outbox.ts:70-75` |
+| G6-5 | Post-review change reviewed | | ✅ | `25fcf09` (comment and test changes) is covered by quality round 3. QA's `78f4a03` changes one assertion in another story's spec. Master read the diff (ruling 5) |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | AC-1..AC-9 pass (test-report matrix and round-2 table). AC-5 passes on the reading in ruling 2. The DEF-016 RSC status is a deferred side finding, not an AC failure: status, content type, headers and visible result match an unknown URL, and no data leaks |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | Open: DEF-016 (Sev-3, deferred C40). DEF-015 closed in 4 session zones; DEF-017 fixed |
+| G7-3 | Regression recorded and green | ✱ | ✅ | PR CI green on the exact head. 3-browser e2e at 2 workers on `f082aef`: 797 passed, 1 failed (DEF-017, fixed, 30/30 + 18/18 repeats), 117 skipped by design. Full Vitest: 3 tests and 2 file set-ups hit 60 s timeouts under machine load. They passed 79/79 when re-run alone, and NUT-13 does not touch those files: load sensitivity per D-024 (6), not a failure. The CI quality job ran the full suite green |
+| G7-4 | Exploratory notes | | ✅ | Test report §"Exploratory Testing"; observations O-1..O-9 |
+| G7-5 | Accessibility (UI) | | ✅ | axe: 0 serious or critical in 8 states × 3 browsers; caption and `th scope=col`; keyboard reachable links; 320/360 px with no page scroll |
+| G7-6 | Non-functional | | ✅ | Linkify is linear; body cap 20,000 and URL cap 2,048; 9,000-row delete 61 ms; `/` JS unchanged at 146.9 KB gzip (NUT-14 baseline); no PII in logs (sentinel captures); `npm audit` 0; Gitleaks and Semgrep clean in CI |
+| X-1 | Previous rulings applied | | ✅ | D-017: the PR carries only NUT-13 code, tests and artefacts, plus test edits caused by its own behaviour changes (NUT-11 AC6-01, NUT-14 ac3 `table`, NUT-12 config URL constant). All three were reviewed (QLT-08, STD-04), and none is weakened. DEF-017 is ruled in (5). D-022 (1): marker rule, see P1. D-024 (7): QA cites CI on `78f4a03` |
+| X-2 | PRF-09 (edited migration reached a shared DB?) | | ✅ | `gh api repos/.../deployments?ref=feat/NUT-13-email-transport` returns 0, and the repo has no deployments at all. The preview builds from the fork's `master` after sync, so no shared database applied the old index name. Closed by evidence |
+
+**Rulings on the questions put to master (reasons in D-025)**
+1. **DEF-016 (NUT-87 / #56, Sev-3): defer under C40, together with #49 and DEF-011 (#52, C36), to STORY-01.08.** Nothing leaks except that the route exists, and the public repo and README already say that. `notFound()` runs before any DB read. The closed form exists only on `local` and `ci`, which are not public: the gate is open on the preview, and no `production` `APP_ENV` exists (AC-9). The developer tried a `proxy.ts` rewrite. It still answered 200 and added an `x-middleware-rewrite` header, so the fix needs the shared streaming/`notFound()` rework (PR body, B12). **Hard limit:** fixed before any story adds a `production` `APP_ENV` value or any publicly reachable environment where the gate is closed, whichever comes first. It blocks G8. The fix keeps the per-request decision and the `APP_ENV` allow-list (security's condition 1). The `test.fail` markers are allowed (D-022 (1), D-024 (4)), but their reason must name DEF-016, NUT-87 and C40 (P1).
+2. **QLT-05 / #49: the AC-5 reading is accepted.** For AC-5, "the same response as an unknown URL" means the same status, content type and response headers (no `location`, no outbox header), the same visible title, `h1` and text after hydration, and no row or address in any request form. The raw-HTML difference (client error shell compared with a server-rendered 404) is framework behaviour that existed before this PR (`/dev/components` behaves the same). It tells nothing about whether the mailbox is open. It is fixed with DEF-016 under C40. Once fixed, the AC-5 e2e compares the raw HTML without nonces.
+3. **Raw `DELETE` in `src/server/repositories/email-outbox.ts:73-75`: a named exception is granted (D-025 (2)), not a general rule extension, and no fix is required.** Returning to the query builder would bring DEF-015 back: verified to delete wrong rows under Los Angeles and Kolkata session zones. Pinning the session zone in the pool is not possible on Neon's pooled connection (QLT-R2-03). The statement is a `Prisma.sql` tagged template, the cutoff is a bound ISO instant cast to `timestamptz`, it uses no identifiers or `Unsafe` forms, and `isoInstant` and the `days` check reject bad input first (SEC-10 (d)). A general clause such as "raw SQL for `timestamptz` comparisons" is rejected: it would invite raw SQL into the S2 auth repositories before the UTC invariant (C41) is decided. **The exception is revisited under C41:** if the architect enforces UTC sessions on the server side, the architect states whether this `DELETE` goes back to the query builder, in which case the exception lapses. The standards text and a static call-site guard go to C44.
+4. **Architect and backlog items:** QLT-R2-03 → **C41**. SEC-03, SEC-04 and SEC-05 → **C42** (tech debt [#61](https://github.com/sankumar76/Nutrelia-App/issues/61)). QLT-R2-01 together with SEC-08, PRF-08 and QLT-R3-01 (b) → **C43**. All are due before STORY-02.03, the first story that puts live links in the outbox. None blocks this merge.
+5. **DEF-017 fix in this PR (`e2e/nut-14-qa-components.spec.ts:236-237`): accepted, no split.** Master read the diff. A one-shot `getAttribute` read became a retrying `toHaveAttribute("aria-describedby", /^\S+$/)`. The meaning is the same and it is stricter: the old split accepted an empty attribute, the new regex does not. The race was found by this story's mandated all-browser regression, and the fix is 1 line, QA-owned and test-only. This differs from the D-023 C35 case, which redesigned waits in several older specs and needed its own measurement and security review. A split would cost a PR, a CI run and a gate, and it would leave the flake on `master` to block the next merge anyway (D-023 (1)). It is the same treatment as DEF-008 at the NUT-14 gate. The D-017 clarification is in D-025 (5).
+
+**Pre-merge steps (orchestrator coordinates; any deviation goes back to master)**
+| # | Owner | Step | Done when |
+|---|-------|------|-----------|
+| P1 | qa-engineer | `e2e/nut-13-qa-gate.spec.ts:183`: give the DEF-016 marker its reason, for example `test.fail(true, "DEF-016 / NUT-87, deferred under C40 (STORY-01.08)")`, and change nothing else | The orchestrator confirms the diff touches only the marker line(s). No re-review |
+| P2 | developer (code/config), qa-engineer (test plan, tests) | Merge `origin/master` (`c979b6c`, NUT-15) into the branch; no rebase, no force push. Resolve the 3 conflicts as the **union** of both sides: (a) `playwright.config.ts` keeps NUT-15's changes and imports `LOCAL_DATABASE_URL` from `e2e/support/local-database.ts`; (b) `ac3-components.test.ts` lists every component from both sides; (c) `test-plan.md` keeps both sections, numbered in sequence. No assertion is dropped or weakened. Then G5 on the merged head (lint, tsc, unit, build under the build lock) and QA's full `E2E_ALL_BROWSERS=true` e2e at 2 workers on the merged head, with 0 unexpected failures, classified per D-023 / D-024 (6) | reviewer-standards checks the merge-resolution diff only (`git diff 78f4a03 <merge> -- playwright.config.ts tests/ docs/07-qa/test-plan.md`) and gives APPROVE/AWC. PR CI is green on the merged head. QA posts the e2e result on NUT-13, citing that CI run (D-024 (7)) |
+| P3 | orchestrator | Merge order after NUT-15: (a) the `master` push run on `c979b6c` is green on all browsers (NUT-15 M4, D-022 (1)); (b) **C38: QA's runner `nfr.yml` result is recorded on NUT-88 before this merge**, because NUT-13 is the next story merge. A Diary miss is a Sev-2 against NUT-15 and blocks this merge (D-024 (3)) | Both are recorded on Jira (NUT-15 / NUT-88) |
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** the PR is `MERGEABLE` and every required check is green on the final head (after P1 and P2). The PR carries no `docs/project-state.md`, no `docs/00-governance/**`, no `Setup-Update.txt`, no `.claude/settings.json`, no `.claude/agent-memory/**`, no `.claude/tmp/**` and no `.env*` other than `.env.example`.
+- **M2:** labels `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(email): email transport config, outbox and Resend adapter [NUT-13]`.
+- **M4:** watch the first `master` push run (all browsers). If it is still red after its retry, raise a Sev-2 against NUT-13 and fix forward before any other merge (RISK-018). QA then sets NUT-13 to Done. NUT-87 / #56 stays open under C40; NUT-86 / #55 and NUT-90 / #60 are already closed.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C40 | scrum-master (AC) → developer | STORY-01.08 ACs, next to C36. NUT-87 / #56 and #49 stay open | Ruling 1 and ruling 2: a closed `/dev/outbox` answers every request form (document, RSC, prefetch) exactly as an unknown URL does: status, headers and server HTML. The fix keeps the per-request gate and the `APP_ENV` allow-list. The AC-5 e2e compares the raw HTML without nonces, and the DEF-016 markers are removed | STORY-01.08 story gate. **Hard limit: before any `production` `APP_ENV` value or any public environment with the gate closed.** Blocks G8 |
+| C41 | solution-architect | Architecture §5 (data) and §9 (runbook); NUT-13 QLT-R2-03; #61 | "Database sessions are UTC" as an enforced invariant: server-side `ALTER DATABASE … SET timezone = 'UTC'` (migration or runbook, valid through PgBouncer), plus an integration or health assertion that `SHOW TIME ZONE` = `UTC` through `getDb()`. Also state whether the D-025 raw `DELETE` stays or returns to the query builder | Thu 17 Dec; **blocks STORY-02.03 Ready** (DoR) |
+| C42 | solution-architect (decision) → developer (in STORY-02.03) | Architecture §4 C16, §5.2, §9.5; `src/proxy.ts`; README / `.env.example`; #61 | SEC-03: a purge path that runs on the preview (scheduled Action, purge on write, or backup exclusion). SEC-04: `/dev/*` refuses the Vercel bypass secret, or gets an app-level check on the preview. SEC-05: a "never set `RESEND_DEBUG` / `RESEND_BASE_URL`" line | Decisions by Thu 17 Dec; implemented as ACs of STORY-02.03, **blocking its gate** |
+| C43 | scrum-master, product-owner | STORY-02.03 Dev Context (and STORY-02.05 if it sends mail) | QLT-R2-01 / SEC-08 / PRF-08 / QLT-R3-01 (b): a stable, opaque `idempotencyKey` per logical message (`verify/<token row id>`, never the token, address or PII), a new key for a new token or body, and a test that a retry reuses the key. Also note the 20,000 body cap and the provider's conflict answer on a concurrent retry. Optional: quota names without `retry-after` map to the 3,600 s cap (QLT-R2-04 (c)) | STORY-02.03 DoR |
+| C44 | orchestrator → **Santhosh** (standards text); qa-engineer (guard) | `docs/standards/coding-standards.md` §10 line 92; `tests/config/` | Santhosh applies the D-025 (2) line. QA adds a static check that the `$queryRaw` / `$executeRaw` call sites in `src/`, `prisma/` and `scripts/` are exactly `src/server/health.ts`, `prisma/seed/preview.ts` and `src/server/repositories/email-outbox.ts` | Standards text Thu 17 Dec, not merge-blocking (with C39). Guard by the STORY-02.03 gate |
+
+**Accepted and deferred, no action before merge:** SEC-03/04/05, QLT-R2-03 → [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) (C41, C42). QLT-05 → #49 (C40). QLT-R3-01 (a, c) → #58. PRF-04 (retention job, EPIC-02/13), PRF-05 (`duration_ms`), QLT-07 (`requestId`, STORY-01.08), PRF-06/07, QLT-R2-04 (a, b), STD-09..14, SEC-06/07/09/10: Info, as in the reports.
+
+**Risks:** RISK-020 (new): the pre-S2 outbox hardening (C40–C43) lands in the same S2 stories as live verification and reset links (9 🟡). RISK-018 applies to M4.
+**Decisions recorded:** D-025.
+
+**Rationale:**
+- All four reviewers approve, no Blocker, Critical or Major is open, every AC holds, and CI is green on the exact head QA recommends.
+- The open Sev-3 changes a status code only, in environments that are not public. Its fix shares a root cause with two deferred items, so all three go to one story with a hard stop before production.
+- The raw `DELETE` is the safer of the two options until UTC sessions are enforced. A narrow named exception keeps the rule tight.
+- The NUT-15 merge moved the base and created three conflicts in test infrastructure. Those are resolved and re-verified before merge, not after.
+
+### NUT-13 story gate — post-merge addendum 1 (2026-12-13, security scan finding SEC-PM-01 on `/dev/outbox`)
+
+- **Decision:** the NUT-13 **CONDITIONAL GO stands. NUT-13 is not reopened and stays Done** (merged `c58c952`). The finding is handled by conditions: C42 is amended, and C45, C46 and C47 are new. A **preview hard stop** for mail-sending code applies (below). Reasons are in D-026.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Evidence:** `docs/06-reviews/NUT-13/security-post-merge-outbox.md` (reviewer-security, at `origin/master` `c58c952`, committed `2769917`). It confirms SEC-PM-01 (**Major**, A01 / CWE-284, with CWE-640 and CWE-359 as the impact) and SEC-PM-02 (Info). Master checked the cited facts against the code and governance records. `env-schema.ts` has no `production` `APP_ENV`. The report's `git grep` finds no production caller of `getEmailSender()` on `master` or on any open branch, `feat/NUT-17-register` included. The architecture shows the uptime monitor (H6b, Wed 13 Jan) as the planned user of the automation bypass (§9.5 row "Vercel Authentication on", action 8b, OQ-ARCH-12). The C42 and RISK-020 texts cover only the bypass secret. Jira has no STORY-02.03 issue yet (JQL `labels = aiid-STORY-02.03` returns nothing), so the S2 stories are not written yet.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| PM-1 | Exposure today | ✅ none | Production cannot run (`env-schema.ts:7,40`; `scripts/vercel-build.ts:24-66`). The preview's outbox has no writer, and A-SEC-PM-1 says the preview sits behind Vercel Authentication. Report §1–§2 |
+| PM-2 | Exposure from STORY-02.03 | ❌ until fixed | From STORY-02.03 the page lists the newest 100 recipients with live verification and reset links (`outbox-table.tsx:55-65`; `outbox-adapter.ts:26-37` stores a copy even when the send fails). The only control is the Vercel perimeter, which a bypass secret, a Shareable Link, a Protection Exception or protection being off would each open. Nothing limits the outbox to synthetic recipients (NFR-20 is policy only) |
+| PM-3 | Existing conditions cover it | ⚠️ partly | C42 covers the purge (SEC-03) and the bypass secret (SEC-04). It does not cover Shareable Links, protection being off, or real recipients. Its `proxy.ts` refusal option is unreliable (SEC-PM-02) |
+| PM-4 | Severity and timing | ✅ accepted | Major, effective from STORY-02.03. It is accepted post-merge without reopening NUT-13 because no reachable deployment holds the data class today. The fix lands before the first story that creates the data class (D-026 (1)) |
+
+**Rulings on the remedies**
+1. **Remedy (b), synthetic recipients only on the preview, is required (C45).** It removes the high-impact data class from the preview outbox, its database and its backups, and turns NFR-20 into a control.
+2. **Remedy (a), a shared-secret gate on `/dev/*` on the preview, is required before any bypass mechanism exists (C46).** At the latest it lands by Wed 13 Jan (H6b). It is recommended in the same S2 story as (b).
+3. **Remedy (c), a code check of the deployment's protection, is rejected.** It would need a Vercel API token at runtime or build time, and it still cannot see Shareable Links or bypass use. An owner checklist line in each review package replaces it (C47).
+4. **SEC-PM-02:** C42's "`/dev/*` refuses the Vercel bypass secret" option is **withdrawn**. SEC-04 is now closed only by C46.
+5. **C42's purge (SEC-03) stays required.** Rows kept under C45 are synthetic, but live links should still not outlive the 7-day rule or sit in backups.
+
+**Preview hard stop (applies now; enforced by Santhosh, who alone syncs the fork; agents never deploy)**
+- **HS-1.** Code that sends mail or writes `email_outbox` must not be synced to the preview fork until both conditions below hold. This means any caller of `getEmailSender()`, first STORY-02.03, also AUTH-04 / STORY-02.05 if it sends mail.
+  - (i) C45 and the C42 purge are on `master`.
+  - (ii) Either C46 is on `master`, or Santhosh has answered OQ-SEC-PM-1 with "confirmed": Vercel Authentication is on, and no Shareable Link, Protection Exception or automation bypass exists.
+  - (b) is always required. Santhosh's answer can stand in for (a) only, and only until a bypass mechanism is created.
+- **HS-2.** If OQ-SEC-PM-1 shows that any opening exists, mail-sending code is not synced until three things are done: the perimeter is restored, C45 is on `master` and C46 is on `master`.
+- **HS-3.** No bypass mechanism is created on the Vercel project while it serves mail-sending code, unless C46 is on `master` and synced. This covers the automation bypass for the H6b monitor, a Shareable Link and a Protection Exception.
+- **Today nothing is stopped.** The current `master` (`c58c952` and later Sprint 1 merges) has no outbox writer, so the Sprint 1 review sync is allowed. The orchestrator restates HS-1 to HS-3 in every review package from Sprint 2 on, next to the commit it names.
+
+**Owner of the fix:** a **follow-up enabler story in EPIC-02, "Preview outbox hardening"**. The scrum-master writes it and assigns its ID. It is ordered in S2 before STORY-02.03, and STORY-02.03 is linked as "is blocked by" it. It carries C45, C46, and the C42 purge and SEC-05 line. Folding these into STORY-02.03 as ACs is allowed only if the scrum-master records why. Even then, C46 keeps its own deadline if STORY-02.03 slips. Before the story can be Ready, solution-architect updates architecture §4 C14, §5.1 `email_outbox`, §8 (the `/dev/*` rule) and §9.5 (`DEV_PAGES_KEY`, the bypass order, the checklist line). The architect also closes OQ-ARCH-12 with (a) in mind. GitHub follow-ups: [#67](https://github.com/sankumar76/Nutrelia-App/issues/67) for (b) and [#68](https://github.com/sankumar76/Nutrelia-App/issues/68) for (a). Tech debt [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) is updated.
+
+**Conditions (C42 amended; C45–C47 new)**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C42 (amended) | solution-architect (decision) → developer (in the hardening story) | Architecture §4 C16, §5.2, §9.5; README / `.env.example`; #61 | **SEC-03:** a purge path that runs on the preview (a scheduled Action, purge on write, or backup exclusion). **SEC-05:** a line saying "never set `RESEND_DEBUG` / `RESEND_BASE_URL`". **SEC-04:** the `proxy.ts` bypass-refusal option is withdrawn (SEC-PM-02), and SEC-04 is closed by C46 | Architect's decisions by Thu 17 Dec. The code is on `master` before the STORY-02.03 story gate, as part of the hardening story or of STORY-02.03, and **blocks that gate**. Part of HS-1 (i) |
+| C45 | solution-architect with product-manager (decision) → scrum-master (story) → developer; qa-engineer (tests) | Architecture §4 C14 ("copied when the recipient is synthetic") and §5.1 `email_outbox`; `src/server/email/email-policy.ts`, `create-email-sender.ts` (`OutboxStore` wrapper), the outbox read path; #67 | **SEC-PM-01 remedy (b).** When `APP_ENV=preview`, for **both** transports, only synthetic recipients are stored, and the check runs at write time so the row never exists. The allowed recipients are the RFC 2606/6761 reserved names (`example.com`, `example.net` and `example.org`, plus any domain under `.test`, `.example`, `.invalid` or `.localhost`; never `example.*` as a pattern) and Resend's test sinks (`delivered`, `bounced`, `complained` or `suppressed`, with an optional `+label`, `@resend.dev`). The read path also filters, for older rows. Each refusal logs one fixed line with no address. The architect and PM decide what a non-synthetic recipient gets on the preview. Master recommends: refuse it with a typed error on the outbox transport (never return `ok` for a link that was not delivered), and send without a copy, or refuse, on Resend. QA covers the cases in report §4 (b): unit tests for real-looking and synthetic addresses, and a `preview` integration test in which a send to a real-looking address leaves `email_outbox` unchanged and the page never lists it | Architect and PM decision Thu 17 Dec; it **blocks the hardening story's Ready and STORY-02.03's Ready** (DoR). The code is on `master` before, or within, the **STORY-02.03 story gate, which it blocks**. It also blocks the gate of any earlier story that adds an outbox writer. Part of HS-1 (i) |
+| C46 | solution-architect (spec) → scrum-master (story) → developer; **Santhosh** (key) | Architecture §8 and §9.5 (new action: `DEV_PAGES_KEY` in Preview); `src/proxy.ts`; `env-schema.ts`; `.env.example`; OQ-ARCH-12; #68 | **SEC-PM-01 remedy (a).** A preview-only `DEV_PAGES_KEY`: at least 32 random bytes, required by the env schema when `APP_ENV=preview`, and never logged. It is checked in `proxy.ts` for every `/dev/*` path with HTTP Basic auth: `401` plus `WWW-Authenticate`, SHA-256 digests compared with `timingSafeEqual`. The per-request `APP_ENV` gate (C40) stays. Santhosh keeps the key in his password manager and sets it in Vercel Preview before the sync that brings this code (§9.5). Tests cover no credentials, a wrong key and the right key, on every `/dev/*` route | On `master` and synced **before any bypass mechanism is created** on the preview: the automation bypass for H6b, a Shareable Link or a Protection Exception. **At the latest Wed 13 Jan (H6b).** It is recommended in the hardening story in S2. It is part of HS-1 (ii) when OQ-SEC-PM-1 is not confirmed |
+| C47 | orchestrator → **Santhosh**; product-owner | `docs/project-state.md` OQ-SEC-PM-1; `docs/08-sprint-reviews/sprint-NN-review.md` | Santhosh answers **OQ-SEC-PM-1**: Vercel Authentication is on for all preview deployments of the project, and no Shareable Link, Protection Exception or automation bypass secret exists. From the Sprint 1 package on, the product-owner adds this owner checklist line to every review package: "Vercel Authentication on; no Shareable Links or Protection Exceptions; automation bypass only for the monitor, and only after C46". H6b is done only after C46 (HS-3) | Answer before the first fork sync that contains mail-sending code (HS-1). The checklist line goes in the Sprint 1 review package. If no answer arrives, HS-1 (ii) needs C46 |
+
+**Risks:** RISK-020 widened, now P3 × I4 = 12 🟡. The cause now includes Shareable Links, protection being off and real recipients. Mitigation: C42, C45–C47 and HS-1 to HS-3.
+**Decisions recorded:** D-026.
+**Effect on schedule:** no scope change. NFR-04 and NFR-20 already require this; the fix makes the policy a control. The hardening story is a small S2 enabler. The scrum-master includes it in the C8 re-forecast (Thu 17 Dec). Sprint 2 has not started, and the D-020 start rule is unchanged.
+
+**Rationale:**
+- The finding is real but latent. No reachable deployment holds the data class today, so reopening a Done story would cost a gate cycle and buy no protection.
+- The data class arrives with STORY-02.03. Tying (b) to that gate, and HS-1 to the fork sync, means live links for real people never reach a page whose only protection is a perimeter the app cannot observe.
+- (a) is defence in depth. Its deadline follows the event that weakens the perimeter, the creation of a bypass. Until then, Santhosh's confirmation of the perimeter can stand in for (a), and only for (a).
+
+### NUT-13 story gate — post-merge addendum 2 (2026-12-13, OQ-SEC-PM-1 answered; D-026 (6) re-ruled)
+
+- **Decision:** the NUT-13 **CONDITIONAL GO stands** and nothing is reopened. HS-1 (ii) is **met** by the delivery lead's OQ-SEC-PM-1 answer. HS-1 (i), HS-2 and HS-3 are **unchanged**, C47 is **amended** and **HS-4 is new**. D-027 is superseded. Reasons are in D-031.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Evidence:** Santhosh's report of 2026-12-13, relayed by the main session: Vercel Authentication on, scope Standard Protection; no Protection Bypass for Automation secret, no Shareable Links, no Deployment Protection Exceptions. Master did not see the Vercel settings first-hand (D-002a). Vercel's Deployment Protection docs (Context7 `/websites/vercel`) say Standard Protection protects every deployment **except production domains**, and that production domains include the `.vercel.app` domains assigned to Production and any custom domain. Architecture §9.5 records the Production Branch `release` as never built.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| PM-5 | OQ-SEC-PM-1 answered "confirmed" | ✅ as of 2026-12-13 | Delivery lead's report (above). Closes OQ-SEC-PM-1 and meets HS-1 (ii) |
+| PM-6 | Perimeter covers the preview | ✅ | Standard Protection covers preview URLs and generated deployment URLs, which is everything the fork's `master` produces (architecture §9.5: every build is a Preview) |
+| PM-7 | Perimeter covers production | ❌ by design | Production domains stay public under Standard Protection. No Production deployment exists today (`release` never built; `env-schema.ts` has no `production` `APP_ENV`). Hence HS-4 |
+| PM-8 | Answer replaces C45 / C42 purge | ❌ not allowed | D-026 (e): the perimeter does not keep real addresses and live links out of the database and backups |
+
+**Preview hard stop, as it stands now (enforced by Santhosh, who alone syncs the fork; agents never deploy)**
+- **HS-1.** Mail-sending code (any caller of `getEmailSender()` or writer of `email_outbox`: STORY-02.03, and AUTH-04 / STORY-02.05 if it sends mail) is synced to the preview only when (i) **C45 and the C42 purge are on `master`** (unchanged) and (ii) C46 is on `master` **or** the C47 line is re-confirmed for that review package. (ii) is met today by the 2026-12-13 answer.
+- **HS-2 (unchanged).** If a re-confirmation shows any opening, or protection off, mail-sending code is not synced until the perimeter is restored and C45 and C46 are both on `master`.
+- **HS-3 (unchanged).** No automation bypass (the H6b monitor), Shareable Link or Protection Exception is created while the project serves mail-sending code unless C46 is on `master` and synced.
+- **HS-4 (new).** Nothing is deployed to Vercel **Production** (the `release` branch) and no custom domain is added to the project until G8 GO and the delivery lead's approval. Production domains are public under Standard Protection. A Production deployment never runs with a non-production `APP_ENV` such as `preview`. The C40 hard limit and the `production` `APP_ENV` hard stop apply to any Production deployment. Changing the scope to "All Deployments" does not lift HS-4.
+- **D-030 (unchanged):** the preview sign-up accepts only test domains before any sign-up reaches the preview.
+
+**Conditions (C47 amended; C45, C42 and C46 restated without change)**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C47 (amended) | product-owner (line) → **Santhosh** (re-confirmation); orchestrator (restates HS-1..HS-4) | `docs/08-sprint-reviews/sprint-NN-review.md`; `docs/project-state.md` | OQ-SEC-PM-1 is **closed** (answered 2026-12-13). The owner checklist line in every review package becomes: "Vercel Authentication on (Standard Protection or All Deployments); no Shareable Links or Protection Exceptions; automation bypass only for the monitor, and only after C46; nothing deployed to Production and no custom domain (HS-4)". Santhosh ticks it **before each fork sync that contains mail-sending code**. If it is not ticked, HS-1 (ii) needs C46 | Every review package from Sprint 2 on, before the fork sync |
+| C45, C42 purge | as in addendum 1 | as in addendum 1 | No change. Still required before any mail-sending code reaches the preview, and still blocking the STORY-02.03 story gate | STORY-02.03 story gate; HS-1 (i) |
+| C46 | as in addendum 1 | as in addendum 1 | No change to the content. It is **no longer needed before the first mail sync** while C47 is re-confirmed. It is still recommended in the EPIC-02 hardening story | Before any bypass mechanism, at the latest **Wed 13 Jan (H6b)**; HS-3 |
+
+**Risks:** RISK-020 revised to P2 × I4 = 8 🟡 (the perimeter is confirmed with no openings; a new trigger covers Production domains).
+**Decisions recorded:** D-031 (D-027 superseded; D-026 (6) re-ruled).
+**Effect on schedule:** none. The C45 work and the hardening story stay as planned for S2.
+
+### NUT-13 story gate — post-merge addendum 3 (2026-12-15, fork synced to `fa4ef99`; Production Branch corrected)
+
+- **Decision:** the NUT-13 **CONDITIONAL GO stands**; nothing is reopened. The sync is the delivery lead's decision and **breaches no hard stop**. HS-1..HS-5 hold. **C59 (interim preview rule) is new.** Reasons are in D-034.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Evidence:** Santhosh's report of 2026-12-15, relayed by the main session (not seen first-hand, D-002a). `git grep` at `fa4ef99`: `getEmailSender()` defined at `src/server/services/email.ts:23`, imported nowhere else; `scripts/vercel-build.ts` `decideBuild` refuses `VERCEL_ENV` / `VERCEL_TARGET_ENV` = production before any step.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| PM-9 | HS-1 trigger present at `fa4ef99` | ✅ not present | No caller of `getEmailSender()`, no reachable `email_outbox` writer; addendum 1 allowed the S1 sync on this basis |
+| PM-10 | HS-4 (nothing in Production) | ✅ held | The Production build was refused by the guard; Production Branch now `release`, branch not created |
+| PM-11 | Production Branch matched §9.5 before 15 Dec | ❌ fact | It was `master`. Whether an earlier sync left a READY Production deployment is not in evidence → C59 (d) |
+| PM-12 | C47 re-confirmed for this sync (HS-5, D-032 (1)) | ⚠️ not in evidence | Last confirmation 2026-12-13 → C59 (d) |
+| PM-13 | C23 / H-checks | ⚠️ advanced, not closed | Hosted guard refusal = AC-4 evidence; preview READY = part of H-01. H-01 log order, QLT-10, H-02..H-08, SEC-12, C19 still open |
+
+**Conditions (new)**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C59 | **Santhosh** (settings, confirmations); product-owner (package lines); orchestrator (restates) | Vercel project (Preview env); `docs/08-sprint-reviews/sprint-01-review.md` | Interim preview rule: (a) `EMAIL_TRANSPORT=outbox` on Preview; Resend key may be stored, transport not switched; never `RESEND_DEBUG` / `RESEND_BASE_URL`. (b) Synthetic/test addresses only; only Santhosh registers (D-032 (5)). (c) No bypass, Shareable Link, Exception, custom domain or `release` branch. (d) Package ticks: C47 line for the `fa4ef99` sync; D-032 (5) line; "Production environment has no READY deployment" (remove one if found, HS-4) | (d) in the Sprint 1 review package (CR). (a)–(c) end when C45 and the C42 purge are on `master` and synced; HS-1..HS-5 continue after that |
+
+**Risks:** RISK-020 unchanged at P2 × I4 = 8 🟡, note added (Production Branch near-miss; guard held).
+**Decisions recorded:** D-034.
+**Effect on schedule:** none. H3 still gates Sprint 2 (D-020).
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-02.01 · NUT-17 — 2026-12-13
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after pre-merge step P1 and merge steps M1–M5. Conditions C48–C52 apply. SEC-01 (Major) is **accepted under D-013 with condition C48** (preview hard stop HS-5). The same ruling covers **NUT-18 SEC-01** (below) for reuse at the NUT-18 gate. Reasons are in D-032.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** an open Major (SEC-01) needs explicit acceptance; a Sev-4 product defect (DEF-021) needs a deferral ruling; three code commits landed after the reviewers' round 2; and QA widened a test tolerance (DEF-018).
+- **Artefacts evaluated:**
+  - [PR #63](https://github.com/sankumar76/Nutrelia-App/pull/63) at head `32752bb`, `MERGEABLE`. `git diff --stat ac9c5b4 32752bb`: QA docs, the DEF-021 file and two new QA specs only; **no `src/` change after QA's tested head**. The PR carries no `docs/project-state.md`, no `docs/00-governance/**` and no local user files; `.env.example` changes are placeholders (security round 2, check 4).
+  - **CI 49070920369 on `ac9c5b4`: success** (quality, security, e2e). **CI 49151559384 on `32752bb`: quality and security success, e2e in progress at decision time** (checked with `gh`). M1 makes green on the final head a merge condition.
+  - `docs/06-reviews/NUT-17/{standards,quality,performance,security,consolidated}.md` (round 2 sections; `consolidated.md` holds round 1 only, see ruling 10); `docs/07-qa/NUT-17-test-report.md` (round 2, R2-1..R2-6); `docs/07-qa/defects/DEF-019..021`. Jira NUT-17 14902 (security), 14903 (quality), 14906 (standards), 14939 (QA), 14940 (brief).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Standards, quality and security round 2 at `8dcf9e3`: APPROVE WITH COMMENTS (security only with SEC-01 accepted, which this gate does). Performance round 1: APPROVE WITH COMMENTS (0 Major) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Each round-2 count table: 0 Blocker, 0 Critical |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | STD-01, QLT-01, QLT-02 fixed and verified (standards and quality round 2; QA R2-4). SEC-01 accepted here with C48. No other Major is open |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-01 `src/actions/auth.ts:53-64`, QLT-11 `use-register-form.ts:66`, PRF-02 `auth.ts:51`, STD-14 `register-form.tsx:21-82` |
+| G6-5 | Post-review change reviewed | | ✅ | `9f06ebf` (QLT-11), `473bd4a` (STD-14), `ac9c5b4` (STD-09) came after the reviewers' round 2. Master read `git diff 8dcf9e3 ac9c5b4 -- src tests` (ruling 8). QA verified QLT-11 in 3 engines and the unit suite at `ac9c5b4` |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | AC-1..AC-10 pass in Chromium, Firefox and WebKit (report §1, R2-4, R2-6). AC-2 pointer path passes since DEF-019 was fixed |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | Open: DEF-021 Sev-4 (deferred, C50). DEF-019 closed; DEF-020 and DEF-018 fixed in this branch, close after merge |
+| G7-3 | Regression recorded and green | ✱ | ✅ | Vitest 2,128 of 2,128; tsc and lint clean; 3-browser Playwright 1,556 passed, 365 skipped by design, 11 failed, all classified (R2-2): 1 Sev-4 marked, 1 QA locator fixed (36 of 36 on re-run), 5 load timeouts green alone (68 passed, 0 failed, 1 worker; D-024 (6)). PR CI green on `ac9c5b4`; `32752bb` per M1 |
+| G7-4 | Exploratory notes | | ✅ | Report §10; observations O-1..O-7 |
+| G7-5 | Accessibility (UI) | | ⚠️ | axe 0 serious or critical in every state, light and dark, 360 and 1440 px, 3 engines; keyboard-only completion. Screen-reader pass not done (tooling gap); human pass before G8, as for earlier UI stories |
+| G7-6 | Non-functional | | ✅ | `/register` 196.39 KiB first-load JS (below 204,800 B; PRF-03 Info); no secret, list entry or Argon2 code in client output; `npm audit` 0; Gitleaks and Semgrep pass in CI. Diary LCP not measurable since this story (PRF-01, C51) |
+| X-1 | Previous rulings applied | | ✅ | D-013 (SEC-01, SEC-05); D-022 all-browser run before ACCEPT; D-024 (7) QA cites CI on its head; marker rule (reason names the C-number) applied through P1; D-017 scope: the PR carries only NUT-17 code, tests, artefacts and the v1.0.8 architecture ruling the story needed |
+
+**Rulings on the questions put to master (reasons in D-032)**
+1. **SEC-01 (NUT-17, no sign-up throttle) and NUT-18 SEC-01 (no login throttle): accepted under D-013 with C48 (HS-5).** Both are Major and neither needs a code change in its PR. They are accepted because no deployment running this code is reachable without Vercel Authentication (D-031: Standard Protection, no bypass, no Shareable Link, no Exception), the preview holds synthetic data only (D-005), and HS-4 keeps Production empty until G8. The exit criterion names **both** throttles, because AUTH-06 as scoped counts failed logins only. For the NUT-18 gate: this ruling settles SEC-01; it does not decide the NUT-18 gate, where SEC-02, STD-01 and QLT-01 are still open.
+2. **DEF-021 (NUT-94 / #72, Sev-4): deferred to STORY-03.01 · NUT-19 (C50), not fixed in this PR.** It is a secondary link with a one-click workaround and no keyboard impact. NUT-19 is in progress on the same register form and already stacked on NUT-17, so the fix lands there without another NUT-17 review and QA round.
+3. **PRF-01 (#70): accepted for merge with C51.** The only automated NFR-01 control cannot reach the Diary since the guard (the Lighthouse URLs now redirect). Architecture v1.0.9 §7 designs the signed-in pass. Until C51 is met, QA records the Diary medians as "not measured since NUT-17". RISK-019 is revised.
+4. **PRF-02: accepted, no code change.** Keep `transaction: true` (atomic sign-up, §5.1). The resource-exhaustion path is closed by the sign-up throttle (C48, C49). The hash-before-transaction option is a Dev Context note for the throttle story (#74).
+5. **WebKit skips (#69): accepted with C52.** They follow from the SEC-02 fix (a preview cookie is always `Secure`; WebKit drops it on `http://localhost`). The same assertions run on Chromium and Firefox. No product defect is hidden (quality round 2), but the coverage gap needs an owner and a date.
+6. **DEF-018 tolerance widening: accepted.** Master read the hunk in `e2e/nut-15-qa-no-sideways-scroll.spec.ts`. Only the Firefox wording "Loading failed for the <script> with source …", only for a `/_next/static/chunks/` URL, and only when that request was aborted or answered 200 is ignored. A 404, 500, network error, blocked or unanswered chunk, any other console line and any CSP violation still fail. 10 of 10 Firefox repeats pass. The optional origin check and "any further widening needs master" are on #74.
+7. **STD-15 (QA suites over 400 lines): accepted for this merge, deferred to #74** (qa-engineer, at the next QA touch, at the latest Sprint 1 close). It is a convention in test code that the developer must not split, and the NUT-15 precedent split such files at the next touch.
+8. **Post-review commits (`9f06ebf`, `473bd4a`, `ac9c5b4`): accepted without another review round.** `focusTargetFor` is a pure function with a table test covering both QLT-02 and QLT-11. `RegisterSubmitButton` moves the DEF-019 button unchanged, and `RegisterForm` carries the inline justification §1 allows. The STD-09 check now reads every row of the four auth tables through Prisma with no `select` (all columns) and asserts the password is absent. It is the same strength without raw SQL. All three close reviewer findings (QLT-11, STD-14, STD-09) and nothing is weakened.
+9. **Architecture conflict, PR #31 (v1.0.9) and PR #63 (v1.0.8):** resolve in favour of **v1.0.9**. Master checked that v1.0.9 contains v1.0.8: 111 of the 115 non-empty lines that v1.0.8 adds are byte-identical in v1.0.9. The other 4 are the version row (now the "Previous" row) and two §10 tree lines that STD-07 rewrote. **Who and when:** the orchestrator, after #63 merges and before #31 merges, merges `origin/master` into `docs/NUT-1-status-sprint-01-c` (no rebase, no force push) and takes the #31 side of `docs/04-architecture/architecture.md` whole. The solution-architect confirms, in the #31 hand-off, that the resolved file equals the branch's pre-merge v1.0.9 (`git diff` empty for that file). Other conflicts in #31 are the orchestrator's to resolve as a union.
+10. **`consolidated.md` has no round 2 section.** Not blocking: no fix list was needed after round 2 (no Major), and each report carries its round 2. The orchestrator's consolidated PR comment (`PR_REVIEW_STYLE = summary`) records the round 2 verdicts.
+11. **D-030 and the Sprint 1 review.** PRD 0.8 places the preview sign-up predicate (test domains only) in the S2 outbox-hardening enabler, not NUT-17. D-030 orders it "before any sign-up reaches the preview", and the Sprint 1 review would sync NUT-17 to the preview first. Merging to `master` deploys nothing, so this does not block the merge. The interim control and Santhosh's confirmation are item 5 of C48.
+
+**Pre-merge step**
+| # | Owner | Step | Done when |
+|---|-------|------|-----------|
+| P1 | qa-engineer | `e2e/nut-17-qa-pointer-shift-links.spec.ts:22`: the DEF-021 marker names its condition, for example `test.fail(true, "DEF-021 / NUT-94, deferred under C50 (STORY-03.01 · NUT-19)")`. Change nothing else | The orchestrator confirms the diff touches only the marker line. No re-review |
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** every required check (quality, security, e2e) is green on the final head after P1, and the PR is `MERGEABLE`. Scope as checked above (no `project-state.md`, `00-governance/**`, `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/**`, `.claude/tmp/**`, `.env*` other than `.env.example`).
+- **M2:** labels `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(auth): register with password rules and strength meter [NUT-17]`.
+- **M4:** watch the first `master` push run (all browsers, D-022). If it is still red after its retry, raise a Sev-2 against NUT-17 and fix forward before any other merge (RISK-018). Then QA sets NUT-17 to Done and closes DEF-018 (NUT-91, #62, #64) and DEF-020 (NUT-93, #66). DEF-021 (#72) stays open under C50.
+- **M5:** NUT-18 and NUT-19, which are stacked on NUT-17, merge `origin/master` (no rebase, no force push). Then ruling 9 for PR #31.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C48 | **Santhosh** (fork sync, perimeter, demo password); product-owner (review-package line); orchestrator (restates HS-5 with every sync request) | `docs/08-sprint-reviews/sprint-NN-review.md` (C47 line); `docs/project-state.md` | **HS-5.** Until both the sign-up throttle (architecture v1.0.9 §8 "Sign-up throttle") and the AUTH-06 login throttle (STORY-02.05) are on `master` with their story gates passed, no deployment running NUT-17 or NUT-18 code may be reachable without Vercel Authentication. (1) HS-4 holds (D-031 (4)). (2) No opening on the preview: no Protection Bypass for Automation, Shareable Link, Deployment Protection Exception or change of protection scope. If the H6b monitor bypass must exist earlier, it is created only after C46 is on `master` and synced, and only the uptime monitor holds it (`/api/live` only). Any leak or opening counts as reachable: the perimeter is restored and `PREVIEW_DEMO_PASSWORD` is rotated. (3) Santhosh re-confirms the C47 perimeter line in each review package before **every fork sync that carries NUT-17 or NUT-18 code** (C47's scope widens from mail-sending code to auth code). (4) `PREVIEW_DEMO_PASSWORD` is password-manager-generated, at least 16 characters, used nowhere else, set before the first sync that carries NUT-18. (5) Until the D-030 preview sign-up predicate is on `master`, only Santhosh registers on the preview, and only with test addresses (`example.com`, `example.org`, `*.test`). Santhosh confirms this interim control in the Sprint 1 review package. If he declines, NUT-17 code is not synced until the predicate is on `master`. **Exit:** (a) sign-up throttle per §8: `IP`, `EMAIL`, `USERNAME` and hosted `GLOBAL` keys, HMAC-keyed with no raw identifier stored, checked before the common-password check and Argon2; (b) AUTH-06 checked before any lookup, counting per resolved account (User ID case variants and the email share one count), per IP (HMAC key) and per normalised unknown identifier, with exactly one Argon2 operation on the locked path (§8 rule 4) | Standing at every fork sync; master lifts it at the gate of the later of the two throttle stories. **Blocking:** if either throttle slips out of S2, SEC-01 (NUT-17 and NUT-18) becomes a blocking finding on the next story gate and no invited real user may register (D-013) |
+| C49 | product-owner → scrum-master | S2 backlog: STORY-02.05 (Jira) or a new S2 story; Dev Context | (a) The sign-up throttle of architecture v1.0.9 §8 enters the S2 backlog with ACs. ACs of STORY-02.05 are preferred, because it uses the same `auth_attempt` table and code path. (b) STORY-02.05's AUTH-06 ACs carry C48 exit criterion (b). (c) Dev Context: PRF-02 (keep `transaction: true`) and the SEC-04 list-size decision (#74). Capacity effect goes into the C8 re-forecast; a projection past 19 Jan goes to Santhosh (D-021). The product-owner does not decide a date or a cut | Thu 17 Dec (with C8); **blocks the S2 plan being Ready** (D-020) |
+| C50 | scrum-master (AC) → developer (NUT-19); ux-expert (confirms the approach) | STORY-03.01 · NUT-19; `src/app/(auth)/register/page.tsx`; `e2e/nut-17-qa-pointer-shift-links.spec.ts` | Fix DEF-021: the first held press on the "Log in" link opens `/login` after a field message appears. Use the DEF-019 press-cancel pattern or reserve the message room (UX decides). Remove the `test.fail` marker; the spec then passes in 3 engines. If it is not fixed before the Sprint 1 review package, the package lists it as a known issue | NUT-19 story gate; hard limit G8 |
+| C51 | qa-engineer (`nfr.yml`) with solution-architect (v1.0.9 §7 design) | `.github/workflows/nfr.yml`, `.github/lighthouserc.json`; #70 | Signed-in Lighthouse pass that measures the Diary, with the stale "touches no database" comment corrected. Record the Diary LCP and server-response medians on Jira. A Diary miss is a Sev-2 against NUT-17 and blocks the next story merge (C38 rule) | Before the Sprint 1 review package is issued |
+| C52 | qa-engineer | `e2e/nut-15-qa-banner-cookie.spec.ts`; #69 | Restore WebKit coverage of the signed-in preview-banner checks (HTTPS variant server, or cookie injection through `route.fetch` / `route.fulfill`) and remove the skips. Until then the H-01..H-06 preview checks include a WebKit (Safari) case where Santhosh has one | STORY-01.08 hardening gate; hard limit G8 |
+
+**Accepted and deferred, no action before merge:** STD-15, PRF-02, SEC-04 (Minor) and SEC-06, SEC-10, QLT-14, STD-16, the DEF-018 origin check (Info) go to tech debt [#74](https://github.com/sankumar76/Nutrelia-App/issues/74). SEC-03 and STD-07 are closed by architecture v1.0.9 (PR #31). SEC-05 is a note for STORY-02.03. SEC-07, SEC-08, SEC-11, QLT-13 (→ C52), PRF-03..08: Info, as in the reports. The screen-reader pass is a human check before G8.
+
+**Risks:** RISK-021 (new): auth endpoints with no throttle sit behind the perimeter until S2 (P2 × I4 = 8 🟡). RISK-019 revised from 9 to 12 🟡 (NFR-01 cannot measure the Diary until C51). RISK-018 applies to M4.
+**Decisions recorded:** D-032.
+
+**Rationale:**
+- All four reviewers approve, no Blocker or Critical is open, the one Major has a precise, enforceable exposure condition, every AC holds in three engines, and CI is green on the head QA tested. Nothing in `src/` changed after that head.
+- The open Sev-4 is cheaper and safer to fix in the story that is already changing the same form.
+- The measurement gap (PRF-01) and the WebKit gap (#69) have owners and dates. Neither hides a known product defect.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-02.02 · NUT-18 — 2026-12-14
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after merge steps M1–M5. Conditions C48 (restated), C51 (widened) and C53 (new) apply. SEC-01 (Major) stays **accepted under D-013 with C48 / HS-5**, as ruled in D-032 for this story.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** an accepted Major (SEC-01) carries a condition, an open Minor (STD-12 = QLT-11) needs a fix-or-defer ruling, a Sev-4 defect (DEF-023) stays open, and CI on the final head was still running.
+- **Artefacts evaluated:**
+  - [PR #76](https://github.com/sankumar76/Nutrelia-App/pull/76) at head `bcd81a2`, `MERGEABLE`, merge state `UNSTABLE` while e2e runs. `git diff --stat 3e5b53e bcd81a2 -- src prisma` is **empty**: no production code changed after the reviewed fix head. The changes after it are QA specs, the QA report, the defect files and the review reports. PR scope (`git diff --name-only origin/master...bcd81a2`, 88 files): no `project-state.md`, `00-governance/**`, `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/**` or `.claude/tmp/**`. The only `.env*` file is `.env.example`.
+  - **CI 49200279963 on `0b5c117`: success** (same `src/` as `bcd81a2`). **CI 49246286525 on `bcd81a2`: `security` success (Gitleaks, Semgrep, `npm audit`), `quality` success, `e2e` in progress at decision time** (checked with `gh`). M1 makes a green `e2e` a merge condition.
+  - `docs/06-reviews/NUT-18/{standards,quality,performance,security,consolidated}.md` at `bcd81a2` (round 2 sections committed in `0b5c117`; `consolidated.md` holds round 1 only). `docs/07-qa/NUT-18-test-report.md` (round 2 final, `470e1aa`). `docs/07-qa/defects/DEF-022`, `DEF-023`. Jira NUT-18 14957–14986. PR #76 QA comment (2026-12-14 08:40 UTC).
+  - **`.env.example` not inspected by master.** A deny rule on `.env*` paths blocked the read. The orchestrator confirmed that the rule is policy, so master did not try any other route. Master relies on (a) security round 1, check "Secret scan", which read the added line as `PREVIEW_DEMO_PASSWORD=` with an empty value; (b) the developer's 14958 note that the tooling could not edit the file after that; (c) Gitleaks passing on `bcd81a2`. This is the same evidence basis as the NUT-17 gate. It closes STD-10 for this gate.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Standards round 2 at `3e5b53e`: APPROVE WITH COMMENTS (`standards.md` §Round 2). Quality round 2: AWC (`quality.md` §Round 2). Security round 2: AWC, SEC-02 fixed and SEC-01 accepted (`security.md` §Round 2). Performance round 1 at `5dccd71`: AWC, 0 Major. Performance had no change request; its PRF-02 was fixed in the pass (`/login` 201,389 B per the developer, 202,144 B per QA's method) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Every round-2 count table: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | STD-01, QLT-01 and SEC-02 (= DEF-022) are fixed and verified (standards, quality and security round 2; QA AC-5 in 3 engines). SEC-01 is accepted under D-013 / D-032 with C48 (restated below). No other Major is open |
+| G6-4 | Findings cite file:line | | ✅ | e.g. STD-12 `login-service.ts:22-24,46,89,97,111,114,130`; SEC-02 `safe-next.ts:40-46`; PRF-03 `login-service.ts:57-72`; STD-13 `session-repository.ts:9-11` |
+| G6-5 | Post-review change reviewed | | ✅ | After `3e5b53e` the branch got only review reports (`0b5c117`), QA specs (`83ee1d9`) and the QA report (`470e1aa`), merged in `bcd81a2`. `src/` and `prisma/` are unchanged |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | Report §3: AC-1..AC-10 pass. Browser-observable ACs pass in Chromium, Firefox and WebKit. NUT-18 e2e per engine: Chromium 130, Firefox 123, WebKit 121, 0 failed. AC-5: Vitest 68/68, AC5-03 23/23 per engine, no request to an off-site host |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-022 (Sev-2) closed (NUT-95 Done, #73 closed). Open: DEF-023 Sev-4, test-only, not in this story's files (NUT-96, #75) |
+| G7-3 | Regression recorded and green | ✱ | ✅ | Report §4 round 2: Vitest 2,643/2,643. Build exit 0. Chromium 761 passed, 0 unexpected. Firefox + WebKit 1,173 passed, 382 skipped by design, 1 failure (`nut-15-qa-no-sideways-scroll.spec.ts:24`, Firefox, 35.3 s against a 30 s limit, DEF-023 family), which passed 12/12 on a 1-worker re-run (D-024 (6)). CI green on `0b5c117`; `bcd81a2` under M1 |
+| G7-4 | Exploratory notes | | ✅ | Report §6: EXP-1, EXP-3 and EXP-4 run (EXP-3 found DEF-022). EXP-2 and EXP-5 not run (no device or screen reader) |
+| G7-5 | Accessibility (UI) | | ⚠️ | axe (serious, critical and moderate on `/login`) at 360 and 1440 px, light and dark, in 3 engines; keyboard order, 400 % zoom, focus rings (report §5). No screen-reader pass (tooling gap). A human pass is due before G8, as for earlier UI stories |
+| G7-6 | Non-functional | | ✅ | `/login` 202,144 B, under 204,800 B, with 2,656 B headroom (PRF-04 → #47 / S2 Dev Context). CLS 0. LCP within 2,000 ms. Mobile `/login` TTFB 577 ms against 600 ms, measured at 100 % CPU, so the margin is thin; it is re-read under C51. Security smoke passes (§5). Diary NFR-01 is not measurable (PRF-01 → C51) |
+| X-1 | Previous rulings applied | | ✅ | D-013 / D-032 (SEC-01, C48). D-022: a 3-engine run before ACCEPT. D-024 (6)/(7): load timeouts re-run alone, CI cited on the QA head. Marker rule: DEF-022 markers removed in the fix commit and the marker diff checked (§4). D-017 scope: PR scope checked above |
+
+**Rulings**
+1. **STD-12 = QLT-11 (Minor, log event names): follow-up, not a pre-merge fix.** The names are consumed by nothing yet. No alert rule, dashboard or Sentry filter exists before STORY-01.08 adds them. Fixing now means a code commit, a new CI run (e2e takes about 35 minutes), a standards and quality delta, and a later merge for NUT-19 and NUT-16, which queue behind NUT-18. The rename belongs with the logger story that gives the names their consumers. Tracked in [#77](https://github.com/sankumar76/Nutrelia-App/issues/77) under **C53**, with a hard rule: no alert rule may use these names before the rename.
+2. **Chromium evidence from the stopped run: accepted.** `src/` and `prisma/` are identical between the run and `bcd81a2`. Chromium results depend only on code and specs. The QA spec change after it (`83ee1d9`, demo-accounts spec) is test-only. The final-head CI `e2e` run (M1) is the confirming Chromium run on the final specs.
+3. **SEC-01 / PRF-03: no change.** Both stay under C48 / HS-5. NUT-18 code joins NUT-17 code under the perimeter rule from this merge on. NUT-97 (STORY-02.05, created 14977) carries the AUTH-06 exit criterion (C49). PRF-03 becomes Major if a reachable deployment exists, which C48 forbids.
+4. **PRF-01: C51 widened.** With `/login` in place, `nfr.yml` now ends on a 200 login page and would pass silently. The signed-in pass under C51 must also assert that the final URL starts with `/diary/`, and must re-read the mobile `/login` TTFB on a quiet runner. No result from `nfr.yml` counts as Diary evidence until then.
+5. **`consolidated.md` has no round-2 section, and PR #76 has no consolidated review comment yet.** Not blocking (NUT-17 ruling 10 precedent): the round-2 verdicts are in each committed report and on Jira (14961–14963). M2 asks the orchestrator to post the consolidated PR comment.
+6. **Info items** (STD-13, STD-14, QLT-12, SEC-06, SEC-07, SEC-11, PRF-06, PRF-07) go to #77 with owners. STD-09 (source-tree rows) goes to the solution-architect with the next architecture touch. QLT-09 is settled by the UX ruling (14921). QLT-10 and SEC-08 need no action, and SEC-12 is accepted (honest failure).
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** every required check (quality, security, e2e) is green on the final head (`bcd81a2`, or any later head, which then needs a scope re-check), and the PR is `MERGEABLE`. If `e2e` fails, fix it before merging. A product failure goes back to the developer and returns to master. A DEF-023-type timeout may be re-run once.
+- **M2:** the orchestrator posts the consolidated round-2 PR comment (`PR_REVIEW_STYLE = summary`). Labels: `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(auth): log in and log out with case-insensitive IDs (AUTH-10/11) [NUT-18]`.
+- **M4:** watch the first `master` push run (all browsers, RISK-018). If it is still red after its retry, raise a Sev-2 against NUT-18 and fix forward before any other merge. After that, QA sets NUT-18 to Done. DEF-023 (#75) stays open.
+- **M5:** NUT-19, then NUT-16, merge `origin/master` (no rebase, no force push), in the order NUT-18 → NUT-19 → NUT-16.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C48 (restated) | Santhosh; product-owner; orchestrator | Review packages; `docs/project-state.md` | Unchanged from the NUT-17 record (D-032). It now applies to NUT-18 code on `master`. In particular, item (4): `PREVIEW_DEMO_PASSWORD` is generated, at least 16 characters (the seed now enforces this, SEC-04) and unique, and is set **before the first fork sync that carries NUT-18**. The public demo IDs make the demo password the only control on those accounts until AUTH-06 | Every fork sync until the sign-up throttle and AUTH-06 (NUT-97) are on `master`; if either slips out of S2, SEC-01 blocks the next story gate |
+| C51 (widened) | qa-engineer with solution-architect | `.github/workflows/nfr.yml`, `.github/lighthouserc.json`, #70 | In addition to the NUT-17 text: assert the final URL starts with `/diary/` (no silent pass on `/login`), and record the mobile `/login` TTFB on the runner (577 ms measured locally under load) | Before the Sprint 1 review package |
+| C53 (new) | scrum-master (AC) → developer | STORY-01.08 Dev Context / AC; `src/server/services/login-service.ts`; #77 | STD-12 = QLT-11: one prefixed event-name set, with the faults renamed (`auth.login.error`, `auth.logout.error`) and constants for all names. Update the two test assertions. No alert rule or dashboard filter uses the current names before this lands | STORY-01.08 gate; hard limit before any alert rule on auth events |
+
+**Accepted and deferred, no action before merge:** #77 (STD-13, STD-14, QLT-12, SEC-06, SEC-07, SEC-11, PRF-06, PRF-07). DEF-023 is under #75 (qa-engineer). The screen-reader pass and H-01..H-09 are human checks after the fork sync, before G8.
+
+**Risks:** no new risk. RISK-021 unchanged (P2 × I4 = 8 🟡): NUT-18 code reaches `master` with this merge, but the exposure stays nil while C48 holds. RISK-019 unchanged (12 🟡): C51 is widened. RISK-018 applies to M4. Reviewed 2026-12-14 (note added in the risk register).
+**Decisions recorded:** none new (rulings 1–6 above apply D-013, D-022, D-024 and D-032).
+
+**Rationale:**
+- All four reviewers approve. No Blocker or Critical is open. The only Major that is not fixed is the throttle gap, already accepted with an enforceable perimeter condition. All ten ACs hold in three engines, and no production code changed after the reviewed and tested head.
+- The one open Minor is a naming fix with no consumer yet, so it is cheaper and safer done with the logger story than as an extra round that delays two queued stories.
+- The remaining gaps (`.env.example` read, final-head e2e, Diary measurement) are each covered by named evidence or a merge or condition step with an owner.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-03.01 · NUT-19 — 2026-12-14
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after merge steps M1–M5. New conditions C54–C58. C50 (DEF-021) is met and closes on the merge. C38 closes (QA part met, see "Also recorded").
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** the Sentry half of AC-7 is an `it.todo` with no durable tracker (SEC-01), QLT-02 needs an architect decision, nine Minors needed a fix-or-defer ruling, and `e2e` on the final head was still running.
+- **Artefacts evaluated:**
+  - [PR #80](https://github.com/sankumar76/Nutrelia-App/pull/80) at story head `13f852e`, `MERGEABLE`, merge state `UNSTABLE` while `e2e` runs. Base on the PR is `6d18ad7`; `master` is now `ea0a44e` (PR #78, test/CI only). `13f852e` is a fast-forward of the reviewed code head `fcf7545`: `git diff --stat fcf7545 13f852e -- src prisma` is **empty**. The eight files after it are QA tests (`tests/acceptance/nut-19/**`, `tests/integration/qa-nut-19-*`, `e2e/nut-19-qa-age-gate.spec.ts`), the QA report and the DEF-021 file. PR scope (`git diff --name-only origin/master...13f852e`, 54 files): no `project-state.md`, `00-governance/**`, `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/**`, `.claude/tmp/**` or `.env*`.
+  - **CI 49302406580 on `fcf7545`: success** (quality, security, e2e). **CI 49333365077 on `13f852e`: `quality` success, `security` success, `e2e` in progress at decision time** (checked with `gh run view`). Run 49333266205 (`5286ba1`, an intermediate head) was cancelled. `master` push run 49310160887 on `ea0a44e`: success.
+  - `docs/06-reviews/NUT-19/{standards,quality,performance,security,consolidated}.md` (round 1, status branch). `docs/07-qa/NUT-19-test-report.md` at `13f852e`. Jira NUT-19 (In Review). Jira search `labels = "aiid-STORY-01.08"`: **no issue** (confirms SEC-01).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | standards AWC (0/0/0/5/4), quality AWC (0/0/0/3/5), performance AWC (0/0/0/0/3), security AWC (0/0/0/1/6), all at `fcf7545`; `consolidated.md` |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four count tables: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | No Major raised. PRF-01 (`/register` 202,626 B, 2,174 B under the 204,800 B Major line) is Info by the §7 band rule; QA measured 202,625 B independently |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-01 `tests/config/age-gate-redaction.test.ts:79`; QLT-01 `registration.ts:64-69`; QLT-02 `auth-outcome.ts:86`; STD-02 `auth-service.ts:86-127` |
+| G6-5 | Post-review change reviewed | | ✅ | After `fcf7545`: tests and docs only (above). QA's QLT-03 test adds keyboard typing in 3 engines; no existing assertion was relaxed (QA report "Items", OBS-3) |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | Report matrix: AC-1..AC-9 pass. AC-7 passes for logs, responses, cookies, URL and storage (canary dates in 9 formats); its Sentry half is dormant because no Sentry SDK exists (security "Checks Run": none installed). Ruled below (ruling 1, C54) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | No defect raised. DEF-021 (Sev-4, NUT-94, #72) verified fixed in Chromium, Firefox, WebKit; `test.fail` marker removed. DEF-023 (Sev-4, test margin, #75) stays open, not in this story's files |
+| G7-3 | Regression recorded and green | ✱ | ✅ | Vitest 2,946 pass + 2 todo (131 files), coverage gate met; lint, tsc, build green. e2e 3 engines `--workers=2` locked run: 2,454 tests, 5 failures all in QA's new spec, fixed and re-run 134 pass / 1 skip by design. **No WebKit load timeout in the full run.** D-022 met (all browsers before ACCEPT). PR CI `e2e` on `13f852e` under M1 |
+| G7-4 | Exploratory notes | | ✅ | EXP-1..EXP-3 run; gaps stated (two tabs, autofill, JS off; visual wireframe compare) |
+| G7-5 | Accessibility (UI) | | ⚠️ | axe 0 serious/critical in default, invalid and block states, light/dark, 320/360/1440 px, 3 engines; focus to the alert on first and second block. No screen-reader pass (tooling gap). **H-02 (real phone date control) not run**: Playwright WebKit has no date control, so Safari's control is unexercised; human check before G8. OBS-1 (required-field marking) → C58 |
+| G7-6 | Non-functional | | ✅ | NFR-01 `/register` 197.88 KiB (Info band); NFR-03/04/05 security smoke pass; NFR-10 strings in `en.json`; no hash or query for a minor (lock test) |
+| X-1 | Previous rulings applied | | ⚠️ | D-013 / D-032: the gate path adds no new throttle exposure (SEC-05; C48 unchanged). D-017 scope: checked. D-022: 3-engine run. D-023/D-024 (6): the developer's 7 WebKit timeouts passed alone and did not recur in QA's locked run. **D-024 (7) partly:** the QA report predates CI on `13f852e` and cites no run on its head; covered by M1 and the QA relay step |
+
+**Rulings**
+1. **SEC-01 (Minor, Sentry half of AC-7): deferred with a durable tracker and a hard stop — C54, [#82](https://github.com/sankumar76/Nutrelia-App/issues/82), D-033 (1).** AC-7 holds today: nothing on the register path can report to Sentry because no Sentry SDK is installed, and the architecture NFR-04 row already prescribes `sendDefaultPii: false` and a `beforeSend` that strips request bodies, cookies and headers. The gap was only that nothing outside a story comment remembered it. A pre-merge tripwire would cost a new head and a full CI run (e2e about 35 min) for a control that cannot fire until a Sentry dependency exists. So: the tripwire test replaces the `it.todo` on `master` before Sprint 2 starts; STORY-01.08 carries the runtime AC; and no PR adding `@sentry/*` merges before both. NUT-19's AC-7 is accepted as passed for this sprint on that basis.
+2. **STD-01 (Minor, raw SQL in tests, repeat of NUT-17 STD-09): deferred to [#83](https://github.com/sankumar76/Nutrelia-App/issues/83); §10 is not widened (D-033 (2)).** Row counts and reads have Prisma equivalents, and raw SQL loses `tsc` protection on renames. The tests are `Prisma.sql`-tagged, so there is no injection risk. Because this is a repeat, a third occurrence in a new story is a pre-merge fix, not a deferral.
+3. **QLT-01 vs SEC-02 (arbitration): the guard stays fail-closed (D-033 (3)).** Quality proposes skipping the profile write when no registration context exists; security says the throw is correct and must not be loosened. Both agree nothing calls `setPassword` today. The lower long-term risk is to keep failing closed and make any set-password or account-linking flow define its own explicit context; the architect writes that rule (C56). No code change.
+4. **QLT-02 (Minor, block detected by message text): architect decision, then implementation with the next change to the form — C55, C57.** Today both sides read one `en.json`, so the texts match; the drift cases (a copy edit while an old page is open, a second locale) degrade AC-8 focus for screen-reader users but never let a minor through (the server gate is independent). Interim rule: the `underAge` text is not edited until C55 is implemented.
+5. **STD-02..STD-05, QLT-03 and Info items:** STD-02..04 and the README half of STD-05 → #83. QLT-03 is fixed by QA's keyboard-typing test in 3 engines; the developer's `fill()` test is renamed under #83 (OBS-3). The tree half of STD-05, SEC-02 and SEC-03 → architect (C56). STD-02 must land before the S2 consent checkbox grows the same form (C57). PRF-01 carries to the consent story (C57, with C31 / #47). PRF-02 stays accepted under D-032 / C48. PRF-03: QA found no product cause (DEF-023 margin). OBS-5 / OQ-1 (AC-3 leap-day clause wording) → product-owner corrects the AC text in Jira NUT-19; no behaviour change.
+6. **C50 (DEF-021) met.** Root cause fixed (QLT-08), verified in 3 engines, marker removed. C50 closes on the merge. The side effect (no text selection on the link by mouse) is accepted by reviewer-quality; the UX confirmation named in C50 moves to C58.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** `e2e` on `13f852e` completes green in run 49333365077 (`quality` and `security` are already green), and the PR stays `MERGEABLE`. A DEF-023-type load timeout may be re-run once. A product failure goes back to the developer and returns to master. Any later head needs a scope re-check (`src`/`prisma` diff against `fcf7545`).
+- **M2:** the orchestrator posts the consolidated PR comment (`PR_REVIEW_STYLE = summary`) and applies `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(profile): 18+ gate on date of birth (PROF-04) [NUT-19]`; the squash body names the DEF-021 fix (NUT-94) so history shows why `register-login-link.tsx` and `keep-focus-on-press.ts` arrive with this story (STD-07).
+- **M4:** the PR's base is `6d18ad7`; `master` is `ea0a44e` (test/CI only, no overlap with this diff). Watch the first `master` push run (all browsers, RISK-018). If it is red after its retry, raise a Sev-2 against NUT-19 and fix forward before any other merge. Then QA sets NUT-19 to Done.
+- **M5:** NUT-16 merges `origin/master` after M4 (no rebase, no force push).
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C54 | developer (tripwire); scrum-master (AC); reviewer-security (check) | `tests/config/age-gate-redaction.test.ts`; STORY-01.08; [#82](https://github.com/sankumar76/Nutrelia-App/issues/82) | SEC-01: (a) replace the `it.todo` with a tripwire that fails when a `@sentry/*` dependency exists without a request-data-dropping `beforeSend` or with `sendDefaultPii: true`; (b) STORY-01.08 AC + runtime test: an event from a failing `registerAction` holds no `dateOfBirth`, `password`, `email`, cookies or headers; (c) no PR adding `@sentry/*` or a Sentry init file merges before (a) is on `master` and (b) passes | (a) on `master` before Sprint 2 starts; (b) STORY-01.08 DoR; (c) every story gate; hard limit G8 |
+| C55 | solution-architect | architecture §6 (`ResultError` contract) | QLT-02: decide a machine-readable block signal (e.g. `reason?: "UNDERAGE"` keeping `code: "VALIDATION"`, AC-5) or a reserved `fieldErrors` key, and record it. Interim: no edit to the `underAge` text until implemented | Thu 17 Dec (with the C38/C41 batch) |
+| C56 | solution-architect | architecture §5.1 rule 2, §8 rule 2, §10 tree | SEC-02 + QLT-01 ruling: credential-account guard stays fail-closed; set-password / account-linking flows get their own explicit context. SEC-03: any write to `profile.date_of_birth` re-runs server `isAdult`; product-owner decides the outcome for an edited date under 18. STD-05: add `lib/age.ts`, `server/auth/registration.ts` to the tree | Next architecture version; hard limit before any story that edits `date_of_birth` or creates a credential account outside sign-up is Ready |
+| C57 | scrum-master → developer | S2 consent-checkbox story Dev Context / DoR | Before the consent checkbox is added: STD-02 extractions (`createAccount`, `useUnderageBlock`) and STD-04 renames from #83; C55 implementation if the architect chose a reason field; PRF-01 starting figure 202,626 B on `/register` with #47 in the DoR (continues C31) | That story's DoR (Ready) |
+| C58 | ux-expert | `docs/03-ux/ux-spec.md`; NUT-16 registry | OBS-1: rule whether register/login fields need a required indication (WCAG 3.3.2) and add it to the NUT-16 check; confirm the DEF-021 side effect (no mouse text selection on the Log in link) per C50 | NUT-16 story gate |
+
+**Accepted and deferred, no action before merge:** #83 (STD-01..05 minus the C56 parts, QLT-01 note, Info items, OBS-2/3). DEF-023 stays under #75. Human checks before G8: H-01..H-03 (H-02 real-phone date entry and picker), screen-reader pass.
+
+**Also recorded (C51 / PR #78 architect ruling, architecture v1.0.11 §7)**
+- **C38 — CLOSED.** Architect part settled in v1.0.11 (no rewrite of `/`, follow-up #79). QA part met: `nfr.yml` run **49310211581** on `master` `ea0a44e` (workflow_dispatch) **success**: signed-in Diary `/diary/2026-11-18` final URL unchanged, LCP min/median/max 1,313 / **1,337** / 1,340 ms (budget 2,000; warn 1,624), CLS 0.000; probes register 7, login 6, not-found 7, diary 10, entry `/` 6 ms (307 to `/diary/2026-12-14`), all under the 200 ms warn; guest `/register` 1,313 ms, `/login` 1,364 ms. No Diary miss, so nothing blocks the next merge.
+- **DEF-013 (NUT-88, #57) — CLOSE.** NFR-01 binds the Diary document (D-024 (3)), which passes with 663 ms margin on the runner. The 2.3–2.7 s `/` figures came from a loaded developer machine; `/` is now guarded at error level by the entry checks (307 + hop), and its LCP estimate is information only. The remaining real-browser `/` measurement is tracked as #79 (not a defect). qa-engineer closes the defect file, Jira NUT-88 and #57 on relay.
+- **RISK-019 triggers re-derived** (architect, PRF-05): "runner Diary LCP median above 1,620 ms" (was 1,900 ms); "any probe median above the probe warn, 200 ms" (was server response 570 ms); 190 KiB Diary JS unchanged. With the signed-in control restored (C51) and a 663 ms margin, **P 4 → 3, I 3, score 9 🟡** (risk register).
+
+**Risks:** no new risk. RISK-019 revised (above). RISK-021 unchanged (2 × 4 = 8 🟡): NUT-19 adds no new unthrottled path beyond SEC-05's retry, already under C48. RISK-018 applies to M4.
+**Decisions recorded:** D-033 (SEC-01 dormant-control rule, §10 SQL not widened, QLT-01 vs SEC-02 arbitration, DEF-013 closure).
+**Posted:** Jira NUT-19 comment 15012; PR #80 comment 7706056390; risk update on NUT-1 comment 15013. GitHub issues #82 (`follow-up`, C54) and #83 (`tech-debt`) created.
+
+**Rationale:**
+- All four reviewers approve, nothing Major or above is open, all nine ACs pass with independent oracles and 3-engine e2e, and no production code changed after the reviewed head.
+- The one control not yet exercised (Sentry scrubbing) cannot act until a dependency that does not exist arrives; a tracked tripwire plus a merge hard stop is the proportionate control, cheaper and safer than another CI round that delays NUT-16.
+- The remaining Minors are design and convention items with no user, data or security effect today; each has an owner and a trigger before the code they guard changes again.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.06 · NUT-16 — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). **The merge may proceed only once PR CI is green on `c7720da`** (M1; the orchestrator verifies it). New conditions C60, C61. **C58 is met and closes on the merge.**
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** the `test.fail` waiver for the R-1 gap needs a D-022 ruling; the WebKit load timeouts and an unnamed first-run Vitest failure needed a ruling; C58 was due here; PR CI on the final head was still running.
+- **Artefacts evaluated:**
+  - [PR #71](https://github.com/sankumar76/Nutrelia-App/pull/71) at `c7720da`, `OPEN`, `MERGEABLE`. `c7720da` = `f78e81b` + QA commits `07d8258` and `c7720da`. `git diff f78e81b c7720da -- e2e tests`: two `test.slow()` lines in QA's own sweeps and one test title (STD-14); no assertion changed. `git diff ab170da c7720da -- src .github package.json`: empty, so the performance and security round 2 reviews still cover every non-test file; the PR touches no `src/`.
+  - **CI:** run 49437649410 on `f78e81b` **success** (quality, security, e2e chromium). Run 49476610767 on `c7720da`: `security` success, `quality` in progress at decision time (`gh run view`). `master` push run 49425712379 on `fa4ef99` green on 3 engines (2,060 / 0).
+  - `docs/06-reviews/NUT-16/{standards-r3,quality-r3,performance-r2,security-r2,consolidated-r2}.md` (status branch). `docs/07-qa/NUT-16-test-report.md` at `c7720da`. Jira NUT-16 (In Review), NUT-107 / NUT-108 (To Do), NUT-96 (DEF-023, To Do). `docs/03-ux/ux-spec.md` §4.5 (0.9.2, `e1fe4ef`).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | standards r3 AWC and quality r3 AWC at `f78e81b`; performance r2 AWC and security r2 APPROVE at `ab170da` (no non-test change since, above) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four count tables: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | QLT-12 (Major, waiver covered all form rows) fixed: two pinned sets `{"/register","/login"}` (`e2e/routes.ts:98-99`, pinned by `tests/e2e-harness/routes.test.ts:91-92`). PRF-01 (Major, CI job timeout) fixed (per-browser matrix, `ci.yml:89-97`) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-18 `e2e/support/forms.ts:49`; STD-14 `tests/e2e-harness/routes.test.ts:12`; PRF-01 `ci.yml:89-97` |
+| G6-5 | Post-review change reviewed | | ✅ | After `f78e81b`: QA docs, `test.slow()` ×2 (time budget only) and a title. Materiality bar: no re-review |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | QA report: AC-1..AC-7 pass on 3 engines; mutation set 8/8 caught; AC-6 sample row lists 18 tests; AC-7 CI wiring parsed and probed (PR #87) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | No defect raised. DEF-024 Verified (`fa4ef99`), DEF-013 Closed. DEF-023 (Sev-4) open, not in this story's files |
+| G7-3 | Regression recorded and green | ✱ | ✅ with ruling | Round 2 on `f78e81b`: Chromium and Firefox 534/0; WebKit 508 + 6 load timeouts in register/login specs (ruling 2); `npm test` 3,146/0 on the second full run, 1 unnamed file failure on the first (ruling 3); tsc, lint green; developer locked run 1,410/0. CI-representative: `master` 3 engines green; PR CI on `c7720da` = M1 |
+| G7-4 | Exploratory notes | | ✅ | Report "Exploratory" and O-1..O-6, gaps stated |
+| G7-5 | Accessibility (UI) | | ⚠️ | The story is the a11y baseline: axe 0 serious/critical across the matrix, keyboard walk, reduced motion, R-1 rule. H-05 (high contrast) **passed** (Santhosh, 2026-12-15). H-01..H-04 and the screen-reader pass (AC4-10) have no result: human checks before G8 (same pattern as NUT-17/18/19) |
+| X-1 | Previous rulings applied | | ✅ | D-022 (ruling 1), D-023 / D-024 (6) (rulings 2–3), D-017 scope (PR changes only story files plus QA docs), D-012a not affected (no UI code) |
+| C58 | Due at this gate | | ✅ met | UX ruling ux-spec §4.5 R-1 / R-2 (`e1fe4ef`); R-1 rule in the registry (`e2e/required-fields.spec.ts`, every form row); R-2 reuse rule in `README.md:179`; DEF-021 side effect confirmed acceptable (R-2 (a)). Closes on the merge |
+
+**Rulings (D-035)**
+1. **The R-1 `test.fail` waiver is allowed under D-022 — C60.** D-022 forbids hiding a red result to get a merge through. This gap is deterministic, was ruled before the story (UX §4.5, C58), is owned by named stories (NUT-107 line, NUT-108 `aria-required`, hard limit G8), and is a tripwire: when a form is fixed its test passes unexpectedly and fails the run. Conditions: the two sets stay exactly `{"/register","/login"}` and adding a path needs a master ruling; NUT-107 / NUT-108 DoD removes the paths, updates the pin test and fixes QLT-18; **G8 is blocked while either set is non-empty**. **Not a precedent:** any other expected-failure marker for a non-defect gap needs its own master ruling (the NUT-15 rule — markers only for deferred, conditioned defects naming their condition — otherwise stands).
+2. **The WebKit load timeouts are the DEF-023 family (NUT-96, #75, Sev-4, test type), not a known failure under D-023.** All six are 30 s timeouts with no failed assertion, in register/login specs of other stories (`nut-18-login-a11y`, `nut-19-qa-age-gate`) plus QA sweeps that pass with `test.slow()`, on a loaded shared machine; these specs pass in the CI-representative `master` 3-engine run. `test.slow()` extends time only and is accepted. C61: QA adds the two specs to DEF-023's scope. If the M4 push run shows the same timeout twice, D-023 makes it a known failure and D-022 stops further merges.
+3. **The first-run Vitest failure is not a known failure (D-023).** It occurred once, is unnamed (output truncated), did not recur in the second full run (140/140 files), and the two suspect files pass alone (60/60). The CI `quality` job runs the suite on `c7720da` and is part of M1. If any Vitest file fails in a CI run, the orchestrator names it and QA raises a defect. Process note for QA: keep the full test output in `.claude/tmp/` so a failure can always be named.
+4. **C58 is met** (table). QLT-18 (Minor) and QLT-19 (Info) go to NUT-107 / NUT-108 Dev Context; PRF-02 (Minor) stays with the architect under RISK-014. All three are tracked in [#88](https://github.com/sankumar76/Nutrelia-App/issues/88) (`tech-debt`).
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** PR CI run 49476610767 (or a later run) on **`c7720da`** completes **green** on `quality`, `security` and `e2e (chromium)`, and the PR stays `MERGEABLE`. **No merge before this.** A DEF-023-type load timeout may be re-run once; a product or assertion failure goes back to the developer and returns to master.
+- **M2:** consolidated PR comment (`PR_REVIEW_STYLE = summary`); labels `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(a11y): four-width checks and accessibility baseline (DS-01) [NUT-16]` or the developer's Conventional Commit equivalent naming NUT-16.
+- **M4:** watch the first `master` push run (3 engines, RISK-018). Red after its retry → Sev-2 against NUT-16, fix forward before any other merge (D-022). The Sprint 1 review package names a commit whose push run is green.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C60 | scrum-master (Dev Context / DoD) → developer; reviewer-quality (check) | NUT-107, NUT-108; `e2e/routes.ts:98-99`; `tests/e2e-harness/routes.test.ts`; `e2e/support/forms.ts:49`; #88 | DoD: remove `/register` and `/login` from `R1_LINE_GAP_PATHS` (NUT-107) and `R1_ARIA_GAP_PATHS` (NUT-108); update the pin test; fix QLT-18 (visibility must reject `sr-only`) and QLT-19 if a server-action form exists. Until then the sets never grow without a master ruling | NUT-107 / NUT-108 story gates; **G8 blocked while either set is non-empty** |
+| C61 | qa-engineer | `docs/07-qa/defects/DEF-023-*.md`; NUT-96; #75 | Add `nut-18-login-a11y` and `nut-19-qa-age-gate` WebKit 30 s load timeouts to DEF-023's scope with the NUT-16 round 2 evidence | With the DEF-023 fix; before G8 |
+
+**Closed:** C58 (on the merge).
+**Accepted and deferred, no action before merge:** #88 (QLT-18, QLT-19, PRF-02). DEF-023 stays under #75. Human checks before G8: H-01..H-04, screen-reader pass (AC4-10).
+**Risks:** no new risk. RISK-018 applies to M4; RISK-014 carries PRF-02.
+**Decisions recorded:** D-035.
+
+**Rationale:**
+- Every reviewer approves, no Major or above is open, all seven ACs pass on three engines with independent oracles and a mutation set, and nothing outside tests, CI and docs changes in this PR.
+- The waiver documents a ruled, owned gap and fails loudly when the gap closes; blocking the baseline story on another story's code would cost a sprint-1 cycle and protect nothing.
+- The only open evidence is CI on the final head; it is made a merge step rather than a reason to wait, as at NUT-19.
+
+## Story gate (lean: G6 + G7) — DEF-025 / NUT-112 / PR #90 (Sev-2 fix-forward of NUT-16 M4, test-harness only) — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after M1; M2 and M3 decide whether DEF-025 closes. No new condition number; deferred Minors go to #88.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass:** QA status PARTIAL (negative control V-4 not run, permission denied and not worked around) and an open observation (O-1) on the very path the fix newly exercises.
+- **Evidence:** `master` push run 49478333992 on `0879e4b`: `e2e (firefox)` and `e2e (webkit)` failed in global setup (`e2e/global-setup.ts:18` always launched Chromium; per-browser jobs install only their own browser); chromium, quality, security green. [PR #90](https://github.com/sankumar76/Nutrelia-App/pull/90) at `7c62468`, `MERGEABLE`, files `e2e/global-setup.ts` (+6 −3) and `tests/e2e-harness/global-setup-browser.test.ts` (new, 8 cases); `playwright.config.ts` unchanged. PR CI: quality and security success, `e2e (chromium)` in progress at decision time. Reviews `docs/06-reviews/NUT-112/*.md` (`053c4bc`), all at `7c62468`. QA `docs/07-qa/NUT-112-test-report.md` on `qa/NUT-1-sprint-01-regression` `327f042`.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | security APPROVE, performance APPROVE, quality AWC, standards AWC |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | 0/0/0 in all four; Minors QLT-01, STD-01, STD-02 |
+| G6-3 | Majors fixed or accepted | | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | e.g. `e2e/global-setup.ts:19-20` |
+| G7-1 | Fix verified with evidence | ✱ | ✅ | V-1..V-3 pass (scope, code, unit 8/8). Developer proof on browser-only installs: Chromium 10 pass; Firefox 7 + 3 skip; WebKit 7 + 3 skip (2 workers); control run of the old code reproduced the CI error (`wt-fix-m4/.claude/tmp/proof.log`). V-4 (QA's own negative control) not run; the developer's control is accepted in its place. The final proof is the 3-engine push run (M2) |
+| G7-2 | No open Sev-1/Sev-2 other than the one fixed | ✱ | ✅ | DEF-025 is the Sev-2 being fixed; no new defect |
+| G7-3 | Regression | ✱ | ⚠️ → M2 | PR CI runs Chromium only; Firefox/WebKit global setup can be proven on CI only by the push run. QA V-5: two 1-worker WebKit runs on a loaded machine (4.57–7.55 GB free) got past the launch but stopped at the 5 s URL wait in `registerThroughForm` (`e2e/support/auth.ts:143`) — O-1 |
+| X-1 | Previous rulings | | ✅ | D-022: this is the fix-forward that unblocks merges; no other merge until M2 is green. D-023: QA's V-5 runs were under heavy load, so they are not CI-representative and do not make O-1 a known failure |
+
+**Rulings**
+1. **O-1 is a real risk, not yet a defect.** Until this fix, CI never ran the registration in Firefox or WebKit (global setup always used Chromium), so `auth.ts:143` (5 s wait for `/diary/<date>`) is exercised there for the first time by M2. Widening that wait now would need a new head and a review round for a failure not seen in a representative run; the developer's 2-worker WebKit and Firefox runs passed it. Decided: let M2 prove it, with the fix path pre-recorded (M3).
+2. **QLT-01, STD-01, STD-02 (Minor) and QLT-02 (Info) are deferred to [#88](https://github.com/sankumar76/Nutrelia-App/issues/88).** No user, data or CI-correctness effect; the push run is the integration test QLT-01 asks for. PRF-01 (Info): the orchestrator records the per-browser job times of the M2 run on #88 for the architect's PRF-02 / RISK-014 budget.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** PR CI on **`7c62468`** green on `quality`, `security` and `e2e (chromium)`; the PR stays `MERGEABLE`. No merge before this.
+- **M2:** the first `master` push run after the squash is **green on all three engines** (plus quality, security). Then QA sets DEF-025 / NUT-112 to Verified and the D-022 merge stop lifts.
+- **M3 (pre-recorded fix path):** if `e2e (firefox)` or `e2e (webkit)` fails, re-run the failed job once (D-023). If it fails again, or fails at `auth.ts:143` in both attempts, QA files a new test defect (Sev-2 while `master` is red) linked to NUT-112, the developer fixes forward (for example an explicit, documented timeout on the `registerThroughForm` URL wait), and that PR follows the lean story gate (auto-pass allowed if every criterion holds). D-022 blocks every other merge until the push run is green. Any other failure goes back to the developer and returns to master.
+
+**Risks:** no new risk. RISK-018 (red trunk) is live until M2; RISK-014 gets the M2 job times.
+**Decisions recorded:** none new (D-022, D-023 applied).
+
+**Rationale:** a two-file, harness-only fix with four approvals, a unit test and a reproduced root cause. The only unproven part can be proven only by the push run it unblocks; holding the fix for more local runs on a memory-starved machine would buy no representative evidence.
+
+### DEF-025 / NUT-112 story gate — M3 ruling (2026-12-15, master push run red on WebKit for a second cause)
+
+- **Facts:** `master` push run 49486025082 on `b4a02aa`, attempt 2 (re-run): `e2e (webkit)` **failure** (7 failed / 1,023 passed, identical set in both attempts); chromium, firefox, quality, security **success** (`gh run view`). DEF-025 itself is fixed (Firefox and WebKit jobs now run their own browser). No failure is at `auth.ts:143` (O-1 did not occur). Failing: `e2e/keyboard.spec.ts:26` (Register 360/1440, "Tab did not move focus off Email"), `keyboard.spec.ts:165` (native date negative), `e2e/nut-16-qa-keyboard.spec.ts:106` (`/register` ×4, "Date of birth: none 3"). Developer diagnosis, reproduced in the Playwright Linux image (WebKit 27.2): Linux WebKit renders `<input type=date>` as a segmented control; `focus` fires, `focusin` does not, `:focus-visible` never matches, `:focus-within` does. Windows WebKit treats it as text, so local runs passed. Under D-023 this is a **known failure** (fails every time); D-022 stop continues.
+- **Ruling: plan A + B + C is accepted as the fix-forward, with F1–F7 below. D-036.**
+  1. **Product part is a real accessibility defect, Sev-3:** a keyboard user on WebKit (Safari engine) sees no focus ring on Date of birth (WCAG 2.4.7, AA; UX §8 "one focus ring everywhere"). It does not stop sign-up. **The defect carries Sev-2 status while `master` is red** (the CI part); QA files it that way and re-grades to Sev-3 if the product part is ever split.
+  2. **B is within DS-01 / UX §8, but ux-expert confirms it (F4).** `:focus-within` on a date input also shows the ring on pointer focus. That matches what browsers already do for text inputs, so master expects no conflict, but the ring rule is UX's.
+  3. **Gate process:** the fix PR gets the full lean story gate — four reviewers (diff-scoped) and QA — with **auto-pass allowed only if every lean criterion and F1–F5 hold**; otherwise master.
+  4. **Verification route:** no Docker run is mandatory now (memory WARN); the `master` push run is the proof (F6). A second blind fix is not allowed (F7).
+
+| # | Owner | Required for the fix PR | When |
+|---|-------|-------------------------|------|
+| F1 | developer; reviewer-standards checks | B uses exactly the base ring values (`3px solid var(--brand-ink)`, `outline-offset: 2px`) in the **same cascade layer** as the base `:focus-visible` rule (`src/app/globals.css:380`), which stays byte-identical (AC7-01). Pin test AC7-01b asserts the date rule's values equal the base rule's | Before the gate |
+| F2 | developer; reviewer-quality checks | A reconciles from `document.activeElement` **only** when `focusin` did not fire for that press. The existing negative fixtures (a control that swallows a Tab, a stop with no ring) still fail as designed in all three engines. No assertion, timeout, budget or waiver is widened; no new `test.fail` / `skip` | Before the gate |
+| F3 | developer | C: the `keyboard.spec.ts:165` fixture gets the same date rule in its own style; the negative still fails when the rule is removed | Before the gate |
+| F4 | ux-expert | One-line confirmation on the PR (or UX §8 note) that the date input shows the ring on any focus, including pointer | Before the gate, in parallel with the reviews |
+| F5 | orchestrator | PR CI green on the final head (quality, security, e2e chromium) | Before the merge |
+| F6 | orchestrator → qa-engineer | First `master` push run after the merge is green on all 3 engines → DEF-025 and the new defect Verified; D-022 stop lifts | After the merge |
+| F7 | developer; orchestrator | If F6 is red on WebKit again: **no further fix without a Linux-WebKit reproduction first** — the developer runs the failing specs in the Playwright Linux image (under the build lock, when free memory is at or above the lock threshold) and shows them passing before the next PR. If the developer's container is still up now, a 1-worker run of the three failing specs on the fix is welcome evidence but not required | Only if F6 is red |
+
+**Also recorded:** human check before G8 — if Santhosh has a Safari device, Tab to Date of birth on `/register` and confirm the ring (added next to H-02 / H-05). **Pattern:** Windows WebKit is not representative for date inputs (second time after DEF-024's QLT-03 keyboard-date failures); QA treats Linux CI as the WebKit authority for date controls.
+**Risks:** no new risk; RISK-018 live until F6.
+**Decisions recorded:** D-036.
+
+## Story gate (lean: G6 + G7) — DEF-026 / NUT-113 / PR #92 (fix-forward under D-036) — 2026-12-15
+
+**Decision: GO — auto-pass (lean rule), recorded by orchestrator under D-036 (3).** Merge only after F5 (PR CI green on 7f729c7); F6 follows the merge.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Four reviews, 0 Blocker/Critical/Major | ✅ | security APPROVE (Info 2), performance APPROVE (Info 2), quality AWC (Minor 2, Info 3), standards AWC (Minor 3, Info 2); `docs/06-reviews/NUT-113/` |
+| F1 date rule values, layer, base rule byte-identical, AC7-01b | ✅ | standards report (F1 PASS) |
+| F2 recorder reconciles only when focusin did not fire; nothing widened | ✅ | quality report (F2 PASS); QLT-03 answers the focusout duplicate question (fails loudly, cannot mask) |
+| F3 fixture negative fails without the rule | ✅ | developer Docker Linux WebKit control (PR #92 Dev Record) |
+| F4 UX confirmation | ✅ | ux-expert, NUT-112 comment 15081 |
+| QA | ✅ ACCEPT | `docs/07-qa/NUT-113-test-report.md` (qa/NUT-1-sprint-01-regression 1355904); unit 226/226 |
+| F5 PR CI green on final head | ⏳ | verified by orchestrator before the merge |
+| F6 master push run green on 3 engines | ⏳ | after the merge; then QA verifies DEF-025 and DEF-026 and the D-022 stop lifts; F7 if red |
+
+**Deferred to #88 (tech debt):** STD-01 (AC7-01b layer/declaration set), STD-02 (fixture style constant), STD-03 (`current` → `lastRecorded`), QLT-01 (initial recorder value), QLT-02 (= STD-01 layer check), QLT-04 (stale comments), QLT-05 (time/month/week inputs if ever used). Before G8: Santhosh's Safari check on Date of birth (D-036). _(Passed on an iPhone 2026-12-15, closed at CR Sprint 1, D-037.)_
+
+## CR – Customer Review — Sprint 1 — 2026-12-15
+
+- **Decision:** **APPROVED** by the customer → CR **GO** (recorded)
+- **Decided by:** Santhosh (customer reviewer)  ·  **Recorded by:** master  ·  **Human override:** none  ·  **Jira:** NUT-1 15132
+- **Attempt:** 1
+- **Artefacts evaluated:**
+  - `docs/08-sprint-reviews/sprint-01-feedback.md` (filled in 2026-12-15; overall decision APPROVED, confirmed by Santhosh in the session).
+  - `docs/08-sprint-reviews/sprint-01-review.md` (46460d4).
+  - `docs/07-qa/sprint-01-regression.md`.
+  - `docs/07-qa/c23-hosted-checks.md` (20ec6e4).
+  - The story gates for NUT-11..19 and the fix-forwards NUT-112 / NUT-113 in this log.
+  - The delivery lead's statements of 2026-12-15, relayed by the orchestrator. Master did not see the Vercel settings first-hand (D-002a).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| CR-1 | Customer answer exists (APPROVED or CHANGES), never assumed | ✱ | ✅ APPROVED | Feedback file "Overall decision"; Santhosh in the session 2026-12-15 (3 days before the reply-by date, Fri 18 Dec) |
+| CR-2 | A decision for every sprint story | ✱ | ✅ 9/9 ACCEPT | Feedback "Story by story": NUT-11..19 all ACCEPT, no comments |
+| CR-3 | Feedback triaged into defects, change requests or ideas, with backlog IDs | ✱ | ✅ nothing to triage | "Problems found: None"; "New ideas: None"; "Anything else: None". Q29 answered **A**, which is a decision (D-038 → C62, routed ux-expert → product-manager → S2 backlog; UX spec 0.9.3 §4.6 already written) |
+| CR-4 | Increment evidence: every story Done through its story gate; sprint regression green; no open Sev-1/2 | ✱ | ✅ | Board (9/9 Done); `master` = `sprint/01` = `e3c4df7`, push run 49495335035 green on 3 engines; open defects Sev-3/4 only (regression report) |
+| CR-5 | C59 (d) owner checklist (C47 for the `fa4ef99` sync; D-032 (5); no READY Production deployment) | ✱ | ✅ all YES | Feedback "Owner checklist" (5 × YES); also C59 (a)–(c) and C48 confirmed |
+| CR-6 | C48 demo password | — | ✅ | Re-set 2026-12-15. The first value failed the env rule (≥ 16 characters with a letter and a number); the second value was accepted; build READY. No value recorded anywhere |
+| CR-7 | Human checks | — | ✅ | NUT-16 H-01..H-05 pass; NUT-19 H-01..H-03 pass; Safari DOB focus ring (D-036, DEF-026) pass on an iPhone (build commit not recorded; the fix is proven on CI Linux WebKit, run 49495335035) |
+| CR-8 | C19 (NUT-11 SEC-10) | — | ✅ close | `c23-hosted-checks.md` §1: the `/abc/` 308 carries `Strict-Transport-Security` |
+| CR-9 | C23 hosted checks (NUT-12) | — | ⚠️ narrowed | Pass: H-01 (log order, no secrets), QLT-10, SEC-12 ("Enable access to System Environment Variables"), hosted Production refusal (D-034 build log). H-09 n/a. **H-02..H-08 no evidence** (never asked; not failed) → narrowed condition below. The feedback row "refusal message" (`NEXT_NO_VERSION`) is from an unrelated build and is not counted |
+| CR-10 | Sprint 2 start rule (D-020): S1 closed and H3 done | — | ✅ | S1 closed 2026-12-15; H3: `RESEND_API_KEY` and `EMAIL_FROM` in Vercel Preview, `EMAIL_TRANSPORT` stays `outbox` (C59 (a)) |
+| CR-11 | Sprint branch merged to base after APPROVED (delivery-methods §4.6) | — | ✅ nothing to merge | `sprint/01` = `master` = `e3c4df7` |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C47 | Santhosh; product-owner | Vercel project; review packages | Re-confirmed for the `fa4ef99` sync (YES, 2026-12-15) | **Met for the Sprint 1 package.** Recurring: the Sprint 2 package and every fork sync with mail or auth code |
+| C48 | Santhosh; product-owner; orchestrator | Vercel Preview vars | D-032 (5) and demo password confirmed for Sprint 1 | **Open** until the sign-up throttle and AUTH-06 are on `master` |
+| C59 | Santhosh | Vercel Preview env; review package | (d) all three ticks YES | **(d) met.** (a)–(c) open until C45 and the C42 purge are on `master` and synced |
+| C19 | qa-engineer | `docs/07-qa/c23-hosted-checks.md`; #14 | HSTS on the 308 recorded (present) | **Closed** 2026-12-15. #14 stays open for QLT-12 / C21 |
+| C23 | **Santhosh** runs, qa-engineer records | Vercel / Neon settings; `c23-hosted-checks.md`; `NUT-12-test-report.md` | **Narrowed to H-02..H-08** (Build Command not overridden; region `sin1`; `/api/health` ok; ok again after 5+ min idle; second build "No pending migrations"; Neon `_prisma_migrations` matches the synced commit's migrations; `DATABASE_URL` (`-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview). Product-owner adds these rows to the Sprint 2 package and rewords the "refusal message" row | Before the first fork sync carrying a Sprint 2 migration, at the latest with the Sprint 2 review package; hard limit G8. Does not block story gates (D-019 (1)) |
+| Pre-G8 Safari check | Santhosh | — | Passed on an iPhone | **Closed** (D-036 item) |
+| H3 | Santhosh | Vercel Preview | Resend key and sender stored | **Done** 2026-12-15 |
+| C62 (new) | ux-expert → product-manager → scrum-master → developer; qa-engineer | `ux-spec.md` 0.9.3 §4.6; S2 backlog; input component and tests | D-038 (Q29 = A): 16 px field text below 768 px, 14 px from 768 px; tests updated deliberately, never removed or loosened | In the S2 backlog when the S2 plan is Ready (with C49); implemented before the first S2 form with phone layout. If it leaves S2, product-manager re-plans it, never a silent drop |
+
+**Risks registered:** none new. Notes on RISK-006 (feedback in time; trigger not hit), RISK-008 (H3 done), RISK-020 (C47 and no READY Production deployment confirmed) and RISK-021 (C48 confirmations). Scores unchanged.
+**Decisions recorded:** D-037 (CR, C19, C23), D-038 (Q29).
+**Rationale:** The customer answered APPROVED with every story accepted, so master records the decision and does not judge it (delivery-methods §4). All mandatory CR items hold. The only open evidence (C23 H-02..H-08) duplicates local and CI proof, so it becomes a dated owner action, not a stop. **Effect on schedule:** Sprint 2 planning starts now. Before S2 starts: C8 (Thu 17 Dec, settles the 19 Jan question, D-021), C49 (blocks S2 plan Ready) and C54 (a).

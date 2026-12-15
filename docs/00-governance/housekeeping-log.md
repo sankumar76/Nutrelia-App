@@ -29,3 +29,80 @@ Notes 2026-12-04 (after NUT-11 merge):
 - `--apply` run: deleted 100 (scratch in `.claude/tmp/` incl. `qa-r2-clone`, `qa-nut12*`, logs, scripts, `.claude/tmp/.claude/`; plus `coverage/`, `playwright-report/`, `test-results/`), pushed 0, branches removed 0. C: free 17 GB -> 18 GB (df, rounded). Worktrees untouched.
 - Still kept/needs a person: branch `feat/NUT-12-prisma-neon-vercel-build` (squash-merged, `-D` needed), `feat/NUT-11-project-setup-ci-wt` (wt-c13 with untracked NUT-11 drafts), `docs/NUT-1-sprint-01-start`, `docs/NUT-1-inception`, `tmp/NUT-11-ac4-violations`.
 - Note: the script also appended its own row to the main checkout's `docs/00-governance/housekeeping-log.md` (uncommitted on master checkout); discard or ignore it.
+| 2026-12-11 | 144 | 0 | 0 | 3 (local qa/NUT-14-automation, local feat/NUT-14-design-tokens-components, remote feat/NUT-14-design-tokens-components) | 2 (see below) |
+
+Notes 2026-12-11 (after NUT-14 merge, PR #32 squash 731cac8):
+
+- Main checkout switched to master and fast-forwarded to 731cac8; the user's uncommitted `Setup-Update.txt`, `.claude/settings.json` and untracked `.claude/agent-memory/` were left untouched.
+- Removed worktree `wt-nut14-qa` and branch `qa/NUT-14-automation` (e5aaa00, ancestor of the NUT-14 branch; never pushed). Deleted `feat/NUT-14-design-tokens-components` (f49c6b1) locally and on origin with `-D` per the orchestrator's instruction: PR squash-merged, and `git diff origin/feat/NUT-14... 731cac8` differs only in `docs/standards/coding-standards.md`, a line that came from the later master commit f0f33c5 (#36), so no NUT-14 content is unmerged.
+- `--apply` run: deleted 144 (scratch in `.claude/tmp/`, `coverage/`, `playwright-report/`, `test-results/`). `wt-status` was untouched (worktrees live outside `.claude/tmp/`; `git worktree list` checked before apply).
+- Issues (2): uncommitted user changes in the main checkout (not ours to commit); remote `docs/NUT-1-sprint-01-start` is gone but not merged by ancestry, kept.
+- The script again appended its own row to the master checkout's log; that stray line was restored away (`git restore` on that one file) and this entry replaces it.
+| 2026-12-11 | 25 | 0 | 0 | 0 | 2 (see below) |
+
+Notes 2026-12-11 (after C35 merge, PR #44 squash d6727c9):
+
+- Main checkout switched from `fix/NUT-14-c35-e2e-networkidle` to `master` and fast-forwarded to d6727c9. Neither branch touched the user's files, so the switch was clean; `Setup-Update.txt`, `.claude/settings.json` and untracked `.claude/agent-memory/` are untouched and uncommitted.
+- `--apply` run: deleted 25 (scratch in `.claude/tmp/` incl. `c35-old/`, `c35*` logs and PR bodies, `qa-nut12-*`; plus `coverage/`, `test-results/`), pushed 0, branches removed 0. Worktrees `wt-nut15-qa` and `wt-status` untouched.
+- Needs a person: `fix/NUT-14-c35-e2e-networkidle` (8e6696f) is squash-merged (PR #44) so the script cannot prove it merged and kept it; it still exists locally and on origin. Removal needs `git branch -D` plus `git push origin --delete`, outside this role.
+- Also kept: `docs/NUT-1-sprint-01-start` (remote gone, not merged by ancestry), `tmp/NUT-11-ac4-violations` (remote gone), older `docs/NUT-1-status-sprint-01`, `-b`, `docs/NUT-1-inception`.
+- Issues (2): uncommitted user changes in the main checkout (not ours to commit); `docs/NUT-1-sprint-01-start` gone on GitHub but not merged.
+- The script again appended a row to the master checkout's log; that stray line was restored away and this entry replaces it.
+
+Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
+
+- Main checkout switched from `feat/NUT-15-app-shell-diary` to `master` and fast-forwarded to c979b6c. User files (`Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`) untouched.
+- Removed worktree `wt-perf-nut13` (detached a1ae841, clean, commit is on pushed `feat/NUT-13-email-transport`; only ignored build output). Kept `wt-nut15-qa`: it now holds `qa/NUT-91-def-018` with a commit made minutes earlier, so it is in active use.
+- Scratch in `.claude/tmp/` NOT deleted (0 files): `scripts/housekeeping.sh --apply` has no exclude option and would also delete the protected `locked3.sh`, `build-lock-3/` and files from the last 6 hours used by running agents. Preview only was run. About 94 older top-level entries (NUT-15/NUT-12 scratch, patch*.mjs, f2f4* logs) are eligible once agents finish.
+- Branch sync skipped on purpose (other agents active): `feat/NUT-17-register` is 6 ahead of origin; `feat/NUT-18-login-logout` tracks `origin/feat/NUT-17-register` by mistake; `qa/NUT-15-automation` is 7 ahead (not an agent prefix, script ignores it).
+- For Santhosh (`git branch -D` / remote delete, outside agent role): `feat/NUT-15-app-shell-diary`, `qa/NUT-15-automation`, `qa/NUT-15-test-design` (all squash-merged via PR #46), plus the earlier `fix/NUT-14-c35-e2e-networkidle`.
+
+## 2026-12-13 (after NUT-17 Done, PR #63 squash-merged as 8ff71a3)
+
+- Preview only; nothing deleted, nothing pushed, nothing moved (0 / 0 / 0). Preview lists 208 temp entries but `scripts/housekeeping.sh --apply` has no exclude option and would also delete the protected `locked3.sh`, `build-lock-3/` (held by dev-NUT-19) and `build-lock-3-queue/`, plus NUT-16/18/19 scratch from the last 12 hours. Old scratch (NUT-12/13/15/17 logs, patch*.mjs, f2f4*, qa-nut12-* dirs, build.lock, build-lock-2) is eligible once no agent is running.
+- Worktrees kept: `wt-nut17-dev` and `wt-nut17-qa` hold commits not on master by hash (PR #63 was squashed; `feat/NUT-17-register` at ac9c5b4 is also 4 behind origin, `qa/NUT-17-automation` e91e955 carries QA commits). `wt-nut13-qa` (`qa/NUT-13-test-design` f5ef76d, 1 unique commit) and `wt-nut15-qa` (`qa/NUT-91-def-018`, 2 unique commits) also kept: unique commits, no agent-allowed way to delete them.
+- For Santhosh (`git worktree remove`, `git branch -D`, remote delete): `feat/NUT-17-register`, `qa/NUT-17-automation`, `qa/NUT-17-test-design`, `qa/NUT-13-test-design`, `qa/NUT-15-automation`, `qa/NUT-15-test-design` once their content is confirmed in master; then the worktrees `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut13-qa`.
+- Stale refs for the five branches Santhosh already deleted: none left (`git worktree list` and `git branch` show no trace; `git fetch --prune` run).
+- Main checkout: master 2 behind origin with user-owned uncommitted files (`Setup-Update.txt`, `.claude/settings.json`), so not fast-forwarded.
+
+## 2026-12-14 (stop on NUT-18 QA permission-denial blocker)
+
+- Report only; deleted 0, pushed 0, fast-forwarded 0, issues 1. `scripts/housekeeping.sh` not run (still cannot exclude live files, #20).
+- Push: none needed. Every in-progress branch (feat/NUT-16, 18, 19; qa/NUT-16, 18, 19; docs/NUT-1-status-sprint-01-c; docs/NUT-17-js-budget-ruling) matches its origin. `qa/NUT-15-automation` is 7 ahead of origin but is a deletion candidate (PR #46 squashed), so not pushed.
+- Master: local c979b6c, origin 8ff71a3 (2 behind, fast-forward possible) but the main checkout has user-owned changes (`Setup-Update.txt`, `.claude/settings.json`, untracked `.claude/agent-memory/`), so NOT fast-forwarded.
+- Candidates for Santhosh (unchanged from 2026-12-13; commit counts by hash are inflated by squash merges, confirm content in master first): worktrees `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut13-qa` (all clean); branches `feat/NUT-17-register` (local ac9c5b4 is 4 behind origin), `qa/NUT-17-automation`, `qa/NUT-17-test-design`, `qa/NUT-13-test-design`, `qa/NUT-15-automation`, `qa/NUT-15-test-design`. Rule needed on `qa/NUT-91-def-018` (`wt-nut15-qa`, clean, 2 unique commits).
+- Scratch: `.claude/tmp/` has 210 top-level entries; old NUT-12/13/15/17 logs, patch*.mjs, f2f4* logs, qa-nut12-* dirs, build.lock, build-lock-2 are eligible once no agent runs. Kept: locked3.sh, locked.sh, build-lock-3-queue/, and all NUT-16/18/19 logs, pr19-body.md, nut16-r1-e2e.sh.
+- Needs a person: `qa/NUT-18-test-design` tip f64508b is a WIP commit (report INCONSISTENT, sections 8 and 9 stale) pending the denied rewrite; resolve before the NUT-18 gate.
+
+## 2026-12-15 (after NUT-18 #76, NUT-19 #80, C51 #78, DEF-024 #85 merged; master fa4ef99)
+
+- Preview only; deleted 0, pushed 0, updated 0, branches removed 0, issues 3. `scripts/housekeeping.sh --apply` was NOT run: it has no exclude option, and the preview (221 entries) lists the protected `.claude/tmp/locked3.sh`, `locked.sh` and `build-lock-3-queue/` (plus `lhci/`, c51-* and NUT-16 scratch the developer may still use). Its sync step would also push `feat/NUT-16-four-width-a11y` (+4), where the developer is working, and try to fast-forward `feat/NUT-19-age-gate` and `feat/NUT-17-register`, both checked out in worktrees. `build-lock-3` itself is not present at the moment; only `-queue` is.
+- Merge state verified by PR (squash merges): `feat/NUT-18-login-logout` #76, `feat/NUT-19-age-gate` #80, `test/NUT-17-c51-signed-in-lighthouse` #78, `fix/NUT-111-master-ci-webkit-gitleaks` #85, `feat/NUT-17-register` #63 are all MERGED. `qa/NUT-18-test-design`, `qa/NUT-19-test-design`, `qa/NUT-17-automation`, `qa/NUT-13-test-design`, `qa/NUT-91-def-018` have no PR of their own. QA docs and specs on the NUT-18/19 QA branches are byte-identical in master; the remaining differences are files master changed later (auth, register, messages, seed), plus `e2e/nut-19-qa-age-gate.spec.ts`, `tests/integration/qa-nut-19-register.test.ts` and `age-gate-atomic.test.ts`, which differ and should be eyeballed before deletion.
+- Worktrees all clean (no tracked changes) and not ahead of origin: `wt-nut18-dev`, `wt-nut18-qa`, `wt-nut19-dev` (4 behind origin), `wt-nut19-qa`, `wt-c51-qa`, `wt-fix-m4`, `wt-nut17-dev` (4 behind), `wt-nut17-qa`, `wt-nut13-qa`, `wt-nut15-qa`. Left in place: removing them deletes files, which this role may only do through the script.
+- KEPT as instructed: `wt-status`, `wt-nut16-dev`, `wt-nut16-qa`, `wt-arch-budget`, the build-lock files and `locked3.sh`; user files `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/` untouched. Main checkout master is local c979b6c, 6 behind origin; not fast-forwarded because of those user changes.
+- For Santhosh (outside agent rules; run from the main checkout):
+  - SEC-04 first: delete `feat/NUT-19-age-gate` and `qa/NUT-19-test-design` locally and on origin (both hold pre-squash 57f4e0e; `feat/NUT-16` also holds it and must be rebased or recreated before it merges).
+  - Remove worktrees (`git worktree remove`): `wt-nut18-dev`, `wt-nut18-qa`, `wt-nut19-dev`, `wt-nut19-qa`, `wt-c51-qa`, `wt-fix-m4`, `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut13-qa`, `wt-nut15-qa`.
+  - Then `git branch -D` and `git push origin --delete` for: `feat/NUT-18-login-logout`, `qa/NUT-18-test-design`, `feat/NUT-19-age-gate`, `qa/NUT-19-test-design`, `test/NUT-17-c51-signed-in-lighthouse`, `fix/NUT-111-master-ci-webkit-gitleaks`, `feat/NUT-17-register`, `qa/NUT-17-automation`, `qa/NUT-13-test-design`, `qa/NUT-91-def-018` (after confirming content), plus earlier `feat/NUT-15-app-shell-diary`, `qa/NUT-15-automation`, `qa/NUT-15-test-design`, `fix/NUT-14-c35-e2e-networkidle`, `qa/NUT-17-test-design`.
+  - Scratch: once no agent runs, `scripts/housekeeping.sh --apply` is safe only after `locked3.sh`/`build-lock-3*` are no longer needed; a `--keep` or exclude option for them would let housekeeping run during a sprint (issue for the toolkit).
+  - Then `git -C main pull --ff-only` after committing or stashing `Setup-Update.txt` and `.claude/settings.json`.
+- Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 3`.
+
+## 2026-12-15 (Sprint 1 complete, before the customer-review stop; master e3c4df7 on GitHub)
+
+- Cleaned only the two worktrees whose scratch is unprotected, with `scripts/housekeeping.sh --apply --clean-only` run inside each: `wt-fix-m4` deleted 13 (`pw-firefox`, `pw-webkit` ~529 MB, proof/control/pr-body logs and scripts, `qa-nut12-*`, `test-results/`); `wt-nut16-qa` deleted 21 (`edit_qa.py`, `nut112-qa-webkit*.log`, `s1-reg-*.log`, `job-*.log`, `qa-nut12-*`, `coverage/`, `test-results/`). The script's own appended row in each worktree's tracked log was restored (`git restore`) so both stay clean.
+- NOT applied in the main checkout: the script has no exclude option and its preview lists `.claude/tmp/locked.sh`, `locked3.sh` and `build-lock-3-queue/` (plus `build.lock`, `build-lock-2`) which must be kept. The requested `probe-wk/` (with node_modules), `m2-webkit.log`, `m2-webkit-attempt2.log` and `f6-failed.log` are therefore still there.
+- `--sync-only --apply` NOT run: it would only try to fast-forward `feat/NUT-17-register` (checked out in a worktree, so git refuses) and cannot touch `master` (dirty with the user's files, 9 behind). No branch was deleted, none pushed, none moved.
+- Left as is: `wt-status`, `docs/NUT-1-status-sprint-01-c` (in sync with origin), `sprint/01`, `master`, `qa/NUT-1-sprint-01-regression` (and `wt-nut16-qa`), user files `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`.
+- Processes: no node, next, playwright or browser process from a Nutrelia path is running. Containers: `nutrelia-db` (healthy) and `accucut-demo-db` (other project, untouched).
+- Database: `nutrelia_e2e_nut112` exists on `nutrelia-db` (also `nutrelia_shadow` and several `nutrelia_test_*`). Not dropped (outside the rules).
+- Leftover folders that are no longer git worktrees (empty or stale): `wt-nut13-dev`, `wt-nut15-a6-master`, `wt-nut19-dev`, `wt-nut19-qa`, `wt-perf-nut13`.
+- Still on GitHub and locally (squash-merged; the script cannot remove them, `-D` is outside the rules): `feat/NUT-16-four-width-a11y`, `qa/NUT-16-test-design` (SEC-04: both carry pre-squash `57f4e0e`, delete first), `fix/NUT-112-global-setup-browser`, `fix/NUT-113-webkit-date-focus-ring`, `fix/NUT-111-master-ci-webkit-gitleaks`, `feat/NUT-17-register`, `feat/NUT-18-login-logout`, `qa/NUT-13-test-design`, `qa/NUT-15-*`, `qa/NUT-17-*`, `qa/NUT-18-test-design`, `qa/NUT-91-def-018`, `test/NUT-17-c51-signed-in-lighthouse`, `docs/NUT-17-js-budget-ruling`, `feat/NUT-11-project-setup-ci`, `docs/NUT-1-claude-md`, `docs/NUT-1-standards-c13`, `docs/NUT-1-standards-c22`. Verify each is merged by PR before deleting; `qa/NUT-15-automation` is 7 commits ahead locally of origin.
+- For Santhosh (run from the main checkout):
+  - Scratch: `rm -rf ".claude/tmp/probe-wk" ".claude/tmp/m2-webkit.log" ".claude/tmp/m2-webkit-attempt2.log" ".claude/tmp/f6-failed.log"`
+  - SEC-04 first (remote then local; remove the worktrees `wt-nut16-dev`, `wt-nut16-qa` first for the local part): `git push origin --delete feat/NUT-16-four-width-a11y qa/NUT-16-test-design`
+  - Worktrees: `git worktree remove --force` for `wt-fix-m4`, `wt-nut16-dev`, `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut18-dev`, `wt-nut18-qa`, `wt-c51-qa`, `wt-nut13-qa`, `wt-nut15-qa`, `wt-arch-budget` (after PR #31 merges: `wt-nut16-qa`, `wt-status`).
+  - Branches: `git branch -D` and `git push origin --delete` for the squash-merged list above.
+  - Database: `docker exec nutrelia-db sh -c 'psql -U "$POSTGRES_USER" -c "DROP DATABASE nutrelia_e2e_nut112"'`
+  - Later, a `--keep` or exclude option in `scripts/housekeeping.sh` would let it run in the main checkout without losing `locked3.sh` and `build-lock-3*`.
+- Activity Log line for orchestrator: `housekeeper · deleted 34 · pushed 0 · issues 4`.

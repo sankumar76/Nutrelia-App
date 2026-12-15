@@ -137,3 +137,20 @@ Version is now "v0.5 (round 5)" in the HTML; the spec is version 0.6.
 | Q28 | Phone food rows show Calories, Carbs, Fat and Protein; all chosen columns (up to 7) appear in the Day summary. |
 
 Round 5 browser check (orchestrator): fixed clipped buttons in Duplicates and Audit log, clipped import/bulk/recipe cells, "Back to app" wrapping, a duplicated Recipes tab on the Add food Recipes tab screens (website and phone), and two recipe tooltips that showed markup. Published as preview Version 5.
+
+### NUT-18 ruling: Log out on `/more` at 768 px and wider (ux-expert, 2026-12-13)
+
+Question: QA case AC7-05 expects exactly one Log out on `/more` at 768 px and wider; the build shows two. **Ruling: the build is right, the test case is wrong. No code change.**
+
+- Spec basis: section 4.4 says `/more` "renders the same list at every width" with no redirect, and the user card owns its own Log out (section 4.2, 4.4 first row).
+- The two buttons sit in different landmarks (`main` list, `nav` user card), so they are not duplicates in the accessibility tree. The same accessible name, "Log out", is fine.
+- Expected counts on `/more`: 360 px (no side menu): 1 in `main`, 0 in `nav`. 768 to 1023 px (rail, card Log out is `display: none`): 1 in `main`, 0 in `nav`. 1024 px and wider, menu expanded: 1 in `main` and 1 in `nav`. Menu collapsed at 1024+: 1 and 0.
+- Other routes (Diary): 0 at 360 px; 1 in `nav` at 1024+ expanded; 0 in the rail.
+- QA action: reword AC7-05 to "exactly one Log out inside `main` on `/more`; at most one inside `nav`; the `nav` one is absent from the tree in the rail and at 360 px". Remove "at 768 and wider exactly one, in the card".
+- Not chosen: hiding the page button at 768+. It would contradict 4.4 (same list at every width) and leave the page empty when the rail is collapsed.
+
+### Sprint 2 decision (Santhosh, 2026-12-15)
+
+| Q | Decision |
+| --- | --- |
+| Q29 | Option A: text inside form fields is 16 px below 768 px and 14 px from 768 px (stops the iPhone Safari zoom on focus). Labels, helper text and everything else are unchanged; field height stays 44 / 40 px. Written in ux-spec 4.6. |

@@ -46,7 +46,7 @@ Preview needs Santhosh's H1 (fork, Vercel, Neon; asked for Fri 4 Dec because the
 ## Stretch Stories
 None. If everything is done early, the next story is STORY-01.07 `toTitleCase()` (S2 candidate 1, small, no dependency on S1 outputs beyond 01.01).
 
-## Cut order if capacity runs short (decided now, checked Thu 10 Dec)
+## Cut order if capacity runs short (decided now, checked Thu 10 Dec) - **NO LONGER APPLICABLE: no cuts, D-021 (2026-12-10)**
 1. STORY-01.03 email transport moves to S2 (nothing in S1 needs it; S2 AUTH-03 needs it first thing, so it becomes S2's first story and S2 loses one slot).
 2. STORY-01.06 keeps AC-1, AC-2, AC-7 (matrix + axe in CI); AC-4, AC-5 (keyboard, reduced motion) move to S2.
 3. STORY-02.01 common-password list (AC-3) and meter polish (AC-4) move to a follow-up at the head of S2 (stated in the story).
@@ -64,6 +64,31 @@ Any move is a product-owner decision and is logged; no silent drop. The sprint g
 | `proxy.ts` CSP nonce interacts with the theme script and Next.js inline scripts | Report-only fallback in STORY-01.01 note; theme provider receives the nonce (STORY-01.04) | developer |
 | ~~Docs PR #1 not merged, so story branches have no base~~ | **Closed 2026-12-03:** PR #1 merged to `master` (bc1aee4) | orchestrator |
 | Sprint started 5 days early with an unchanged end date; H1/H2 and the F-07 standards update now land inside the sprint | H1 reminder moved to Fri 4 Dec; master closes F-07 now (see Issues for other roles) | orchestrator, master |
+
+## Mid-sprint check 10 Dec (C14), scrum-master, 2026-12-10
+Status (Thu 10 Dec): **Done** NUT-11 (8), NUT-12 (3) = 11 pts. **In QA** NUT-14 (5), round-2 reviews passed, story gate expected Thu 10 or Fri 11 Dec. **Not started** NUT-15 (5), NUT-17 (8), NUT-13 (3), NUT-18 (5), NUT-19 (3), NUT-16 (3) = 27 pts, order NUT-15, 17, 13, 18, 19, 16 (NUT-13 needs NUT-14). Through the story gate: **2 of 9** stories (11 of 43 pts); 3 / 16 pts once NUT-14 passes.
+
+**Days lost:** 4 calendar days (6 to 9 Dec; Thu 10 Dec resumed). The run paused on Sun 6 Dec and the machine was shut down; this is an environment interruption, not a quality loop or spike overrun.
+
+**Measured throughput:** about 1 to 2 working days per story through dev, 2 review rounds and QA (3 stories over roughly 6 working days; about 2.7 pts per working day). Only 3 stories, and S1 opened with the heaviest enablers, so treat as a wide range until C8.
+
+**Trigger:** RISK-015 "fewer than 3 stories through the story gate by Thu 10 Dec" **has fired** (2 so far). Not a quality problem; it is the lost days plus the 43-point load.
+
+**Revised S1 finish for the remaining 6 stories at full quality** (single developer, QA and reviews overlapping the next story, start Thu 10 Dec): 1 day per story gives **Wed 16 Dec**, 2 days per story gives **Mon 21 Dec**; planning value **Fri 18 Dec**. S1 therefore closes **Wed 16 to Mon 21 Dec**, i.e. 4 to 9 days after the planned Sat 12 Dec. On Sat 12 Dec the review package can show NUT-11, 12, 14 and probably NUT-15 (shell, empty Diary) only; the sprint goal (register, log in, 18+ gate) is **not** reachable by 12 Dec.
+
+**Impact on S2:** S2 cannot start Sun 13 Dec. Two gates: S1 stories still occupy the developer until 16 to 21 Dec, and Santhosh's H3 (Resend setup) must be complete before S2 starts (NUT-13 / AUTH-03 depend on it). Earliest realistic S2 start **Thu 17 to Tue 22 Dec**. C8 on Thu 17 Dec is meaningful only as a re-forecast on S1 actuals (S2 will not be finished by then); suggest C8 is held 17 Dec on S1 data and repeated at the S2 midpoint.
+
+**Impact on G8-ready (Tue 19 Jan 2027):** shifting S2 to S9 by 4 to 9 days alone gives about **23 to 28 Jan** if sprints of 10 stories in 5 days still held. They have not: the plan needs about 72 more stories in the 31 days from 19 Dec (about 2.3 stories per day), against 0.5 to 1 story per day measured. On current evidence **19 Jan is not reachable at full scope and quality**. This meets the RISK-001 / C8 blocker-level escalation trigger early; final figures wait for the 17 Dec re-forecast.
+
+**Cut-order options from this plan: REJECTED by Santhosh, D-021 (no cuts; all 9 stories stay in S1 at full ACs; S1 accepted to end Wed 16 to Mon 21 Dec; 19 Jan stays open until the C8 re-forecast on Thu 17 Dec). Kept for the record only:**
+| Option | Effect | Saves (est.) | Sprint goal |
+|--------|--------|--------------|-------------|
+| 1. NUT-13 (3) to S2 | S1 = 8 stories / 40 pts, S2 loses a slot (NUT-13 becomes its first story, needs H3) | 1 to 2 days: S1 end **Tue 15 to Sat 19 Dec** | Holds |
+| 2. NUT-16 AC-4/5 (keyboard, reduced motion) to S2 | AC-1, 2, 7 stay | about 0.5 day | Holds |
+| 3. NUT-17 AC-3/4 (common-password list, meter polish) to S2 | Follow-up at head of S2 | about 0.5 to 1 day | Holds |
+All three together: S1 end about **Mon 14 to Thu 17 Dec**. No review, QA or test is reduced by any option; only story or AC scope moves, and the moved work adds to S2 and later load (RISK-001). Scope beyond this ladder (release plan L1 to L3) is for product-manager and Santhosh at C8.
+
+**For master to update (risk-register and decision-log are not mine to edit):** RISK-015 trigger fired, restate P (2 to 4 suggested, score 12) with cause "4 days lost plus load"; RISK-001 note: measured 0.5 to 1 story per day vs about 2.3 needed, G8 19 Jan at risk, early C8 escalation; decision-log entry for S1 end-date slip, S2 start (H3 gate) and the moved C8 basis; RISK-008: H3 status (H1 and H2 were Done on 3 Dec, D-016); record C14 as done.
 
 ## Re-forecast checkpoint C8 (Thu 17 Dec, end of S2)
 The scrum-master states the projected end date against Tue 19 Jan 2027 from actual throughput:
@@ -96,8 +121,8 @@ The early start (D-014) adds 5 calendar days to S1 only. Dates for S2 onward, C8
 
 | ID | Description | Impact | Owner | Action | Target date | Status |
 |----|-------------|--------|-------|--------|-------------|--------|
-| IMP-S1-01 | H1: Santhosh's fork, Vercel project and Neon integration not yet confirmed | No preview on 12 Dec; first Vercel build fails until STORY-01.02 merges (expected) | Santhosh | Confirm by Fri 4 Dec (sprint started Thu 3 Dec, D-014); orchestrator reminds | Fri 4 Dec (latest Sat 12 Dec) | Open |
-| IMP-S1-02 | H2: Preview env vars (`BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD`, `APP_ENV`, `EMAIL_TRANSPORT`), Vercel Authentication | Register/login cannot run on the preview | Santhosh | Enter in Vercel Preview env (architecture §9.5, action 3) by Thu 10 Dec | Thu 10 Dec | Open |
+| IMP-S1-01 | H1: Santhosh's fork, Vercel project and Neon integration not yet confirmed | No preview on 12 Dec; first Vercel build fails until STORY-01.02 merges (expected) | Santhosh | Confirm by Fri 4 Dec (sprint started Thu 3 Dec, D-014); orchestrator reminds | Fri 4 Dec (latest Sat 12 Dec) | Closed (Done 3 Dec, D-016; build confirmation pending first Vercel build and S1 review) |
+| IMP-S1-02 | H2: Preview env vars (`BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD`, `APP_ENV`, `EMAIL_TRANSPORT`), Vercel Authentication | Register/login cannot run on the preview | Santhosh | Enter in Vercel Preview env (architecture §9.5, action 3) by Thu 10 Dec | Thu 10 Dec | Closed (Done 3 Dec, D-016) |
 | IMP-S1-03 | Docs PR #1 must be merged into `master` before the first story branch | Developer has no base branch | orchestrator | Merged to `master` (bc1aee4) | Thu 3 Dec | Closed |
 
 ## Assumptions made while planning (for product-owner and others to acknowledge)

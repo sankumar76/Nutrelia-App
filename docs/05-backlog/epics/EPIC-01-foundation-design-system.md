@@ -37,6 +37,7 @@ Santhosh and testers open a live preview in Sprint 1 and see the real app shell,
 | 7 | STORY-01.07 `toTitleCase()` applied on save (UI-CAP-01, 03) | One tested utility, basic rules | Business-rule variation (basic) | 01.01 | S2 |
 | 8 | STORY-01.08 Observability (enabler) | Request IDs, redacting logger, Sentry, alert test | Enabler | 01.01, H6b for Sentry (13 Jan; logger and request ID first) | S2 |
 | 9 | STORY-01.09 Title Case joiner, all-caps, apostrophe, hyphen rules (UI-CAP-02) | `Haldiram's`, `Rava-Upma`, `USDA` | Business-rule variation (advanced) | 01.07 | S9 |
+| 10 | STORY-01.10 Input text 16 px below 768 px (change request CR-S1-01, Q29 = A) | Inputs, textareas and selects use 16 px under 768 px so iPhone Safari does not zoom on focus; all other type unchanged | Business-rule variation (one component rule) | 01.04, ux-expert spec | S2 |
 
 ## Epic Acceptance Criteria
 - [ ] EAC-1: Given a fresh clone, when CI runs, then build, lint, `tsc`, unit tests and the secret scan pass and drift check reports 0 drift.
