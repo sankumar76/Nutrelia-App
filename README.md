@@ -199,8 +199,9 @@ a newer push cancels the older run):
 1. `quality`: `npm ci` (its `postinstall` generates the Prisma client, so every run proves a clean checkout builds), Prettier, ESLint, `tsc`, migration drift check, unit and integration tests
    (PostgreSQL 17 service container) with coverage gate, build.
 2. `e2e` (after `quality`): `npm run vercel-build` (the real preview chain: guard, migrate, seed, `next build`) against
-   the service container, then Playwright against `next start`. A pull request runs one job (Chromium); a push to `master`
-   runs one job per browser (Chromium, Firefox, WebKit) in parallel, so the wall time does not grow with the browsers.
+   the service container, then Playwright against `next start`. The job is sharded per browser so each job stays inside the
+   CI time budget as the tests grow (architecture section 9.2 "CI time budget"): a pull request runs 2 e2e jobs (Chromium
+   shards 1/2 and 2/2); a push to `master` runs 9 in parallel (Chromium 1/2 to 2/2, WebKit 1/3 to 3/3, Firefox 1/4 to 4/4).
 3. `security`: Gitleaks, `npm audit --audit-level=high`, Semgrep.
 
 CI never depends on the hosted preview, and no Vercel or Neon secret exists in this repository.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { browsersOf, matrixExpression, matrixLists } from "../../support/ci-matrix";
 import { asArray, asRecord } from "../../support/files";
 import { filesUnder, read, REGISTRY_SPECS } from "./oracle";
 
@@ -30,18 +31,25 @@ describe("AC7-01 the e2e job runs the matrix and axe specs on every pull request
     }
   });
 
-  it("runs `npm run test:e2e`, which is `playwright test` over the whole e2e folder", () => {
-    expect(steps.some((step) => step["run"] === "npm run test:e2e")).toBe(true);
+  it("runs `npm run test:e2e` with this job's shard, which is `playwright test` over the whole e2e folder", () => {
+    // The shard reaches the shell through the job env (E2E_SHARD), never an inline expression.
+    expect(steps.some((step) => step["run"] === 'npm run test:e2e -- --shard="$E2E_SHARD"')).toBe(
+      true,
+    );
+    expect(asRecord(e2e["env"])["E2E_SHARD"]).toBe("${{ matrix.shard }}/${{ matrix.shards }}");
     expect(asRecord(asRecord(JSON.parse(read("package.json")))["scripts"])["test:e2e"]).toBe(
       "playwright test",
     );
   });
 
-  it("is Chromium on a pull request and Chromium, Firefox and WebKit on a push, one job each", () => {
-    const matrix = String(asRecord(asRecord(e2e["strategy"])["matrix"])["browser"]);
-    expect(matrix).toContain("github.event_name == 'push'");
-    expect(matrix).toContain('["chromium","firefox","webkit"]');
-    expect(matrix).toMatch(/\|\| fromJSON\('\["chromium"\]'\)/u);
+  it("is Chromium on a pull request and Chromium, Firefox and WebKit on a push, one job per browser shard", () => {
+    const expression = matrixExpression(e2e);
+    expect(expression).toContain("github.event_name == 'push'");
+    const matrix = matrixLists(e2e);
+    expect(browsersOf(matrix.push)).toEqual(["chromium", "firefox", "webkit"]);
+    expect(browsersOf(matrix.pullRequest)).toEqual(["chromium"]);
+    // The pull request list is the second operand of `&&` / `||`: a push picks the first list.
+    expect(expression).toMatch(/\|\| fromJSON\('\[\{"browser":"chromium"[^']*\]'\) \}\}$/u);
     expect(asRecord(e2e["strategy"])["fail-fast"]).toBe(false);
   });
 
