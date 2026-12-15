@@ -541,6 +541,10 @@ describe("AC6-02, AC6-04 an under-18 or invalid attempt touches no table (lock t
       },
       { timeout: 60_000, maxWait: 10_000 },
     );
+    // The adult submit below waits on the lock and outlives the 3 s race; it is awaited after the
+    // release so it cannot write a user and a profile while the next test is counting rows.
+    let adultInFlight: Promise<unknown> = Promise.resolve();
+    let adultResult: unknown;
     const within = async (work: Promise<unknown>) =>
       Promise.race([
         work,
@@ -566,12 +570,19 @@ describe("AC6-02, AC6-04 an under-18 or invalid attempt touches no table (lock t
         error: { fieldErrors: { dateOfBirth: [INVALID] } },
       });
       expect(await within(submit({ ...taken, dateOfBirth: "" }))).toMatchObject({ ok: false });
-      expect(await within(submit({ ...taken, dateOfBirth: "1990-01-01" }))).toBe("timed out");
+      adultInFlight = submit({ ...taken, dateOfBirth: "1990-01-01" });
+      expect(await within(adultInFlight)).toBe("timed out");
     } finally {
       release();
-      await locked;
-      await holder.$disconnect();
+      try {
+        await locked;
+      } finally {
+        await holder.$disconnect();
+      }
+      // Settle the sign-up in every case, but never let its outcome replace an earlier failure.
+      adultResult = await adultInFlight.catch((error: unknown) => error);
     }
+    expect(adultResult).toBe("redirected");
   }, 30_000);
 });
 
