@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ROUTES, registryProblems, type RouteEntry } from "../../e2e/routes";
+import {
+  R1_ARIA_GAP_PATHS,
+  R1_LINE_GAP_PATHS,
+  ROUTES,
+  registryProblems,
+  type RouteEntry,
+} from "../../e2e/routes";
 import { contextOptionsFor, titleFor } from "../../e2e/support/registry";
 import { MATRIX_WIDTHS, SCAN_WIDTHS } from "../../e2e/support/viewports";
 
@@ -79,6 +85,17 @@ describe("e2e/routes.ts (AC-6)", () => {
       "Password",
     ]);
     expect(byPath("/login")?.requiredFields).toEqual(["User ID or email", "Password"]);
+  });
+
+  it("waives the R-1 rule only for the two forms ruled in C58 (NUT-107, NUT-108)", () => {
+    expect([...R1_ARIA_GAP_PATHS].sort()).toEqual(["/login", "/register"]);
+    expect([...R1_LINE_GAP_PATHS].sort()).toEqual(["/login", "/register"]);
+    const formPaths = new Set(
+      ROUTES.filter((r) => r.requiredFields !== undefined).map((r) => r.path),
+    );
+    for (const path of [...R1_ARIA_GAP_PATHS, ...R1_LINE_GAP_PATHS]) {
+      expect(formPaths.has(path), `${path} is a form row`).toBe(true);
+    }
   });
 
   it("reports duplicate or empty required-field labels and an all-required form without fields", () => {

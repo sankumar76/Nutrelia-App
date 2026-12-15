@@ -20,6 +20,11 @@ export interface Stop {
   readonly ring: boolean;
   /** Whether the control is inside `<main>` (the page's own content, after the skip link and shell). */
   readonly inMain: boolean;
+  /**
+   * A native input whose parts (month, day, year) each take a Tab press while focus stays on the one
+   * control. Only such a stop may need more than one press.
+   */
+  readonly multiPart: boolean;
 }
 
 export interface FocusPlan {
@@ -99,6 +104,7 @@ async function installPageHelpers(page: Page): Promise<void> {
         !transparent
       );
     };
+    const multiPartTypes = ["date", "time", "datetime-local", "month", "week"];
     const stops: Stop[] = [];
     document.addEventListener("focusin", (event) => {
       const target = event.target;
@@ -107,6 +113,7 @@ async function installPageHelpers(page: Page): Promise<void> {
         label: labelOf(target),
         ring: ringOf(target),
         inMain: target.closest("main") !== null,
+        multiPart: target instanceof HTMLInputElement && multiPartTypes.includes(target.type),
       });
     });
     window.nutKeyboard = { labelOf, ringOf, visible, stops };
@@ -156,22 +163,33 @@ export async function recordedStops(page: Page): Promise<Stop[]> {
 /**
  * A native date field is one stop (one focusin) but takes several presses to cross: Chromium and
  * Firefox move Tab through its month, day and year parts (and a picker button), and the count
- * differs by engine. Six presses per stop covers them with room to spare; a control that really
- * traps focus never adds a stop, so the walk still ends and the comparison reports it.
+ * differs by engine. Six presses cover them with room to spare. Any other control moves focus on
+ * the first press: one that swallows a Tab is reported (QLT-13), not absorbed.
  */
-const MAX_PRESSES_PER_STOP = 6;
+const MAX_PRESSES_ON_MULTI_PART_STOP = 6;
 
 /**
  * Presses `key` until `count` more stops are recorded (a stop is a change of the focused control,
- * not a key press), giving up after `MAX_PRESSES_PER_STOP` presses per stop. Returns the stops
- * recorded in total so far.
+ * not a key press). The budget is per stop: one press, or up to `MAX_PRESSES_ON_MULTI_PART_STOP`
+ * while focus sits on a native multi-part input. Throws, naming the control, when focus stays on
+ * any other control or on one that is still there after the budget. Returns the stops recorded in
+ * total so far.
  */
 export async function pressTab(page: Page, count: number, key = "Tab"): Promise<Stop[]> {
   let stops = await recordedStops(page);
-  const target = stops.length + count;
-  for (let press = 0; stops.length < target && press < count * MAX_PRESSES_PER_STOP; press += 1) {
-    await page.keyboard.press(key);
-    stops = await recordedStops(page);
+  for (let reached = 0; reached < count; reached += 1) {
+    const before = stops.length;
+    const held = stops.at(-1);
+    const budget = held?.multiPart === true ? MAX_PRESSES_ON_MULTI_PART_STOP : 1;
+    for (let press = 0; stops.length === before; press += 1) {
+      if (press === budget) {
+        throw new Error(
+          `${key} did not move focus off "${held?.label ?? "the page"}" within ${String(budget)} press(es)`,
+        );
+      }
+      await page.keyboard.press(key);
+      stops = await recordedStops(page);
+    }
   }
   return stops;
 }

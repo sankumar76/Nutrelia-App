@@ -14,11 +14,9 @@ export interface RequiredFieldProblems {
   readonly absent: readonly string[];
   /** Required inputs without `aria-required="true"`. */
   readonly unmarked: readonly string[];
-  /** What is wrong with the all-required line (none when the row does not need it). */
-  readonly line: readonly string[];
 }
 
-/** Reads the open page against the row's `requiredFields` and `allFieldsRequired`. */
+/** Reads the open page against the row's `requiredFields`. */
 export async function requiredFieldProblems(
   page: Page,
   route: RouteEntry,
@@ -34,24 +32,50 @@ export async function requiredFieldProblems(
       unmarked.push(label);
     }
   }
-  return { absent, unmarked, line: await allRequiredLineProblems(page, route) };
+  return { absent, unmarked };
 }
 
-async function allRequiredLineProblems(page: Page, route: RouteEntry): Promise<string[]> {
+/**
+ * What is wrong with the all-required line (nothing when the row does not need it): it must be on
+ * the page once, visible, inside the form, above the first field, and not in a live region or alert.
+ */
+export async function allRequiredLineProblems(page: Page, route: RouteEntry): Promise<string[]> {
   if (route.allFieldsRequired !== true) return [];
   const line = page.getByText(ALL_REQUIRED_LINE, { exact: true });
   const found = await line.count();
-  if (found !== 1)
+  if (found !== 1) {
     return [`"${ALL_REQUIRED_LINE}" is on the page ${String(found)} times, not once`];
-  const inLiveRegion = await line.evaluate(
-    (element) => element.closest('[aria-live], [role="alert"], [role="status"]') !== null,
-  );
-  return inLiveRegion ? [`"${ALL_REQUIRED_LINE}" sits inside a live region or alert`] : [];
+  }
+  if (!(await line.isVisible())) return [`"${ALL_REQUIRED_LINE}" is not visible`];
+  return line.evaluate((element) => {
+    const problems: string[] = [];
+    if (element.closest('[aria-live], [role="alert"], [role="status"]') !== null) {
+      problems.push("sits inside a live region or alert");
+    }
+    const form = element.closest("form");
+    if (form === null) {
+      problems.push("is not inside the form");
+    } else {
+      const first = form.querySelector("input, select, textarea");
+      const above =
+        first === null ||
+        (element.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      if (!above) problems.push("is not above the first field");
+    }
+    return problems.map((problem) => `the all-required line ${problem}`);
+  });
 }
 
-/** Fails, naming the row, unless the page follows UX 4.5 R-1. */
-export async function expectRequiredConvention(page: Page, route: RouteEntry): Promise<void> {
-  const { unmarked, line } = await requiredFieldProblems(page, route);
+/** Fails, naming the row, unless every required input exposes `aria-required="true"`. */
+export async function expectAriaRequired(page: Page, route: RouteEntry): Promise<void> {
+  const { unmarked } = await requiredFieldProblems(page, route);
   expect(unmarked, `${route.name}: required inputs without aria-required="true"`).toEqual([]);
-  expect(line, `${route.name}: the all-required line`).toEqual([]);
+}
+
+/** Fails, naming the row, unless an all-required form states it once, as UX 4.5 R-1 says. */
+export async function expectAllRequiredLine(page: Page, route: RouteEntry): Promise<void> {
+  expect(
+    await allRequiredLineProblems(page, route),
+    `${route.name}: the all-required line`,
+  ).toEqual([]);
 }

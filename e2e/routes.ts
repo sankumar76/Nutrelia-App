@@ -88,42 +88,87 @@ export const ROUTES: readonly RouteEntry[] = [
   { name: "More", path: "/more", auth: true, mainTabOrder: ["Log out"] },
 ];
 
-/** Problems that would make the registry lie: empty, duplicate or malformed rows. */
-export function registryProblems(routes: readonly RouteEntry[]): string[] {
-  const problems: string[] = [];
-  if (routes.length === 0) problems.push("the registry is empty");
-  const names = new Set<string>();
-  const paths = new Set<string>();
-  for (const route of routes) {
-    if (route.name.trim() === "") problems.push(`${route.path}: empty name`);
-    if (names.has(route.name)) problems.push(`duplicate name: ${route.name}`);
-    names.add(route.name);
-    if (!route.path.startsWith("/") || route.path.includes("?") || route.path.includes("#")) {
-      problems.push(`${route.name}: path must start with "/" and carry no query or hash`);
-    }
-    if (paths.has(route.path)) problems.push(`duplicate path: ${route.path}`);
-    paths.add(route.path);
-    const status = route.status ?? 200;
-    if (!Number.isInteger(status) || status < 200 || status > 599) {
-      problems.push(`${route.name}: status ${String(status)} is not an HTTP status`);
-    } else if (status >= 300 && status < 400) {
-      problems.push(
+/**
+ * The forms with the ruled R-1 gap (UX spec 4.5, condition C58): Register and Log in do not yet
+ * expose `aria-required="true"` (NUT-108) or show the "All fields are required." line (NUT-107,
+ * STORY-02.12; hard limit G8). Only these paths are waived in e2e/required-fields.spec.ts. Remove a
+ * path when its form is fixed (the spec fails the run until you do). Never add one: every other form
+ * follows R-1 from the start. A Vitest test pins the two sets.
+ */
+export const R1_ARIA_GAP_PATHS: ReadonlySet<string> = new Set(["/register", "/login"]);
+export const R1_LINE_GAP_PATHS: ReadonlySet<string> = new Set(["/register", "/login"]);
+
+type RouteRule = (route: RouteEntry) => string[];
+
+const nameProblems: RouteRule = (route) =>
+  route.name.trim() === "" ? [`${route.path}: empty name`] : [];
+
+const pathProblems: RouteRule = (route) =>
+  !route.path.startsWith("/") || route.path.includes("?") || route.path.includes("#")
+    ? [`${route.name}: path must start with "/" and carry no query or hash`]
+    : [];
+
+const statusProblems: RouteRule = (route) => {
+  const status = route.status ?? 200;
+  if (!Number.isInteger(status) || status < 200 || status > 599) {
+    return [`${route.name}: status ${String(status)} is not an HTTP status`];
+  }
+  return status >= 300 && status < 400
+    ? [
         `${route.name}: status ${String(status)} can never be seen (the browser follows redirects); use finalPath`,
-      );
-    }
-    if (route.finalPath !== undefined && !route.finalPath.startsWith("/")) {
-      problems.push(`${route.name}: finalPath must start with "/"`);
-    }
-    const required = route.requiredFields ?? [];
-    if (
-      required.some((label) => label.trim() === "") ||
-      new Set(required).size !== required.length
-    ) {
-      problems.push(`${route.name}: requiredFields must be non-empty and unique`);
-    }
-    if (route.allFieldsRequired === true && required.length === 0) {
-      problems.push(`${route.name}: allFieldsRequired needs requiredFields`);
-    }
+      ]
+    : [];
+};
+
+const finalPathProblems: RouteRule = (route) =>
+  route.finalPath !== undefined && !route.finalPath.startsWith("/")
+    ? [`${route.name}: finalPath must start with "/"`]
+    : [];
+
+const requiredFieldsProblems: RouteRule = (route) => {
+  const required = route.requiredFields ?? [];
+  const problems: string[] = [];
+  if (required.some((label) => label.trim() === "") || new Set(required).size !== required.length) {
+    problems.push(`${route.name}: requiredFields must be non-empty and unique`);
+  }
+  if (route.allFieldsRequired === true && required.length === 0) {
+    problems.push(`${route.name}: allFieldsRequired needs requiredFields`);
   }
   return problems;
+};
+
+/** One rule, one problem list: each can be tested on its own, and a new rule is one more entry. */
+const ROW_RULES: readonly RouteRule[] = [
+  nameProblems,
+  pathProblems,
+  statusProblems,
+  finalPathProblems,
+  requiredFieldsProblems,
+];
+
+/** The first repeat of each value, in order: `duplicate <kind>: <value>`. */
+function duplicates(kind: string, values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const problems: string[] = [];
+  for (const value of values) {
+    if (seen.has(value)) problems.push(`duplicate ${kind}: ${value}`);
+    seen.add(value);
+  }
+  return problems;
+}
+
+/** Problems that would make the registry lie: empty, duplicate or malformed rows. */
+export function registryProblems(routes: readonly RouteEntry[]): string[] {
+  return [
+    ...(routes.length === 0 ? ["the registry is empty"] : []),
+    ...routes.flatMap((route) => ROW_RULES.flatMap((rule) => rule(route))),
+    ...duplicates(
+      "name",
+      routes.map((route) => route.name),
+    ),
+    ...duplicates(
+      "path",
+      routes.map((route) => route.path),
+    ),
+  ];
 }

@@ -143,6 +143,25 @@ test.describe("AC-4 the keyboard check can fail (negative)", () => {
     await expect(expectKeyboardWalk(page, plan)).rejects.toThrow(/leaves it/);
   });
 
+  test("a control that swallows one Tab press is reported by name, not absorbed (QLT-13)", async ({
+    page,
+  }) => {
+    const linksTabbable = await linksAreTabbable(page);
+    await page.setContent(`${FIXTURE_FOCUS_STYLE}${SKIP_LINK}
+      <main id="m" tabindex="-1"><button id="sticky">Sticky</button><button>Next</button></main>
+      <script>
+        let eaten = false;
+        document.getElementById("sticky").addEventListener("keydown", (event) => {
+          if (event.key === "Tab" && !eaten) {
+            eaten = true;
+            event.preventDefault();
+          }
+        });
+      </script>`);
+    const plan = await armFocusRecorder(page, linksTabbable);
+    await expect(expectKeyboardWalk(page, plan)).rejects.toThrow(/did not move focus off "Sticky"/);
+  });
+
   test("a native date field is one stop, however many presses it takes to cross", async ({
     page,
   }) => {
