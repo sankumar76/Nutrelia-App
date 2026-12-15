@@ -471,3 +471,25 @@ Changes made to the stories: NUT-117 AC-10 rewritten to the ruled copy; NUT-119 
 **Follow-up C77 (backlog candidate, Should):** no "Change my email" in the unverified banner (ux-spec 4.9.1 gap); a person who mistyped and reloaded cannot fix it. Proposed home: NUT-171 or a Settings item. Raised on NUT-171.
 
 Start-gate reminder: legal wording is a G8 and production blocker (PRD 12.1), not a Sprint 2 blocker.
+
+## 8.13 NUT-118 (02.04) DoR after architecture v1.0.19 and ux-spec 0.9.10 (product-owner, 2026-12-15)
+
+**Residual re-accepted.** The corrected OQ-ARCH-15 residual in 8.4 (D-040 (1), RISK-022) is accepted by the PO: one IP keeps one known account's login and reset locked indefinitely; k IPs lock k accounts; accepted only behind Vercel Authentication, with the HS-6 re-review trigger. The pair-key option (C72) is not needed for this story.
+
+**AC-G aligned with ux-spec 4.9.4:** in-place "Your password is changed" page with a Log in link; no toast, no redirect, no session. The earlier "lands on Log in with a line" wording is withdrawn. Architecture v1.0.19 rule 3 says "the person lands on Log in (AC-G)"; read it as "reaches Log in from the success page" (architect to tidy the wording; Minor).
+
+**AC fold:** 9 ACs, lettering kept for QA (AC-A holds old A, B, C; AC-G holds old AC-J; no AC-B, C, J). Description in Jira is now the full PO text; comment 15294 is superseded.
+
+| DoR item | Result |
+|----------|--------|
+| Form, trace, MoSCoW | Y |
+| 3 to 10 ACs, G/W/T, negatives, NFRs | Y (9) |
+| Dev Context, data model | Y (no migration; v1.0.19 quoted) |
+| Dependencies and start gates | Y (NUT-97, NUT-117 merged; NUT-98) |
+| C56 | Y (AC-L, by scope) |
+| Security design review | Y (5181c46, D-040: no second pass) |
+| Sized, tasks | Y (4 points; 5 if NUT-117's hook is not reusable) |
+| **UX copy and states** | **X: SCR-05 step 1 to 3 strings are not written** (step 2 neutral confirmation, `RATE_LIMITED` text, step 3 labels, hints, strength text). Owner ux-expert, by Thu 17 Dec. |
+| **Verdict** | **NOT READY (one item)** |
+
+If the strings are ruled the story is READY with no further PO work. Fallback if not by Thu 17 Dec: the story is first in the cut order anyway; the 02.04a carve-out (login half of AC-D) needs no SCR-05 copy and stays in Sprint 2.
