@@ -28,6 +28,9 @@ const WRONG_PASSWORD = "Wr0ng-password 1";
 const LOCK_TEXT = "Too many tries. For your safety, log in is paused for 15 minutes.";
 
 test.use({ storageState: GUEST_STATE });
+// Every test makes five wrong log-ins (five Argon2id checks) before the lock shows, and Firefox and
+// WebKit are slower than Chromium on a busy machine: allow 90 s instead of 30 s for each test.
+test.setTimeout(90_000);
 
 /** The log-in form's own alert; Next's route announcer is also `role="alert"` and is not counted. */
 const lockAlert = (page: Page) => formAlert(page);
