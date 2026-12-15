@@ -7,7 +7,7 @@
 | Environment | GitHub Actions run [49613298144](https://github.com/sankumar76/Nutrelia-App/actions/runs/49613298144) (`pull_request`, read with `gh`); local: Vitest on 7 files only. No build, no e2e, no server, no new test file (memory guard and brief) |
 | Date | 2026-12-15 |
 | Design | `docs/07-qa/NUT-114-test-cases.md` (qa/NUT-114-test-design) |
-| **Recommendation** | **ACCEPT** (AC-1 PR half, AC-2 Chromium half, AC-4, AC-5 static pass; push halves and AC-3 pending post-merge, see below) |
+| **Recommendation** | **ACCEPT** (round 1 at 30c8403, confirmed in round 2 at 193d4bf; AC-1 PR half, AC-2 Chromium half, AC-4, AC-5 static pass; push halves and AC-3 pending post-merge, see below) |
 
 ## Summary
 The change shards the e2e job per browser (Chromium 2, WebKit 3, Firefox 4 on a push; Chromium 2 on a PR) and uploads one failure report per shard. On the PR run the two Chromium shards together plan, pass and skip exactly what the unsharded baseline did (1,237 / 1,226 / 11, 0 failed). `playwright.config.ts` and all product and e2e code are untouched; the six edited CI-shape tests are equal or stricter than before. No defect found.
@@ -96,3 +96,30 @@ None. No Sev-1 to Sev-4 defect opened; no Jira Bug or GitHub issue created.
 - **Scripted structural check not run.** The Node/YAML deep-equal comparison of master versus head `ci.yml` was blocked by a permission denial and was not retried. AC1-01/02, AC4-02/03/05 and AC5-02 rest on reading the full `ci.yml` diff by eye plus the green PR run. The diff is small (one job, 6 hunks) and the run executed the real workflow, so the residual risk is low.
 - R-3 (imbalance) and R-5 (order dependence) remain open watch items for R3 and the next run.
 - OQ-1 (merged Playwright report) and OQ-2 (flaky counts as passed): not triggered; there were 0 flaky tests and per-shard reports match the ACs.
+
+## Round 2 (re-check at fix head `193d4bf`, 2026-12-15)
+
+Scope: the fix pass `30c8403..193d4bf` (consolidated review fix list STD-01..03, QLT-01..02). Recommendation: **ACCEPT**, unchanged. No defect.
+
+**What changed (`git diff --stat 30c8403..193d4bf`, excluding this report):** `README.md` (CI description), `tests/e2e-harness/ci-browsers.test.ts`, `tests/acceptance/nut-16/ci-wiring.test.ts`, and the new `tests/support/ci-matrix.ts`. **`.github/workflows/ci.yml` is not in this range** (the brief expected it): the workflow, `playwright.config.ts`, `e2e/**`, `src/**` and `package.json` are identical to round 1 (`git diff --quiet 30c8403 193d4bf -- .github playwright.config.ts e2e src package.json` exits 0). Every ci.yml-based round 1 result (AC-1 static, AC-4 unchanged items, AC-5 static) therefore carries over without a re-read.
+
+| AC | Round 2 check | Result |
+|----|---------------|--------|
+| AC-1 (PR half) | Run [49625922982](https://github.com/sankumar76/Nutrelia-App/actions/runs/49625922982), head 193d4bf, `pull_request`, success: exactly 4 jobs `security`, `quality`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)` | Pass |
+| AC-1 (static) | `ci-browsers.test.ts` now also pins the job name `e2e (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.shards }})` and at least two Chromium shards on a PR; shards 1..n per engine and no duplicate pair are still asserted over both lists | Pass, stricter than round 1 |
+| AC-2 (Chromium) | Same figures as round 1 on the new run: shard 1/2 `Running 614 tests ... shard 1 of 2`, 1 skipped, 613 passed; shard 2/2 `Running 623 tests ... shard 2 of 2`, 10 skipped, 613 passed. Sum 1,237 planned, 1,226 passed, 11 skipped, 0 failed, matching baseline 49495335035 | Pass |
+| AC-4 | The range touches no `ci.yml`, config, e2e or product file; README is documentation. The new cache-key test (`PLAYWRIGHT_CACHE_KEY`, exact match, no shard in the key) pins the "cache key unchanged" item that round 1 verified only by eye | Pass, stricter |
+| AC-5 | Upload step untouched; green side again: no failure, no report expected | Pass (static plus green side) |
+| AC-1 push half, AC-2 Firefox/WebKit, AC-3, AC5-05 on master | Unchanged, see "Pending post-merge" | **Pending** |
+
+**README (STD-01) re-read:** states 2 e2e jobs on a PR (Chromium 1/2, 2/2) and 9 on a push (Chromium 1/2 to 2/2, WebKit 1/3 to 3/3, Firefox 1/4 to 4/4) and points to architecture section 9.2. Matches the workflow's lists.
+
+**Test review (R-1, equal or stricter):** `ci-matrix.ts` takes `asEntry` and `matrixLists` out of `ci-browsers.test.ts`, validates at run time (no `as` cast) and throws unless exactly two `fromJSON` lists exist, which closes the round 1 minor observation (a changed shape now fails loudly). `ci-wiring.test.ts` uses the shared helpers with the same assertions. No assertion deleted or loosened.
+
+**Automated results (round 2, local, serial):** `npx vitest run` on `ac1-ci-quality-loop`, `ac3-e2e-job`, `ac2-drift`, `ci-wiring`, `nut-12-config`, `ci-browsers` and `global-setup-browser` with `--maxWorkers=1`: 7 files, 95 tests passed, 0 failed, 144.7 s (round 1: 92 tests; the 3 added are the job-name, two-Chromium-shard and cache-key cases). Full unit regression not re-run by QA; G5 at 193d4bf reported tsc 0, lint 0, 141 files / 3,159 passed (+3 matches the new cases). No e2e locally; Chromium evidence is the PR run above.
+
+**CI note:** the run on eb44ba7 (49621702193) failed in `quality` only (the apt 403 infrastructure error); no e2e job ran there and the product and workflow code are unchanged by it. The run on 193d4bf is green.
+
+**Post-merge items stay pending (read on the first green master push run, R3):** AC-1 push half (9 jobs, `E2E_ALL_BROWSERS: true`), AC-2 Firefox (1,061 passed + 176 skipped) and WebKit (1,030 + 207), AC-3 (every job at most 12 min; Warn above 12 is Sev-3, Act above 14 is Sev-2), AC5-05 on master, and the reviewer-performance tripwire: any engine's slowest job above 8 min means the projection is wrong (raise it; shard-bump remedy under the standing authority). Round 2 evidence is a Chromium PR run only, so shard walls are not an AC-3 reading.
+
+**Defects (round 2):** none; no Jira Bug or GitHub issue created.
