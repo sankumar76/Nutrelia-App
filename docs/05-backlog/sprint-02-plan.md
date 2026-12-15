@@ -98,3 +98,39 @@ Not cuttable: NUT-97 (D-013, C48), NUT-98 (HS-1), NUT-107/108 (G8 blocker), 01.1
 
 ## Working screens at sprint end
 SCR-02 Register with consent and disclaimer (16 px fields on a phone), SCR-04 Log in (locked state), SCR-03 Check email, SCR-05 Forgot and Reset password, `/dev/outbox` behind `DEV_PAGES_KEY` with test recipients only. Owner checklist lines for the package: C47 re-confirmation, "no READY Production deployment", C59 (see `pending-story-notes.md`).
+
+## Wave 2 readiness and developer order (scrum-master, 2026-12-15)
+
+**State read:** Done NUT-114, NUT-19 (C54 (a), tripwire on `master` as 5bcd06d). In review/fix: NUT-97 (PR #100), NUT-149 (PR #102). Ready: NUT-98, NUT-107, NUT-115. Draft: NUT-116 to NUT-120.
+
+### Definition of Ready check, NUT-116 to NUT-120: none moves to Ready today
+
+| Story | Meets DoR? | Missing (owner) |
+|-------|-----------|-----------------|
+| NUT-116 (01.08, 5 pts) | No. Dev Context, conditions and the C54 (b) test text exist; the rest does not | (1) 3 to 10 ACs with IDs in Given/When/Then, incl. negative paths (C54 (b), C53, C36, C40, C21, #45, C52, plus the v1.0.17 S6 env refusal and `spotlight`/`debug` cases) (scrum-master); (2) tasks/sub-tasks mapped to ACs (scrum-master); (3) UX states for `/dev/fail`, `global-error`, bad-date not-found (ux-expert confirms copy, scrum-master cites); (4) PO validation (product-owner); (5) dependency: GitHub #101 (C73, F1 to F3 developer fix) on `master` before the PR adds any `@sentry/*` (developer); (6) the architecture v1.0.17 docs must be on `master` for the developer to read S6 and the amended T4 (orchestrator, docs PR) |
+| NUT-117 (02.03, 5 pts) | No. One-line entry, no ACs | Full write-up with ACs (EAC-1, 24 h link, 60 s resend, SCR-03 states), tasks, UX refs (scrum-master); PO validation; hard dependencies NUT-149, NUT-98, NUT-97 merged (NUT-97 and NUT-98 also gate C59); H3 is done |
+| NUT-118 (02.04, 4 pts) | No. AC-A to AC-D exist and are final text; the flow ACs do not | Flow ACs (30 min single-use link, EAC-2, expired or used link, `outputFileTracingIncludes` CI test), tasks, SCR-05 states (scrum-master); PO re-accepts the corrected residual in consistency-report 8.4 and validates (product-owner); C56 confirmation in DoR; NUT-117 and NUT-97 on `master`. AC-D / OQ-ARCH-15 / D-040 / HS-6 stay in the story as written |
+| NUT-119 (02.07, 5 pts) | No. One-line entry; C57 says do not set Ready until its six conditions are in the text | ACs, tasks, UX refs (scrum-master); #83 as its first task, C55 on `ErrorDetails`, `/register` 202,626 B figure, C56 line (scrum-master, from `pending-story-notes.md`); PO validation; NUT-97 and NUT-107 merged |
+| NUT-120 (03.02, 2 pts) | No. One-line entry | ACs, tasks (scrum-master); PO validation; follows NUT-119 and NUT-107 |
+
+**Write-up order (so the next Ready story is never the blocker):** NUT-116 first (next in lane B after NUT-107), then NUT-117 (Ready the day NUT-98 merges), NUT-119, NUT-120, NUT-118. NUT-118 is the first cut, so it is last.
+
+### NUT-116 dependency and Sentry constraints (quoted into the story)
+- **Blocked by #101 (C73, F1 to F5).** F1 to F3 (and optional F6) are the developer's tripwire fixes in `tests/config/` and `tests/support/`; F4 and F5 are the architect's, decided in architecture v1.0.17 (the env allow-list S6, T4 amended). **No `@sentry/*` dependency may be added by NUT-116's PR until #101 is merged.** Jira: NUT-19 blocks NUT-116.
+- **Architecture v1.0.17 section 8 S6:** the env schema refuses every `SENTRY_*` and `NEXT_PUBLIC_SENTRY_*` variable except the exact name `SENTRY_DSN`, at build (`vercel-build`) and at boot in `register()`, before `src/sentry.server.config.ts` is imported; every `init` carries `spotlight: false` and `debug: false`; tracing has no off switch, so the env allow-list is its only control.
+- **Amended T4:** exactly one `init` call, in `src/sentry.server.config.ts`, imported only by `src/instrumentation.ts`; the `init` binding appears only as that call's callee. T8: `tests/integration/sentry-envelope.test.ts` references `registerAction`, a stub transport, `SENTRY_TRACES_SAMPLE_RATE` and `SENTRY_SPOTLIGHT`.
+- **H6b (Santhosh):** add `SENTRY_DSN` to Preview by hand. Do not install Vercel's Sentry integration (it adds `SENTRY_*` variables the env check refuses). The live project is due 13 Jan, so no AC in this story needs a real DSN; without a DSN there is no init.
+
+### Proposed developer order (two slots)
+
+| Slot | Order | Why |
+|------|-------|-----|
+| **Slot A (lane A)** | 1. Finish the NUT-149 fix pass (PR #102) -> 2. NUT-97 fix pass (PR #100) -> 3. **NUT-98** (starts after NUT-97 is merged; T1 to T3 and T5 to T7 may go first, **T4 (NUT-134) only after NUT-149 is on `master`**) -> 4. NUT-117 (after NUT-98 merged and synced) -> 5. NUT-118 | Critical path (about 25 points): NUT-97 -> NUT-98 -> 02.03 -> 02.04. Same `registerAction`, so no overlap between these stories (rule 4) |
+| **Slot B (lane B)** | 1. **#101 developer fix** (F1 to F3, tests only, about half a day; start first so its PR review runs while the next item is built) -> 2. NUT-115 (2) -> 3. NUT-107 + NUT-108 (2, same worktree, branch in sequence) -> 4. **NUT-116** (needs #101 merged) -> 5. NUT-119 (after NUT-97 and NUT-107 merged; #83 first) -> 6. NUT-120 | Lane B has slack, so a 0.5-day fix up front costs nothing and removes the only hard stop on NUT-116. NUT-115 before NUT-107 per Jira links (G-5) |
+
+**Rules for the orchestrator**
+1. **NUT-98 needs DEV_PAGES_KEY (C67):** its T7 C46 gate and the `/dev/outbox` checks use `DEV_PAGES_KEY` in Preview. Santhosh re-confirms it (with `RATE_LIMIT_HMAC_SECRET`, H2) before NUT-98 reaches its gate; the dev may start T1 to T3 without it. Flag to Santhosh now, not on the day.
+2. **If a slot is idle (waiting on a review or a merge), take, in this order:** the #101 fix (if not started), NUT-115, NUT-107 + NUT-108, then NUT-116 (only once #101 is merged). Never start NUT-98 before NUT-97 is merged (same `registerAction`), NUT-98 T4 before NUT-149 is merged, NUT-117 before NUT-98 is merged, NUT-119 before NUT-97 and NUT-107 are merged.
+3. NUT-97 runs `git merge origin/master` before its locked-state UI task (rule 3); whichever of NUT-98 T7 and NUT-116 merges second merges `origin/master` first (`src/proxy.ts`, rule 5).
+4. The architecture v1.0.14 to v1.0.17 text is on the status branch, not on `master` (`master` still shows 1.0.12). Merge the docs PR before NUT-98 T4, NUT-116 and NUT-118 start, or give those developers the worktree path.
+5. Transitions today: **none**. Stories Ready for Dev stay NUT-98, NUT-107, NUT-115; NUT-116 to NUT-120 stay Draft (To Do).
