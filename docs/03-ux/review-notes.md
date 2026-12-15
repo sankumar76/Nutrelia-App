@@ -148,3 +148,9 @@ Question: QA case AC7-05 expects exactly one Log out on `/more` at 768 px and wi
 - Other routes (Diary): 0 at 360 px; 1 in `nav` at 1024+ expanded; 0 in the rail.
 - QA action: reword AC7-05 to "exactly one Log out inside `main` on `/more`; at most one inside `nav`; the `nav` one is absent from the tree in the rail and at 360 px". Remove "at 768 and wider exactly one, in the card".
 - Not chosen: hiding the page button at 768+. It would contradict 4.4 (same list at every width) and leave the page empty when the rail is collapsed.
+
+### Sprint 2 decision (Santhosh, 2026-12-15)
+
+| Q | Decision |
+| --- | --- |
+| Q29 | Option A: text inside form fields is 16 px below 768 px and 14 px from 768 px (stops the iPhone Safari zoom on focus). Labels, helper text and everything else are unchanged; field height stays 44 / 40 px. Written in ux-spec 4.6. |
