@@ -6,15 +6,19 @@ import { routeIdentifier } from "@/lib/login-identifier";
 import { getAuth } from "@/server/auth/auth";
 import { hashPassword } from "@/server/auth/argon2";
 import { logError, logInfo, logWarn } from "@/server/log/log-event";
+import { ThrottleUnavailableError, throttleLogin } from "@/server/rate-limit/throttle";
 import { deleteSessionById } from "@/server/repositories/session-repository";
+import { findAccountId } from "@/server/repositories/user-repository";
 
 /**
  * Why a log-in was refused, as far as the person may be told (architecture section 8, AC-3):
  * - `invalid_credentials`: one answer for an unknown ID or email, a wrong password, a value that
  *   cannot be an ID or email, and a value over the length caps. Never says which part was wrong;
- * - `internal`: a real failure (database down, a bug). Reveals nothing and is not a wrong password.
+ * - `rate_limited`: the throttle refused the attempt (AUTH-06), before any password check;
+ * - `internal`: a real failure (database down, a bug, the throttle unavailable). Reveals nothing and
+ *   is not a wrong password.
  */
-export type LoginFailure = "invalid_credentials" | "internal";
+export type LoginFailure = "invalid_credentials" | "rate_limited" | "internal";
 
 export type LoginOutcome =
   { readonly ok: true } | { readonly ok: false; readonly failure: LoginFailure };
@@ -22,6 +26,8 @@ export type LoginOutcome =
 const INVALID: LoginOutcome = { ok: false, failure: "invalid_credentials" };
 const LOGIN_REFUSED_EVENT = "auth.login.failed";
 const INTERNAL: LoginOutcome = { ok: false, failure: "internal" };
+const RATE_LIMITED: LoginOutcome = { ok: false, failure: "rate_limited" };
+const LOGIN_THROTTLED_EVENT = "auth.login.throttled";
 
 /** The one library refusal below 500 that is a fault, not a failed credential check (email path). */
 const SESSION_FAILED_CODE = "FAILED_TO_CREATE_SESSION";
@@ -47,12 +53,27 @@ function refused(reason: "malformed" | "invalid_credentials"): LoginOutcome {
   return INVALID;
 }
 
+/** Who is asking, as far as the throttle needs to know (NUT-97 AC-13). */
+export interface ClientAddress {
+  /** Output of `parseClientIp`: an IPv4 address, an IPv6 /64 prefix, or `undefined` when missing. */
+  readonly clientIp: string | undefined;
+}
+
+/** No address: no `IP` key on `local` and `ci`, the shared key on the preview. */
+const NO_ADDRESS: ClientAddress = { clientIp: undefined };
+
 /**
  * Signs a person in by User ID or email (AC-1) and sets the session cookie through `nextCookies()`,
  * so this must run inside a Server Action.
  *
- * Timing (architecture section 8 rule 4, AC-3): every outcome that reaches the credential check
- * does exactly one Argon2id operation with the production parameters.
+ * Throttle (AUTH-06, architecture section 8 "Login throttle order"): after the schema and length
+ * checks, the `IP` attempt is recorded and counted, one indexed read finds the account (no hash),
+ * and the `ACCOUNT` attempt is recorded and counted, all before any password verification. A
+ * refused attempt makes ZERO Argon2id operations and returns `rate_limited`. If the throttle itself
+ * cannot work, the attempt is refused as `internal`, never let through (fail closed).
+ *
+ * Timing (architecture section 8 rule 4, AC-3): every other outcome that reaches the credential
+ * check does exactly one Argon2id operation with the production parameters.
  * - a well-formed email or User ID goes to Better Auth, which runs `verify` for a known account
  *   (right or wrong password) and `hash` for an unknown one (its own equalising step; both are the
  *   hooks configured in `auth.ts`, so they run `src/server/auth/argon2.ts`). One known gap, not
@@ -66,14 +87,37 @@ function refused(reason: "malformed" | "invalid_credentials"): LoginOutcome {
  * Every outcome writes one structured line with fixed words only: `auth.login.succeeded` or
  * `auth.login.failed` with a reason (never the identifier or the password).
  */
-export async function loginUser(input: {
-  readonly identifier: string;
-  readonly password: string;
-}): Promise<LoginOutcome> {
+export async function loginUser(
+  input: { readonly identifier: string; readonly password: string },
+  client: ClientAddress = NO_ADDRESS,
+): Promise<LoginOutcome> {
+  // Over-length input is refused before the throttle: no row, no read, no hash, and the key
+  // derivation never receives more than IDENTIFIER_MAX_LENGTH characters (#74).
   if (isOverLimit(input)) return refused("malformed");
   const routed = routeIdentifier(input.identifier);
   if (routed.value === "") return refused("malformed");
   const { password } = input;
+
+  let decision: Awaited<ReturnType<typeof throttleLogin>>;
+  try {
+    decision = await throttleLogin({
+      clientIp: client.clientIp,
+      identifier: routed.value,
+      // Only a well-formed identifier is case-folded, so a look-alike (the Kelvin sign) never
+      // reaches an account; the read is the same single statement either way.
+      findAccountId: () =>
+        findAccountId(routed.path, routed.wellFormed ? routed.value.toLowerCase() : routed.value),
+    });
+  } catch (error) {
+    // The throttle logged `auth.throttle.failed` already; anything else is logged here.
+    if (!(error instanceof ThrottleUnavailableError))
+      logError("login.failed", { reason: "unexpected" });
+    return INTERNAL;
+  }
+  if (!decision.allowed) {
+    logWarn(LOGIN_THROTTLED_EVENT, { reason: decision.keyType });
+    return RATE_LIMITED;
+  }
 
   try {
     if (!routed.wellFormed) {
@@ -86,6 +130,7 @@ export async function loginUser(input: {
     } else {
       await api.signInUsername({ body: { username: routed.value, password } });
     }
+    await decision.settle(true);
     logInfo("auth.login.succeeded");
     return { ok: true };
   } catch (error) {
