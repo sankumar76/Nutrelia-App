@@ -57,21 +57,27 @@ function scannedFiles(): string[] {
   );
 }
 
-/** The SQL of a migration file: `--` comment lines (Prisma header, notes) are not statements. */
+/**
+ * A migration file reduced to its statement: whole-line `--` comments (Prisma header, notes) are dropped
+ * and whitespace is collapsed. A block comment or any other text is kept, so it makes the file differ.
+ */
 function statementOf(sql: string): string {
   return sql
     .split(/\r?\n/u)
     .filter((line) => !line.trimStart().startsWith("--"))
-    .join("\n")
+    .join(" ")
+    .replace(/\s+/gu, " ")
     .trim();
+}
+
+/** True for a migration whose statement is exactly the database-default statement. */
+function isDatabaseDefaultStatement(sql: string): boolean {
+  return statementOf(sql) === DATABASE_DEFAULT_STATEMENT;
 }
 
 /** True for the one migration file, and only while it holds exactly the database-default statement. */
 function isDatabaseDefaultMigration(path: string): boolean {
-  return (
-    DATABASE_DEFAULT_MIGRATION.test(path) &&
-    statementOf(readText(path)) === DATABASE_DEFAULT_STATEMENT
-  );
+  return DATABASE_DEFAULT_MIGRATION.test(path) && isDatabaseDefaultStatement(readText(path));
 }
 
 describe("AC-4 no code changes the session time zone", () => {
@@ -83,27 +89,53 @@ describe("AC-4 no code changes the session time zone", () => {
     expect(hits).toEqual([]);
   });
 
-  it("AC-4 the exemption names a real file: exactly one migration, holding only the database-default statement", () => {
+  it("AC-4 the exemption names a real file: exactly one migration, alone in its folder, holding only the statement", () => {
     const migrations = scannedFiles().filter((path) => DATABASE_DEFAULT_MIGRATION.test(path));
     expect(migrations).toHaveLength(1);
     expect(migrations.filter(isDatabaseDefaultMigration)).toEqual(migrations);
+    const folder = (migrations[0] ?? "").replace(/\/migration\.sql$/u, "");
+    expect(filesUnder(folder)).toEqual(migrations);
   });
 
-  it("AC-4 the same statement edited, or in another file, is not exempt", () => {
-    const migration = scannedFiles().find((path) => DATABASE_DEFAULT_MIGRATION.test(path)) ?? "";
-    expect(migration).not.toBe("");
-    // The exemption is the path plus the exact text, so extra SQL in the file leaves nothing exempt.
-    const edited = `${DATABASE_DEFAULT_STATEMENT}\nSET TIME ZONE 'Asia/Kolkata';`;
-    expect(edited.trim()).not.toBe(DATABASE_DEFAULT_STATEMENT);
-    expect(sessionZoneViolations(edited)).toContain("SET TIME ZONE");
-    // Another path holding the exact statement does not match the exempt path.
-    expect(
-      DATABASE_DEFAULT_MIGRATION.test("prisma/migrations/20261216000000_other/migration.sql"),
-    ).toBe(false);
-    expect(DATABASE_DEFAULT_MIGRATION.test(migration.replace("migration.sql", "extra.sql"))).toBe(
-      false,
-    );
-    expect(sessionZoneViolations(DATABASE_DEFAULT_STATEMENT)).toContain("SET timezone");
+  describe("the exemption is path and content: edited text, another file or another folder is not exempt", () => {
+    const comment = "-- This file is part of the Prisma migration history.";
+    it.each([
+      ["the statement alone", DATABASE_DEFAULT_STATEMENT],
+      ["the statement with a final newline", DATABASE_DEFAULT_STATEMENT + "\n"],
+      [
+        "whole-line comments around it",
+        comment + "\n" + DATABASE_DEFAULT_STATEMENT + "\n" + comment,
+      ],
+      [
+        "its whitespace collapsed or spread over lines",
+        DATABASE_DEFAULT_STATEMENT.replaceAll(" ", "\n  "),
+      ],
+    ])("AC-1 accepts %s", (_label, sql) => {
+      expect(isDatabaseDefaultStatement(sql)).toBe(true);
+    });
+
+    it.each([
+      ["a block comment", "/* SET TIME ZONE 'UTC' */\n" + DATABASE_DEFAULT_STATEMENT],
+      ["a trailing block comment", DATABASE_DEFAULT_STATEMENT + " /* note */"],
+      ["a second statement", DATABASE_DEFAULT_STATEMENT + "\nSET TIME ZONE 'Asia/Kolkata';"],
+      ["another zone", DATABASE_DEFAULT_STATEMENT.replace("'UTC'", "'Asia/Kolkata'")],
+      ["an inline comment after text", DATABASE_DEFAULT_STATEMENT + " -- note"],
+      ["an empty file", ""],
+    ])("AC-4 rejects %s", (_label, sql) => {
+      expect(isDatabaseDefaultStatement(sql)).toBe(false);
+    });
+
+    it("AC-4 only the one folder name is exempt", () => {
+      for (const path of [
+        "prisma/migrations/20261216000000_other/migration.sql",
+        "prisma/migrations/20261215190000_database_timezone_utc/extra.sql",
+        "prisma/migrations/20261215190000_database_timezone_utc/migration.sql.bak",
+        "scripts/20261215190000_database_timezone_utc/migration.sql",
+      ]) {
+        expect(DATABASE_DEFAULT_MIGRATION.test(path), path).toBe(false);
+      }
+      expect(sessionZoneViolations(DATABASE_DEFAULT_STATEMENT)).toContain("SET timezone");
+    });
   });
 
   it("the scan reads what it is meant to: a floor on the file count and known files from each root", () => {
