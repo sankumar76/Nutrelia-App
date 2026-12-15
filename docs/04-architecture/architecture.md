@@ -2,7 +2,8 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.14 (2026-12-15: Sprint 2 architecture rulings due Thu 17 Dec. **C41 (NUT-13 QLT-R2-03, #61): database sessions are UTC, enforced.** A migration sets the database default (`ALTER DATABASE <current database> SET timezone TO 'UTC'`), so every new session, pooled or direct, on every environment starts in UTC. An integration test asserts `SHOW TIME ZONE` = `UTC` through `getDb()`, `restore.sh` re-applies the setting and `verify.sh` checks it, and no code may change the session zone. It lands in NUT-97 (STORY-02.05), the first story whose query-builder `timestamptz` windows depend on it (§5.3 "Database time zone"). **D-025 raw `DELETE`: returns to the query builder** in NUT-98 (STORY-02.11), which already edits the purge path. The D-025 (2) exception (d) lapses when NUT-98 merges, and the DEF-015 three-zone test is replaced by the invariant test. **A-ARCH-13 (sign-up limits): decided** as the architecture default, values unchanged, config only. `retryAfter` becomes a fixed value per action (the window length), never computed from the key that tripped, so it cannot show which key tripped (§8 "Sign-up throttle", §6). **NUT-97 Dev Context gaps:** `RATE_LIMIT_HMAC_SECRET` joins the env schema, required on every `APP_ENV`, at least 32 characters, never equal to `BETTER_AUTH_SECRET`. `ResultError.retryAfter` already exists in `src/lib/result.ts`; what is missing is a way to set it, so `fail` and `AppError` take one details object `{ fieldErrors?, reason?, retryAfter?, requestId? }` (§6). NUT-98's register order (Zod, throttle, preview address check, common-password, lookups, hash) is confirmed (§8). **C45 decision part:** already final in v1.0.9 (drop, typed `VALIDATION`, fixed log line); no change. **C55, C56:** decided in v1.0.12, nothing more from the architect; implementation stays with C57 (NUT-119), and the C56 hard limits sit in the DoR of the stories that trigger them. **C39 (NUT-15 STD-15, STD-16):** the §10 tree adds `components/common/label-tooltip*.tsx`, `theme-init-script.tsx` and `theme-constants.ts`, and records the one allowed `ui → common` import (§10 UI rule 6). Also §9.7, §15, §16. No FR, NFR target, scope or date change) |
+| Version | 1.0.14 (2026-12-15: Sprint 2 architecture rulings due Thu 17 Dec. **C41 (NUT-13 QLT-R2-03, #61): database sessions are UTC, enforced.** A migration sets the database default (`ALTER DATABASE <current database> SET timezone TO 'UTC'`), so every new session, pooled or direct, on every environment starts in UTC. An integration test asserts `SHOW TIME ZONE` = `UTC` through `getDb()`, `restore.sh` re-applies the setting and `verify.sh` checks it, and no code may change the session zone. It ships as a separate 1-point C41 enabler, STORY-01.12 (D-039 (4); amended by C66, next row), on `master` before NUT-97's story gate and before NUT-98 T4 (§5.3 "Database time zone"). **D-025 raw `DELETE`: returns to the query builder** in NUT-98 (STORY-02.11), which already edits the purge path. The D-025 (2) exception (d) lapses when NUT-98 merges, and the DEF-015 three-zone test is replaced by the invariant test. **A-ARCH-13 (sign-up limits): decided** as the architecture default, values unchanged, config only. `retryAfter` becomes a fixed value per action (the window length), never computed from the key that tripped, so it cannot show which key tripped (§8 "Sign-up throttle", §6). **NUT-97 Dev Context gaps:** `RATE_LIMIT_HMAC_SECRET` joins the env schema, required on every `APP_ENV`, at least 32 characters, never equal to `BETTER_AUTH_SECRET`. `ResultError.retryAfter` already exists in `src/lib/result.ts`; what is missing is a way to set it, so `fail` and `AppError` take one details object `{ fieldErrors?, reason?, retryAfter?, requestId? }` (§6). NUT-98's register order (Zod, throttle, preview address check, common-password, lookups, hash) is confirmed (§8). **C45 decision part:** already final in v1.0.9 (drop, typed `VALIDATION`, fixed log line); no change. **C55, C56:** decided in v1.0.12, nothing more from the architect; implementation stays with C57 (NUT-119), and the C56 hard limits sit in the DoR of the stories that trigger them. **C39 (NUT-15 STD-15, STD-16):** the §10 tree adds `components/common/label-tooltip*.tsx`, `theme-init-script.tsx` and `theme-constants.ts`, and records the one allowed `ui → common` import (§10 UI rule 6). Also §9.7, §15, §16. No FR, NFR target, scope or date change) |
+| Change (C66) | 1.0.14 amended 2026-12-15 for G4 condition C66 (D-039 (4), consistency G-1). **G-1 written confirmation:** the login order is one indexed account read without hashing, the `IP` attempt recorded before it and the `ACCOUNT` attempt after it, both before any password verification, and an unknown identifier keyed on its normalised form; it matches the register order of UX 4.7.1, NUT-97 AC-14 and NUT-98 AC-4 (§8 "Login throttle order"). §8 rule 4 now says a throttled login refusal makes zero Argon2id operations (NUT-97 AC-5). **C41 placement:** the migration, the `database-timezone` integration test and the session-zone guard move out of NUT-97 into a separate 1-point C41 enabler, STORY-01.12 "Database sessions are UTC, enforced" (EPIC-01), on `master` before NUT-97's story gate and before NUT-98 T4; the `restore.sh`/`verify.sh` re-apply belongs to STORY-13.03 (S6). Touches §5.3, §8, §9.7, §15, §16. No FR, NFR target, scope or date change |
 | Previous | 1.0.13 (2026-12-15: sets the **CI time budget** (NUT-16 PRF-02, NUT-112 PRF-01, RISK-014, GitHub [#88](https://github.com/sankumar76/Nutrelia-App/issues/88)) before Sprint 2 adds e2e tests. Baseline master push run 49495335035: e2e Firefox 16m17s, WebKit 11m11s, Chromium 8m09s against `timeout-minutes: 20`. **One rule for every CI job:** Green up to 60% of its `timeout-minutes`, **Warn above 60%** (e2e 12 min), **Act above 70%** (e2e 14 min, stop the line for e2e-adding stories), and the timeout is never raised to absorb growth. **Tactics in order:** T1 shard each engine (`browser × shard` matrix, standing authority to add a shard), T2 engine-agnostic tests run once on Chromium (existing convention), T3 per-test cost hygiene, T4 architect review. Removing or sampling tests, assertions, viewports, registry rows or engines, more workers, fewer cross-browser runs and longer timeouts are not budget tactics. **Who checks:** reviewer-performance at each story gate that adds e2e tests or changes CI; QA in every sprint regression with a next-sprint forecast. Firefox is already in Act, so a **ci.yml enabler is needed now** (Chromium 2, WebKit 3, Firefox 4 shards), before the first Sprint 2 story that adds e2e tests merges (§9.2 "CI time budget", §7 NFR-07, §13, §15, §16). Also §9.5 action 1 names the Vercel setting by its new name, "Enable access to System Environment Variables" (formerly "Automatically expose System Environment Variables"; NUT-12 SEC-12). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.12 (2026-12-14: closes NUT-19 story-gate conditions C55 and C56 (D-033). **C55 (QLT-02):** a machine-readable refusal `reason` joins the §6 error contract: a closed, untranslated union in `src/lib/errors.ts`, one allowed `code` per reason. The 18+ block answers `{ code: "VALIDATION", message, reason: "UNDERAGE" }` with no `fieldErrors`. The client branches on code, then reason, and never on display text. TGT-07's refusal uses the same field (§4). **C56:** §8 rule 2 records that the credential-account profile hook stays fail-closed (D-033 (3), QLT-01/SEC-02), and how set-password, account-linking and other non-sign-up account flows get their own explicit context. §5.1 rule 2 adds that every later write of `profile.date_of_birth` re-runs the server 18+ check (SEC-03); the outcome for an existing account is OQ-ARCH-14 for the product-owner. §10 tree names `lib/age.ts`, `server/auth/registration.ts` and the NUT-18/19 auth files (STD-05). Developer work goes to C57 (§16). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.11 (2026-12-14: rules on the C51 measurement deviations (GitHub #70, PR #78, `nfr.yml` run 49293152104) and settles the architect part of C38 (DEF-013). **All three deviations accepted:** the 404 is timed by the `probe` command; `/` is guarded by the signed-in `entry` step (307 to `/diary/<date>` and hop time, both error level) and its LCP estimate becomes information only (reviewer-performance PRF-03), with a real-browser measurement as follow-up [#79](https://github.com/sankumar76/Nutrelia-App/issues/79); signed-in budgets are judged by `scripts/nfr-lighthouse.ts`. **Throttling corrected (PRF-01):** the `perf` preset applies devtools throttling (562.5 ms emulated latency per request), not simulated throttling. It stays for LCP and CLS, and a method guard fails the run if it changes. **PRF-04 server response moves from Lighthouse `server-response-time` to the unthrottled probe**, same 600 ms error, a new 200 ms warn, on every measured URL including the signed-in Diary (PRF-02) and the `/` hop. **Runner baselines (PRF-05):** a 1.2 × baseline LCP warn, and RISK-019 triggers re-derived from the runner. PRF-06 to PRF-09 dispositions recorded. PR #78 changes R1 to R6 (§7 "C51 measurement ruling", §9.2). **C38:** no rewrite; recommends closing DEF-013. No FR, NFR target, scope or date change; no budget loosened) |
@@ -290,7 +291,8 @@ just one statement. Today no row is wrong: Neon's default is `GMT` (Neon date-an
 the local and CI Docker image starts in UTC. Nothing *enforces* it, though. A local server in another zone, a restore
 into a fresh database or a new Neon project would silently shift every instant (DEF-015 showed wrong deletions under
 `America/Los_Angeles` and `Asia/Kolkata`). The rule:
-1. **The database default, set by a migration.** NUT-97 adds `prisma/migrations/<timestamp>_database_timezone_utc/migration.sql`
+1. **The database default, set by a migration.** The C41 enabler STORY-01.12 (not NUT-97; D-039 (4)) adds
+   `prisma/migrations/<timestamp>_database_timezone_utc/migration.sql`
    with only this statement (raw SQL inside a migration file, as in this section):
    `DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'UTC'); END $$;`
    - It is a per-database setting, so it reaches every new session on that database, pooled through Neon's PgBouncer
@@ -306,7 +308,7 @@ into a fresh database or a new Neon project would silently shift every instant (
      owner, and the local and CI role is the superuser). If not, `migrate deploy` fails, the preview build fails
      closed and the previous deployment keeps running. Santhosh then runs the same statement once in the Neon SQL
      editor as the owner, and the developer marks the migration applied with `prisma migrate resolve --applied`.
-2. **Asserted by a test through the runtime path.** `tests/integration/database-timezone.test.ts` (NUT-97):
+2. **Asserted by a test through the runtime path.** `tests/integration/database-timezone.test.ts` (STORY-01.12):
    - on a migrated test database, `SHOW TIME ZONE` through `getDb()` (the runtime client, pointed at that database)
      returns exactly `UTC`. Because a server whose own default is already UTC would pass that check too, the test
      also reads `pg_db_role_setting` for `current_database()` and expects `timezone=UTC` there, which only the
@@ -321,7 +323,8 @@ into a fresh database or a new Neon project would silently shift every instant (
 3. **Restore keeps it (§9.7).** `pg_dump` without `--create` does not carry database settings, and
    `_prisma_migrations` comes back with the data, so the migration would not run again. `restore.sh` therefore runs
    the same `ALTER DATABASE` on its target before `pg_restore`, and `verify.sh` asserts `SHOW TIME ZONE` = `UTC` on a
-   fresh connection. A recovery into a new Neon project or branch is covered the same way.
+   fresh connection. A recovery into a new Neon project or branch is covered the same way. Built in STORY-13.03 (S6
+   backup enabler, D-039 (4)), not in STORY-01.12.
 4. **Code never changes the session zone.** No `SET`, no startup option, no per-query zone. Domain days are computed
    in the user's zone in code (`lib/dates.ts`, `todayInZone`), never by the database session. `date` columns
    (`profile.date_of_birth`) stay zone-free and keep their own zone tests (NUT-19).
@@ -331,8 +334,8 @@ into a fresh database or a new Neon project would silently shift every instant (
    statement would be the odd one out, a standards exception and a pattern to copy. So:
    - NUT-98 (STORY-02.11), which already edits the purge path (C42), rewrites `deleteOutboxOlderThan` as
      `emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })` and returns `count`. The `days` and `now`
-     validation stays as it is, and the cutoff stays a `Date` computed in code. It may do this only once the C41
-     migration is on `master`. NUT-97 comes first in the same lane, so that holds.
+     validation stays as it is, and the cutoff stays a `Date` computed in code. It may do this only once STORY-01.12
+     (the C41 migration) is on `master`: NUT-98 T4 waits for it (D-039 (4)).
    - The DEF-015 three-zone case in `tests/integration/email-outbox.test.ts` changes from "the same rows whatever the
      session zone" to "the same rows under the enforced default". The C41 invariant test above guards the root
      cause. This is a recorded change of contract, not a weaker test: a session in another zone is now a
@@ -340,6 +343,13 @@ into a fresh database or a new Neon project would silently shift every instant (
    - The D-025 (2) exception (d) **lapses when NUT-98 merges**. The C44 call-site guard's allow-list then becomes
      `src/server/health.ts` and `prisma/seed/preview.ts`. Any later raw `timestamptz` comparison still needs an
      architecture ruling.
+
+**Placement (v1.0.14 amended, C66, D-039 (4)).** Points 1 and 2 (the migration, `tests/integration/database-timezone.test.ts`
+and the `tests/config/` session-zone guard) are one separate 1-point enabler, STORY-01.12 "Database sessions are UTC,
+enforced" (EPIC-01), not NUT-97 ACs. It is on `master` before NUT-97's story gate and before NUT-98 T4, and it keeps the
+A-ARCH-14 failure mode (a refused `ALTER DATABASE` on Neon) out of the login-lockout story. Point 3 (`restore.sh`
+re-applies, `verify.sh` checks) belongs to STORY-13.03 (S6). Point 5 stays in NUT-98. NUT-97's query-builder windows
+rely on STORY-01.12 and do not repeat its tests.
 
 **Sequencing at the data boundary (input to C12).** The first story that writes diary rows (S5, LOG-18 quick-add) creates
 `diary_entry` with **all** snapshot columns (`food_name`, `serving_label`, 13 nutrients, `source_path`, `origin_record_id`).
@@ -986,15 +996,41 @@ account rule lives in one place, our Server Actions, and no HTTP route reaches B
    docs and source, 2026-12-11). Set `rateLimit: { enabled: false }` so behaviour is the same on local, CI and preview.
    Throttling is AUTH-06's `auth_attempt` throttle in our actions (S2, ADR-002) **plus the sign-up throttle below
    (v1.0.9, NUT-17 SEC-01)**. AS-SM-04 (no throttle in S1) stands. The copy shown on a 429 belongs to AUTH-06.
-4. **Timing (NUT-18 AC-3), binding:** every login outcome (unknown identifier, wrong password, correct password, and
-   locked from S2 on) performs exactly **one** Argon2id operation with the production parameters (m = 19 MiB, t = 2,
-   p = 1). The primitive may be `verify` against a fixed dummy hash made at module load, or `hash`; the PR records
-   which. A counting spy on `src/server/auth/argon2.ts` proves it. Zero operations on any path fails.
+4. **Timing (NUT-18 AC-3), binding:** every login outcome that reaches password verification (unknown identifier,
+   wrong password, correct password) performs exactly **one** Argon2id operation with the production parameters
+   (m = 19 MiB, t = 2, p = 1). The primitive may be `verify` against a fixed dummy hash made at module load, or `hash`;
+   the PR records which. A counting spy on `src/server/auth/argon2.ts` proves it. Zero operations on any of these paths
+   fails. **Amended v1.0.14 (C66, G-1; NUT-97 AC-5):** a login refused by the throttle (from S2) performs **zero**
+   Argon2id operations, for known and unknown identifiers alike. Both take the same indexed read and the same two
+   attempt rows before the refusal ("Login throttle order" below), so they stay in one timing class and existence is
+   not revealed. This replaces the earlier wording "and locked from S2 on" in the list of one-operation outcomes:
+   spending a hash on a refused attempt would undo the CPU protection the throttle exists for.
 5. **The common-password list ships with the function.** The list is read from `data/auth/common-passwords.txt` at
    run time, so add `outputFileTracingIncludes` in `next.config.ts` for every route that runs a password-setting action
    (`/register` in NUT-17; the S2 reset and S4 change-password stories add theirs). A local `next start` cannot reveal
    a missing file, so a CI test after `next build` asserts that each such route's `.nft.json` lists it. Loading fails
    closed: if the list is missing, registration is refused with the generic `INTERNAL` result and an error log.
+
+**Login throttle order (AUTH-06, NUT-97; G-1 confirmed in writing, v1.0.14 amended, C66).** **After the schema parse,
+the login action records and counts the `IP` attempt, then makes one indexed read of `app_user` by the normalised
+identifier (trimmed, lower-cased; no hashing; the same read for known and unknown identifiers), then records and counts
+the `ACCOUNT` attempt (keyed on the account's id when the read finds one, so User ID case variants and the email share
+one key, and on the normalised identifier when it finds none), so that both attempts are recorded before any password
+verification, a refused attempt makes zero Argon2id calls, and the throttle runs before any hash or verify exactly as in
+the register order of UX 4.7.1, NUT-97 AC-14 and NUT-98 AC-4 (Zod → throttle → preview address check → common-password
+→ lookups → hash).** Notes for the developer and QA (no new AC; NUT-97 AC-2 to AC-5 and AC-8):
+- Each attempt row is inserted in its own autocommit statement and then counted (insert-then-count, as for sign-up
+  below). `success` is set once the outcome is known. Over either limit means `RATE_LIMITED` with `retryAfter` 900
+  (§6) and the same answer whichever key tripped.
+- Every attempt that passed the schema takes all three steps (both rows and the read) before the decision, so known
+  and unknown identifiers, and an `IP` or `ACCOUNT` trip, follow one path and one timing class (AC-4, AC-8).
+  Refusing an over-limit `IP` earlier, before the read, would stop a locked IP from adding failures to other people's
+  accounts. That is a behaviour change, so it is not part of NUT-97 (D-039 (1)); see §16 OQ-ARCH-15.
+- The read is a lookup on the unique `username` or `email` index (`uq_app_user_username`, `uq_app_user_email`; both
+  columns are kept lower-case by a CHECK). It never hashes the identifier or the password. The `ACCOUNT` key input is
+  the account id, or the normalised identifier when no account matches, never the raw input. Identifiers longer than
+  `IDENTIFIER_MAX_LENGTH` are already refused before this point (`login-service.ts`; the #74 decision stays in
+  NUT-97's Dev Record).
 
 **Sign-up throttle (v1.0.9, NUT-17 SEC-01; S2, built next to AUTH-06).** AUTH-06 counts failed logins only, so on its
 own it never limits registration. Each accepted sign-up costs one Argon2id hash (about 19 MiB and 70–140 ms of CPU,
@@ -1056,7 +1092,8 @@ extends its `auth_attempt` table, so no new ADR is needed.
 - **Purge:** rows older than 24 h are deleted **on write**, by the same helper that AUTH-06 uses. The daily job
   (C16) never runs on the preview. It uses the query builder (`deleteMany` with `attemptedAt: { lt: cutoff }`, cutoff a
   `Date` from an injectable `now`). That is correct only because database sessions are UTC (C41, §5.3 "Database time
-  zone"), and the C41 migration ships in the same story (v1.0.14). `attempted_at` defaults to `now()` in the
+  zone"), and the C41 migration ships in STORY-01.12, which is on `master` before NUT-97's story gate (v1.0.14 amended,
+  C66, D-039 (4)). `attempted_at` defaults to `now()` in the
   database. Window counts use the same query-builder comparison. No raw SQL.
 - **Tests (QA):** from one IP, N+1 submits within the window; the (N+1)th answers `RATE_LIMITED` and creates no
   `app_user` row, and the Argon2 spy counts 0 calls for it. The same for one email across different IPs, and for one
@@ -1565,8 +1602,8 @@ cannot prove this against Neon, which is one reason H6a must come early.
 **Time zone (v1.0.14, C41):** before `pg_restore`, `restore.sh` runs the §5.3 statement
 (`ALTER DATABASE <target> SET timezone TO 'UTC'`) on the target, because a dump without `--create` does not carry
 database settings and the restored `_prisma_migrations` stops the migration from running again. `verify.sh` opens a
-fresh connection and fails unless `SHOW TIME ZONE` returns `UTC`. The S6 backup enabler adds both to its ACs, and the
-`selftest` job covers them.
+fresh connection and fails unless `SHOW TIME ZONE` returns `UTC`. The S6 backup enabler STORY-13.03 adds both to its
+ACs (D-039 (4); STORY-01.12 ships only the migration, test and guard), and the `selftest` job covers them.
 `restore-drill.sh --key <file>` (H6c) does the following:
 1. Finds the latest successful `backup.yml` run with `gh run list` and downloads its artifact with `gh run download` into `.claude/tmp/restore-drill/`.
 2. Starts a scratch `postgres:17-bookworm` container with a random password and no volume.
@@ -1958,7 +1995,7 @@ the sprint in every cell matches the PRD.
 
 | Risk / debt | Impact | Mitigation | Addressed by |
 |-------------|--------|------------|--------------|
-| Database session zone not UTC (v1.0.14, C41; DEF-015, #61) | Every query-builder `timestamptz` write and filter shifts: wrong session and token expiry, wrong throttle windows, wrong purges | Migration sets the database default to UTC; integration test through `getDb()` plus a `pg_db_role_setting` check; no code changes the zone (config guard); `restore.sh` re-applies it and `verify.sh` checks it (§5.3, §9.7) | NUT-97 (migration and tests), NUT-98 (outbox `DELETE` back to the query builder), S6 backup enabler (restore steps); [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
+| Database session zone not UTC (v1.0.14, C41; DEF-015, #61) | Every query-builder `timestamptz` write and filter shifts: wrong session and token expiry, wrong throttle windows, wrong purges | Migration sets the database default to UTC; integration test through `getDb()` plus a `pg_db_role_setting` check; no code changes the zone (config guard); `restore.sh` re-applies it and `verify.sh` checks it (§5.3, §9.7) | STORY-01.12 C41 enabler (migration, test, guard; on `master` before the NUT-97 story gate and NUT-98 T4, D-039 (4)), NUT-98 (outbox `DELETE` back to the query builder), STORY-13.03 S6 backup enabler (restore steps); [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
 | Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
 | GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule). **Update 2026-12-15 (v1.0.13, #88):** the binding limit is now job wall time, not minutes. Firefox e2e took 16m17s of 20 min (run 49495335035) and would be killed after about 3 more stories. The §9.2 "CI time budget" sets bands (Warn above 60%, Act above 70% of `timeout-minutes`) and per-engine sharding as the response, with the "CI e2e sharding (PRF-02)" enabler due before the first Sprint 2 story that adds e2e tests merges |
 | IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
@@ -2008,6 +2045,14 @@ architecture already fixes that the write is refused and the stored date is kept
 happen: nothing beyond the block message, sign-out, scheduled deletion (EPIC-13 flow), or a message pointing to
 support? The architecture default, if nothing is decided, is the block message only.
 
+**OQ-ARCH-15 (v1.0.14 amended, C66; owner product-owner with reviewer-security; needed before STORY-02.04 is Ready,
+not a NUT-97 blocker).** AUTH-06 locks per account as well as per IP. Under NUT-97 AC-5 every attempt records its
+`ACCOUNT` row, even when its IP is already over the limit. So one IP can keep a known User ID locked indefinitely
+(a lockout denial of service, threat B1). The architecture recommends refusing an over-limit `IP` before the account
+read, so that a locked IP adds no further `ACCOUNT` rows. This reveals nothing about existence, because no account has
+been read. It is a behaviour change, so it goes into a later story (STORY-02.04 reuses the helper) or a follow-up, never
+as a new NUT-97 AC (D-039 (1)). The architecture default, if nothing is decided, is NUT-97 as written.
+
 **Open questions:** OQ-04 is closed by D-010; the licence evidence is human action H4 (by 22 Dec). OQ-09 file
 formats are as in ADR-006 (by 22 Dec).
 **OQ-ARCH-13: ANSWERED YES in v1.0.10 (Santhosh, 2026-12-13; D-030; PRD v0.8).** On the preview the sign-up form
@@ -2042,18 +2087,24 @@ status and Sentry until launch, and product-manager is told.
 **Issues for other roles**
 - **v1.0.14 (2026-12-15; Jira NUT-1, NUT-97, NUT-98, NUT-117, NUT-119; GitHub #61, #67). Exact lines for the
   scrum-master to add to each story's Dev Context. Quote them; do not re-derive.**
-  - **NUT-97 (STORY-02.05):**
+  - **STORY-01.12 "Database sessions are UTC, enforced" (C41 enabler, 1 pt, EPIC-01; D-039 (4), C64; amended by
+    C66; this text was NUT-97 item 1 before the amendment):**
     1. "**C41, database sessions are UTC (architecture §5.3 'Database time zone', v1.0.14):** this story ships the
        migration `<timestamp>_database_timezone_utc` (one `DO` block: `ALTER DATABASE` current database
        `SET timezone TO 'UTC'`), `tests/integration/database-timezone.test.ts` (`SHOW TIME ZONE` = `UTC` through
        `getDb()` and through a direct connection; `pg_db_role_setting` holds `timezone=UTC`; a query-builder `Date`
        round trip and an `lt` boundary on a `timestamptz` column), and a `tests/config/` guard that no file in
        `src/`, `prisma/` or `scripts/` sets the session zone (`SET TIME ZONE`, `SET timezone`,
-       `set_config('timezone'`, a `TimeZone` or `options=` connection parameter). Task T1."
+       `set_config('timezone'`, a `TimeZone` or `options=` connection parameter). On `master` before the NUT-97 story
+       gate and before NUT-98 T4. If `migrate deploy` is refused on Neon, A-ARCH-14 and C67 apply. `restore.sh` and
+       `verify.sh` are not in this story (STORY-13.03)."
+  - **NUT-97 (STORY-02.05):**
+    1. "**C41 (architecture §5.3 'Database time zone' Placement, D-039 (4)):** this story does **not** ship the C41
+       migration, test or guard. They are STORY-01.12, which must be on `master` before this story's gate."
     2. Replace the Dev Context line "Timestamps: … no raw `timestamptz` SQL until C41 is ruled (D-025 (2))" and the
        AC-17 words "(no raw SQL, so C41 is not needed)" with: "Purge and window counts use the query builder with a
        `Date` cutoff from an injectable `now`; `attempted_at` defaults to `now()`. This is correct because of the C41
-       migration in this story, which must be in the same PR. No raw SQL."
+       enabler STORY-01.12, which is on `master` before this story's gate. No raw SQL."
     3. "**`RATE_LIMIT_HMAC_SECRET` (§8 'The HMAC key'):** add to the **base** env schema, required on every
        `APP_ENV` (not only preview and ci), at least `MIN_AUTH_SECRET_LENGTH`, refused when equal to
        `BETTER_AUTH_SECRET` (message names both variables, never a value). CI makes a throwaway value per job as
@@ -2075,24 +2126,30 @@ status and Sentry until launch, and product-manager is told.
        counts as IPv4; IPv6 cut to /64; a non-IP value counts as missing."
     7. Dependencies line: "A-ARCH-13 is decided (architecture v1.0.14); values are config; no product-manager
        confirmation is needed for Ready."
+    8. "**Login order, G-1 confirmed (§8 'Login throttle order', C66):** `IP` attempt recorded and counted → one
+       indexed `app_user` read by the normalised identifier, without hashing, the same for known and unknown
+       identifiers → `ACCOUNT` attempt recorded and counted (account id when found, else the normalised identifier)
+       → password verification. A throttled refusal makes 0 Argon2id calls (§8 rule 4 amended); every other outcome
+       makes exactly 1." (AC-3, AC-4, AC-5; no new AC.)
   - **NUT-98 (STORY-02.11):**
     1. "**C41 ruling on the D-025 raw `DELETE` (architecture §5.3 'Database time zone' point 5):** rewrite
        `deleteOutboxOlderThan` in `src/server/repositories/email-outbox.ts` with the query builder
        (`emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })`, return `count`). Keep the `days` and `now`
-       validation. Start only after NUT-97 (C41 migration) is on `master`. In `tests/integration/email-outbox.test.ts`,
-       replace the three-zone DEF-015 case with the same boundary rows under the enforced default (the C41 invariant
-       test in NUT-97 guards the root cause). Remove `src/server/repositories/email-outbox.ts` from the C44 raw-SQL
-       call-site allow-list in the same PR, if that guard is already on `master`."
+       validation. Do this (T4) only after STORY-01.12 (C41 migration) is on `master` (D-039 (4)). In
+       `tests/integration/email-outbox.test.ts`, replace the three-zone DEF-015 case with the same boundary rows under
+       the enforced default (the C41 invariant test in STORY-01.12 guards the root cause). Remove
+       `src/server/repositories/email-outbox.ts` from the C44 raw-SQL call-site allow-list in the same PR, if that
+       guard is already on `master`."
     2. "**Register order confirmed (§8, v1.0.14):** Zod → throttle → preview address check → common-password →
        lookups → hash. The attempt row holds only HMACs, so a refused preview address is still 'not saved' (D-030)."
     3. Sources line: "architecture v1.0.14" instead of "v1.0.13 … unchanged since v1.0.10 for this story" (§5.3 point 5
        and §8 'Sign-up throttle' order changed for this story; C45 and C46 are unchanged).
   - **NUT-117 (STORY-02.03):**
     1. Replace "NOT READY until C41 is ruled" with: "**C41 ruled (architecture v1.0.14 §5.3 'Database time zone'):**
-       database sessions are UTC, enforced by NUT-97's migration and invariant test. Better Auth's `expires_at`
+       database sessions are UTC, enforced by STORY-01.12's migration and invariant test. Better Auth's `expires_at`
        writes and any expiry or cooldown filter in this story use the query builder with `Date` values. No raw
-       `timestamptz` SQL and no session-zone change (config guard). NUT-97 must be merged first (it is already a
-       dependency)."
+       `timestamptz` SQL and no session-zone change (config guard). STORY-01.12 and NUT-97 must be merged first
+       (NUT-97 is already a dependency)."
     2. "**C44 guard:** after NUT-98 merges, the raw-SQL call-site allow-list is exactly `src/server/health.ts` and
        `prisma/seed/preview.ts` (D-025 (2) (d) lapsed, §5.3 point 5)."
     3. "**Resend cooldown:** `VERIFY_RESEND` uses the NUT-97 helper; a refusal is `RATE_LIMITED` with `retryAfter` 60
@@ -2104,17 +2161,19 @@ status and Sentry until launch, and product-manager is told.
     2. "**C56:** this story writes no `date_of_birth` after sign-up and creates no credential account outside sign-up,
        so §5.1 rule 2 'Every later write' and §8 rule 2 'Credential accounts created outside sign-up' do not apply.
        If a task changes that, stop: the story is not Ready without quoting them."
-  - **product-owner:** NUT-97 AC-1, AC-9 and AC-17 wording above (items 2 and 5). The S6 backup enabler (§9.7) gains
-    two ACs: `restore.sh` sets the database time zone before `pg_restore`, and `verify.sh` fails unless
-    `SHOW TIME ZONE` = `UTC`.
+  - **product-owner:** NUT-97 AC-1, AC-9 and AC-17 wording above (items 2 and 5). STORY-01.12 per its block above
+    (C64). OQ-ARCH-15 (lockout denial of service, §16). The S6 backup enabler STORY-13.03 (§9.7) gains two ACs:
+    `restore.sh` sets the database time zone before `pg_restore`, and `verify.sh` fails unless `SHOW TIME ZONE` =
+    `UTC`.
   - **qa-engineer:** C44 guard allow-list as above (three files until NUT-98 merges, then two). The session-zone
-    guard sits next to it (NUT-97). The test design for NUT-97 asserts the exact `retryAfter` per key.
+    guard sits next to it (STORY-01.12). The test design for NUT-97 asserts the exact `retryAfter` per key.
   - **orchestrator → Santhosh (C44 standards text, `docs/standards/coding-standards.md` §10):** apply the D-025 (2)
     line now as written. When NUT-98 merges, delete clause "(d) the outbox retention `DELETE` …" and add: "All
     `timestamptz` values go through the query builder; database sessions are UTC (architecture §5.3, C41) and code
     never changes the session zone." Re-confirm `RATE_LIMIT_HMAC_SECRET` in Vercel Preview before the first sync
     after NUT-97 merges.
-  - **master:** C41 met (decision, enforcement and test owner set; the code lands with NUT-97). The D-025 (2)
+  - **master:** C41 met (decision, enforcement and test owner set; the code lands with the C41 enabler STORY-01.12,
+    D-039 (4)). C66 met by this amendment (G-1 in §8 "Login throttle order"; placement in §5.3). The D-025 (2)
     revisit is answered (back to the query builder in NUT-98; the exception lapses when it merges). C45's decision
     part was met in v1.0.9. C55 and C56 were met in v1.0.12, with implementation and hard limits in story DoRs. The
     architect parts of C39 (tree and STD-16) are met here; Santhosh's standards lines remain. Please record D-025's
