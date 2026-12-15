@@ -489,6 +489,9 @@ describe("X-01 (e) the cap is strict under parallel submits", () => {
     ).toBe(created);
     expect(await trueGlobal()).toBe(created);
     // Over-count (fewer than 30) is allowed and recorded; under-count is not possible to observe here.
+    const spread = new Map<string, number>();
+    for (const result of results) spread.set(kind(result), (spread.get(kind(result)) ?? 0) + 1);
+    metric("X-01 (e) 40 parallel from an empty cap: outcomes", JSON.stringify([...spread]));
     metric("X-01 (e) 40 parallel from an empty cap: users created", created);
     metric("X-01 (e) 40 parallel from an empty cap: peak transient true GLOBAL rows", peak);
   });
