@@ -582,6 +582,22 @@ DEF-005 is **not** in the pass: it is deferred (C29). Performance is not re-run,
 **Deferred Minors:** QLT-07, QLT-08 (and SEC-06 residual = QLT-08) → #41 tech debt. Optional: 1 s-delay AC8-13b variant to discriminate on Firefox/WebKit (QA offer) → #41.
 **C35:** closed on merge of PR #44.
 
+## Story gate (lean: G6 + G7) — DEF-024 / NUT-111 / PR #85 (Sev-2 fix-forward of NUT-19 M4, test-only) — 2026-12-14
+
+**Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 832bd32.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Defect + root cause | Master push run 49335651201 red: (1) WebKit keyboard-date helper picked one route from a sanitisation probe, Linux WebKit needs `MM/DD/YYYY`; (2) Gitleaks generic-api-key on a synthetic fixture (NUT-19 SEC-06); (3) AC6-05 race found on the PR | `docs/07-qa/defects/DEF-024-*.md`; NUT-111, #84 |
+| G5 lint/type/unit + targeted e2e | QA: eslint, prettier, tsc clean; vitest 53 + 7; locked 3-engine QLT-03 6/6 (Windows); Linux Playwright 1.65.2 image probe 3 engines × 4 dates | PR #85 comments |
+| 4 reviewer verdicts | standards AWC, quality AWC (QLT-01/02 fixed in 832bd32), performance APPROVE, security AWC | `docs/06-reviews/NUT-111/*.md` |
+| Open Blocker/Critical/Major | 0 | same |
+| CI | Green, run 49363439462 at 832bd32 (PR CI is chromium-only; Linux WebKit first runs on the master push, QLT-04) | PR #85 |
+| Rebuttal pending | None | — |
+
+**Deferred:** STD-02 (named constant for the 750 ms route window) → #83. Security SEC-02 (PR Gitleaks scans first 30 commits) → #86. SEC-01 (quoted value in NUT-19 security report) redacted 3dbbf6b.
+**After merge:** the master push run must be green on 3 engines + Gitleaks; that closes NUT-19 M4 and DEF-024. If a QLT-03 WebKit test fails, DEF-024 reopens (Sev-2, no other merge).
+
 ## Story gate (lean: G6 + G7) — C51 / PR #78 (NUT-18 gate condition, #70, test/CI-only) — 2026-12-14
 
 **Decision:** GO — auto-pass (lean rule), recorded by orchestrator. **Head:** 0d7eb58.
