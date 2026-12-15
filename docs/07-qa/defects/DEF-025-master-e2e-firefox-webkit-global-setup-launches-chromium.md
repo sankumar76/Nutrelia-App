@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (master CI red; two of three engines cannot run a single test; no change to application behaviour) |
 | Priority | P1 (D-022: no further merge until fixed forward) |
 | Type | Test / CI (test harness and workflow; no product defect) |
-| Status | New |
+| Status | Fixed, verification pending master push run |
 | Tracking | Jira NUT-112, GitHub issue #89 |
 | Found by / date | qa-engineer, 2026-12-15 (reported by the orchestrator from the M4 run) |
 | Build / commit | `0879e4b` on `master` |
@@ -42,5 +42,6 @@ Error: browserType.launch: Executable doesn't exist at
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
+| Fixed | developer | 2026-12-15 | `7c62468` on `fix/NUT-112-global-setup-browser` (PR #90); unit test `tests/e2e-harness/global-setup-browser.test.ts` |
+| Checked by QA | qa-engineer | 2026-12-15 | `docs/07-qa/NUT-112-test-report.md`: unit test 8 of 8, fix read and accepted; own WebKit-only run passes the launch but hits the 5 s URL wait in `registerThroughForm` on a loaded machine (O-1) |
 | Verified | qa-engineer | | master push run on the fix commit: all three `e2e` jobs and `quality` / `security` green; Sprint 1 regression re-based on that commit |
