@@ -104,7 +104,7 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
     await expect(formAlert(page)).toHaveText(LOCK_TEXT);
     await identifierInput(page).focus();
     const reached: string[] = [];
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 2; step += 1) {
       await page.keyboard.press("Tab");
       reached.push(
         await page.evaluate(() => {
@@ -113,8 +113,9 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
         }),
       );
     }
-    expect(reached.join("|")).not.toContain("INPUT:");
-    expect(reached.some((entry) => entry === `BUTTON:${login.submit}`)).toBe(true);
+    // UX 4.7.2 Tab order: User ID, (password skipped while disabled), Log in, then the page link.
+    // Show password is disabled too (QLT-05), so the first stop after User ID is the Log in button.
+    expect(reached).toEqual([`BUTTON:${login.submit}`, "A:Create an account"]);
   });
 });
 
