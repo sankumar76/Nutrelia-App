@@ -1224,4 +1224,47 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 | F5 PR CI green on final head | ⏳ | verified by orchestrator before the merge |
 | F6 master push run green on 3 engines | ⏳ | after the merge; then QA verifies DEF-025 and DEF-026 and the D-022 stop lifts; F7 if red |
 
-**Deferred to #88 (tech debt):** STD-01 (AC7-01b layer/declaration set), STD-02 (fixture style constant), STD-03 (`current` → `lastRecorded`), QLT-01 (initial recorder value), QLT-02 (= STD-01 layer check), QLT-04 (stale comments), QLT-05 (time/month/week inputs if ever used). Before G8: Santhosh's Safari check on Date of birth (D-036).
+**Deferred to #88 (tech debt):** STD-01 (AC7-01b layer/declaration set), STD-02 (fixture style constant), STD-03 (`current` → `lastRecorded`), QLT-01 (initial recorder value), QLT-02 (= STD-01 layer check), QLT-04 (stale comments), QLT-05 (time/month/week inputs if ever used). Before G8: Santhosh's Safari check on Date of birth (D-036). _(Passed on an iPhone 2026-12-15, closed at CR Sprint 1, D-037.)_
+
+## CR – Customer Review — Sprint 1 — 2026-12-15
+
+- **Decision:** **APPROVED** by the customer → CR **GO** (recorded)
+- **Decided by:** Santhosh (customer reviewer)  ·  **Recorded by:** master  ·  **Human override:** none  ·  **Jira:** NUT-1 15132
+- **Attempt:** 1
+- **Artefacts evaluated:**
+  - `docs/08-sprint-reviews/sprint-01-feedback.md` (filled in 2026-12-15; overall decision APPROVED, confirmed by Santhosh in the session).
+  - `docs/08-sprint-reviews/sprint-01-review.md` (46460d4).
+  - `docs/07-qa/sprint-01-regression.md`.
+  - `docs/07-qa/c23-hosted-checks.md` (20ec6e4).
+  - The story gates for NUT-11..19 and the fix-forwards NUT-112 / NUT-113 in this log.
+  - The delivery lead's statements of 2026-12-15, relayed by the orchestrator. Master did not see the Vercel settings first-hand (D-002a).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| CR-1 | Customer answer exists (APPROVED or CHANGES), never assumed | ✱ | ✅ APPROVED | Feedback file "Overall decision"; Santhosh in the session 2026-12-15 (3 days before the reply-by date, Fri 18 Dec) |
+| CR-2 | A decision for every sprint story | ✱ | ✅ 9/9 ACCEPT | Feedback "Story by story": NUT-11..19 all ACCEPT, no comments |
+| CR-3 | Feedback triaged into defects, change requests or ideas, with backlog IDs | ✱ | ✅ nothing to triage | "Problems found: None"; "New ideas: None"; "Anything else: None". Q29 answered **A**, which is a decision (D-038 → C62, routed ux-expert → product-manager → S2 backlog; UX spec 0.9.3 §4.6 already written) |
+| CR-4 | Increment evidence: every story Done through its story gate; sprint regression green; no open Sev-1/2 | ✱ | ✅ | Board (9/9 Done); `master` = `sprint/01` = `e3c4df7`, push run 49495335035 green on 3 engines; open defects Sev-3/4 only (regression report) |
+| CR-5 | C59 (d) owner checklist (C47 for the `fa4ef99` sync; D-032 (5); no READY Production deployment) | ✱ | ✅ all YES | Feedback "Owner checklist" (5 × YES); also C59 (a)–(c) and C48 confirmed |
+| CR-6 | C48 demo password | — | ✅ | Re-set 2026-12-15. The first value failed the env rule (≥ 16 characters with a letter and a number); the second value was accepted; build READY. No value recorded anywhere |
+| CR-7 | Human checks | — | ✅ | NUT-16 H-01..H-05 pass; NUT-19 H-01..H-03 pass; Safari DOB focus ring (D-036, DEF-026) pass on an iPhone (build commit not recorded; the fix is proven on CI Linux WebKit, run 49495335035) |
+| CR-8 | C19 (NUT-11 SEC-10) | — | ✅ close | `c23-hosted-checks.md` §1: the `/abc/` 308 carries `Strict-Transport-Security` |
+| CR-9 | C23 hosted checks (NUT-12) | — | ⚠️ narrowed | Pass: H-01 (log order, no secrets), QLT-10, SEC-12 ("Enable access to System Environment Variables"), hosted Production refusal (D-034 build log). H-09 n/a. **H-02..H-08 no evidence** (never asked; not failed) → narrowed condition below. The feedback row "refusal message" (`NEXT_NO_VERSION`) is from an unrelated build and is not counted |
+| CR-10 | Sprint 2 start rule (D-020): S1 closed and H3 done | — | ✅ | S1 closed 2026-12-15; H3: `RESEND_API_KEY` and `EMAIL_FROM` in Vercel Preview, `EMAIL_TRANSPORT` stays `outbox` (C59 (a)) |
+| CR-11 | Sprint branch merged to base after APPROVED (delivery-methods §4.6) | — | ✅ nothing to merge | `sprint/01` = `master` = `e3c4df7` |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C47 | Santhosh; product-owner | Vercel project; review packages | Re-confirmed for the `fa4ef99` sync (YES, 2026-12-15) | **Met for the Sprint 1 package.** Recurring: the Sprint 2 package and every fork sync with mail or auth code |
+| C48 | Santhosh; product-owner; orchestrator | Vercel Preview vars | D-032 (5) and demo password confirmed for Sprint 1 | **Open** until the sign-up throttle and AUTH-06 are on `master` |
+| C59 | Santhosh | Vercel Preview env; review package | (d) all three ticks YES | **(d) met.** (a)–(c) open until C45 and the C42 purge are on `master` and synced |
+| C19 | qa-engineer | `docs/07-qa/c23-hosted-checks.md`; #14 | HSTS on the 308 recorded (present) | **Closed** 2026-12-15. #14 stays open for QLT-12 / C21 |
+| C23 | **Santhosh** runs, qa-engineer records | Vercel / Neon settings; `c23-hosted-checks.md`; `NUT-12-test-report.md` | **Narrowed to H-02..H-08** (Build Command not overridden; region `sin1`; `/api/health` ok; ok again after 5+ min idle; second build "No pending migrations"; Neon `_prisma_migrations` matches the synced commit's migrations; `DATABASE_URL` (`-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview). Product-owner adds these rows to the Sprint 2 package and rewords the "refusal message" row | Before the first fork sync carrying a Sprint 2 migration, at the latest with the Sprint 2 review package; hard limit G8. Does not block story gates (D-019 (1)) |
+| Pre-G8 Safari check | Santhosh | — | Passed on an iPhone | **Closed** (D-036 item) |
+| H3 | Santhosh | Vercel Preview | Resend key and sender stored | **Done** 2026-12-15 |
+| C62 (new) | ux-expert → product-manager → scrum-master → developer; qa-engineer | `ux-spec.md` 0.9.3 §4.6; S2 backlog; input component and tests | D-038 (Q29 = A): 16 px field text below 768 px, 14 px from 768 px; tests updated deliberately, never removed or loosened | In the S2 backlog when the S2 plan is Ready (with C49); implemented before the first S2 form with phone layout. If it leaves S2, product-manager re-plans it, never a silent drop |
+
+**Risks registered:** none new. Notes on RISK-006 (feedback in time; trigger not hit), RISK-008 (H3 done), RISK-020 (C47 and no READY Production deployment confirmed) and RISK-021 (C48 confirmations). Scores unchanged.
+**Decisions recorded:** D-037 (CR, C19, C23), D-038 (Q29).
+**Rationale:** The customer answered APPROVED with every story accepted, so master records the decision and does not judge it (delivery-methods §4). All mandatory CR items hold. The only open evidence (C23 H-02..H-08) duplicates local and CI proof, so it becomes a dated owner action, not a stop. **Effect on schedule:** Sprint 2 planning starts now. Before S2 starts: C8 (Thu 17 Dec, settles the 19 Jan question, D-021), C49 (blocks S2 plan Ready) and C54 (a).
