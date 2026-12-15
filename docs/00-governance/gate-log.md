@@ -1208,3 +1208,20 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Also recorded:** human check before G8 — if Santhosh has a Safari device, Tab to Date of birth on `/register` and confirm the ring (added next to H-02 / H-05). **Pattern:** Windows WebKit is not representative for date inputs (second time after DEF-024's QLT-03 keyboard-date failures); QA treats Linux CI as the WebKit authority for date controls.
 **Risks:** no new risk; RISK-018 live until F6.
 **Decisions recorded:** D-036.
+
+## Story gate (lean: G6 + G7) — DEF-026 / NUT-113 / PR #92 (fix-forward under D-036) — 2026-12-15
+
+**Decision: GO — auto-pass (lean rule), recorded by orchestrator under D-036 (3).** Merge only after F5 (PR CI green on 7f729c7); F6 follows the merge.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Four reviews, 0 Blocker/Critical/Major | ✅ | security APPROVE (Info 2), performance APPROVE (Info 2), quality AWC (Minor 2, Info 3), standards AWC (Minor 3, Info 2); `docs/06-reviews/NUT-113/` |
+| F1 date rule values, layer, base rule byte-identical, AC7-01b | ✅ | standards report (F1 PASS) |
+| F2 recorder reconciles only when focusin did not fire; nothing widened | ✅ | quality report (F2 PASS); QLT-03 answers the focusout duplicate question (fails loudly, cannot mask) |
+| F3 fixture negative fails without the rule | ✅ | developer Docker Linux WebKit control (PR #92 Dev Record) |
+| F4 UX confirmation | ✅ | ux-expert, NUT-112 comment 15081 |
+| QA | ✅ ACCEPT | `docs/07-qa/NUT-113-test-report.md` (qa/NUT-1-sprint-01-regression 1355904); unit 226/226 |
+| F5 PR CI green on final head | ⏳ | verified by orchestrator before the merge |
+| F6 master push run green on 3 engines | ⏳ | after the merge; then QA verifies DEF-025 and DEF-026 and the D-022 stop lifts; F7 if red |
+
+**Deferred to #88 (tech debt):** STD-01 (AC7-01b layer/declaration set), STD-02 (fixture style constant), STD-03 (`current` → `lastRecorded`), QLT-01 (initial recorder value), QLT-02 (= STD-01 layer check), QLT-04 (stale comments), QLT-05 (time/month/week inputs if ever used). Before G8: Santhosh's Safari check on Date of birth (D-036).
