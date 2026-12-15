@@ -20,7 +20,8 @@
 | Rank | Story | Jira | Pts | Lane | Depends on | Carries |
 |------|-------|------|-----|------|-----------|---------|
 | 0 | STORY-01.11 CI e2e sharding (PRF-02), enabler | NUT-114 | 1 | B first | none | architecture v1.0.13 §9.2; #88; **must merge before any S2 story that adds e2e tests merges**. Displaces STORY-06.01 (PO rule) |
-| 1 | STORY-02.05 Login lockout and sign-up throttle (AUTH-06, SEC-01) | NUT-97 | 8 | A | C54 (a) not needed; `RATE_LIMIT_HMAC_SECRET` already in Preview (H2, D-016, to re-confirm) | **C48/HS-5 exit, C49**, PRF-02 `transaction: true`, #74 list size decision, RISK-021 |
+| 1 | STORY-02.05 Login lockout and sign-up throttle (AUTH-06, SEC-01) | NUT-97 | 8 | A | NUT-114 first; C54 (a) PR #95 before any merge (D-039 (3)); NUT-149 (C41) before its gate; `RATE_LIMIT_HMAC_SECRET` in Preview (H2, D-016) re-confirmed by Santhosh (C67) | **C48/HS-5 exit, C49**, PRF-02 `transaction: true`, #74 list size decision, RISK-021 |
+| 1a | STORY-01.12 Database sessions are UTC, enforced (C41 enabler, D-039 (4), C64) | NUT-149 | 1 | A, parallel with NUT-97 T1 to T5 | PR #95 merged in | Blocks the NUT-97 story gate, NUT-98 T4 (NUT-134) and NUT-117. 5 ACs; fallback if Neon owner rights fail (A-ARCH-14): C67 |
 | 2 | STORY-02.12 Required-field convention R-1 (+ sub-task NUT-108) | NUT-107 | 2 | B | NUT-16 (Done) | **C60** (G8 blocker): empty both waiver sets, fix QLT-18 and QLT-19 |
 | 3 | STORY-01.10 Field text 16 px below 768 px (Q29 = A) | NUT-115 | 2 | B, together with 02.12 | NUT-14 | **C62**, D-038, ux-spec 0.9.3 section 4.6 |
 | 4 | STORY-02.11 Preview outbox hardening (enabler) | NUT-98 | 8 | A, after 02.05 | NUT-13 (Done); 02.05 merged (same `registerAction`) | **C45, C42 purge, C46**, C47, **C59 exit**, HS-1 to HS-3 |
