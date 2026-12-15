@@ -343,10 +343,10 @@ describe("X-08 figures for reviewer-performance (recorded, not asserted)", () =>
         })),
       });
     }
-    await app.db.$executeRawUnsafe("ANALYZE auth_attempt");
-    const plan = await app.db.$queryRawUnsafe<{ "QUERY PLAN": string }[]>(
-      `EXPLAIN SELECT count(*) FROM auth_attempt WHERE action = 'LOGIN' AND key_type = 'ACCOUNT' AND key_hash = 'bulk-7' AND attempted_at > now() - interval '15 minutes' AND success = false`,
-    );
+    await app.db.$executeRaw`ANALYZE auth_attempt`;
+    const plan = await app.db.$queryRaw<
+      { "QUERY PLAN": string }[]
+    >`EXPLAIN SELECT count(*) FROM auth_attempt WHERE action = 'LOGIN' AND key_type = 'ACCOUNT' AND key_hash = ${"bulk-7"} AND attempted_at > now() - interval '15 minutes' AND success = false`;
     const text = plan.map((line) => line["QUERY PLAN"]).join("\n");
     metric("X-08 plan at 50k rows", text.replaceAll("\n", " | "));
     expect(text).toContain("idx_auth_attempt_action_key_type_key_hash_attempted_at");
