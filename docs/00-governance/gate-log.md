@@ -1100,3 +1100,56 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - All four reviewers approve, nothing Major or above is open, all nine ACs pass with independent oracles and 3-engine e2e, and no production code changed after the reviewed head.
 - The one control not yet exercised (Sentry scrubbing) cannot act until a dependency that does not exist arrives; a tracked tripwire plus a merge hard stop is the proportionate control, cheaper and safer than another CI round that delays NUT-16.
 - The remaining Minors are design and convention items with no user, data or security effect today; each has an owner and a trigger before the code they guard changes again.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.06 · NUT-16 — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). **The merge may proceed only once PR CI is green on `c7720da`** (M1; the orchestrator verifies it). New conditions C60, C61. **C58 is met and closes on the merge.**
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** the `test.fail` waiver for the R-1 gap needs a D-022 ruling; the WebKit load timeouts and an unnamed first-run Vitest failure needed a ruling; C58 was due here; PR CI on the final head was still running.
+- **Artefacts evaluated:**
+  - [PR #71](https://github.com/sankumar76/Nutrelia-App/pull/71) at `c7720da`, `OPEN`, `MERGEABLE`. `c7720da` = `f78e81b` + QA commits `07d8258` and `c7720da`. `git diff f78e81b c7720da -- e2e tests`: two `test.slow()` lines in QA's own sweeps and one test title (STD-14); no assertion changed. `git diff ab170da c7720da -- src .github package.json`: empty, so the performance and security round 2 reviews still cover every non-test file; the PR touches no `src/`.
+  - **CI:** run 49437649410 on `f78e81b` **success** (quality, security, e2e chromium). Run 49476610767 on `c7720da`: `security` success, `quality` in progress at decision time (`gh run view`). `master` push run 49425712379 on `fa4ef99` green on 3 engines (2,060 / 0).
+  - `docs/06-reviews/NUT-16/{standards-r3,quality-r3,performance-r2,security-r2,consolidated-r2}.md` (status branch). `docs/07-qa/NUT-16-test-report.md` at `c7720da`. Jira NUT-16 (In Review), NUT-107 / NUT-108 (To Do), NUT-96 (DEF-023, To Do). `docs/03-ux/ux-spec.md` §4.5 (0.9.2, `e1fe4ef`).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | standards r3 AWC and quality r3 AWC at `f78e81b`; performance r2 AWC and security r2 APPROVE at `ab170da` (no non-test change since, above) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four count tables: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | QLT-12 (Major, waiver covered all form rows) fixed: two pinned sets `{"/register","/login"}` (`e2e/routes.ts:98-99`, pinned by `tests/e2e-harness/routes.test.ts:91-92`). PRF-01 (Major, CI job timeout) fixed (per-browser matrix, `ci.yml:89-97`) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-18 `e2e/support/forms.ts:49`; STD-14 `tests/e2e-harness/routes.test.ts:12`; PRF-01 `ci.yml:89-97` |
+| G6-5 | Post-review change reviewed | | ✅ | After `f78e81b`: QA docs, `test.slow()` ×2 (time budget only) and a title. Materiality bar: no re-review |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | QA report: AC-1..AC-7 pass on 3 engines; mutation set 8/8 caught; AC-6 sample row lists 18 tests; AC-7 CI wiring parsed and probed (PR #87) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | No defect raised. DEF-024 Verified (`fa4ef99`), DEF-013 Closed. DEF-023 (Sev-4) open, not in this story's files |
+| G7-3 | Regression recorded and green | ✱ | ✅ with ruling | Round 2 on `f78e81b`: Chromium and Firefox 534/0; WebKit 508 + 6 load timeouts in register/login specs (ruling 2); `npm test` 3,146/0 on the second full run, 1 unnamed file failure on the first (ruling 3); tsc, lint green; developer locked run 1,410/0. CI-representative: `master` 3 engines green; PR CI on `c7720da` = M1 |
+| G7-4 | Exploratory notes | | ✅ | Report "Exploratory" and O-1..O-6, gaps stated |
+| G7-5 | Accessibility (UI) | | ⚠️ | The story is the a11y baseline: axe 0 serious/critical across the matrix, keyboard walk, reduced motion, R-1 rule. H-05 (high contrast) **passed** (Santhosh, 2026-12-15). H-01..H-04 and the screen-reader pass (AC4-10) have no result: human checks before G8 (same pattern as NUT-17/18/19) |
+| X-1 | Previous rulings applied | | ✅ | D-022 (ruling 1), D-023 / D-024 (6) (rulings 2–3), D-017 scope (PR changes only story files plus QA docs), D-012a not affected (no UI code) |
+| C58 | Due at this gate | | ✅ met | UX ruling ux-spec §4.5 R-1 / R-2 (`e1fe4ef`); R-1 rule in the registry (`e2e/required-fields.spec.ts`, every form row); R-2 reuse rule in `README.md:179`; DEF-021 side effect confirmed acceptable (R-2 (a)). Closes on the merge |
+
+**Rulings (D-035)**
+1. **The R-1 `test.fail` waiver is allowed under D-022 — C60.** D-022 forbids hiding a red result to get a merge through. This gap is deterministic, was ruled before the story (UX §4.5, C58), is owned by named stories (NUT-107 line, NUT-108 `aria-required`, hard limit G8), and is a tripwire: when a form is fixed its test passes unexpectedly and fails the run. Conditions: the two sets stay exactly `{"/register","/login"}` and adding a path needs a master ruling; NUT-107 / NUT-108 DoD removes the paths, updates the pin test and fixes QLT-18; **G8 is blocked while either set is non-empty**. **Not a precedent:** any other expected-failure marker for a non-defect gap needs its own master ruling (the NUT-15 rule — markers only for deferred, conditioned defects naming their condition — otherwise stands).
+2. **The WebKit load timeouts are the DEF-023 family (NUT-96, #75, Sev-4, test type), not a known failure under D-023.** All six are 30 s timeouts with no failed assertion, in register/login specs of other stories (`nut-18-login-a11y`, `nut-19-qa-age-gate`) plus QA sweeps that pass with `test.slow()`, on a loaded shared machine; these specs pass in the CI-representative `master` 3-engine run. `test.slow()` extends time only and is accepted. C61: QA adds the two specs to DEF-023's scope. If the M4 push run shows the same timeout twice, D-023 makes it a known failure and D-022 stops further merges.
+3. **The first-run Vitest failure is not a known failure (D-023).** It occurred once, is unnamed (output truncated), did not recur in the second full run (140/140 files), and the two suspect files pass alone (60/60). The CI `quality` job runs the suite on `c7720da` and is part of M1. If any Vitest file fails in a CI run, the orchestrator names it and QA raises a defect. Process note for QA: keep the full test output in `.claude/tmp/` so a failure can always be named.
+4. **C58 is met** (table). QLT-18 (Minor) and QLT-19 (Info) go to NUT-107 / NUT-108 Dev Context; PRF-02 (Minor) stays with the architect under RISK-014. All three are tracked in [#88](https://github.com/sankumar76/Nutrelia-App/issues/88) (`tech-debt`).
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** PR CI run 49476610767 (or a later run) on **`c7720da`** completes **green** on `quality`, `security` and `e2e (chromium)`, and the PR stays `MERGEABLE`. **No merge before this.** A DEF-023-type load timeout may be re-run once; a product or assertion failure goes back to the developer and returns to master.
+- **M2:** consolidated PR comment (`PR_REVIEW_STYLE = summary`); labels `review:standards-approved`, `review:quality-approved`, `review:performance-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(a11y): four-width checks and accessibility baseline (DS-01) [NUT-16]` or the developer's Conventional Commit equivalent naming NUT-16.
+- **M4:** watch the first `master` push run (3 engines, RISK-018). Red after its retry → Sev-2 against NUT-16, fix forward before any other merge (D-022). The Sprint 1 review package names a commit whose push run is green.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C60 | scrum-master (Dev Context / DoD) → developer; reviewer-quality (check) | NUT-107, NUT-108; `e2e/routes.ts:98-99`; `tests/e2e-harness/routes.test.ts`; `e2e/support/forms.ts:49`; #88 | DoD: remove `/register` and `/login` from `R1_LINE_GAP_PATHS` (NUT-107) and `R1_ARIA_GAP_PATHS` (NUT-108); update the pin test; fix QLT-18 (visibility must reject `sr-only`) and QLT-19 if a server-action form exists. Until then the sets never grow without a master ruling | NUT-107 / NUT-108 story gates; **G8 blocked while either set is non-empty** |
+| C61 | qa-engineer | `docs/07-qa/defects/DEF-023-*.md`; NUT-96; #75 | Add `nut-18-login-a11y` and `nut-19-qa-age-gate` WebKit 30 s load timeouts to DEF-023's scope with the NUT-16 round 2 evidence | With the DEF-023 fix; before G8 |
+
+**Closed:** C58 (on the merge).
+**Accepted and deferred, no action before merge:** #88 (QLT-18, QLT-19, PRF-02). DEF-023 stays under #75. Human checks before G8: H-01..H-04, screen-reader pass (AC4-10).
+**Risks:** no new risk. RISK-018 applies to M4; RISK-014 carries PRF-02.
+**Decisions recorded:** D-035.
+
+**Rationale:**
+- Every reviewer approves, no Major or above is open, all seven ACs pass on three engines with independent oracles and a mutation set, and nothing outside tests, CI and docs changes in this PR.
+- The waiver documents a ruled, owned gap and fails loudly when the gap closes; blocking the baseline story on another story's code would cost a sprint-1 cycle and protect nothing.
+- The only open evidence is CI on the final head; it is made a merge step rather than a reason to wait, as at NUT-19.
