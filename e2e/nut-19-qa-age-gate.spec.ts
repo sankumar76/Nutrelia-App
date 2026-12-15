@@ -359,30 +359,54 @@ test.describe("AC8-01 to AC8-06 the block state, for keyboard and screen-reader 
   });
 });
 
+type DateRoute = "segments" | "separated-segments" | "text";
+
+/** Puts the route that worked in the test report, so a CI run shows what each engine did. */
+function recordRoute(route: DateRoute): void {
+  test.info().annotations.push({ type: "date-route", description: route });
+}
+
 /**
- * Types a date the way a person does. A browser with a real date control (Chromium, Firefox; Safari)
- * has month, day and year segments: the digits go through them in the pinned en-US order. A browser
- * that treats type="date" as plain text (the Playwright WebKit build; detected by a value the control
- * does not sanitize, not by the browser name) gets the ISO text typed, which is what a person sees
- * there. Either way the keyboard types it and `fill()` is not used.
+ * Types a date the way a person does, with the keyboard; `fill()` is not used to enter it. Engines take
+ * the keys differently, so the routes are tried in turn and each is checked against the value the page
+ * reports. The test then asserts the same exact value as before, so a route that does not produce the
+ * intended date can never pass:
+ *  - "segments": the digits straight through month, day and year (en-US order; Chromium, Firefox);
+ *  - "separated-segments": the same with "/" between the parts, which is how a person types a US date
+ *    and the only way WebKit on Linux moves from one segment to the next (measured on the Playwright
+ *    Linux image: without the separators that engine leaves the value empty);
+ *  - "text": the ISO text typed into a control that takes plain text (Playwright WebKit on Windows).
+ * The engine is never chosen by name. A failure lists every route and the value it left, so a CI log
+ * shows what the engine did.
  */
-async function typeDate(page: Page, iso: string): Promise<"segments" | "text"> {
+async function typeDate(page: Page, iso: string): Promise<DateRoute> {
   const field = dateField(page);
-  const sanitizes = await field.evaluate((el: HTMLInputElement) => {
-    el.value = "not-a-date";
-    const kept = el.value !== "";
-    el.value = "";
-    return !kept;
-  });
-  await field.click();
-  if (sanitizes) {
-    const [y = "", m = "", d = ""] = iso.split("-");
-    await page.keyboard.type(`${m}${d}${y}`);
-    return "segments";
+  const [y = "", m = "", d = ""] = iso.split("-");
+  const routes: { name: DateRoute; select: boolean; keys: string }[] = [
+    { name: "segments", select: false, keys: `${m}${d}${y}` },
+    { name: "separated-segments", select: false, keys: `${m}/${d}/${y}` },
+    { name: "text", select: true, keys: iso },
+  ];
+  const seen: string[] = [];
+  for (const route of routes) {
+    // Reset only the control between routes (what is typed never goes through fill()).
+    await field.evaluate((el: HTMLInputElement) => {
+      el.value = "";
+    });
+    await field.click();
+    if (route.select) await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(route.keys);
+    const matched = await expect
+      .poll(() => field.inputValue(), { timeout: 750 })
+      .toBe(iso)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (matched) return route.name;
+    seen.push(`${route.name}: "${await field.inputValue()}"`);
   }
-  await page.keyboard.press("Control+A");
-  await page.keyboard.type(iso);
-  return "text";
+  throw new Error(`typing ${iso} left no matching value (${seen.join("; ")})`);
 }
 
 test.describe("QLT-03 the date typed with the keyboard, not set with fill()", () => {
@@ -393,7 +417,7 @@ test.describe("QLT-03 the date typed with the keyboard, not set with fill()", ()
     await openRegister(page);
     const credentials = { ...uniqueCredentials("qa19t"), dateOfBirth: "" };
     await fillRegisterForm(page, credentials);
-    await typeDate(page, dob);
+    recordRoute(await typeDate(page, dob));
     await expect(dateField(page)).toHaveValue(dob);
     await submit(page);
     await expect(page).toHaveURL(DIARY_URL);
@@ -403,7 +427,7 @@ test.describe("QLT-03 the date typed with the keyboard, not set with fill()", ()
     const target = addDays(eighteenToday(), 1);
     await openRegister(page);
     await fillRegisterForm(page, { ...uniqueCredentials("qa19t"), dateOfBirth: "" });
-    await typeDate(page, target);
+    recordRoute(await typeDate(page, target));
     await expect(dateField(page)).toHaveValue(target);
     await submit(page);
     await expect(formAlert(page)).toHaveText(BLOCK);

@@ -4,3 +4,9 @@
 # add a pattern or a path here.
 d391c83860d461d3e8b0619f69236316a0309527:tests/scripts/nfr/commands.test.ts:generic-api-key:21
 d391c83860d461d3e8b0619f69236316a0309527:tests/scripts/nfr/session.test.ts:generic-api-key:16
+
+# DEF-024 (NUT-111): one finding of the squash commit 4ea7415 of NUT-19 (PR #80): a synthetic Better Auth
+# secret in a test fixture (security review SEC-06) that opens nothing. The fixture now uses the shared
+# low-entropy TEST_AUTH_SECRET; the commit stays in master history, so its exact fingerprint is listed.
+# Do not add a pattern or a path here.
+4ea74151ade00e1d7239d776976ab6faab0daafe:tests/integration/age-gate-atomic.test.ts:generic-api-key:28
