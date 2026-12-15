@@ -1153,3 +1153,35 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - Every reviewer approves, no Major or above is open, all seven ACs pass on three engines with independent oracles and a mutation set, and nothing outside tests, CI and docs changes in this PR.
 - The waiver documents a ruled, owned gap and fails loudly when the gap closes; blocking the baseline story on another story's code would cost a sprint-1 cycle and protect nothing.
 - The only open evidence is CI on the final head; it is made a merge step rather than a reason to wait, as at NUT-19.
+
+## Story gate (lean: G6 + G7) — DEF-025 / NUT-112 / PR #90 (Sev-2 fix-forward of NUT-16 M4, test-harness only) — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). Merge after M1; M2 and M3 decide whether DEF-025 closes. No new condition number; deferred Minors go to #88.
+- **Decided by:** master (HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass:** QA status PARTIAL (negative control V-4 not run, permission denied and not worked around) and an open observation (O-1) on the very path the fix newly exercises.
+- **Evidence:** `master` push run 49478333992 on `0879e4b`: `e2e (firefox)` and `e2e (webkit)` failed in global setup (`e2e/global-setup.ts:18` always launched Chromium; per-browser jobs install only their own browser); chromium, quality, security green. [PR #90](https://github.com/sankumar76/Nutrelia-App/pull/90) at `7c62468`, `MERGEABLE`, files `e2e/global-setup.ts` (+6 −3) and `tests/e2e-harness/global-setup-browser.test.ts` (new, 8 cases); `playwright.config.ts` unchanged. PR CI: quality and security success, `e2e (chromium)` in progress at decision time. Reviews `docs/06-reviews/NUT-112/*.md` (`053c4bc`), all at `7c62468`. QA `docs/07-qa/NUT-112-test-report.md` on `qa/NUT-1-sprint-01-regression` `327f042`.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | security APPROVE, performance APPROVE, quality AWC, standards AWC |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | 0/0/0 in all four; Minors QLT-01, STD-01, STD-02 |
+| G6-3 | Majors fixed or accepted | | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | e.g. `e2e/global-setup.ts:19-20` |
+| G7-1 | Fix verified with evidence | ✱ | ✅ | V-1..V-3 pass (scope, code, unit 8/8). Developer proof on browser-only installs: Chromium 10 pass; Firefox 7 + 3 skip; WebKit 7 + 3 skip (2 workers); control run of the old code reproduced the CI error (`wt-fix-m4/.claude/tmp/proof.log`). V-4 (QA's own negative control) not run; the developer's control is accepted in its place. The final proof is the 3-engine push run (M2) |
+| G7-2 | No open Sev-1/Sev-2 other than the one fixed | ✱ | ✅ | DEF-025 is the Sev-2 being fixed; no new defect |
+| G7-3 | Regression | ✱ | ⚠️ → M2 | PR CI runs Chromium only; Firefox/WebKit global setup can be proven on CI only by the push run. QA V-5: two 1-worker WebKit runs on a loaded machine (4.57–7.55 GB free) got past the launch but stopped at the 5 s URL wait in `registerThroughForm` (`e2e/support/auth.ts:143`) — O-1 |
+| X-1 | Previous rulings | | ✅ | D-022: this is the fix-forward that unblocks merges; no other merge until M2 is green. D-023: QA's V-5 runs were under heavy load, so they are not CI-representative and do not make O-1 a known failure |
+
+**Rulings**
+1. **O-1 is a real risk, not yet a defect.** Until this fix, CI never ran the registration in Firefox or WebKit (global setup always used Chromium), so `auth.ts:143` (5 s wait for `/diary/<date>`) is exercised there for the first time by M2. Widening that wait now would need a new head and a review round for a failure not seen in a representative run; the developer's 2-worker WebKit and Firefox runs passed it. Decided: let M2 prove it, with the fix path pre-recorded (M3).
+2. **QLT-01, STD-01, STD-02 (Minor) and QLT-02 (Info) are deferred to [#88](https://github.com/sankumar76/Nutrelia-App/issues/88).** No user, data or CI-correctness effect; the push run is the integration test QLT-01 asks for. PRF-01 (Info): the orchestrator records the per-browser job times of the M2 run on #88 for the architect's PRF-02 / RISK-014 budget.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** PR CI on **`7c62468`** green on `quality`, `security` and `e2e (chromium)`; the PR stays `MERGEABLE`. No merge before this.
+- **M2:** the first `master` push run after the squash is **green on all three engines** (plus quality, security). Then QA sets DEF-025 / NUT-112 to Verified and the D-022 merge stop lifts.
+- **M3 (pre-recorded fix path):** if `e2e (firefox)` or `e2e (webkit)` fails, re-run the failed job once (D-023). If it fails again, or fails at `auth.ts:143` in both attempts, QA files a new test defect (Sev-2 while `master` is red) linked to NUT-112, the developer fixes forward (for example an explicit, documented timeout on the `registerThroughForm` URL wait), and that PR follows the lean story gate (auto-pass allowed if every criterion holds). D-022 blocks every other merge until the push run is green. Any other failure goes back to the developer and returns to master.
+
+**Risks:** no new risk. RISK-018 (red trunk) is live until M2; RISK-014 gets the M2 job times.
+**Decisions recorded:** none new (D-022, D-023 applied).
+
+**Rationale:** a two-file, harness-only fix with four approvals, a unit test and a reproduced root cause. The only unproven part can be proven only by the push run it unblocks; holding the fix for more local runs on a memory-starved machine would buy no representative evidence.
