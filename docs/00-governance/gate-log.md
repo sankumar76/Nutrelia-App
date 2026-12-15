@@ -1428,3 +1428,68 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **Auto-pass conditions:** every verdict APPROVE/AWC ✅ · 0 open Blocker/Critical/Major ✅ · QA ACCEPT, every AC passed or explicitly post-merge (AC-1 push half, AC-2 Firefox/WebKit, AC-3 ≤12 min, >8 min tripwire) ✅ · regression green: G5 at 193d4bf (tsc 0, lint 0, unit 141 files / 3,159 passed), PR CI 49625922982 green (Chromium 1,226 passed / 11 skipped = baseline) ✅ · no rebuttal pending (STD-06 settled by architect v1.0.17 §9.2; PRF-04 floor wording amended) ✅
 - **Merge steps:** (1) C74 (#99 AC6-10 flake fix) on `master` first (D-041 (3)); (2) `git merge origin/master` into the branch, CI green on the new head with a scope re-check (`ci.yml`, tests, README only); (3) squash subject `ci(e2e): shard the e2e job per browser (PRF-02) [NUT-114]` with a clean body (STD-04); (4) QA reads the first green `master` push run for the post-merge ACs.
 - **Accepted as-is:** STD-04 handled at squash; STD-05/08/09 Info; PRF-01 imbalance (watch R-3 on first push run).
+
+---
+
+## C74 gate (D-041 (3) / D-025 (5) diff read) · NUT-12 AC6-10 pool-peak flake fix · PR #103 — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1). The fix meets C74. Before the merge, one small test-only fix pass (P1) for QLT-01..03. The exit criteria E1–E6 below are recorded in advance: when all are met, the orchestrator records the conversion and merges **without calling master again**. C74 closes on the squash merge.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Gate applied:** the one D-041 (3) set for C74: test-only PR (C35 pattern), reviewer-quality confirms, master reads the diff (D-025 (5)), D-023 (1) no weakening. There is no story AC; the C74 text is the acceptance condition.
+- **Artefacts evaluated:**
+  - [PR #103](https://github.com/sankumar76/Nutrelia-App/pull/103) at head `826e118`, `MERGEABLE`, one commit on `origin/master` `5bcd06d`. `git diff --stat origin/master...826e118`: **one file**, `tests/acceptance/nut-12/ac6-health.test.ts` (+83 / −8). No `src/`, config, `package.json`, lock file, `.github`, docs, `.claude/**`, `Setup-Update.txt` or `.env*`.
+  - `docs/06-reviews/NUT-12-c74/quality.md` (91f9640): APPROVE WITH COMMENTS, 0/0/0/3/3, mutations M1 (`POOL_MAX = 6` fails `expected 6 to be ≤ 5`) and M2 (tag lost fails both tests), 5/5 clean runs in an isolated copy.
+  - [#99](https://github.com/sankumar76/Nutrelia-App/issues/99) (open; the developer's closing comment repeats the PR's root cause); PR #103 Dev Record (20/20 file runs at `--maxWorkers=2`; full suite 142 files / 3,289 passed; lint 0; tsc 0).
+  - **CI 49646145621 on `826e118`** (`gh run view`): headSha `826e118`, conclusion success; quality (runs `npm test`, `ci.yml:76`), security, e2e (chromium) all success.
+  - **G5 (orchestrator, `826e118`):** tsc 0, lint 0; `npm test` (`--maxWorkers=2`, coverage) **142 files / 3,289 passed, 1 todo, exit 0** (1,173 s, coverage lines 99.26 %; `.claude/tmp/g5-103-test.log`, final lines read by master).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| C74-1 | Test-only, scope limited to the C74 file | ✱ | ✅ | One file, `tests/acceptance/nut-12/ac6-health.test.ts`; only `helpers.ts` export `urlForDatabase` newly imported (existing, unchanged) |
+| C74-2 | `≤ 5` not weakened; load unchanged | ✱ | ✅ | Diff hunks at `:291-315` change only the URL passed to `loadDb`, the sampler URL and the sampler query; `30 × pg_sleep(0.3)`, `toBeGreaterThan(1)`, `toBeLessThanOrEqual(5)` are context lines (unchanged). Quality M1: a real sixth session still fails |
+| C74-3 | Sampler excludes its own and other files' sessions | ✱ | ✅ | Sampler connects to `postgres` (`maintenanceUrl`, `:57-59`, used `:296`, `:324`); query filters `datname` + random `application_name` + `backend_type = 'client backend'` (`:67-78`). Per-file databases already isolate other files; the tag and `backend_type` remove the harness client, closing sessions of earlier tests and autovacuum/parallel workers |
+| C74-4 | Still counts every session the application pool opens | ✱ | ✅ | `loadDb` stubs **both** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the tagged URL (`:264-265`); `pg` applies the URL `application_name` to every pool connection (quality QLT-04, `connection-parameters.js:60`); M2 shows a lost tag fails loudly (`expected 0 to be > 1`) |
+| C74-5 | reviewer-quality confirms | ✱ | ✅ | `quality.md` verdict AWC, 0 B/C/Ma; "C74 is met" |
+| C74-6 | Regression green on the exact head | ✱ | ✅ | CI 49646145621 green on `826e118` (D-024 (7)); G5 local full suite 142 files / 3,289 passed; developer 20/20 file runs; reviewer 5/5 |
+| C74-7 | Standards (master diff read) | | ✅ | Raw SQL is the catalogue query already present, through `Prisma.sql` with bound values, no `Unsafe`/`Prisma.raw` (§10 (c), D-018, D-025 (2)); tag from `node:crypto` `randomBytes`; no secrets; no new dependency; `assertLocalDatabase` still guards the harness |
+| C74-8 | Performance (master diff read) | | ✅ | Control test adds about 2.2 s (quality: 2.16–2.23 s) to a file that runs in a DB worker; poll bounded at 50 × 100 ms under `testTimeout` 60 s |
+| C74-9 | Accurate root-cause record | | ❌ → P1 | QLT-01: the JSDoc at `:51-56`, the PR "Root cause" section and the #99 closing comment say the original sampler's own second session was the sixth row. The original sampler ran one query at a time on a pool that reuses its idle client and excluded that session with `pid <> pg_backend_pid()`; the "3 of 3" evidence is from the developer's intermediate version. The real source of the one original failure is not determined; the fix excludes every plausible non-application source |
+| C74-10 | New control test is deterministic | | ⚠️ → P1 | QLT-02: the loop exits on `everyone ≥ 4`, which the other client (2) + harness client + one application session can reach before the second application session is listed. QLT-03: `await running` in `finally` can mask the assertion error and leak two pools. Low likelihood (25 clean local runs + CI), but QLT-02 is the same class of flake C74 exists to remove |
+| X-1 | Previous rulings applied | | ✅ | D-023 (1): no assertion weakened. D-017 / D-025 (5): one other-story spec, test-only, hardening, master read the diff. D-024 (7): CI cited on the exact head. D-041 (4): reviewer mutations ran in an isolated `git archive` copy, not in `wt-s2-dev1`. D-033 (1): no `@sentry/*` in the diff |
+
+**Rulings (D-042)**
+1. **C74 is substantively met at `826e118`.** The new sampler can only count sessions that carry the application's random tag in the measured database, and every application pool session carries it. `≤ 5` and `> 1` are unchanged and still bite (M1, M2).
+2. **QLT-01..03 are fixed now, on this PR, in one pass (P1); not deferred.** QLT-01 corrects the permanent record (code comment, squash body, the #99 closing record) that the next person investigating a flake here will read; D-023 (2) set the precedent of a comment-only fix before merge. QLT-02 is a premature-exit race of the very class C74 removes: if it fires after the merge it re-arms D-023 (1) and blocks another merge. The fix is about ten lines, the reviewer supplied the code, and it costs one CI cycle, not a re-review wave. No `tech-debt` issue is created.
+3. **Root-cause wording.** The record must say that the cause of the single original failure (CI 49620068209) was **not determined**; the most likely sources are non-application backends in the test database (a session of an earlier test still closing, or an autovacuum worker), which the new filter excludes; a real sixth pool session still fails (M1). The maintenance database is needed because `adminUrl()` follows the stubbed `DATABASE_URL_UNPOOLED`, which now carries the tag.
+
+**P1 — pre-merge fix pass (developer, on `fix/NUT-12-ac6-10-pool-flake`)**
+- **QLT-01:** reword the `maintenanceUrl` JSDoc (`:51-56`) per `quality.md` (no code change); replace the PR body "Root cause" section and add a correcting comment on #99, both per ruling 3.
+- **QLT-02:** control loop waits for `ours < 2 || everyone - ours < 2` (cap 50 × 100 ms); keep `expect(ours).toBe(2)`; replace `everyone ≥ 4` with `expect(everyone - ours).toBeGreaterThanOrEqual(2)`.
+- **QLT-03:** `finally { await Promise.allSettled([running]); await Promise.allSettled([other.$disconnect(), admin.$disconnect()]); }` (or `await running` as the last statement of `try`), so an assertion error is never replaced and both pools always close.
+
+**Exit criteria (orchestrator records the conversion; call master only if one fails)**
+- **E1 Scope:** `git diff 826e118 <new head> --stat` = the same one file. In it, hunks only in the `maintenanceUrl` JSDoc and the control test. The main AC6-10 test (`it("AC6-10 the pool never holds …")` through its closing `});`) and `countSessionsOpenedBy` are byte-identical to `826e118`.
+- **E2 Review:** reviewer-quality confirms QLT-01..03 fixed on the delta only (short `quality-r2.md`; can run while CI runs). No new finding above Minor; a new Minor outside comments goes to master.
+- **E3 Stability:** the AC6 file 20 times at `--maxWorkers=2` on the new head, 0 failures, cited in the PR (developer; this is also the C74 QA measurement).
+- **E4 G5:** orchestrator on the new head: `npx tsc --noEmit` 0, `npm run lint` 0, `npx vitest run tests/acceptance/nut-12` green. The full suite is covered by E5 (the `quality` job runs `npm test`) together with the green G5 at `826e118`.
+- **E5 CI:** a run on the exact new head, all three jobs success; PR `MERGEABLE`.
+- **E6 Record:** PR body and #99 corrected per ruling 3 before the merge.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** after E1–E6, the orchestrator records "C74 conversion met" under this entry (one line with the new head and CI run) and posts the consolidated PR comment.
+- **M2:** squash subject `test(health): AC6-10 sampler counts only the pool's sessions from the maintenance database, C74 [NUT-12]`; the body states the corrected root-cause wording and `Closes #99`.
+- **M3:** watch the first `master` push run. An AC6-10 or control-test failure in any run during Sprint 2 reopens #99 and counts toward D-023 (1).
+- **M4:** then PR #98 (NUT-114) follows its recorded steps: `git merge origin/master`, green CI on the new head, scope re-check. PR #102 and PR #100 merge `origin/master` before their own gates as usual.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C74 | developer (P1); reviewer-quality (E2); orchestrator (E1, E4, E5, M1) | `tests/acceptance/nut-12/ac6-health.test.ts`; PR #103 body; #99 | P1 + E1–E6 as above | Before the PR #103 merge; closes on the squash merge. Still blocks the next story merge (PR #98) until then |
+
+**Risks registered:** none new. RISK-018 applies to M3.
+**Decisions recorded:** D-042.
+**Posted:** PR #103 comment 7750697544; Jira NUT-12 comment 15265.
+
+**Rationale:**
+- The fix is correct and does not weaken the limit: the reviewer's mutations prove both directions, and my reading of the diff confirms the load and assertions are untouched and every application session is tagged.
+- The remaining items are cheap, test-only and inside the same file. Fixing them now costs one CI cycle; deferring them leaves a wrong root cause in the permanent record and a small chance of a new flake that would block another merge under D-023 (1).
