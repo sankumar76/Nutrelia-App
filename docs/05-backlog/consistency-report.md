@@ -493,3 +493,7 @@ Start-gate reminder: legal wording is a G8 and production blocker (PRD 12.1), no
 | **Verdict** | **NOT READY (one item)** |
 
 If the strings are ruled the story is READY with no further PO work. Fallback if not by Thu 17 Dec: the story is first in the cut order anyway; the 02.04a carve-out (login half of AC-D) needs no SCR-05 copy and stays in Sprint 2.
+
+## 8.14 NUT-118 (02.04) re-validation: READY (product-owner, 2026-12-15)
+
+ux-spec 0.9.11 section 4.9.4 (c325a9c) supplies the SCR-05 step 1 to 3 strings, states and testable list. The only failing item of 8.13 is closed: **NUT-118 is READY** (all other items passed in 8.13). Decision recorded: the reset password schema sets the same maximum as Register (`PASSWORD_MAX_LENGTH` 128), so "Use 128 characters or fewer." applies; the success text gains "For your safety, we have signed you out on every device." (matches AC-I). The amendments are in Jira comment on NUT-118 and read with the description (AC-G, AC-E, AC-H).
