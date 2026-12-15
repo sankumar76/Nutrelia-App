@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as DbModule from "../../../src/server/db";
@@ -5,10 +6,10 @@ import { Prisma } from "../../../src/generated/prisma/client";
 import { TEST_AUTH_SECRET } from "../../support/auth-secret";
 import {
   SENTINEL,
-  adminUrl,
   connect,
   createMigratedDatabase,
   readRepoFile,
+  urlForDatabase,
   type TestDatabase,
 } from "./helpers";
 
@@ -38,6 +39,42 @@ async function dropClient(): Promise<void> {
   const holder = globalThis as GlobalWithDb;
   await holder.nutreliaDb?.$disconnect();
   delete holder.nutreliaDb;
+}
+
+/** The connection URL with a startup `application_name`, so `pg_stat_activity` can tell its sessions apart. */
+function withApplicationName(url: string, applicationName: string): string {
+  const tagged = new URL(url);
+  tagged.searchParams.set("application_name", applicationName);
+  return tagged.toString();
+}
+
+/**
+ * The same server, its `postgres` maintenance database. The sampler must not connect to the database it
+ * measures: `adminUrl()` follows `DATABASE_URL_UNPOOLED`, which `loadDb` points at the test database, so the
+ * sampler used to open its own pool (up to 2 sessions) there, under the same application name, and a
+ * second sampler session read as a sixth pool connection (C74, #99).
+ */
+function maintenanceUrl(databaseUrl: string): string {
+  return urlForDatabase(databaseUrl, "postgres");
+}
+
+/**
+ * Sessions on one database that were opened with `applicationName`, read from the admin connection.
+ * The code under test gets the tagged URL, so this counts every session its pool opens and nothing
+ * else: not the harness client of `createMigratedDatabase`, not a client an earlier test closed whose
+ * server-side session is still being torn down, and not another test file's connection (C74, #99).
+ */
+async function countSessionsOpenedBy(
+  admin: ReturnType<typeof connect>,
+  databaseName: string,
+  applicationName: string,
+): Promise<number> {
+  const [row] = await admin.$queryRaw<{ sessions: number }[]>(
+    Prisma.sql`SELECT count(*)::int AS sessions FROM pg_stat_activity
+               WHERE datname = ${databaseName} AND application_name = ${applicationName}
+                 AND backend_type = 'client backend'`,
+  );
+  return row?.sessions ?? 0;
 }
 
 /** Everything the runner printed through `console` while `action` ran. */
@@ -252,18 +289,16 @@ describe("AC-8: the runtime client (src/server/db.ts)", () => {
   });
 
   it("AC6-10 the pool never holds more than 5 connections, whatever the load", async () => {
-    const { getDb } = await loadDb(database.url);
+    // Every session of the code under test carries this name; sessions of anything else do not (C74).
+    const applicationName = `ac6-10-${randomBytes(4).toString("hex")}`;
+    const { getDb } = await loadDb(withApplicationName(database.url, applicationName));
     const client = getDb();
-    const admin = connect(adminUrl());
+    const admin = connect(maintenanceUrl(database.url));
     let peak = 0;
     const state = { sampling: true };
     const sampler = (async () => {
       while (state.sampling) {
-        const [row] = await admin.$queryRaw<{ sessions: number }[]>(
-          Prisma.sql`SELECT count(*)::int AS sessions FROM pg_stat_activity
-                     WHERE datname = ${database.name} AND pid <> pg_backend_pid()`,
-        );
-        peak = Math.max(peak, row?.sessions ?? 0);
+        peak = Math.max(peak, await countSessionsOpenedBy(admin, database.name, applicationName));
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
     })();
@@ -278,6 +313,46 @@ describe("AC-8: the runtime client (src/server/db.ts)", () => {
     }
     expect(peak).toBeGreaterThan(1); // the load really was concurrent
     expect(peak).toBeLessThanOrEqual(5);
+  });
+
+  it("AC6-10 the sampler counts the application's sessions and ignores other clients of the same database (C74)", async () => {
+    const applicationName = `ac6-10-ctl-${randomBytes(4).toString("hex")}`;
+    const { getDb } = await loadDb(withApplicationName(database.url, applicationName));
+    const client = getDb();
+    // Another client of the same database: the harness pool holds up to 2 sessions of its own.
+    const other = connect(database.url);
+    const admin = connect(maintenanceUrl(database.url));
+    // Prisma queries are lazy: Promise.all is what sends them. Two on the application pool, three on the other.
+    const running = Promise.all(
+      [client, client, other, other, other].map((db) =>
+        db.$queryRaw(Prisma.sql`SELECT pg_sleep(1)::text`),
+      ),
+    );
+    try {
+      let ours = 0;
+      let everyone = 0;
+      for (let attempt = 0; attempt < 50 && everyone < 4; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        // Everyone first: the application count is read afterwards, when its sessions are already up.
+        const [row] = await admin.$queryRaw<{ sessions: number }[]>(
+          Prisma.sql`SELECT count(*)::int AS sessions FROM pg_stat_activity WHERE datname = ${database.name}`,
+        );
+        everyone = row?.sessions ?? 0;
+        ours = await countSessionsOpenedBy(admin, database.name, applicationName);
+      }
+      // The sampler itself lives in another database, so none of its sessions can read as the pool's.
+      const [self] = await admin.$queryRaw<{ name: string }[]>(
+        Prisma.sql`SELECT current_database() AS name`,
+      );
+      expect(self?.name).toBe("postgres");
+      // Both application queries run on their own session; the other client's sessions are not counted.
+      expect(ours).toBe(2);
+      expect(everyone).toBeGreaterThanOrEqual(4);
+    } finally {
+      await running;
+      await other.$disconnect();
+      await admin.$disconnect();
+    }
   });
 });
 
