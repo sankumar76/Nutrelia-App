@@ -166,8 +166,11 @@ test.describe("AC-4 the keyboard check can fail (negative)", () => {
     page,
   }) => {
     const linksTabbable = await linksAreTabbable(page);
+    // The same second rule as src/app/globals.css: WebKit never matches :focus-visible on a date field.
+    const dateRing =
+      '<style>input[type="date"]:focus-within { outline: 3px solid #123456; }</style>';
     await page.setContent(
-      `${FIXTURE_FOCUS_STYLE}${SKIP_LINK}<main id="m" tabindex="-1"><button>One</button><label>Born<input type="date" /></label><button>Two</button></main>`,
+      `${FIXTURE_FOCUS_STYLE}${dateRing}${SKIP_LINK}<main id="m" tabindex="-1"><button>One</button><label>Born<input type="date" /></label><button>Two</button></main>`,
     );
     const plan = await armFocusRecorder(page, linksTabbable);
     expectKeyboardStructure(plan, ["One", "Born", "Two"], linksTabbable);
