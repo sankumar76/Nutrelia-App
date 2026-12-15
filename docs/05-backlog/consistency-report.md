@@ -452,3 +452,22 @@ Owners and dates: product-manager decides who drafts the privacy text and the di
 | product-manager | Owner and text of the privacy draft and the disclaimer wording; retention N for C76 | Major (blocks NUT-119 and NUT-120 Ready) |
 | scrum-master | Re-size NUT-117 and NUT-171, sub-tasks, plan rows, cut line for 02.04a; fix links NUT-171 | Minor |
 | master | Add C76, A-PO-115 height note and the 02.04a cut line to the registers; C8 inputs: schedule risk in 8.9 point 4 | Minor |
+
+## 8.12 Re-validation after ux-spec 0.9.10 and PRD v0.10 (product-owner, 2026-12-15)
+
+Inputs: ux-spec 0.9.10 (f1df40f) sections 4.9.1 to 4.9.3; PRD v0.10 section 12.1 (31de5ae: Santhosh owns legal and health wording; placeholders merge for the preview only, new G8 condition). Both items that failed in 8.9 and 8.11 are closed.
+
+| DoR item | NUT-117 (02.03a) | NUT-119 (02.07, 5 pts) | NUT-120 (03.02, 2 pts) |
+|----------|------------------|------------------------|-------------------------|
+| No blocking open question | Y (banner copy ruled) | Y (owner named, PRD 12.1) | Y |
+| UX link, states, a11y | Y (4.9.1; AC-10 now quotes copy, role, blocked controls) | Y (4.9.2, 4.9.3, SCR-32) | Y (4.9.2) |
+| All other items | Y (unchanged from 8.9) | Y | Y |
+| **Verdict** | **READY** | **READY** | **READY** |
+
+Changes made to the stories: NUT-117 AC-10 rewritten to the ruled copy; NUT-119 ACs 3, 6, 7 and a new AC-9 (placeholder guard: one `en.json` group, a unit test listing PLACEHOLDER strings, so the G8 review sees them); NUT-120 ACs 1, 2, 8 likewise (two separate checkboxes, own errors, placeholder group). NUT-119 now has 10 ACs (the DoR limit).
+
+**NUT-118:** the architect ruled in v1.0.19 (5a211d0: fragment, `after()`, `revokeSessionsOnPasswordReset` true), but the description in Jira is still the one-line entry (not yet folded). DoR is deferred until the scrum-master folds it (9 merged ACs per 8.11) and SCR-05 per ux-spec 4.9.4 is cited.
+
+**Follow-up C77 (backlog candidate, Should):** no "Change my email" in the unverified banner (ux-spec 4.9.1 gap); a person who mistyped and reloaded cannot fix it. Proposed home: NUT-171 or a Settings item. Raised on NUT-171.
+
+Start-gate reminder: legal wording is a G8 and production blocker (PRD 12.1), not a Sprint 2 blocker.
