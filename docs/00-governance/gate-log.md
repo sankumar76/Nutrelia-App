@@ -1185,3 +1185,26 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Decisions recorded:** none new (D-022, D-023 applied).
 
 **Rationale:** a two-file, harness-only fix with four approvals, a unit test and a reproduced root cause. The only unproven part can be proven only by the push run it unblocks; holding the fix for more local runs on a memory-starved machine would buy no representative evidence.
+
+### DEF-025 / NUT-112 story gate — M3 ruling (2026-12-15, master push run red on WebKit for a second cause)
+
+- **Facts:** `master` push run 49486025082 on `b4a02aa`, attempt 2 (re-run): `e2e (webkit)` **failure** (7 failed / 1,023 passed, identical set in both attempts); chromium, firefox, quality, security **success** (`gh run view`). DEF-025 itself is fixed (Firefox and WebKit jobs now run their own browser). No failure is at `auth.ts:143` (O-1 did not occur). Failing: `e2e/keyboard.spec.ts:26` (Register 360/1440, "Tab did not move focus off Email"), `keyboard.spec.ts:165` (native date negative), `e2e/nut-16-qa-keyboard.spec.ts:106` (`/register` ×4, "Date of birth: none 3"). Developer diagnosis, reproduced in the Playwright Linux image (WebKit 27.2): Linux WebKit renders `<input type=date>` as a segmented control; `focus` fires, `focusin` does not, `:focus-visible` never matches, `:focus-within` does. Windows WebKit treats it as text, so local runs passed. Under D-023 this is a **known failure** (fails every time); D-022 stop continues.
+- **Ruling: plan A + B + C is accepted as the fix-forward, with F1–F7 below. D-036.**
+  1. **Product part is a real accessibility defect, Sev-3:** a keyboard user on WebKit (Safari engine) sees no focus ring on Date of birth (WCAG 2.4.7, AA; UX §8 "one focus ring everywhere"). It does not stop sign-up. **The defect carries Sev-2 status while `master` is red** (the CI part); QA files it that way and re-grades to Sev-3 if the product part is ever split.
+  2. **B is within DS-01 / UX §8, but ux-expert confirms it (F4).** `:focus-within` on a date input also shows the ring on pointer focus. That matches what browsers already do for text inputs, so master expects no conflict, but the ring rule is UX's.
+  3. **Gate process:** the fix PR gets the full lean story gate — four reviewers (diff-scoped) and QA — with **auto-pass allowed only if every lean criterion and F1–F5 hold**; otherwise master.
+  4. **Verification route:** no Docker run is mandatory now (memory WARN); the `master` push run is the proof (F6). A second blind fix is not allowed (F7).
+
+| # | Owner | Required for the fix PR | When |
+|---|-------|-------------------------|------|
+| F1 | developer; reviewer-standards checks | B uses exactly the base ring values (`3px solid var(--brand-ink)`, `outline-offset: 2px`) in the **same cascade layer** as the base `:focus-visible` rule (`src/app/globals.css:380`), which stays byte-identical (AC7-01). Pin test AC7-01b asserts the date rule's values equal the base rule's | Before the gate |
+| F2 | developer; reviewer-quality checks | A reconciles from `document.activeElement` **only** when `focusin` did not fire for that press. The existing negative fixtures (a control that swallows a Tab, a stop with no ring) still fail as designed in all three engines. No assertion, timeout, budget or waiver is widened; no new `test.fail` / `skip` | Before the gate |
+| F3 | developer | C: the `keyboard.spec.ts:165` fixture gets the same date rule in its own style; the negative still fails when the rule is removed | Before the gate |
+| F4 | ux-expert | One-line confirmation on the PR (or UX §8 note) that the date input shows the ring on any focus, including pointer | Before the gate, in parallel with the reviews |
+| F5 | orchestrator | PR CI green on the final head (quality, security, e2e chromium) | Before the merge |
+| F6 | orchestrator → qa-engineer | First `master` push run after the merge is green on all 3 engines → DEF-025 and the new defect Verified; D-022 stop lifts | After the merge |
+| F7 | developer; orchestrator | If F6 is red on WebKit again: **no further fix without a Linux-WebKit reproduction first** — the developer runs the failing specs in the Playwright Linux image (under the build lock, when free memory is at or above the lock threshold) and shows them passing before the next PR. If the developer's container is still up now, a 1-worker run of the three failing specs on the fix is welcome evidence but not required | Only if F6 is red |
+
+**Also recorded:** human check before G8 — if Santhosh has a Safari device, Tab to Date of birth on `/register` and confirm the ring (added next to H-02 / H-05). **Pattern:** Windows WebKit is not representative for date inputs (second time after DEF-024's QLT-03 keyboard-date failures); QA treats Linux CI as the WebKit authority for date controls.
+**Risks:** no new risk; RISK-018 live until F6.
+**Decisions recorded:** D-036.
