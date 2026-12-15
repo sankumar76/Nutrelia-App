@@ -1,4 +1,5 @@
 import "server-only";
+import type { AuthAttemptKeyType } from "@/generated/prisma/enums";
 
 /**
  * The only fields a server log line may carry: fixed identifiers and numbers, never a message, a
@@ -11,6 +12,8 @@ export interface LogFields {
   /** One of a few fixed words describing the failure path. */
   readonly reason?: string;
   readonly status?: number;
+  /** Which throttle key tripped or failed (NUT-97): a fixed word, never the key's value or hash. */
+  readonly key_type?: AuthAttemptKeyType;
 }
 
 /** Writes one structured error line. The request ID joins it with the logger story (NFR-13). */

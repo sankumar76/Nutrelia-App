@@ -275,7 +275,9 @@ describe("throttleLogin (NUT-97 AC-1 to AC-8)", () => {
   it("fails closed when the table cannot be written: one typed error, one log line (QA-OQ-4)", async () => {
     state.failInsert = true;
     await expect(login()).rejects.toBeInstanceOf(ThrottleUnavailableError);
-    expect(logError).toHaveBeenCalledWith("auth.throttle.failed", { reason: "store_unavailable" });
+    expect(logError).toHaveBeenCalledExactlyOnceWith("auth.throttle.failed", {
+      key_type: "IP",
+    });
   });
 
   it("fails closed when the account read throws (QA-OQ-4)", async () => {
@@ -451,9 +453,7 @@ describe("throttleSignup (NUT-97 AC-9 to AC-16)", () => {
     const decision = await signup();
     state.failBookkeeping = true;
     if (decision.allowed) await decision.settle(false);
-    expect(logError).toHaveBeenCalledWith("auth.throttle.bookkeeping_failed", {
-      reason: "settle_failed",
-    });
+    expect(logError).toHaveBeenCalledExactlyOnceWith("auth.throttle.bookkeeping_failed");
     // The reservation stays true: it over-counts, so the cap fails closed.
     expect(state.rows.filter((row) => row.keyType === "GLOBAL" && row.success)).toHaveLength(1);
   });

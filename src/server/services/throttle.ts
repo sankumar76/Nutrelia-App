@@ -54,12 +54,23 @@ export class ThrottleUnavailableError extends Error {
   }
 }
 
-/** Runs a decision and turns any failure into `ThrottleUnavailableError` (fail closed), logging once. */
-async function failClosed<T>(work: () => Promise<T>): Promise<T> {
+/** The key a decision was working on when it failed, if it got that far (for the one log line). */
+interface Progress {
+  keyType?: AuthAttemptKeyType;
+}
+
+/**
+ * Runs a decision and turns any failure into `ThrottleUnavailableError` (fail closed), logging one
+ * fixed event with the key type when it is known and nothing else.
+ */
+async function failClosed<T>(progress: Progress, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch {
-    logError("auth.throttle.failed", { reason: "store_unavailable" });
+    logError(
+      "auth.throttle.failed",
+      progress.keyType === undefined ? {} : { key_type: progress.keyType },
+    );
     throw new ThrottleUnavailableError();
   }
 }
@@ -73,6 +84,8 @@ export interface ThrottleContext {
   readonly limits: ActionLimits;
   readonly secret: string;
   readonly now: Date;
+  /** Updated as keys are recorded, so a failure can name the key it was on. */
+  readonly progress: Progress;
 }
 
 /** The rows one step inserted and the first key that went over its limit, if any. */
@@ -89,13 +102,20 @@ export interface Step {
 export async function beginThrottle(
   action: ThrottledAction,
   now: Date = new Date(),
+  progress: Progress = {},
 ): Promise<ThrottleContext> {
   try {
     await deleteAttemptsBefore(new Date(now.getTime() - ATTEMPT_RETENTION_SECONDS * MS_PER_SECOND));
   } catch {
-    logError("auth.throttle.bookkeeping_failed", { reason: "purge_failed" });
+    logError("auth.throttle.bookkeeping_failed");
   }
-  return { action, limits: ACTION_LIMITS[action], secret: getEnv().RATE_LIMIT_HMAC_SECRET, now };
+  return {
+    action,
+    limits: ACTION_LIMITS[action],
+    secret: getEnv().RATE_LIMIT_HMAC_SECRET,
+    now,
+    progress,
+  };
 }
 
 /**
@@ -113,6 +133,7 @@ export async function recordStep(
   for (const key of keys) {
     const rule = context.limits.keys.find((candidate) => candidate.keyType === key.keyType);
     if (rule === undefined) throw new Error("no limit is configured for this key type");
+    context.progress.keyType = key.keyType;
     const row = {
       action: context.action,
       keyType: key.keyType,
@@ -145,7 +166,7 @@ export async function settleAttempts(settlement: Settlement, success: boolean): 
     if (success) await markAttemptsSucceeded(settlement.kept);
     else await markAttemptsFailed(settlement.reservations);
   } catch {
-    logError("auth.throttle.bookkeeping_failed", { reason: "settle_failed" });
+    logError("auth.throttle.bookkeeping_failed");
   }
 }
 
@@ -178,8 +199,9 @@ export async function throttleLogin(input: {
   readonly findAccountId: () => Promise<string | undefined>;
   readonly now?: Date;
 }): Promise<ThrottleDecision> {
-  return failClosed(async () => {
-    const context = await beginThrottle("LOGIN", input.now);
+  const progress: Progress = {};
+  return failClosed(progress, async () => {
+    const context = await beginThrottle("LOGIN", input.now, progress);
     const ip = await recordStep(context, ipKeys(input.clientIp));
     const accountId = await input.findAccountId();
     const account = await recordStep(context, [
@@ -208,8 +230,9 @@ export async function throttleSignup(input: {
   readonly username: string;
   readonly now?: Date;
 }): Promise<ThrottleDecision> {
-  return failClosed(async () => {
-    const context = await beginThrottle("SIGNUP", input.now);
+  const progress: Progress = {};
+  return failClosed(progress, async () => {
+    const context = await beginThrottle("SIGNUP", input.now, progress);
     const identifiers = await recordStep(context, [
       ...ipKeys(input.clientIp),
       emailKey(input.email),

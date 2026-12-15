@@ -96,7 +96,7 @@ describe("registerUser: the throttle (NUT-97)", () => {
       expect(mocks.usernameExists).not.toHaveBeenCalled();
       expect(mocks.signUpEmail).not.toHaveBeenCalled();
       expect(logs.warn).toHaveBeenCalledExactlyOnceWith("auth.signup.throttled", {
-        reason: keyType,
+        key_type: keyType,
       });
     },
   );

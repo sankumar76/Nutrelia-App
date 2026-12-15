@@ -119,7 +119,7 @@ export async function loginUser(
     return INTERNAL;
   }
   if (!decision.allowed) {
-    logWarn(LOGIN_THROTTLED_EVENT, { reason: decision.keyType });
+    logWarn(LOGIN_THROTTLED_EVENT, { key_type: decision.keyType });
     return RATE_LIMITED;
   }
 

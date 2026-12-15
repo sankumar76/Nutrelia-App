@@ -47,7 +47,8 @@ describe("AC-7: nothing on the register path logs or reports", () => {
     const names = [...read("src/server/log/log-event.ts").matchAll(/readonly (\w+)\??:/g)].map(
       (match) => match[1],
     );
-    expect(names.sort()).toEqual(["code", "reason", "status"]);
+    // NUT-97 adds `key_type` (a fixed key-type word); it is typed as the enum, so it holds no value.
+    expect(names.sort()).toEqual(["code", "key_type", "reason", "status"]);
   });
 
   it("the profile hook throws an error with no cause and no database message", () => {

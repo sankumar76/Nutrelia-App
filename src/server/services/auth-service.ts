@@ -122,7 +122,7 @@ export async function registerUser(
     return REFUSED.internal;
   }
   if (!decision.allowed) {
-    logWarn("auth.signup.throttled", { reason: decision.keyType });
+    logWarn("auth.signup.throttled", { key_type: decision.keyType });
     return REFUSED.rate_limited;
   }
   let created = false;

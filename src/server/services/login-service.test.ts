@@ -74,7 +74,7 @@ describe("loginUser: the throttle (NUT-97)", () => {
   it("logs one throttled event with the key type only, never the identifier or address (AC-8)", async () => {
     mocks.throttleLogin.mockResolvedValue({ allowed: false, keyType: "IP" });
     await loginUser({ identifier: "qa_user", password: "secret-pw" }, CLIENT);
-    expect(logs.warn).toHaveBeenCalledExactlyOnceWith("auth.login.throttled", { reason: "IP" });
+    expect(logs.warn).toHaveBeenCalledExactlyOnceWith("auth.login.throttled", { key_type: "IP" });
     const text = JSON.stringify([...logs.warn.mock.calls, ...logs.info.mock.calls]);
     for (const value of ["qa_user", "secret-pw", CLIENT.clientIp])
       expect(text).not.toContain(value);
