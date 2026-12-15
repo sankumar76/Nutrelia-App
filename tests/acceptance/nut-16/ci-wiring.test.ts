@@ -30,18 +30,30 @@ describe("AC7-01 the e2e job runs the matrix and axe specs on every pull request
     }
   });
 
-  it("runs `npm run test:e2e`, which is `playwright test` over the whole e2e folder", () => {
-    expect(steps.some((step) => step["run"] === "npm run test:e2e")).toBe(true);
+  it("runs `npm run test:e2e` with this job's shard, which is `playwright test` over the whole e2e folder", () => {
+    // The shard reaches the shell through the job env (E2E_SHARD), never an inline expression.
+    expect(steps.some((step) => step["run"] === 'npm run test:e2e -- --shard="$E2E_SHARD"')).toBe(
+      true,
+    );
+    expect(asRecord(e2e["env"])["E2E_SHARD"]).toBe("${{ matrix.shard }}/${{ matrix.shards }}");
     expect(asRecord(asRecord(JSON.parse(read("package.json")))["scripts"])["test:e2e"]).toBe(
       "playwright test",
     );
   });
 
-  it("is Chromium on a pull request and Chromium, Firefox and WebKit on a push, one job each", () => {
-    const matrix = String(asRecord(asRecord(e2e["strategy"])["matrix"])["browser"]);
+  it("is Chromium on a pull request and Chromium, Firefox and WebKit on a push, one job per browser shard", () => {
+    const matrix = String(asRecord(asRecord(e2e["strategy"])["matrix"])["include"]);
     expect(matrix).toContain("github.event_name == 'push'");
-    expect(matrix).toContain('["chromium","firefox","webkit"]');
-    expect(matrix).toMatch(/\|\| fromJSON\('\["chromium"\]'\)/u);
+    const [push = "[]", pullRequest = "[]"] = [...matrix.matchAll(/fromJSON\('(\[.*?\])'\)/gu)].map(
+      (m) => m[1] ?? "[]",
+    );
+    const browsers = (list: string): string[] => [
+      ...new Set((JSON.parse(list) as Array<{ browser: string }>).map((entry) => entry.browser)),
+    ];
+    expect(browsers(push).sort()).toEqual(["chromium", "firefox", "webkit"]);
+    expect(browsers(pullRequest)).toEqual(["chromium"]);
+    // The pull request list is the second operand of `&&` / `||`: a push picks the first list.
+    expect(matrix).toMatch(/\|\| fromJSON\('\[\{"browser":"chromium"[^']*\]'\) \}\}$/u);
     expect(asRecord(e2e["strategy"])["fail-fast"]).toBe(false);
   });
 

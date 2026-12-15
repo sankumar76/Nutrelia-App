@@ -81,20 +81,22 @@ jobs:
         run: node scripts/check-build-trace.ts
 
   e2e:
-    name: e2e (${{ matrix.browser }})
+    name: e2e (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.shards }})
     needs: quality
     runs-on: ubuntu-latest
-    # Each job runs one browser, so the 20-minute limit is enough again; it replaces the 35-minute
-    # stopgap that NUT-18 set for the single 3-browser job (PRF-01, RISK-014).
+    # CI time budget (architecture section 9.2 "CI time budget"): every e2e job stays at 12 minutes or
+    # less (Warn above 12, Act above 14, kill at 20). The jobs are sharded per browser, not trimmed:
+    # no test, assertion, viewport or browser is dropped (PRF-02, NUT-114). The standing authority in
+    # section 9.2 raises an engine's shard count by one when its slowest job reaches Warn.
     timeout-minutes: 20
-    # One job per browser, run in parallel: a push to master runs Chromium, Firefox and WebKit side by
-    # side, so the wall time stays that of one browser as the screen registry grows (NUT-16 PRF-01).
-    # A pull request runs Chromium only. `fail-fast: false` lets the other browsers finish, so one
-    # run reports every browser that fails.
+    # One job per browser and shard, run in parallel: a push to master runs Chromium (2 shards),
+    # WebKit (3) and Firefox (4) side by side; a pull request runs Chromium only (2 shards).
+    # `fail-fast: false` lets the other jobs finish, so one run reports every browser and shard that
+    # fails. `fullyParallel` in playwright.config.ts lets Playwright split at test level.
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ github.event_name == 'push' && fromJSON('["chromium","firefox","webkit"]') || fromJSON('["chromium"]') }}
+        include: ${{ github.event_name == 'push' && fromJSON('[{"browser":"chromium","shard":1,"shards":2},{"browser":"chromium","shard":2,"shards":2},{"browser":"webkit","shard":1,"shards":3},{"browser":"webkit","shard":2,"shards":3},{"browser":"webkit","shard":3,"shards":3},{"browser":"firefox","shard":1,"shards":4},{"browser":"firefox","shard":2,"shards":4},{"browser":"firefox","shard":3,"shards":4},{"browser":"firefox","shard":4,"shards":4}]') || fromJSON('[{"browser":"chromium","shard":1,"shards":2},{"browser":"chromium","shard":2,"shards":2}]') }}
     # Migrated and seeded before the app starts; discarded with the job.
     services:
       postgres:
@@ -111,10 +113,12 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Chromium only on pull requests; all three browsers on pushes to master (one job each, see the
-      # matrix). E2E_BROWSER makes playwright.config.ts run just this job's browser.
+      # Chromium only on pull requests; all three browsers on pushes to master (see the matrix).
+      # E2E_BROWSER makes playwright.config.ts run just this job's browser; E2E_SHARD is this job's
+      # slice of that browser's tests, passed to the test step through the environment.
       E2E_ALL_BROWSERS: ${{ github.event_name == 'push' && 'true' || 'false' }}
       E2E_BROWSER: ${{ matrix.browser }}
+      E2E_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,11 +162,13 @@ jobs:
           else
             npx playwright install --with-deps "$E2E_BROWSER"
           fi
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard="$E2E_SHARD"
+      # One report name per shard (an artifact name cannot hold the "/" of E2E_SHARD), uploaded on
+      # failure only (SEC-09).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: playwright-report
           retention-days: 7
 
