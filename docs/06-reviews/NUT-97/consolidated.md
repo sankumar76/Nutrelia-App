@@ -1,0 +1,50 @@
+# NUT-97 (STORY-02.05) — consolidated review, round 1 · PR #100 head bd16fd0
+
+| Reviewer | Verdict | B/C/Ma/Mi/I | Report |
+|----------|---------|-------------|--------|
+| standards | APPROVE WITH COMMENTS | 0/0/0/12/4 | standards.md (da8954e) |
+| quality | **REQUEST CHANGES** | 0/0/1/6/4 | quality.md (7ba0ef9) |
+| performance | **REQUEST CHANGES** | 0/0/2/3/3 | performance.md (7a82ae3) |
+| security | APPROVE WITH COMMENTS | 0/0/0/2/6 | security.md (016707a) |
+| QA | _pending — defects are added below when reported_ | | |
+
+G5 (orchestrator) at bd16fd0: tsc 0, lint 0, unit 150 files / 3,440 passed, 1 todo. CI 49647191153 is green.
+Rulings since the PR head: ux-spec 0.9.6 (5534f20: QLT-05/06/08), architecture amendment for STD-01 (pending).
+
+## Fix list (developer, one pass)
+
+| # | IDs | Sev | Where | Fix |
+|---|-----|-----|-------|-----|
+| 1 | QLT-01 | **Major** | `login-service.ts:96`, `keys.ts:34,61` | Apply `IDENTIFIER_MAX_LENGTH` to the lower-cased form before the throttle. Test: `"\u0130".repeat(128)` → `invalid_credentials`, no row, no `auth.throttle.failed` |
+| 2 | PRF-02 | **Major** | `auth-attempt-repository.ts:35-45`, `throttle.ts:144` | Cap the count read at `limit + 1` rows; same decision, no schema change. Test that the decision is unchanged at the boundary |
+| 3 | PRF-01 | Major (merge order) | — | **Met:** #98 sharding is on master (1e312b5, slowest job 6m01s). Merge `origin/master` into the branch. No code change |
+| 4 | QLT-04 = SEC-01 | Minor | `client-ip.ts:84-86`, `throttle.ts:246` | Name `local` and `ci` as the only relaxed environments, with an exhaustive map that fails to compile when a new `APP_ENV` is added |
+| 5 | SEC-02 | Minor | `env-schema.ts:64` (and `:58`) | Reject blank or trivially weak secrets (whitespace-only, single repeated character) for `RATE_LIMIT_HMAC_SECRET` and `BETTER_AUTH_SECRET`. The error names the variable and never the value |
+| 6 | QLT-02 = SEC-03 | Minor | `throttle.ts:136,206` | `key_type` on `auth.throttle.failed` names the step that failed (the account read), not the previous `IP` |
+| 7 | QLT-03 | Minor | `throttle.ts:247-249` | Release the GLOBAL reservation when its count throws after the insert |
+| 8 | QLT-05 | Minor | `password-field.tsx:81-91` | Show password is `disabled` while locked; a shown password is re-hidden (ux-spec 0.9.6 §4.7.2) |
+| 9 | QLT-06 | Minor | `use-register-form.ts`, `password-field.tsx:53` | Re-hide a shown password after any register refusal (§4.7.3) |
+| 10 | QLT-08 | Info → test | QA AC1-07/14, AC15-03 | Focus rule per 0.9.6: mouse click → User ID; Enter/Space on focused button → button. Align tests, no code change |
+| 11 | QLT-07 | Minor | `tests/integration/rate-limit.test.ts:79, 239-253` | Make both assertions able to fail (hash count before/after; IPv6 /64 test uses one key) |
+| 12 | PRF-03 | Minor | `throttle.ts:102-108` | Purge on write: run the `DELETE` only when due (e.g. sampled or time-gated), keeping AC-17 |
+| 13 | PRF-05 | Minor | `e2e/nut-97-login-lockout.spec.ts:217, 292-325` | Move engine-independent checks out of the Chromium-only block (T2), or justify each skip |
+| 14 | STD-04 | Minor | `throttle.ts:66-76` + callers | `failClosed` keeps the error class (DB outage vs code bug) in the log line, with no PII |
+| 15 | STD-02, STD-03, STD-11 | Minor | functions over 40 lines / complexity; `throttle.test.ts` 507 lines | Split, or add an inline justification per §1 |
+| 16 | STD-05..10, STD-12 | Minor | see standards.md | Duplicate `ClientAddress`; unused exports; naming; magic string `use-login-form.ts:53`; misplaced DEF-019 comment; `e2e/support/db.ts` client boilerplate (also PRF-07); CI step names |
+| 17 | SEC-04 | Info → test | `keys.test.ts` | Add one known-answer HMAC vector (synthetic secret) |
+| 18 | QLT-09 | Info | test names, PR AC table | Fix wrong AC numbers |
+
+## Not in this PR (routed)
+
+| IDs | To | Item |
+|-----|----|------|
+| STD-01 | solution-architect (in progress) | §4 C15 and the §10 tree: the throttle lives in `services/throttle.ts` |
+| SEC-05 | master at the NUT-97 gate (C70) | RISK-022 residual; add sign-up griefing to the HS-6 scope |
+| PRF-04, PRF-06 | backlog / master | Row-growth trigger before any deployment without Vercel Authentication; independent round trips |
+| PRF-08 | product-manager | No PRD latency target for log-in or sign-up |
+| QLT-10 | accepted (Sev-4 class, QA-OQ-6) | Node vs DB clock skew at the exact-second boundary |
+| STD-13, STD-14 | — | WIP commit noted. `.env.example` was not reviewed (permission denial), so it is escalated to Santhosh |
+| Info | — | STD-15/16, QLT-11, SEC-06..08 accepted |
+
+## Round 2 scope
+quality (QLT-01..07), performance (PRF-02/03/05), a delta confirmation by standards and security, plus QA re-verification and regression.
