@@ -401,3 +401,16 @@ No diary-writing action exists in Sprint 2, so 02.03 AC-7 delivers only `require
 | solution-architect | Confirm A-01 (request ID format) in the 01.08a PR; confirm if AC-9 needs a `src/proxy.ts` rewrite; OQ-1, OQ-2, Q30 for NUT-117 | Minor (A-01); Major (NUT-117 rulings) |
 | developer | #101 (C73) on `master` before 01.08a T6; NUT-97 merged before 01.08a T1 | Major (gate) |
 | master | Add C75 to the conditions register | Minor |
+
+## 8.8 NUT-115 (STORY-01.10): QA OQ-1 and the landscape ruling (product-owner, 2026-12-15)
+
+1. **AC-10 two-half reading (QA OQ-1): confirmed.** Half A at NUT-115's own head (no touch to `aria-required`, the line or R-1; R-1 tests green; no cross-asserting) is PASS or FAIL on its own. Half B (`aria-required="true"`, the line present, not live) is "pending combined run" until NUT-107/108 land. Same for the "All fields are required." check in AC-5 (AC5-04). Jira text edited minimally, IDs unchanged.
+2. **Landscape (QA OQ-2; ux-spec 0.9.8 section 4.6.1): AC-11 and AC-12 added, AC-8 gains a landscape pass criterion.** `--fs-input` is also 16 px under `(pointer: coarse) and (max-height: 500px)`; tablets and desktops stay 14 px. **Assumption A-PO-115:** this widens Santhosh's Q29 Option A by one condition, so it is an ASSUMPTION until he confirms (at the Sprint 2 review or sooner). Fallback: drop AC-11 and AC-12, landscape stays 14 px, AC-8 portrait only, zoom in landscape accepted as a known limit. Points stay 2 (one media condition, two test rows); scrum-master may re-size.
+3. NUT-107: UX found no axe conflict; R-1 stands (no AC change).
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| master | Record A-PO-115 in the decision log and conditions register (rule 6; the product-owner cannot write there) | Minor |
+| product-manager / delivery lead | Santhosh to confirm or decline the landscape condition | Minor |
+| qa-engineer | Mark OQ-1 and OQ-2 answered by 8.8; add AC-11 and AC-12 cases; landscape step becomes a pass criterion in section 8 | Minor |
+| solution-architect | None | n/a |
