@@ -87,3 +87,22 @@ Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
   - Scratch: once no agent runs, `scripts/housekeeping.sh --apply` is safe only after `locked3.sh`/`build-lock-3*` are no longer needed; a `--keep` or exclude option for them would let housekeeping run during a sprint (issue for the toolkit).
   - Then `git -C main pull --ff-only` after committing or stashing `Setup-Update.txt` and `.claude/settings.json`.
 - Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 3`.
+
+## 2026-12-15 (Sprint 1 complete, before the customer-review stop; master e3c4df7 on GitHub)
+
+- Cleaned only the two worktrees whose scratch is unprotected, with `scripts/housekeeping.sh --apply --clean-only` run inside each: `wt-fix-m4` deleted 13 (`pw-firefox`, `pw-webkit` ~529 MB, proof/control/pr-body logs and scripts, `qa-nut12-*`, `test-results/`); `wt-nut16-qa` deleted 21 (`edit_qa.py`, `nut112-qa-webkit*.log`, `s1-reg-*.log`, `job-*.log`, `qa-nut12-*`, `coverage/`, `test-results/`). The script's own appended row in each worktree's tracked log was restored (`git restore`) so both stay clean.
+- NOT applied in the main checkout: the script has no exclude option and its preview lists `.claude/tmp/locked.sh`, `locked3.sh` and `build-lock-3-queue/` (plus `build.lock`, `build-lock-2`) which must be kept. The requested `probe-wk/` (with node_modules), `m2-webkit.log`, `m2-webkit-attempt2.log` and `f6-failed.log` are therefore still there.
+- `--sync-only --apply` NOT run: it would only try to fast-forward `feat/NUT-17-register` (checked out in a worktree, so git refuses) and cannot touch `master` (dirty with the user's files, 9 behind). No branch was deleted, none pushed, none moved.
+- Left as is: `wt-status`, `docs/NUT-1-status-sprint-01-c` (in sync with origin), `sprint/01`, `master`, `qa/NUT-1-sprint-01-regression` (and `wt-nut16-qa`), user files `Setup-Update.txt`, `.claude/settings.json`, `.claude/agent-memory/`.
+- Processes: no node, next, playwright or browser process from a Nutrelia path is running. Containers: `nutrelia-db` (healthy) and `accucut-demo-db` (other project, untouched).
+- Database: `nutrelia_e2e_nut112` exists on `nutrelia-db` (also `nutrelia_shadow` and several `nutrelia_test_*`). Not dropped (outside the rules).
+- Leftover folders that are no longer git worktrees (empty or stale): `wt-nut13-dev`, `wt-nut15-a6-master`, `wt-nut19-dev`, `wt-nut19-qa`, `wt-perf-nut13`.
+- Still on GitHub and locally (squash-merged; the script cannot remove them, `-D` is outside the rules): `feat/NUT-16-four-width-a11y`, `qa/NUT-16-test-design` (SEC-04: both carry pre-squash `57f4e0e`, delete first), `fix/NUT-112-global-setup-browser`, `fix/NUT-113-webkit-date-focus-ring`, `fix/NUT-111-master-ci-webkit-gitleaks`, `feat/NUT-17-register`, `feat/NUT-18-login-logout`, `qa/NUT-13-test-design`, `qa/NUT-15-*`, `qa/NUT-17-*`, `qa/NUT-18-test-design`, `qa/NUT-91-def-018`, `test/NUT-17-c51-signed-in-lighthouse`, `docs/NUT-17-js-budget-ruling`, `feat/NUT-11-project-setup-ci`, `docs/NUT-1-claude-md`, `docs/NUT-1-standards-c13`, `docs/NUT-1-standards-c22`. Verify each is merged by PR before deleting; `qa/NUT-15-automation` is 7 commits ahead locally of origin.
+- For Santhosh (run from the main checkout):
+  - Scratch: `rm -rf ".claude/tmp/probe-wk" ".claude/tmp/m2-webkit.log" ".claude/tmp/m2-webkit-attempt2.log" ".claude/tmp/f6-failed.log"`
+  - SEC-04 first (remote then local; remove the worktrees `wt-nut16-dev`, `wt-nut16-qa` first for the local part): `git push origin --delete feat/NUT-16-four-width-a11y qa/NUT-16-test-design`
+  - Worktrees: `git worktree remove --force` for `wt-fix-m4`, `wt-nut16-dev`, `wt-nut17-dev`, `wt-nut17-qa`, `wt-nut18-dev`, `wt-nut18-qa`, `wt-c51-qa`, `wt-nut13-qa`, `wt-nut15-qa`, `wt-arch-budget` (after PR #31 merges: `wt-nut16-qa`, `wt-status`).
+  - Branches: `git branch -D` and `git push origin --delete` for the squash-merged list above.
+  - Database: `docker exec nutrelia-db sh -c 'psql -U "$POSTGRES_USER" -c "DROP DATABASE nutrelia_e2e_nut112"'`
+  - Later, a `--keep` or exclude option in `scripts/housekeeping.sh` would let it run in the main checkout without losing `locked3.sh` and `build-lock-3*`.
+- Activity Log line for orchestrator: `housekeeper · deleted 34 · pushed 0 · issues 4`.
