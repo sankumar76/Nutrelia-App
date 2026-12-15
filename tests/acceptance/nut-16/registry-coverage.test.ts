@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROUTES } from "../../../e2e/routes";
-import { filesUnder, read, REGISTRY_SPECS, urlOf } from "./oracle";
+import { filesUnder, read, REGISTRY_SPECS, uncovered, urlOf } from "./oracle";
 
 // QA acceptance, NUT-16 AC-1 (the route list), AC-2 (the helper's rule set), AC-6 (adding a screen
 // needs one change). Cases AC1-10, AC2-03, AC6-01, AC6-03, AC6-04, AC6-05, AC6-06 of
@@ -58,15 +58,29 @@ describe("AC6-04 reverse coverage: a screen added later and forgotten fails here
     );
   });
 
-  for (const url of served) {
-    it(`${url} is in the registry or excluded with a reason`, () => {
-      const covered =
-        url === "/diary/[date]"
-          ? registryPaths.some((path) => /^\/diary\/\d{4}-\d{2}-\d{2}$/u.test(path))
-          : registryPaths.includes(url);
-      expect(covered || url in EXCLUDED, `${url} needs a row in e2e/routes.ts`).toBe(true);
-    });
-  }
+  it("every served screen is in the registry or excluded with a reason", () => {
+    expect(uncovered(served, registryPaths, Object.keys(EXCLUDED))).toEqual([]);
+  });
+
+  it("is not vacuous: a new page with no row, or a row for it removed, is reported by name", () => {
+    expect(uncovered([...served, "/qa-sample"], registryPaths, Object.keys(EXCLUDED))).toEqual([
+      "/qa-sample",
+    ]);
+    expect(
+      uncovered(
+        served,
+        registryPaths.filter((path) => path !== "/register"),
+        Object.keys(EXCLUDED),
+      ),
+    ).toEqual(["/register"]);
+    expect(
+      uncovered(
+        ["/diary/[date]"],
+        registryPaths.filter((path) => !path.startsWith("/diary/2")),
+        [],
+      ),
+    ).toEqual(["/diary/[date]"]);
+  });
 
   it("has a registry row for each not-found.tsx (root and the (app) group)", () => {
     const notFoundFiles = filesUnder("src/app").filter((file) => file.endsWith("/not-found.tsx"));

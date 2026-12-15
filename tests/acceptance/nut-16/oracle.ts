@@ -46,3 +46,21 @@ export const REGISTRY_SPECS = [
   "e2e/keyboard.spec.ts",
   "e2e/reduced-motion.spec.ts",
 ] as const;
+
+/**
+ * The served URLs that have neither a registry row nor an exclusion. `/diary/[date]` counts as
+ * covered by any concrete dated Diary path.
+ */
+export function uncovered(
+  served: readonly string[],
+  registryPaths: readonly string[],
+  excluded: readonly string[],
+): string[] {
+  return served.filter((url) => {
+    const covered =
+      url === "/diary/[date]"
+        ? registryPaths.some((path) => /^\/diary\/\d{4}-\d{2}-\d{2}$/u.test(path))
+        : registryPaths.includes(url);
+    return !covered && !excluded.includes(url);
+  });
+}
