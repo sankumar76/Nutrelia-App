@@ -25,13 +25,14 @@
 | 2 | STORY-02.12 Required-field convention R-1 (+ sub-task NUT-108) | NUT-107 | 2 | B | NUT-16 (Done) | **C60** (G8 blocker): empty both waiver sets, fix QLT-18 and QLT-19 |
 | 3 | STORY-01.10 Field text 16 px below 768 px (Q29 = A) | NUT-115 | 2 | B, together with 02.12 | NUT-14 | **C62**, D-038, ux-spec 0.9.3 section 4.6 |
 | 4 | STORY-02.11 Preview outbox hardening (enabler) | NUT-98 | 8 | A, after 02.05 | NUT-13 (Done); 02.05 merged (same `registerAction`) | **C45, C42 purge, C46**, C47, **C59 exit**, HS-1 to HS-3 |
-| 5 | STORY-01.08 Observability (enabler) | NUT-116 | 5 | B | **C54 (a) on `master`**; 01.10 and 02.12 merged (no hard dependency, ordering only) | **C54 (b) AC and (c) rule, C53, C36 (DEF-011), C40 (DEF-016, #49), C21, #45, C52** |
+| 5 | STORY-01.08a Observability core (enabler; split by the PO, consistency-report 8.7) | NUT-116 | 3 | B | **NUT-97 merged before T1; #101 (C73) merged before T6 (the `@sentry/*` pin)**; 01.10 and 02.12 merged (ordering only) | **C54 (b) and (c), C53, S6 env check**; AC-1 to AC-6 |
+| 5b | STORY-01.08b Error surfaces and closed pages (enabler) | NUT-153 | 2 | B, directly after 01.08a | 01.08a merged (AC-7, AC-8); NUT-98 T7 key gate (AC-7, AC-9) | **C36 (DEF-011), C40 (DEF-016, #49), C21, C52, #45**; AC-7 to AC-11; build order AC-9, 10, 11, then 7, 8 |
 | 6 | STORY-02.03 Email verification (AUTH-03) | NUT-117 | 5 | A, after 02.11 | **NUT-98 merged first (HS-1)**; NUT-97; H3 done | **C41 (architect, Thu 17 Dec) blocks Ready; C43; C44; C42; C45; C59**; C29 (no toast or fix DEF-005) |
 | 7 | STORY-02.07 Consent notice and privacy page draft (enabler) | NUT-119 | 5 | B, after 01.08 | NUT-97 and NUT-107 merged; **#83 STD-02 refactor first** | **C57, C30, C55**, #47 (`/register` 202,626 B), D-010 |
 | 8 | STORY-03.02 Health disclaimer at sign-up (PROF-03) | NUT-120 | 2 | B | 02.07 | C57, C30 |
 | 9 | STORY-02.04 Forgot and reset password (AUTH-04) | NUT-118 | 4 | B (or A if A is free), after 02.03 | 02.03 (mail path); NUT-97 (`RESET_REQUEST` key) | C43, C45, C29; **OQ-ARCH-15 AC-D (IP short-circuit; reviewer-security confirmation in its DoR)**; `outputFileTracingIncludes` for the common-password list (architecture section 8, rule 5) |
 
-**Total 42 points on these ten rows, plus STORY-01.12 (C41 enabler, 1 pt, lane A, on `master` before the NUT-97 story gate and before NUT-98 T4) = 43 points, 11 items.** Rows: ten stories (01.11 at 1, a 0.5-story chore sized up for the CI diff and its three-engine proof). NUT-97 and NUT-98 are the two largest and open lane A; this is deliberate (SEC-01 and HS-1 gate everything after them).
+**Total 42 points on these ten rows, plus STORY-01.12 (C41 enabler, 1 pt, lane A, on `master` before the NUT-97 story gate and before NUT-98 T4) = 43 points, 12 items** (01.08 split into 01.08a 3 + 01.08b 2 = the original 5, so points do not change; the item count is 12 after the split, 2026-12-15).** Rows: ten stories (01.11 at 1, a 0.5-story chore sized up for the CI diff and its three-engine proof). NUT-97 and NUT-98 are the two largest and open lane A; this is deliberate (SEC-01 and HS-1 gate everything after them).
 
 Moved to Sprint 3 (nothing silent): STORY-06.01 (displaced by 01.11), 02.06, 01.07, 03.03, 03.04, 06.02. See `backlog.md` and `c8-reforecast.md`.
 
@@ -85,7 +86,7 @@ Critical path: C54 (a) -> 01.08 on lane B; 01.11 -> NUT-97 -> NUT-98 -> 02.03 ->
 ## Cut order if capacity runs short (decided now, checked Mon 21 Dec)
 1. STORY-02.04 moves to Sprint 3 (needs 02.03 anyway; reset is not needed for the sprint goal's throttles and consent).
 2. STORY-03.02 moves to Sprint 3 (follows 02.07; disclaimer ships with the S3 onboarding wave if needed).
-3. STORY-01.08 AC for `/dev/fail` and `global-error` moves to S3; the C54 (b) AC, C53, C36 and C40 stay.
+3. STORY-01.08b (NUT-153) AC-7 `/dev/fail` and AC-8 `global-error` move to Sprint 3 as STORY-01.08c (PO decision, logged, D-021). **AC-9, AC-10 and AC-11 stay in Sprint 2**, and so does all of 01.08a (C54 (b), C53, S6). Consistency-report 8.7.2.
 Not cuttable: NUT-97 (D-013, C48), NUT-98 (HS-1), NUT-107/108 (G8 blocker), 01.10 (customer change request), 01.11 (CI budget). Any move is a product-owner decision, logged; no silent drop (D-021).
 
 ## Impediments
@@ -134,3 +135,11 @@ SCR-02 Register with consent and disclaimer (16 px fields on a phone), SCR-04 Lo
 3. NUT-97 runs `git merge origin/master` before its locked-state UI task (rule 3); whichever of NUT-98 T7 and NUT-116 merges second merges `origin/master` first (`src/proxy.ts`, rule 5).
 4. The architecture v1.0.14 to v1.0.17 text is on the status branch, not on `master` (`master` still shows 1.0.12). Merge the docs PR before NUT-98 T4, NUT-116 and NUT-118 start, or give those developers the worktree path.
 5. Transitions today: **none**. Stories Ready for Dev stay NUT-98, NUT-107, NUT-115; NUT-116 to NUT-120 stay Draft (To Do).
+
+## Update 2026-12-15 (evening): 01.08 split, both parts Ready for Dev
+
+- PO validation READY (consistency-report 8.7). **NUT-116 = STORY-01.08a (3 pts, AC-1 to AC-6, 8 sub-tasks NUT-154 to NUT-161); NUT-153 = STORY-01.08b (2 pts, AC-7 to AC-11, 6 sub-tasks NUT-162 to NUT-167).** Both transitioned to Ready for Dev; NUT-153 ranked directly after NUT-116. Items 12, points 43. Jira story points are not used: points live in the story text.
+- **Slot B order now:** #101 fix (C73, F1 to F3) -> NUT-115 -> NUT-107 + NUT-108 -> NUT-116 (T1 after NUT-97 merged; T6 after #101 merged) -> NUT-153 (AC-9, 10, 11 first, then AC-7, 8 once NUT-116 and NUT-98 T7 are merged) -> NUT-119 -> NUT-120. NUT-116 T2 to T5 and T7 can be prepared while the two gates wait.
+- Start-gate meaning (as for NUT-98 after NUT-97): a gate holds a task or a merge, not the story's transition to Ready.
+- **Status of the rest:** NUT-117 stays Draft until the architect rules OQ-1, OQ-2 and Q30 (UX 4.8.2: "Open my email app" dropped) and NUT-149, NUT-97, NUT-98 are merged. NUT-118, NUT-119, NUT-120 are written next, in that order: 119, 120, 118.
+- **C75 (new, product-owner):** the first story that adds a diary-writing action carries an AC that it calls `requireVerifiedUser` plus the end-to-end `EMAIL_UNVERIFIED` test. Recorded in `pending-story-notes.md` for that story (EPIC-07 names STORY-07.03 as the first to write diary rows and the epic table shows 07.04; no Jira issue exists for either yet).
