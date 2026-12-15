@@ -94,7 +94,8 @@ for (const [name, size] of [
 
       const button = logInButton(page);
       await expect(button).toHaveAttribute("aria-disabled", "true");
-      await expect(button).toBeEnabled();
+      // Playwright reads aria-disabled as disabled, so ask the DOM property: not natively disabled.
+      await expect(button).toHaveJSProperty("disabled", false);
       await expect(button).toHaveText(login.submit);
       await expect(button).toHaveAttribute("aria-describedby", alertId ?? "");
       await expect(button.locator("svg")).toHaveCount(0);
@@ -125,7 +126,8 @@ for (const [name, size] of [
       const rowsBefore = browserName === "chromium" ? (await readAuthAttempts()).length : 0;
 
       const button = logInButton(page);
-      for (let press = 0; press < 3; press += 1) await button.click();
+      // Forced: Playwright would otherwise refuse to click an aria-disabled button, which is the point.
+      for (let press = 0; press < 3; press += 1) await button.click({ force: true });
       await button.focus();
       await page.keyboard.press("Space");
       await page.keyboard.press("Enter");
