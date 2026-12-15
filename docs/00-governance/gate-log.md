@@ -1361,3 +1361,60 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks registered:** RISK-022 (new, P2 × I3 = 6 🟢); RISK-021 note (HS-6 continues after the C48 lift).
 **Decisions recorded:** D-040.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-19 C54 (a) Sentry tripwire · PR #95 — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1, after review round 2). Merge after merge steps M1–M5. New conditions C73 and C74. C54 (a) is met on the squash merge.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** six Minor findings (F1–F6) are deferred with a condition, one of them a gap in the very control C54 exists for, and an unrelated flake (#99) surfaced on the PR.
+- **Artefacts evaluated:**
+  - [PR #95](https://github.com/sankumar76/Nutrelia-App/pull/95) at head `40a131b`, `MERGEABLE`. Code head `ffdad2c`; `git diff --stat ffdad2c 40a131b` = 3 QA docs only (report + DEF-027/028 files). PR files (7): `tests/config/age-gate-redaction.test.ts`, `tests/config/sentry-contract.test.ts`, `tests/support/sentry-contract.ts`, `tests/support/sentry-source.ts`, `docs/07-qa/NUT-19-c54a-test-report.md`, two defect files. No `src/`, `package.json`, lock file, governance, `.claude/**`, `Setup-Update.txt` or `.env*`. Merge base `e3c4df7`; `master` is `ae95a6a` (docs-only ledger merge, no overlap).
+  - Round 1: `docs/06-reviews/NUT-19-c54a/{standards,quality,performance,security}.md` at `8af7a04`. Round 2: `*-r2.md` at `ffdad2c` (64d37c6, d47a459, 956b68a, 52e7776); `consolidated.md` (2a0370e). QA report round 2 at `40a131b`. GitHub #99, #101; Jira NUT-116 comment 15232, NUT-150, NUT-151.
+  - G5 (orchestrator, `ffdad2c`): `npm run lint` 0, `npx tsc --noEmit` 0, `npm test` 142 files / 3,288 passed.
+  - CI 49620068209 on `ffdad2c`: green after one re-run (AC6-10 failed once, #99). **CI 49628966787 on `40a131b`: quality success, security success, e2e (chromium) success (9m34s); run conclusion success, headSha `40a131b7`.**
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Round 1 all four; round 2 all four re-ran: standards AWC (0/0/0/4/5), quality AWC (0/0/0/2/4), performance APPROVE (0/0/0/0/2), security AWC (0/0/0/3/2) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All round 2 count tables: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | Round 1 Majors fixed and confirmed by the raisers: SEC-01 (`security-r2.md` "Fixed", T2/T5/T6/T7), QLT-01 (`quality-r2.md`: per-file, per-call T4, P7/P8 fixtures), QLT-02 (T6 accepts only `beforeSend: scrubSentryEvent`, P9 fixture) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-R2-01 `tests/support/sentry-source.ts:150-170`; QLT-R2-02 `sentry-contract.ts:458-461`; STD-R2-03 `age-gate-redaction.test.ts:90` |
+| G6-5 | Reviewed head = merged code | | ✅ | Reviews at `ffdad2c`; after it docs only. STD-R2-08 transient `slice(0, 1)` edit: `git grep "slice(0, 1)" ffdad2c -- tests/support` empty; tree clean at `40a131b` (orchestrator) |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | QA round 2 probe table: P3 green; P5, P7, P8, P9 red on the named rule and file; repo-level P5 run on the real `package.json` red (T2, T8) then reverted; mutation kills (alias regex, first-init-only). Acceptance condition D-033 (1) / C54 (a) met for every shape the §8 contract allows; residual shapes → C73 |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-027 (Sev-2, NUT-150, #96) and DEF-028 (Sev-4, NUT-151, #97) verified fixed and closed; open defects 0 |
+| G7-3 | Regression recorded and green | ✱ | ✅ | G5 3,288 passed; QA tripwire files 160/160 (`--maxWorkers=1`); CI 49628966787 on the exact head (D-024 (7)). Test-only change, no UI: D-022 all-browser run not required before ACCEPT; the `master` push matrix is watched at M4 |
+| G7-4 | Exploratory notes | | ✅ | Round 1 charter (30 min) plus round 2 probes; limits stated (source-level only; `scripts/` not scanned → F2) |
+| G7-5 | Accessibility (UI) | | n/a | No UI |
+| G7-6 | Non-functional | | ✅ | Performance: PRF-01 fixed (walk pruned, 2.7 s → 0.6–1.7 s), PRF-R2-01/02 Info. Security: no new dependency (`typescript` already pinned), no secret, placeholder fixtures |
+| X-1 | Previous rulings applied | | ⚠️ | D-033 (1): no `@sentry/*` in `package.json` or the lock file at `40a131b` (`git grep` empty); hard stop extended by C73. D-017 scope: met. D-023 (1): #99 → C74. D-024 (7): QA report cites CI 49620068209 on `ffdad2c`, not a run on `40a131b` (docs-only delta); covered here by the run on the exact head |
+
+**Rulings (D-041)**
+1. **F1–F6 deferred to [#101](https://github.com/sankumar76/Nutrelia-App/issues/101) under C73 with a hard stop.** The tripwire enforces the §8 contract for every shape S2 allows. The open gaps (F1 indirect `init` references and wrapper modules; F2 scan scope; F3 a missing must-fail test; F4 environment fallbacks `SENTRY_TRACES_SAMPLE_RATE` / `SENTRY_SPOTLIGHT` / `spotlight`) cannot act while no Sentry SDK is installed. They must be closed before the first `@sentry/*` PR merges, which C54 (c) already blocks. A further fix pass now would cost a full re-review and CI round while D-039 (3) holds every Sprint 2 merge behind #95, for no gain in user protection. #101 is the tracker (labelled `follow-up`; no duplicate `tech-debt` issue, search-before-create).
+2. **C54 (a) is met on the squash merge.** C54 (b) and (c) stay open; (c) now also requires C73.
+3. **#99 (AC6-10) is a sub-threshold flake under D-023 (1):** one failure on `ffdad2c`, green on re-run and on `40a131b`; this PR has no DB code. It does not block #95. It blocks the next story merge after #95 (C74).
+4. **Process:** mutation probes run in a scratch copy, never in a shared worktree (STD-R2-08).
+5. **Accepted as-is:** STD-01 (branch prefix, round 1, no rename); STD-R2-05/06, QLT-R2-05, PRF-R2-01/02, SEC-R2-04 (Info). STD-R2-01 (files over 400 lines) is accepted provided #101 adds the one-line justification or splits the module.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI 49628966787 on `40a131b` green in all three jobs (**met at decision time**: conclusion success, e2e 9m34s) and the PR stays `MERGEABLE`. Any new head needs a scope re-check (`git diff ffdad2c <head> -- tests src package.json`).
+- **M2:** the orchestrator posts the consolidated PR comment (`PR_REVIEW_STYLE = summary`) and replaces `review:quality-changes-requested`, `review:security-changes-requested`, `gate:g6-changes` with `review:quality-approved`, `review:security-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(security): Sentry contract tripwire T1-T8 replaces it.todo, C54 (a) [NUT-19]`; the body names DEF-027 (NUT-150), DEF-028 (NUT-151), #101 and C73.
+- **M4:** watch the first `master` push run (all browsers, RISK-018). If it is red after its retry for a reason in this diff, raise a Sev-2 against NUT-19 and fix forward before any other merge. An AC6-10 failure there counts toward #99's D-023 measurement.
+- **M5:** C74 applies to the next story merge (D-039 (3) is released by M3). NUT-97 merges `origin/master` before T3 as planned.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C73 | developer (F1–F3, F6); solution-architect (F4, F5); reviewer-security (check) | `tests/support/sentry-*.ts`, `tests/config/sentry-contract.test.ts`; architecture §8 S2/S5/T7 and tests tree; `src/server/config/env-schema.ts`; [#101](https://github.com/sankumar76/Nutrelia-App/issues/101) | F1: `init` binding and `NS.init` only as the direct callee (unwrap parentheses and `!`), any other reference fails T4; must-fail fixtures for alias, `.call`/`.apply`, `(0, init)`, wrapper re-export, `export default init`. F2: skip only `src/generated` and `node_modules`; T3 name check repo-wide. F3: must-fail test for T7 on a root init file and a negative `next.config.ts` case. F4: §8 S5/T7 names `spotlight`; startup env check rejects `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE_LIFECYCLE`, `SENTRY_SPOTLIGHT`; C54 (b) test sets `SENTRY_TRACES_SAMPLE_RATE=1` and asserts no span item. F5: rule `withSentryConfig` and init location/count; add the two support files to the tree. F6 optional (STD-R2-01 justification or split). The ledger branch carrying architecture v1.0.15+ §8 is on `master` before NUT-116 starts, so the tripwire's failure messages point to the right section | Architect parts (F4, F5): before NUT-116 (STORY-01.08) is Ready. All of F1–F5 on `master`: before any PR adding `@sentry/*` or a Sentry init file merges (extends C54 (c)); hard limit G8 |
+| C74 | developer (test-only PR); qa-engineer (measure) | `tests/acceptance/nut-12/ac6-health.test.ts`; [#99](https://github.com/sankumar76/Nutrelia-App/issues/99) | D-023 (1): fix the AC6-10 pool-peak flake so the sampler excludes its own and other test files' sessions while still counting every session the application pool opens (no weakening of `≤ 5`); reviewer-quality confirms; master reads the diff (D-025 (5)) | Blocks the next story merge to `master` after #95 |
+
+**Risks registered:** none new. RISK-018 applies to M4. The Sentry data-exposure path stays covered by C54 (c) + C73 (no new risk: it cannot occur before a `@sentry/*` dependency exists).
+**Decisions recorded:** D-041.
+**Posted:** Jira NUT-19 comment 15235; PR #95 comment 7747714415; #101 comment 7747715755 (C73 pointer).
+
+**Rationale:**
+- All four reviewers approve, all three round 1 Majors are fixed and confirmed by the reviewers who raised them, both QA defects are verified fixed with mutation evidence, and the code head reviewed is the code merged.
+- The remaining gaps belong to a dormant control; a hard stop before the first Sentry dependency protects users fully and costs nothing now, while another fix round would hold every Sprint 2 merge.
+- The #99 flake is unrelated to this diff; D-023 (1) handles it without blocking this story.
