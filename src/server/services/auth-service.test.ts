@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as ThrottleModule from "@/server/services/throttle";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../../../tests/support/adult-registration";
 
 // The throttle wiring of `registerUser` (NUT-97 AC-9 to AC-16): the order of the steps, that a
@@ -23,8 +24,8 @@ vi.mock("@/server/repositories/user-repository", () => ({
   usernameExists: mocks.usernameExists,
   emailExists: mocks.emailExists,
 }));
-vi.mock("@/server/rate-limit/throttle", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/server/rate-limit/throttle")>()),
+vi.mock("@/server/services/throttle", async (importOriginal) => ({
+  ...(await importOriginal<typeof ThrottleModule>()),
   throttleSignup: mocks.throttleSignup,
 }));
 const logs = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn() }));
@@ -35,7 +36,7 @@ vi.mock("@/server/log/log-event", () => ({
 }));
 
 const { registerUser } = await import("./auth-service");
-const { ThrottleUnavailableError } = await import("@/server/rate-limit/throttle");
+const { ThrottleUnavailableError } = await import("@/server/services/throttle");
 
 const INPUT = {
   username: "Qa_Alice",

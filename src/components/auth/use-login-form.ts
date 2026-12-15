@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+  type SubmitEvent,
+} from "react";
 import { useForm, type UseFormSetFocus } from "react-hook-form";
 import { loginAction } from "@/actions/auth";
 import type { LoginFormValues } from "@/lib/contracts/login";
 import { isLoginErrorKey, LOGIN_FIELDS } from "@/lib/contracts/login-fields";
-import type { RefObject } from "react";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { isSummaryVisible, outcomeOf, settle, type Summary } from "./auth-outcome";
 import type { LoginFormLabels } from "./login-labels";

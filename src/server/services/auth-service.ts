@@ -6,7 +6,7 @@ import { getAuth } from "@/server/auth/auth";
 import { isCommonPassword } from "@/server/auth/common-passwords";
 import { runAsAdultRegistration } from "@/server/auth/registration";
 import { logError, logWarn } from "@/server/log/log-event";
-import { ThrottleUnavailableError, throttleSignup } from "@/server/rate-limit/throttle";
+import { ThrottleUnavailableError, throttleSignup } from "@/server/services/throttle";
 import { emailExists, usernameExists } from "@/server/repositories/user-repository";
 
 /**

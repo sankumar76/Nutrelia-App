@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as ThrottleModule from "@/server/services/throttle";
 import { IDENTIFIER_MAX_LENGTH, LOGIN_PASSWORD_MAX_LENGTH } from "@/lib/contracts/login-fields";
 
 // The throttle wiring of `loginUser` (NUT-97 AC-1 to AC-8, rule 4 of architecture section 8): what
@@ -24,8 +25,8 @@ vi.mock("@/server/auth/auth", () => ({
 vi.mock("@/server/auth/argon2", () => ({ hashPassword: mocks.hashPassword }));
 vi.mock("@/server/repositories/session-repository", () => ({ deleteSessionById: vi.fn() }));
 vi.mock("@/server/repositories/user-repository", () => ({ findAccountId: mocks.findAccountId }));
-vi.mock("@/server/rate-limit/throttle", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/server/rate-limit/throttle")>()),
+vi.mock("@/server/services/throttle", async (importOriginal) => ({
+  ...(await importOriginal<typeof ThrottleModule>()),
   throttleLogin: mocks.throttleLogin,
 }));
 const logs = vi.hoisted(() => ({ warn: vi.fn(), info: vi.fn(), error: vi.fn() }));
@@ -36,7 +37,7 @@ vi.mock("@/server/log/log-event", () => ({
 }));
 
 const { loginUser } = await import("./login-service");
-const { ThrottleUnavailableError } = await import("@/server/rate-limit/throttle");
+const { ThrottleUnavailableError } = await import("@/server/services/throttle");
 
 const CLIENT = { clientIp: "203.0.113.5" };
 const ALLOWED = { allowed: true, settle: mocks.settle };

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SIGNUP_LIMITS } from "@/config/rate-limits";
-import { TEST_RATE_LIMIT_SECRET } from "../../../tests/support/auth-secret";
-import { accountKey, hashKey, ipKey } from "./keys";
+import { accountKey, hashKey, ipKey } from "@/server/rate-limit/keys";
 import { logError } from "@/server/log/log-event";
+import { TEST_RATE_LIMIT_SECRET } from "../../../tests/support/auth-secret";
 import { ThrottleUnavailableError, throttleLogin, throttleSignup } from "./throttle";
 
 // The throttle against an in-memory stand-in for the repository: the rules (insert-then-count,
@@ -25,7 +25,7 @@ const state = vi.hoisted(() => ({
   failInsert: false,
   failBookkeeping: false,
   clock: 0,
-  appEnv: "ci" as "ci" | "local" | "preview",
+  appEnv: "ci",
 }));
 
 vi.mock("@/server/config/env", () => ({

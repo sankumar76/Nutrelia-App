@@ -33,7 +33,6 @@ export function AuthSubmitButton({ busy, label, busyLabel, ref, lockedBy }: Auth
         ? {
             "aria-disabled": true,
             "aria-describedby": lockedBy,
-            className: "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
             onClick: (event: MouseEvent<HTMLButtonElement>) => {
               event.preventDefault();
             },
@@ -43,6 +42,8 @@ export function AuthSubmitButton({ busy, label, busyLabel, ref, lockedBy }: Auth
       // the button moved, and the release landed beside it: the first click was lost. Cancelling
       // the press keeps focus where it is, so nothing moves; the click still submits, and a failed
       // submit moves focus to the first invalid field (AC-2). Keyboard use is unchanged.
+      // Looks disabled only while `aria-disabled` is set; the button stays focusable (UX 4.7.2).
+      className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       onMouseDown={keepFocusOnPress}
     >
       {busy ? (

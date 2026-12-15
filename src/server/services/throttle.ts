@@ -15,7 +15,7 @@ import {
   markAttemptsFailed,
   markAttemptsSucceeded,
 } from "@/server/repositories/auth-attempt-repository";
-import { clientIpKeyInput } from "./client-ip";
+import { clientIpKeyInput } from "@/server/rate-limit/client-ip";
 import {
   accountKey,
   emailKey,
@@ -25,7 +25,7 @@ import {
   unknownIdentifierKey,
   usernameKey,
   type ThrottleKey,
-} from "./keys";
+} from "@/server/rate-limit/keys";
 
 // The throttle behind AUTH-06 and the sign-up throttle (architecture section 8). It is generic in
 // action and limits (`src/config/rate-limits.ts`), so VERIFY_RESEND and RESET_REQUEST reuse it.

@@ -6,7 +6,7 @@ import { routeIdentifier } from "@/lib/login-identifier";
 import { getAuth } from "@/server/auth/auth";
 import { hashPassword } from "@/server/auth/argon2";
 import { logError, logInfo, logWarn } from "@/server/log/log-event";
-import { ThrottleUnavailableError, throttleLogin } from "@/server/rate-limit/throttle";
+import { ThrottleUnavailableError, throttleLogin } from "@/server/services/throttle";
 import { deleteSessionById } from "@/server/repositories/session-repository";
 import { findAccountId } from "@/server/repositories/user-repository";
 

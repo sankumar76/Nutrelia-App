@@ -52,7 +52,9 @@ describe("result (AC-5)", () => {
   });
 
   it("converts a typed error into a failed result", () => {
-    const error = new AppError("CONFLICT", "Already exists", { fieldErrors: { id: ["duplicate"] } });
+    const error = new AppError("CONFLICT", "Already exists", {
+      fieldErrors: { id: ["duplicate"] },
+    });
     expect(failFromError(error)).toEqual({
       ok: false,
       error: { code: "CONFLICT", message: "Already exists", fieldErrors: { id: ["duplicate"] } },

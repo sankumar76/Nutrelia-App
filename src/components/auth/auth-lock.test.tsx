@@ -70,7 +70,7 @@ describe("the locked submit button", () => {
 
   it("is a plain enabled button when not locked", () => {
     const html = button();
-    expect(html).not.toContain("aria-disabled");
+    expect(html).not.toContain("aria-disabled=");
     expect(html).not.toContain("aria-describedby");
   });
 });
