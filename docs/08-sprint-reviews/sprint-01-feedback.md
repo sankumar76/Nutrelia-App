@@ -180,3 +180,21 @@ None
 ## Anything else
 
 None
+
+---
+
+## Triage (product-owner, 2026-12-15)
+
+Customer decision: **APPROVED**, all 9 stories ACCEPT (Customer-accepted on the board), no defects, no new ideas.
+
+| # | Item | Class | Action | ID / owner |
+|---|------|-------|--------|-----------|
+| 1 | Q29 = A: 16 px input text below 768 px | **Change request** | New story STORY-01.10 in Sprint 2 (draft ACs in `docs/05-backlog/pending-story-notes.md`), waits for the ux-expert spec (UX §7 exception to "type sizes never change with width") | CR-S1-01 · STORY-01.10 · scrum-master creates in Jira, ux-expert spec |
+| 2 | Problems found: none | none | n/a | n/a |
+| 3 | New ideas: none | none | n/a | n/a |
+| 4 | Known gap accepted by the customer: fields not announced as "required" (NUT-107, NUT-108) | Existing backlog item | Sprint 2, rank 3 (G8 blocker, C60) | NUT-107 |
+| 5 | Pending security conditions carried (not customer feedback) | Existing | NUT-97 throttles (C48, C49), NUT-98 outbox hardening (C45, C42, C46): Sprint 2 ranks 1 and 2 | NUT-97, NUT-98 |
+| 6 | C23 answer "refusal message text" | **Observation for QA and master, not a customer defect** | The text recorded is `[NEXT_NO_VERSION] No Next.js version detected ... Root Directory`, not the `vercel-build` guard line (`vercel-build refuses to run when VERCEL_ENV is production`) that NUT-12 AC-4 expects. The Production build failed before reaching the guard. HS-4 still held (nothing READY in Production), but AC-4's wording is not evidenced on the hosted build. Ask Santhosh to check the Production Root Directory setting, and QA to record whether the guard text can still be shown | qa-engineer, master (C23 stays Open) |
+| 7 | C23 "Automatically expose System Environment Variables" = Yes | Wording | Vercel's current name is "Enable access to System Environment Variables"; future packages use it (standing lines in `pending-story-notes.md`). Re-ask with the new name only if QA needs it for SEC-12 | product-owner (done in notes) |
+
+Open for the Sprint 2 start: H3 (Resend), C54(a) tripwire (#82), OQ-ARCH-13 (Thu 17 Dec), C41 (Thu 17 Dec), C8 re-forecast (Thu 17 Dec), ux-expert spec for Q29.
