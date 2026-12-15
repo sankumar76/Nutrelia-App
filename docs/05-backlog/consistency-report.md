@@ -359,3 +359,45 @@ Source: `docs/07-qa/NUT-149-test-cases.md` section 11 (branch `qa/NUT-149-test-d
 | solution-architect | Fix the technical form of the AC-4 guard regexes and the allow-list (path plus content, QA OQ-3). | Minor |
 | developer | Implement per 1 to 4; keep AC9-04 assertions intact. | Minor |
 | qa-engineer | Mark OQ-1, OQ-2, OQ-4 answered by 8.6; verify AC9-04 not weakened. | Minor |
+
+## 8.7 NUT-116 (STORY-01.08) DoR and split (product-owner, 2026-12-15)
+
+Sources: Jira NUT-116 (full write-up), ux-spec 0.9.7 section 4.8.1 (61070e5, Jira 15274), architecture v1.0.17 section 8, sprint-02-plan "Wave 2 readiness".
+
+### 8.7.1 DoR result
+
+| DoR item | Original NUT-116 (10 ACs) | After the split and PO amendments |
+|----------|---------------------------|-----------------------------------|
+| Story form, FR/NFR and epic trace, MoSCoW | Y (NFR-13, 04, 03; EPIC-01; Must) | Y (both parts) |
+| BR-IDs | n/a (D-033 (1), D-005) | n/a |
+| 3 to 10 ACs with IDs, Given/When/Then, testable | Y at the limit (10); AC-10 bundled two unrelated checks | Y: 01.08a 6 ACs, 01.08b 5 ACs (AC-10 split into AC-10 and AC-11) |
+| Negative paths | Y (client-supplied ID, `SENTRY_*` refusals, closed gates) | Y |
+| NFRs measurable | Y (axe, 44 px, first-load JS figure) | Y |
+| Dev Context cites sections and files | Y | Y |
+| Dependencies identified and unblocked | X: NUT-97 missing (AC-1 `ErrorDetails.requestId`, AC-2 `key_type`, AC-3 four event names); the Jira links for NUT-19 and NUT-97 did not exist | Y: links created (NUT-19 and NUT-97 block NUT-116; NUT-116 and NUT-98 block 01.08b). Gates are start or merge gates owned and scheduled, as for NUT-98 after NUT-97: **NUT-97 merged before T1; #101 (C73) merged before T6 (the `@sentry/*` pin)** |
+| No blocking open question | Y: both UX questions answered (4.8.1); A-01 is non-blocking, architect confirms in the PR | Y |
+| UX link, states, accessibility | X: AC-8 lacked the UX rulings | Y: AC-8 (01.08b) now carries reload button, no request ID in the DOM, one source for strings, dark mode statement; AC-1 (01.08a) carries "request ID never shown" |
+| Sized and tasks | X: 10 ACs, 13 tasks, 5 points, no headroom | Y: 01.08a 8 tasks, 01.08b 6 tasks; scrum-master sets points and creates sub-tasks |
+| **Verdict** | not Ready | **01.08a (NUT-116): READY. 01.08b (NUT-153): READY.** Start order: 01.08a first |
+
+### 8.7.2 Split decision (pattern: dependency order, with a pre-agreed cut line)
+
+Split yes: ten ACs over thirteen tasks with no sprint headroom cannot be cut cleanly inside one story. Result:
+* **STORY-01.08a = NUT-116:** AC-1 to AC-6 (request ID, redacting logger, auth event names C53, Sentry contract C54 (b) and (c), env S6). Must for the sprint.
+* **STORY-01.08b = NUT-153** (labels `ai-delivery`, `aiid-STORY-01.08b`, `sprint-02`; searched first, none existed; parent NUT-2): AC-7 `/dev/fail`, AC-8 `global-error`, AC-9 closed pages (C36, C40), AC-10 boot-check warning (C21), AC-11 WebKit banner checks (C52). AC IDs are kept so existing references hold ("no production `APP_ENV` before C40 = AC-9").
+* **Cut line (amends sprint-02-plan cut-order item 3):** the original "AC-7 and AC-8 move to Sprint 3" stands, but AC-9, AC-10 and AC-11 stay in Sprint 2 (C36 and C40 were already "stay"; C21 and C52 are small debt). Build order inside 01.08b: AC-9, AC-10, AC-11, then AC-7, AC-8. If the midpoint (Mon 21 Dec) shows a slip, AC-7 and AC-8 become STORY-01.08c in Sprint 3, logged by the product-owner (D-021). Rank: 01.08b directly after 01.08a. Note: AC-7 needs AC-9's behaviour for the closed gate and 01.08a for Sentry, hence the order.
+* **Points:** the scrum-master sets them; the sum of the two parts should stay within the original 5. Jira sub-tasks for both stories are the scrum-master's.
+* One mechanical overlap: 01.08a puts the S6 boot check in `register()` as it stands; 01.08b (AC-10) later moves the boot check into `src/instrumentation-node.ts`.
+
+### 8.7.3 NUT-117 (STORY-02.03) assumption A-02: confirmed
+
+No diary-writing action exists in Sprint 2, so 02.03 AC-7 delivers only `requireVerifiedUser` with unit and integration tests and a documentation line. **New condition C75:** the first story that adds a diary-writing action carries an AC that it calls `requireVerifiedUser` plus the end-to-end `EMAIL_UNVERIFIED` test. NUT-117 remains Draft until the architect rules OQ-1, OQ-2 and Q30 and NUT-149, NUT-97, NUT-98 are merged; its AC-8 drops "Open my email app" (ux-spec 4.8.2).
+
+### 8.7.4 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Transition NUT-116 and NUT-153 to Ready for Dev; set points; create sub-tasks (T numbers in each description); rank NUT-153 after NUT-116; update sprint-02-plan row 5 and the cut order (8.7.2); copy C75 into the first diary-writing story | Major |
+| solution-architect | Confirm A-01 (request ID format) in the 01.08a PR; confirm if AC-9 needs a `src/proxy.ts` rewrite; OQ-1, OQ-2, Q30 for NUT-117 | Minor (A-01); Major (NUT-117 rulings) |
+| developer | #101 (C73) on `master` before 01.08a T6; NUT-97 merged before 01.08a T1 | Major (gate) |
+| master | Add C75 to the conditions register | Minor |
