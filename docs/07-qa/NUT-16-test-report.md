@@ -6,7 +6,7 @@
 | Build / commit | story head `ab170da` on `feat/NUT-16-four-width-a11y` (PR #71, draft) merged into `qa/NUT-16-test-design` (merge, no rebase); QA tests added on top (commits listed under "Artefacts") |
 | Environment | Windows 11 development machine shared with other agents; Node 24; `npm run build` then `next start` with `APP_ENV=ci`, `EMAIL_TRANSPORT=outbox`; PostgreSQL 17 (`nutrelia-db`, migrations applied by QA); Playwright Chromium, Firefox, WebKit; 2 workers, `--retries=0`, one locked run |
 | Date | 2026-12-14 |
-| **Recommendation** | **ACCEPT** (all 7 ACs verified on three browsers; 0 defects; 0 open Sev-1/Sev-2; regression green; conditions below) |
+| **Recommendation** | **ACCEPT** (all 7 ACs verified on three browsers; 0 defects; 0 open Sev-1/Sev-2; regression green; conditions below). Round 2 on `f78e81b`: ACCEPT stands; H-05 passed 2026-12-15 |
 
 ## Summary
 
@@ -81,7 +81,7 @@ None raised (no defect number was used; the next free number is DEF-025, DEF-024
 |---|-------------|-----------------|
 | O-1 | `required-fields.spec.ts` marks the R-1 check `test.fail(R1_GAP_OPEN, "... (C58)")`. The test plan section 10 asks the reason to name a DEF or Jira key and the condition. The follow-up exists as **NUT-107** (STORY-02.12, Sev-4, To Do); the reason string should name it. QA ran it as designed: 2 expected failures per browser, and the always-on row-lookup check passes | developer (one string); master to record C58 as the ruling that allows the marker |
 | O-2 | UX 4.5 R-1 (`aria-required`, "All fields are required.") is not met by Register and Log in. It is the NUT-107 gap, not a NUT-16 AC | NUT-107 |
-| O-3 | In Chromium forced-colours mode the native **Date of birth** input computes `outline-style: none` when focused; the browser highlights the focused segment instead. QA cannot judge the real appearance without a Windows high-contrast theme | Santhosh, H-05 below; if the segment highlight is not visible, a Sev-4 defect |
+| O-3 | In Chromium forced-colours mode the native **Date of birth** input computes `outline-style: none` when focused; the browser highlights the focused segment instead. QA cannot judge the real appearance without a Windows high-contrast theme | **Resolved, no defect** (2026-12-15): Santhosh checked H-05; the DOB field border and focus outline are visible in Windows high-contrast mode |
 | O-4 | The auth column (`max-w-[400px]`, centred) is also centred between 400 and 767 px; UX SCR-02 says "centred at 768+". No overflow and no overlap; the form is 368 px wide there. QA's rule: form width is the smaller of viewport minus 32 and 368 | ux-expert, to confirm or reword |
 | O-5 | WebKit does not Tab to links (engine rule); the developer's helper measures it, so no browser name is hard-coded. WebKit also drops digits typed into the date parts (Windows and Linux). Both are handled in the tests, not hidden | none |
 | O-6 | QA added about 284 e2e tests per browser. If the product owner wants a lighter PR run, QA's `nut-16-qa-matrix` fluid sweep and state scans can run on `master` pushes only; they were not cut because AC-1 and AC-2 are the story's whole point | orchestrator, architect (RISK-014) |
@@ -108,6 +108,8 @@ None raised (no defect number was used; the next free number is DEF-025, DEF-024
 | H-03 | With VoiceOver (phone or Mac) or NVDA go through Log in and Register | Each box is named, the error is read when it appears, "Skip to main content" is the first stop |
 | H-04 | Turn on "Reduce motion" in the phone settings and use the app | Nothing slides or spins |
 | H-05 | In Windows with a high-contrast theme and Edge or Chrome, press Tab through Register | Every field, including Date of birth, shows a clear frame or highlight when focused |
+
+**H-05 status: Pass** (Santhosh, 2026-12-15). In Windows high-contrast mode the Date of birth field border and focus outline are visible. Desktop browser, `localhost`, `master` `fa4ef99`. Reported by Santhosh, relayed by the main session; the browser and the high-contrast theme were not given. O-3 resolves with no defect. H-01 to H-04 have no result relayed and stay open for Santhosh.
 
 ## Issues for other roles
 
@@ -148,4 +150,10 @@ Load timeout: all six occurred in one 64-minute, 2-worker run on a machine that 
 
 Round 2 recommendation: ACCEPT stays. No open Sev-1 or Sev-2 defect; no new defect.
 
-Final confirmation (22:26 to 22:28): the two QA fluid sweeps and the keyboard journey, with `test.slow()`, pass on WebKit, 3 of 3 (2.1 m, 2 workers). Not re-run to green with the default timeout in the same batch: the `nut-18-login-a11y` axe test and the `nut-19-qa-age-gate` cases (other stories; see above). Round 2 recommendation: ACCEPT for NUT-16; the story branch was not fast-forwarded (the delivery lead paused the run before a fully green single batch).
+Final confirmation (22:26 to 22:28): the two QA fluid sweeps and the keyboard journey, with `test.slow()`, pass on WebKit, 3 of 3 (2.1 m, 2 workers). Not re-run to green with the default timeout in the same batch: the `nut-18-login-a11y` axe test and the `nut-19-qa-age-gate` cases (other stories; see above). Round 2 recommendation: ACCEPT for NUT-16.
+
+### Round 2 closing record (2026-12-15)
+
+- **WebKit timeout family.** The 6 WebKit failures of the 1.1 h run (and 8 of 11 in the second batch) are 30 s load timeouts; no assertion failed. Those in other stories' specs (`nut-18-login-a11y`, `nut-19-qa-age-gate`) belong to the DEF-023 family (NUT-96, GitHub #75, Sev-4, type test): a shared, loaded machine and loop tests with little headroom. The evidence is added to `docs/07-qa/defects/DEF-023-nut15-heavy-loop-specs-time-out-with-two-workers.md`. QA's own WebKit sweeps and keyboard journey were given `test.slow()` and pass 3 of 3. DEF-023 stays open; no new defect.
+- **Not one fully green WebKit batch.** The note above that the story branch was not fast-forwarded for that reason is superseded: the fast-forward follows the evidence in this report (Chromium and Firefox 534 of 534, WebKit 508 pass with 6 load timeouts of the DEF-023 family, `npm test` 3,146 of 3,146 on the second run). The first `npm test` run had one unexplained failing file that was not captured; it did not repeat.
+- **Human checks.** H-05 passed (O-3 resolved, no defect). H-01 to H-04, and the screen reader pass (AC4-10), have no result and do not block ACCEPT.

@@ -6,7 +6,7 @@
 | Build / commit | story head `fcf7545` on `feat/NUT-19-age-gate` (PR #80), merged into `qa/NUT-19-test-design` (merge, no rebase); QA tests added on top (see "Artefacts") |
 | Environment | Windows 11 development machine shared with other agents; Node 24; `next build && next start` with `APP_ENV=ci`, `EMAIL_TRANSPORT=outbox`; real PostgreSQL 17 (docker `nutrelia-db`, throwaway `nutrelia_e2e_nut19qa` and per-file `nutrelia_test_*` databases); Chromium, Firefox, WebKit (Playwright); synthetic data only |
 | Date | 2026-12-14 |
-| **Recommendation** | **ACCEPT** (all 9 ACs verified, 0 open defects, regression green; 1 conditional note for Santhosh's H-02 phone check) |
+| **Recommendation** | **ACCEPT** (all 9 ACs verified, 0 open defects, regression green; H-02 phone check passed on 2026-12-15, see Notes) |
 
 ## Summary
 
@@ -73,7 +73,7 @@ Four mutants of `src/lib/age.ts` run against `ac3-age-rules.test.ts` (changes re
 
 EXP-1 "Be a 17 year old" (automated and observed): typed date, picker not available in this engine, three browser time zones (a browser 14 hours ahead and 11 behind India), edited values, the replayed Server Action request with the minor's date and with a foreign Origin, the Better Auth endpoints (404), a double submit, array and object values, a Date and a BigInt: no way to an account; the database was checked after each. Not done: two tabs, autofill, JavaScript off (the form posts through JavaScript only; AC8-10 is a P3 observation and was not run). EXP-2 "Dates": the real 28 February and 1 March cannot be reached on a real calendar until 2028 and 2027, so the leap cases are proven at function, action (faked `Date` only) and database level; year 0001 and 9999 and a 10,000-character string answered "Enter a valid date of birth." EXP-3 "Look and words": the sentence is polite, blames no one, and the alert wraps at 320 px without clipping or sideways scroll; the visual comparison with the wireframe by eye was not done (screenshot review not part of this run).
 
-Checks only Santhosh can do on the preview (H-01 to H-03): **not run by QA.** H-02 (type the date and use the native picker on a real phone) matters: Playwright's WebKit build treats `type="date"` as a plain text field (the developer found the same), so the Safari date control itself has not been exercised by any automated test.
+Checks only Santhosh can do (H-01 to H-03): not run by QA; H-01 and H-03 have no result relayed. **H-02 PASSED (Santhosh, 2026-12-15): the native date-of-birth picker was tested on a real phone over Wi-Fi, against a local `next start` build of `master` `fa4ef99` (not the Vercel preview). Phone model and operating system were not given and are not recorded.** This closes the gap that Playwright's WebKit build treats `type="date"` as a plain text field (the developer found the same), so no automated test exercised a real native date control. The evidence is Santhosh's report relayed by the main session, not a QA run; the build tested is `master` `fa4ef99`, not this story's branch head.
 
 ## Defects
 
@@ -93,7 +93,7 @@ None open. No defect was raised in this run (no Jira Bug, no GitHub issue). DEF-
 
 - Self-declared date of birth can be retried (accepted in the story). No throttle until AUTH-06 (S2, NUT-97).
 - The server decides "today" with `Asia/Kolkata` until `profile.time_zone` exists (AS-SM-03). Legal review of the 29 February rule before public launch (AS-PO-02).
-- A real Safari or iOS date control has not been exercised by automation (see H-02).
+- A real Safari or iOS date control has not been exercised by automation. The native picker was exercised by hand on a real phone (H-02 passed, 2026-12-15); the phone model and OS were not given, so which engine it was is not known.
 - The full-suite load failures on the first attempt show the shared machine is the main source of flakiness in this repository (DEF-023). They did not occur on the three-worker unit run or the locked e2e run.
 
 ## Artefacts

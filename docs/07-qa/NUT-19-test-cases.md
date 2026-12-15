@@ -159,7 +159,7 @@ Instants for the clock cases (I level, `now` is faked, DOB is the **IST** 18th b
 | AC8-05 | **Back and fix:** change the DOB to an adult value, submit: the alert disappears, the account is created, and the database holds one user with the corrected DOB and no trace of the first attempt | E + I | Counts, stored value |
 | AC8-06 | **Label, hint, purpose:** visible label "Date of birth" above the input (not placeholder-only); the rule "18 or older" is visible and linked with `aria-describedby` (UX §6; QA records the exact hint text, AS-QA-03); type is a native date input; `autocomplete="bday"` is present (WCAG 1.3.5, AA; the NUT-17 list of autocomplete values does not include it: recommendation, Minor if absent); required is announced; the control is at least 44 px high below 768 and 40 px from 768 (UX §8) | E + A | Attributes, rectangles |
 | AC8-07 | **axe and widths:** the Register page in the block state, the invalid-date state and the default state at 360 and 1440, light and dark: 0 serious or critical (the dark error summary contrast is the named edge case in NUT-16); no sideways scroll at 320, 360, 768, 1024, 1440; the alert text wraps at 320 without clipping (the sentence is 120 characters). These are the cases NUT-16 re-runs through the registry | E + AX | Results |
-| AC8-08 | **Picker and typing both work (UX §8):** typing in the pinned locale on three engines (above); the native picker is a manual check on a phone (H-02) | E + H | Notes |
+| AC8-08 | **Picker and typing both work (UX §8):** typing in the pinned locale on three engines (above); the native picker is a manual check on a phone (H-02: **Pass**, 2026-12-15) | E + H | Notes |
 | AC8-09 | **No cognitive test (3.3.8):** the date field allows paste and does not use a date-of-birth "picker puzzle" (dropdown year list of 100 items is acceptable only if typing also works) | M | Note |
 | AC8-10 | **JavaScript off (observation, P3):** the block message still appears when the form is posted without JavaScript, if the form supports that at all; if the form needs JavaScript to submit, QA records it as a limitation, not a defect | E | Note |
 
@@ -203,6 +203,8 @@ Instants for the clock cases (I level, `now` is faked, DOB is the **IST** 18th b
 | H-01 | On the preview, create an account with a made-up name and a birth date that makes the person 17 | A polite message "Nutrelia is for people aged 18 and over ..." and no account; trying to log in with that name says it is not right | AC-2 |
 | H-02 | On a phone, type the birth date, then use the picker | Both work; the date you choose is the date shown; an adult date creates the account | AC-1, AC-8 |
 | H-03 | Create an account with a birth date exactly 18 years ago today | The account is created | AC-3 |
+
+**H-02 status: Pass** (Santhosh, 2026-12-15). Real phone over Wi-Fi, against a local `next start` build of `master` `fa4ef99` (not the Vercel preview). Phone model and OS were not given, so they are not recorded. Reported by Santhosh, relayed by the main session. H-01 and H-03: no result relayed.
 
 ## 14. Test data and environment
 
