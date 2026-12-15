@@ -5,7 +5,7 @@
 | Dates | **Wed 16 Dec 2026 to target Wed 23 Dec; outer limit Sat 26 Dec** (see Capacity). Midpoint check Mon 21 Dec (D-020). Review package on the last day. Release plan v0.6 still shows "Sun 13 to Thu 17 Dec": not edited here, the C8 re-forecast (Thu 17 Dec) replaces it |
 | Sprint goal | A tester can register with consent and the health disclaimer, verify the email, reset a forgotten password and be protected by login and sign-up throttles, on a preview that holds test data only |
 | Method | agile-customer-review, non-blocking customer review (D-003); Jira sprint "NUT Sprint 2" (if the sprint cannot be set by tool, label `sprint-02` carries it) |
-| Capacity | **42 points, 11 items** (the 41 points of the ten stories below plus the C41 enabler STORY-01.12, 1 pt, D-039 (4), C64). Assumption: S1 delivered 43 points / 9 stories in 13 calendar days, of which 4 were lost to an environment pause (about 9 effective days, 4.8 points or 1.0 story per effective day). S2 plans 42 points, below the 43 proven. S2 is the first sprint with two developer slots; the planning rate is 1.25 stories per day (target end Wed 23 Dec), the proven rate 1.0 per day gives the outer limit Sat 26 Dec. Build and e2e runs stay serialised through the build lock and the memory guard, which caps the gain from the second slot |
+| Capacity | **43 points, 11 items** (the 42 points of the ten stories below plus the C41 enabler STORY-01.12, 1 pt, D-039 (4), C64; STORY-02.04 re-sized 3 to 4 on 2026-12-15 for the OQ-ARCH-15 AC, consistency-report 8.4). Assumption: S1 delivered 43 points / 9 stories in 13 calendar days, of which 4 were lost to an environment pause (about 9 effective days, 4.8 points or 1.0 story per effective day). S2 plans 43 points, equal to the 43 proven (no headroom left; the cut order below is the buffer). S2 is the first sprint with two developer slots; the planning rate is 1.25 stories per day (target end Wed 23 Dec), the proven rate 1.0 per day gives the outer limit Sat 26 Dec. Build and e2e runs stay serialised through the build lock and the memory guard, which caps the gain from the second slot |
 | Facilitator | scrum-master |
 | Status | **Wave 1 Ready for Dev on 2026-12-15** (G4 CONDITIONAL GO, D-039; NUT-114, 97, 98, 107, 108, 115). Wave 2 (NUT-116 to 120) stays Draft until its own DoR. Jira sprint 71 is not started. C49 closed (PO section in EPIC-02). **G-5:** the table below ranks 02.12 (rank 2) before 01.10 (rank 3), but execution order is 01.10 first (NUT-115 blocks NUT-107 in Jira, lane plan rule 2); Jira links govern, rank numbers are kept as written |
 
@@ -29,9 +29,9 @@
 | 6 | STORY-02.03 Email verification (AUTH-03) | NUT-117 | 5 | A, after 02.11 | **NUT-98 merged first (HS-1)**; NUT-97; H3 done | **C41 (architect, Thu 17 Dec) blocks Ready; C43; C44; C42; C45; C59**; C29 (no toast or fix DEF-005) |
 | 7 | STORY-02.07 Consent notice and privacy page draft (enabler) | NUT-119 | 5 | B, after 01.08 | NUT-97 and NUT-107 merged; **#83 STD-02 refactor first** | **C57, C30, C55**, #47 (`/register` 202,626 B), D-010 |
 | 8 | STORY-03.02 Health disclaimer at sign-up (PROF-03) | NUT-120 | 2 | B | 02.07 | C57, C30 |
-| 9 | STORY-02.04 Forgot and reset password (AUTH-04) | NUT-118 | 3 | B (or A if A is free), after 02.03 | 02.03 (mail path); NUT-97 (`RESET_REQUEST` key) | C43, C45, C29; `outputFileTracingIncludes` for the common-password list (architecture section 8, rule 5) |
+| 9 | STORY-02.04 Forgot and reset password (AUTH-04) | NUT-118 | 4 | B (or A if A is free), after 02.03 | 02.03 (mail path); NUT-97 (`RESET_REQUEST` key) | C43, C45, C29; **OQ-ARCH-15 AC-D (IP short-circuit; reviewer-security confirmation in its DoR)**; `outputFileTracingIncludes` for the common-password list (architecture section 8, rule 5) |
 
-**Total 41 points on these ten rows, plus STORY-01.12 (C41 enabler, 1 pt, lane A, on `master` before the NUT-97 story gate and before NUT-98 T4) = 42 points, 11 items.** Rows: ten stories (01.11 at 1, a 0.5-story chore sized up for the CI diff and its three-engine proof). NUT-97 and NUT-98 are the two largest and open lane A; this is deliberate (SEC-01 and HS-1 gate everything after them).
+**Total 42 points on these ten rows, plus STORY-01.12 (C41 enabler, 1 pt, lane A, on `master` before the NUT-97 story gate and before NUT-98 T4) = 43 points, 11 items.** Rows: ten stories (01.11 at 1, a 0.5-story chore sized up for the CI diff and its three-engine proof). NUT-97 and NUT-98 are the two largest and open lane A; this is deliberate (SEC-01 and HS-1 gate everything after them).
 
 Moved to Sprint 3 (nothing silent): STORY-06.01 (displaced by 01.11), 02.06, 01.07, 03.03, 03.04, 06.02. See `backlog.md` and `c8-reforecast.md`.
 
@@ -40,7 +40,7 @@ Moved to Sprint 3 (nothing silent): STORY-06.01 (displaced by 01.11), 02.06, 01.
 | Lane | Order | Points |
 |------|-------|--------|
 | **A (auth throttles and mail)** | NUT-97 (02.05) -> NUT-98 (02.11) -> 02.03 | 21 |
-| **B (forms, shared components, observability, consent)** | 01.11 CI sharding -> NUT-107 + NUT-108 + 01.10 (one worktree, planned together) -> 01.08 -> 02.07 (starts with the #83 refactor) -> 03.02 -> 02.04 once 02.03 has merged | 20 |
+| **B (forms, shared components, observability, consent)** | 01.11 CI sharding -> NUT-107 + NUT-108 + 01.10 (one worktree, planned together) -> 01.08 -> 02.07 (starts with the #83 refactor) -> 03.02 -> 02.04 once 02.03 has merged | 21 |
 
 Rules the orchestrator applies:
 1. **01.11 merges first.** It is `ci.yml` only and cannot collide with anything. Lane A may start NUT-97 in parallel (its first tasks add no e2e test until the end).
@@ -75,7 +75,7 @@ Critical path: C54 (a) -> 01.08 on lane B; 01.11 -> NUT-97 -> NUT-98 -> 02.03 ->
 
 | Risk | Mitigation | Owner |
 |------|------------|-------|
-| 41 points is near S1's 43 and S1 lost 4 days; two lanes are unproven | Cut order below; midpoint check Mon 21 Dec | scrum-master |
+| 42 points on the ten stories (43 with 01.12) equals S1's 43 and S1 lost 4 days; two lanes are unproven | Cut order below; midpoint check Mon 21 Dec | scrum-master |
 | C41 or A-ARCH-13 not answered by Thu 17 Dec | 02.03 stays Draft; NUT-97 uses the architecture defaults (A-ARCH-13 values are config only) | architect, product-manager |
 | `registerAction` is touched by NUT-97, NUT-98, 02.03, 02.07 | Rules 3 to 5; merge `origin/master` before each edit of that file | orchestrator |
 | CI time budget (RISK-014): Firefox at 16m17s of 20 | 01.11 first; QA forecast per engine in the sprint regression | developer, QA |
