@@ -414,3 +414,41 @@ No diary-writing action exists in Sprint 2, so 02.03 AC-7 delivers only `require
 | product-manager / delivery lead | Santhosh to confirm or decline the landscape condition | Minor |
 | qa-engineer | Mark OQ-1 and OQ-2 answered by 8.8; add AC-11 and AC-12 cases; landscape step becomes a pass criterion in section 8 | Minor |
 | solution-architect | None | n/a |
+
+## 8.9 NUT-117 (STORY-02.03) after architecture v1.0.18 and ux-spec 0.9.9 (product-owner, 2026-12-15)
+
+1. **ACs reworded in Jira (NUT-117):** AC-1 (no session cookie because `autoSignIn: false`; one constant `Result`; hash on both paths), AC-2 ("issuing and using a link writes no `auth_verification` row"; `storeIdentifier: "hashed"` still set; fake timers; `after()`), AC-3 (token in the URL fragment, `verifyEmailAction` without headers, "Checking your link..." state, "Go to my diary" or "Log in"), AC-6 (no "one live link": earlier links still verify the same address; no text says only the newest works), AC-7 (a real unverified sign-in replaces the fixture, EAC-1 is a live state), AC-8 (ux-spec 4.8.2 controls), new **AC-10** (unverified banner and disabled Add food on the Diary, EAC-1 live state). 10 ACs.
+2. **Q30 step: split out as STORY-02.03b (NUT-171, parent NUT-3, labels `ai-delivery`, `aiid-STORY-02.03b`, `sprint-03`; searched first, none existed).** Pattern: workflow step. Reasons: an action, a form step and their tests (login path reuse, two throttles, taken-address equality) would push 02.03 well past 5 points in the sprint's critical lane; it is not needed for the sprint goal (workaround: register again with another User ID); it can ship alone once 02.03a has merged. Until it ships, "Wrong email? Change it" is not rendered (ux-spec 4.8.2). NUT-117 blocks NUT-171 (link created). **Proposed for Sprint 3; the sprint choice goes to the C8 re-forecast on Thu 17 Dec.**
+3. **(b) purge never-verified accounts: not added to Sprint 2.** The change-email step removes the squat motive for honest users, a purge needs a retention number and an export/purge test (EAC-7), and no Sprint 2 story needs it. **Backlog candidate C76** (EPIC-02, data-rights wave): "unverified accounts are deleted after N days with their profile rows". Owner product-manager (N and the privacy page line), then a story. Not created in Jira until N is decided (no silent drop, D-021).
+4. **Re-size (scrum-master sets the points).** PO view: 02.03a stays near 5 only if the Diary banner reuses existing shell components; it gained the fragment client page, the Checking state and the banner. 02.03b is small (about 2). **Schedule risk for C8 (Thu 17 Dec):** with 02.03b in Sprint 3 the sprint total is unchanged except the banner growth (0 to 1 point); with 02.03b in Sprint 2 the sprint is over the proven 43.
+5. **DoR for NUT-117 (after UX 0.9.9):** all items Y except **UX states for AC-10**: ux-spec has only "Warning banner; Add food disabled with hint 'Confirm your email first'" (SCR-09, SCR-28); no banner copy, role, focus or resend text. **Verdict: NOT READY on that one item (owner ux-expert).** Fallback decided now: if it is not ruled by Thu 17 Dec, AC-10 splits out as STORY-02.03c and 02.03a is validated without it (EAC-1 stays guarded by AC-7). Start gates (NUT-149, NUT-97, NUT-98 merged) are scheduled as for NUT-98.
+
+## 8.10 NUT-115: landscape box height (QA R-13 / OQ-8) (product-owner, 2026-12-15)
+
+At 844 x 390 with touch, 16 px text has a 24 px line; with `py-2` the box is 42 px (44 invalid) against the 40 px width-rule height. **Decision: reduce the vertical padding under the same `(pointer: coarse) and (max-height: 500px)` condition so the box equals the width-rule height; AC-6's height clause is not relaxed.** It follows ux-spec 4.6 ("vertical padding is reduced to fit, never added") and 4.6.1 ("the 24 px text line fits in 40 px"), so no new UX ruling. AC-11 now checks box height at 844x390, 932x430 (40 px) and 667x375 (44 px); AC-12 checks heights at its three contexts. Noted under A-PO-115. The invalid-state baseline difference (QA F-2 / OQ-7) stays a pre-existing observation. Master records it with A-PO-115.
+
+## 8.11 NUT-119 and NUT-120 DoR; NUT-118 AC count (product-owner, 2026-12-15)
+
+| DoR item | NUT-119 (02.07, 5 pts) | NUT-120 (03.02, 2 pts) |
+|----------|------------------------|-------------------------|
+| Story form, trace, MoSCoW, BR | Y (NFR-14, D-010, C55, C57) | Y (PROF-03, BR-013 fixed) |
+| 3 to 10 ACs, G/W/T, negative paths, NFRs | Y (9 ACs; AC-1 refactor, AC-4 crafted request, AC-8 budget) | Y (7 ACs) |
+| Dev Context, data model | Y (no migration: columns exist) | Y |
+| Dependencies | Y: NUT-97, NUT-107, NUT-115 merged; #83 first; start gates | Y: NUT-119, NUT-107 merged |
+| No blocking open question | **X: (1) privacy policy draft text has no owner; (2) UX copy for the consent label, link, error line and `/privacy` structure missing** | **X: (1) disclaimer wording owner (health and safety content); (2) UX label, text and placement with 119's consent block missing** |
+| UX link, states, a11y | **X: no consent notice or privacy page in ux-spec** (a11y rules stated in ACs) | **X: only the field row exists** (default error line and "text above the checkbox" proposed) |
+| Sized, tasks | Y | Y |
+| **Verdict** | **NOT READY** (2 items) | **NOT READY** (2 items) |
+
+Owners and dates: product-manager decides who drafts the privacy text and the disclaimer wording (D-010 says the team drafts; the developer must not invent legal text); ux-expert supplies copy and layout for both in one pass (they share the register form: one block or two). Needed by **Thu 17 Dec** so lane B (01.08, then 02.07) is not blocked. Dependent ACs to mark pending copy: NUT-119 AC-3, AC-6, AC-7; NUT-120 AC-1, AC-2, AC-6. AC-1, AC-2 (C55), AC-4, AC-5, AC-8, AC-9 of NUT-119 and AC-3, AC-4, AC-5, AC-7 of NUT-120 can proceed.
+
+**NUT-118 (02.04): 12 ACs (A to L) against the DoR limit of 10. Decision: no split now; merge to 9 ACs.** Merge AC-A, AC-B, AC-C into one AC "entry points" (link on the log-in form, locked-state button, both open `/forgot-password`; keyboard, 44/40 px, focus unchanged) and fold AC-J (`outputFileTracingIncludes` and the `.nft.json` test) into AC-G (set a new password). AC-D (cases a to d), AC-E, AC-F, AC-H, AC-I, AC-K, AC-L stay. Reason for not splitting: AC-D rule 3 and cases (d) are shared with the reset action, and at 4 points one story is cheaper than two. **Pre-agreed cut line (no silent drop, D-021):** if 02.04 is cut at the midpoint, the login half of AC-D (cases a to c, `auth.throttle.ip_fallback` for `LOGIN`, the rewritten NUT-97 tests) is carved out as STORY-02.04a and stays in Sprint 2 because it needs only NUT-97, closing the "one IP locks any number of accounts" window; the reset flow becomes 02.04b in Sprint 3. DoR validation waits for: architect (reset link shape and `revokeSessionsOnPasswordReset` in 1.7.30), ux-expert (SCR-05 copy, the C29 toast conflict), my re-acceptance of the corrected residual in 8.4 (done at DoR), C56 (confirmed by scope in AC-L). Jira description fold of comment 15294 happens at that DoR.
+
+### 8.11.1 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| ux-expert | Unverified banner copy, role, focus, resend text and disabled Add food hint (NUT-117 AC-10); consent and disclaimer copy and layout (NUT-119, NUT-120); SCR-05 copy and the toast conflict (NUT-118) | Major (blocks three Ready checks) |
+| product-manager | Owner and text of the privacy draft and the disclaimer wording; retention N for C76 | Major (blocks NUT-119 and NUT-120 Ready) |
+| scrum-master | Re-size NUT-117 and NUT-171, sub-tasks, plan rows, cut line for 02.04a; fix links NUT-171 | Minor |
+| master | Add C76, A-PO-115 height note and the 02.04a cut line to the registers; C8 inputs: schedule risk in 8.9 point 4 | Minor |
