@@ -10,6 +10,7 @@ import {
   uniqueCredentials,
   type Credentials,
 } from "./support/auth";
+import { clearLoginAttemptsOf } from "./support/db";
 import { DIARY_URL, registerElsewhere, submit, t } from "./support/nut-18";
 
 // NUT-18 / STORY-02.02 in a real browser on a production build, part 3: the log-in form's keyboard and
@@ -23,6 +24,12 @@ let user: Credentials;
 test.beforeAll(async ({ browser, baseURL }) => {
   user = { ...uniqueCredentials("Login"), password: STRONG_PASSWORD };
   await registerElsewhere(browser, baseURL, user);
+});
+
+// Each test starts with a clean log-in throttle for this user (NUT-97): this file fails many log-ins
+// on one account, far past the limit of five in 15 minutes.
+test.beforeEach(async () => {
+  await clearLoginAttemptsOf(user.username);
 });
 
 test.describe("AC-9 the form on screen, with keyboard and screen reader", () => {

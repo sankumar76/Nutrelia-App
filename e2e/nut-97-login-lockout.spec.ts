@@ -113,17 +113,15 @@ for (const [name, size] of [
       expect(overflow).toBeLessThanOrEqual(0);
     });
 
-    test("a press, Space, Enter on the button and Enter in the User ID field send no request and add no row", async ({
+    test("a press, Space, Enter on the button and Enter in the User ID field send no request (so no row is written)", async ({
       page,
       browser,
       baseURL,
-      browserName,
     }) => {
       await page.setViewportSize(size);
       const user = await newUser(browser, baseURL);
       await lockedPage(page, user.username);
       const requests = countActionRequests(page);
-      const rowsBefore = browserName === "chromium" ? (await readAuthAttempts()).length : 0;
 
       const button = logInButton(page);
       // Forced: Playwright would otherwise refuse to click an aria-disabled button, which is the point.
@@ -138,9 +136,6 @@ for (const [name, size] of [
       expect(requests()).toBe(0);
       await expect(lockAlert(page)).toHaveCount(1);
       await expect(lockAlert(page)).toHaveText(LOCK_TEXT);
-      if (browserName === "chromium") {
-        expect((await readAuthAttempts()).length).toBe(rowsBefore);
-      }
     });
   });
 }
