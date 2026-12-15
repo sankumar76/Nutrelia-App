@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { browsersOf, matrixExpression, matrixLists } from "../../support/ci-matrix";
 import { asArray, asRecord } from "../../support/files";
 import { filesUnder, read, REGISTRY_SPECS } from "./oracle";
 
@@ -42,18 +43,13 @@ describe("AC7-01 the e2e job runs the matrix and axe specs on every pull request
   });
 
   it("is Chromium on a pull request and Chromium, Firefox and WebKit on a push, one job per browser shard", () => {
-    const matrix = String(asRecord(asRecord(e2e["strategy"])["matrix"])["include"]);
-    expect(matrix).toContain("github.event_name == 'push'");
-    const [push = "[]", pullRequest = "[]"] = [...matrix.matchAll(/fromJSON\('(\[.*?\])'\)/gu)].map(
-      (m) => m[1] ?? "[]",
-    );
-    const browsers = (list: string): string[] => [
-      ...new Set((JSON.parse(list) as Array<{ browser: string }>).map((entry) => entry.browser)),
-    ];
-    expect(browsers(push).sort()).toEqual(["chromium", "firefox", "webkit"]);
-    expect(browsers(pullRequest)).toEqual(["chromium"]);
+    const expression = matrixExpression(e2e);
+    expect(expression).toContain("github.event_name == 'push'");
+    const matrix = matrixLists(e2e);
+    expect(browsersOf(matrix.push)).toEqual(["chromium", "firefox", "webkit"]);
+    expect(browsersOf(matrix.pullRequest)).toEqual(["chromium"]);
     // The pull request list is the second operand of `&&` / `||`: a push picks the first list.
-    expect(matrix).toMatch(/\|\| fromJSON\('\[\{"browser":"chromium"[^']*\]'\) \}\}$/u);
+    expect(expression).toMatch(/\|\| fromJSON\('\[\{"browser":"chromium"[^']*\]'\) \}\}$/u);
     expect(asRecord(e2e["strategy"])["fail-fast"]).toBe(false);
   });
 
