@@ -86,3 +86,33 @@ try {
 
 ## Issues for other roles
 - **master (D-025 (5) diff read):** C74 is substantively met. QLT-01 concerns the record, not the fix. Decide whether QLT-01 to QLT-03 are fixed on this PR or deferred as a `tech-debt` issue. None of them blocks C74.
+
+## Round 2 (E2, D-042): delta `826e118..e589d10`
+
+| Field | Value |
+|-------|-------|
+| Commit reviewed | e589d10 (one commit on 826e118, PR #103 head) |
+| Date | 2026-12-15 |
+| **Verdict** | **APPROVE** |
+
+### Checks Run
+| Check | Command | Result |
+|-------|---------|--------|
+| Delta | `git diff 826e118 e589d10` | 1 file, +9 / -8, three hunks: JSDoc `:51-56`, control loop `:334`, control assertions and teardown `:350-356` |
+| Untouched | same diff | The main AC6-10 test (`:291-316`), `countSessionsOpenedBy` (`:67-78`), `withApplicationName` and `maintenanceUrl` bodies have no hunks |
+| CI on head | `gh run view 49654249627` | headSha e589d10: quality, security, e2e (chromium) pass |
+| Own run | AC6 file × 2 from an isolated `git archive e589d10` copy in the reviewer scratchpad | 2 of 2: 16/16 passed |
+
+### Previous Findings
+| ID | Prior severity | Status | Note |
+|----|----------------|--------|------|
+| QLT-01 | Minor | Fixed | JSDoc now gives the real reason for the maintenance database: the stubbed `DATABASE_URL_UNPOOLED` carries the tag. This matches the suggested text. #99 has a correcting comment that says the original cause is not determined and names the likely sources |
+| QLT-02 | Minor | Fixed | The loop runs while `ours < 2 \|\| everyone - ours < 2`. It now asserts `ours === 2` and `everyone - ours ≥ 2`. Stale sessions can no longer end the loop early. A regression to "count everything" makes `everyone - ours` 0, so the loop runs out and the assertion fails |
+| QLT-03 | Minor | Fixed | `Promise.allSettled([running])`, then `allSettled` on both disconnects. An assertion error from the `try` block is no longer replaced, and both pools are always closed |
+| QLT-04..06 | Info | n/a | Unchanged |
+
+| ID | Severity | File:line | Issue | Note |
+|----|----------|-----------|-------|------|
+| QLT-07 | Info | `ac6-health.test.ts:355` | `allSettled([running])` also hides a rejected `pg_sleep` query when the assertions pass | Acceptable. An early rejection leaves `ours < 2`, so the test still fails. A late rejection does not change what the control proves (the counting). No action |
+
+Round 2 counts: Blocker 0 · Critical 0 · Major 0 · Minor 0 · Info 1 (QLT-07). C74 is met.
