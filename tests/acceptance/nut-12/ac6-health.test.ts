@@ -50,9 +50,9 @@ function withApplicationName(url: string, applicationName: string): string {
 
 /**
  * The same server, its `postgres` maintenance database. The sampler must not connect to the database it
- * measures: `adminUrl()` follows `DATABASE_URL_UNPOOLED`, which `loadDb` points at the test database, so the
- * sampler used to open its own pool (up to 2 sessions) there, under the same application name, and a
- * second sampler session read as a sixth pool connection (C74, #99).
+ * measures: `adminUrl()` follows `DATABASE_URL_UNPOOLED`, which `loadDb` points at the tagged test URL, so a
+ * sampler there would carry the application's name and count itself. Measuring from `postgres` keeps every
+ * sampler session out of the count, however many its pool opens (C74, #99).
  */
 function maintenanceUrl(databaseUrl: string): string {
   return urlForDatabase(databaseUrl, "postgres");
@@ -331,7 +331,7 @@ describe("AC-8: the runtime client (src/server/db.ts)", () => {
     try {
       let ours = 0;
       let everyone = 0;
-      for (let attempt = 0; attempt < 50 && everyone < 4; attempt += 1) {
+      for (let attempt = 0; attempt < 50 && (ours < 2 || everyone - ours < 2); attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 100));
         // Everyone first: the application count is read afterwards, when its sessions are already up.
         const [row] = await admin.$queryRaw<{ sessions: number }[]>(
@@ -347,11 +347,12 @@ describe("AC-8: the runtime client (src/server/db.ts)", () => {
       expect(self?.name).toBe("postgres");
       // Both application queries run on their own session; the other client's sessions are not counted.
       expect(ours).toBe(2);
-      expect(everyone).toBeGreaterThanOrEqual(4);
+      // The other client's sessions were there, and were not counted.
+      expect(everyone - ours).toBeGreaterThanOrEqual(2);
     } finally {
-      await running;
-      await other.$disconnect();
-      await admin.$disconnect();
+      // A failed sleep or disconnect must not replace the assertion error above or leave a pool open.
+      await Promise.allSettled([running]);
+      await Promise.allSettled([other.$disconnect(), admin.$disconnect()]);
     }
   });
 });
