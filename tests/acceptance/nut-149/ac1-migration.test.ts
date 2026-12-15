@@ -295,6 +295,14 @@ describe("AC-1 a role that does not own the database fails closed (A-ARCH-14), t
     const output = `${result.stdout}\n${result.stderr}`;
     expect(result.status, output).not.toBe(0);
     expect(output).toMatch(/must be owner of database|permission denied/iu);
+    console.info(
+      `AC1-07 cause line: ${
+        output
+          .split("\n")
+          .find((line) => /must be owner|permission denied/iu.test(line))
+          ?.trim() ?? ""
+      }`,
+    );
     expect(output).toContain(folder);
     for (const secret of [otherPassword, ownerPassword, "postgresql://"]) {
       expect(output, "error output must not leak a credential").not.toContain(secret);

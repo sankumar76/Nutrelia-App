@@ -238,31 +238,50 @@ describe("AC3-04 test of the test: a shifted session zone is visible to the same
     },
   );
 
-  it("AC3-04 the boundary lt filter under America/Los_Angeles is recorded next to UTC (UTC must give 2)", async () => {
+  /**
+   * Writes the four boundary rows from one session zone and runs the `lt` delete from another; returns the count.
+   * (QLT-03: write and compare in the SAME shifted zone cancel out, so a boundary check alone cannot see the zone.)
+   */
+  async function deletedAcrossZones(writeZone: string, deleteZone: string): Promise<number> {
     const cutoff = new Date(CUTOFFS[1] ?? "");
-    const counts: Record<string, number> = {};
-    for (const zone of ["UTC", "America/Los_Angeles"]) {
-      const client = connect(urlWith({ database: database.name, options: `-c TimeZone=${zone}` }));
-      try {
-        await client.emailOutbox.deleteMany({});
-        for (const delta of [-86_400_000, -1, 0, 1]) {
-          await client.emailOutbox.create({
-            data: {
-              toAddress: "qa-tz@example.test",
-              subject: `b ${String(delta)}`,
-              bodyText: "synthetic",
-              createdAt: new Date(cutoff.getTime() + delta),
-            },
-          });
-        }
-        counts[zone] = (
-          await client.emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })
-        ).count;
-      } finally {
-        await client.$disconnect();
+    const writer = connect(
+      urlWith({ database: database.name, options: `-c TimeZone=${writeZone}` }),
+    );
+    const deleter = connect(
+      urlWith({ database: database.name, options: `-c TimeZone=${deleteZone}` }),
+    );
+    try {
+      await writer.emailOutbox.deleteMany({});
+      for (const delta of [-86_400_000, -1, 0, 1]) {
+        await writer.emailOutbox.create({
+          data: {
+            toAddress: "qa-tz@example.test",
+            subject: `b ${String(delta)}`,
+            bodyText: "synthetic",
+            createdAt: new Date(cutoff.getTime() + delta),
+          },
+        });
       }
+      return (await deleter.emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })).count;
+    } finally {
+      await writer.$disconnect();
+      await deleter.$disconnect();
     }
-    console.info(`AC3-04 boundary counts at the LA gap instant: ${JSON.stringify(counts)}`);
-    expect(counts["UTC"]).toBe(2);
+  }
+
+  it("AC3-04 the boundary alone does not see a zone shift when write and compare share it, but a cross-zone purge does", async () => {
+    const sameUtc = await deletedAcrossZones("UTC", "UTC");
+    const sameLa = await deletedAcrossZones("America/Los_Angeles", "America/Los_Angeles");
+    const acrossLa = await deletedAcrossZones("UTC", "America/Los_Angeles");
+    const acrossKolkata = await deletedAcrossZones("UTC", "Asia/Kolkata");
+    console.info(
+      `AC3-04 boundary counts at the LA gap instant: ${JSON.stringify({ sameUtc, sameLa, acrossLa, acrossKolkata })}`,
+    );
+    expect(sameUtc).toBe(2);
+    // The shift cancels when one zone does both the write and the compare (QLT-03) ...
+    expect(sameLa).toBe(2);
+    // ... and shows when the writer and the purge disagree, the DEF-015 situation.
+    expect(acrossLa).not.toBe(2);
+    expect(acrossKolkata).not.toBe(2);
   });
 });
