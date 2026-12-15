@@ -49,6 +49,7 @@
 | NUT-16 H-03 screen reader (VoiceOver or NVDA) | | |
 | NUT-16 H-04 reduce motion | | |
 | NUT-16 H-05 high contrast | Pass (2026-12-15) | Desktop browser, `localhost`, `master` `fa4ef99` |
+| Safari (Mac or iPhone): Tab to Date of birth on `/register`, a clear focus ring shows (D-036, DEF-026) | | |
 | NUT-19 H-01 under 18 blocked, no account | | |
 | NUT-19 H-02 phone date picker | Pass (2026-12-15) | Real phone over Wi-Fi, local build of `master` `fa4ef99`; model and system not recorded |
 | NUT-19 H-03 exactly 18 today accepted | | |
