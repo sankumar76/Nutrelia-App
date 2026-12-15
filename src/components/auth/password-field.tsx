@@ -26,6 +26,11 @@ interface PasswordFieldProps<TValues extends FieldValues> {
   readonly renderStrength?: (password: string) => ReactNode;
   /** `false` while the error summary shows the messages, so a screen reader hears each only once. */
   readonly announceError: boolean;
+  /**
+   * The id of the alert that explains why the field is locked (log-in lock, UX 4.7.2). While set the
+   * input is natively `disabled`, keeps its value, and points at the alert.
+   */
+  readonly lockedBy?: string | undefined;
 }
 
 /**
@@ -43,6 +48,7 @@ export function PasswordField<TValues extends FieldValues>({
   hint,
   renderStrength,
   announceError,
+  lockedBy,
 }: PasswordFieldProps<TValues>) {
   const [visible, setVisible] = useState(false);
   const inputId = useId();
@@ -56,6 +62,7 @@ export function PasswordField<TValues extends FieldValues>({
       render={({ field, fieldState }) => {
         const describedBy = describedByOf({
           hintId: hint === undefined ? undefined : hintId,
+          blockedById: lockedBy,
           errorId: fieldState.invalid ? errorId : undefined,
         });
         const typed: unknown = field.value;
@@ -68,6 +75,7 @@ export function PasswordField<TValues extends FieldValues>({
                 id={inputId}
                 type={visible ? "text" : "password"}
                 autoComplete={autoComplete}
+                disabled={lockedBy !== undefined}
                 aria-invalid={fieldState.invalid}
                 aria-describedby={describedBy}
               />

@@ -95,7 +95,10 @@ describe("outcomeOf for the register form", () => {
   it.each([
     ["an INTERNAL result", fail("INTERNAL", "Something went wrong.")],
     ["a VALIDATION result without field errors", fail("VALIDATION", "x")],
-    ["a VALIDATION result with only unknown fields", fail("VALIDATION", "x", { fieldErrors: { other: ["y"] } })],
+    [
+      "a VALIDATION result with only unknown fields",
+      fail("VALIDATION", "x", { fieldErrors: { other: ["y"] } }),
+    ],
     ["an unauthenticated result", fail("UNAUTHENTICATED", "x")],
   ])("maps %s to the server-failure summary", (_name, result) => {
     expect(registerOutcome({ result })).toEqual({ kind: "internal" });
@@ -112,6 +115,18 @@ describe("outcomeOf for the log-in form (AC-1, AC-3, AC-4, UX 4.4)", () => {
     expect(
       loginOutcome({ result: fail("UNAUTHENTICATED", "That ID or password is not right.") }),
     ).toEqual({ kind: "credentials" });
+  });
+
+  it("maps the throttle's RATE_LIMITED answer to the locked summary (NUT-97 AC-1, UX 4.7.2)", () => {
+    const result = fail("RATE_LIMITED", "Too many tries.", { retryAfter: 900 });
+    expect(loginOutcome({ result })).toEqual({ kind: "rateLimited" });
+    expect(registerOutcome({ result })).toEqual({ kind: "rateLimited" });
+  });
+
+  it("shows a framework or proxy 429 that is not our result as the server-failure text (UX 4.7.2)", () => {
+    expect(loginOutcome({ thrown: new Error("429 Too Many Requests") })).toEqual({
+      kind: "internal",
+    });
   });
 
   it("maps field errors to the first field in tab order, focus on it (AC-4)", () => {
@@ -161,6 +176,7 @@ describe("isSummaryVisible", () => {
     expect(isSummaryVisible("conflict", 0)).toBe(true);
     expect(isSummaryVisible("internal", 0)).toBe(true);
     expect(isSummaryVisible("credentials", 0)).toBe(true);
+    expect(isSummaryVisible("rateLimited", 0)).toBe(true);
     expect(isSummaryVisible("fields", 0)).toBe(false);
     expect(isSummaryVisible("fields", 1)).toBe(true);
   });
@@ -206,6 +222,7 @@ describe("focusTargetFor (QLT-02, QLT-11)", () => {
     ["conflict", "summary"],
     ["underage", "summary"],
     ["internal", "submit"],
+    ["rateLimited", "submit"],
     ["fields", null],
     ["credentials", null],
     [null, null],
@@ -213,7 +230,15 @@ describe("focusTargetFor (QLT-02, QLT-11)", () => {
     expect(focusTargetFor(summary, false)).toBe(target);
   });
 
-  it.each(["conflict", "underage", "internal", "fields", "credentials", null] as const)(
+  it.each([
+    "conflict",
+    "underage",
+    "internal",
+    "rateLimited",
+    "fields",
+    "credentials",
+    null,
+  ] as const)(
     "while a request is running, a stale %s summary takes no focus (a retry after a conflict)",
     (summary) => {
       expect(focusTargetFor(summary, true)).toBeNull();

@@ -11,7 +11,7 @@ import { useLoginForm } from "./use-login-form";
 /**
  * The log-in form (SCR-04, AC-1, AC-3, AC-4, AC-9). Behaviour is in `useLoginForm`; the refusals of
  * the server are mapped in `auth-outcome.ts`, which the register form uses too. The summary is the
- * one `role="alert"`.
+ * one `role="alert"`; when it is the lock message, the password and the button point at it.
  */
 export function LoginForm({
   labels,
@@ -34,6 +34,7 @@ export function LoginForm({
           summary={form.summary}
           items={form.items}
           labels={labels}
+          id={form.lockId}
         />
       ) : null}
 
@@ -52,6 +53,7 @@ export function LoginForm({
         showLabel={labels.password.show}
         autoComplete="current-password"
         announceError={announceError}
+        lockedBy={form.lockId}
       />
 
       <AuthSubmitButton
@@ -59,6 +61,7 @@ export function LoginForm({
         busy={form.busy}
         label={labels.submit}
         busyLabel={labels.submitting}
+        lockedBy={form.lockId}
       />
     </form>
   );
