@@ -151,3 +151,12 @@ SCR-02 Register with consent and disclaimer (16 px fields on a phone), SCR-04 Lo
 - **Sprint total unchanged: 43 points, 12 items** (NUT-117 stays 5; NUT-171 is outside the sprint).
 - **NUT-118 (4 pts, Draft):** architecture v1.0.19 folded into the write-up (Jira comment 15294 v2): reset token in the URL fragment, `after()` required in AC-E, AC-I adds "token row gone, no session created", `revokeSessionsOnPasswordReset: true`. The page reuses NUT-117's fragment component, so NUT-117 must build it reusable; if not, NUT-118 goes to 5. Open: ux strings, PO AC merge to 9, AC-G wording versus ux-spec 4.9.4 (in-place success, no redirect), residual re-acceptance. Pre-agreed cut line (PO, 8.11): the login half of AC-D carves out as 02.04a and stays in Sprint 2.
 - **Lane A order:** NUT-149 -> NUT-97 -> NUT-98 -> NUT-117 -> NUT-118. Slot B unchanged. NUT-119 and NUT-120 remain Draft (copy and wording owner, PRD 0.10 section 12.1; UX 0.9.10 sections 4.9.2 and 4.9.3 now supply the consent, disclaimer and privacy-page copy, so the PO can re-run their DoR).
+
+### Update 2026-12-15 (night): NUT-117, NUT-119, NUT-120 Ready For Dev (scrum-master)
+
+- PO READY: NUT-117 (comment 15311), NUT-119 (15312), NUT-120 (15313); consistency-report 8.12 (0901e66). All three moved to Ready For Dev. **Points: NUT-117 5, NUT-119 5, NUT-120 2** (unchanged, sprint stays 43 points, 12 items).
+- **Sub-tasks:** NUT-117 T1 to T12 = NUT-172 to NUT-183; NUT-119 T1 to T8 = NUT-184 to NUT-191; NUT-120 T1 to T6 = NUT-192 to NUT-197.
+- **Ready now:** NUT-98, NUT-107, NUT-115, NUT-116, NUT-153, NUT-117, NUT-119, NUT-120. **Draft:** NUT-118 (PO validating the v2 fold).
+- **Start gates (unchanged, hold tasks not Ready):** NUT-117 needs NUT-149, NUT-97, NUT-98 merged; NUT-119 needs NUT-97, NUT-107, NUT-115 merged and does its #83 refactor (T1) first and merges it early because NUT-117 edits the same files; NUT-120 needs NUT-119 and NUT-107 merged.
+- **Placeholder rule (PRD 12.1):** legal wording ships as PLACEHOLDER on the preview only; G8 and any production `APP_ENV` are blocked until Santhosh approves it (NUT-119 AC-9 guards it).
+- **Developer order, 2 slots:** A: NUT-149 -> NUT-97 -> NUT-98 -> NUT-117 -> NUT-118. B: #101 fix -> NUT-115 -> NUT-107+108 -> NUT-116 -> NUT-153 -> NUT-119 (T1 #83 early) -> NUT-120.
