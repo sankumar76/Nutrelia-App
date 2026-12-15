@@ -54,7 +54,7 @@ Needs EPIC-01 (setup, email). Better Auth is young (ADR-002): pin version, revie
 
 ## C49: throttle acceptance criteria (Sprint 2, STORY-02.05 / NUT-97)
 
-Jira NUT-97 holds the full wording (AC-1 to AC-20, written 2026-12-14); this is the epic-level view and the PO ruling. Limits are ASSUMPTION A-ARCH-13 until OQ-ARCH-13 is answered (Thu 17 Dec). They live in `src/config/rate-limits.ts`, so a change is config only.
+Jira NUT-97 holds the full wording (AC-1 to AC-20, written 2026-12-14); this is the epic-level view and the PO ruling. Limits are ASSUMPTION A-ARCH-13 until the product-manager confirms them (Thu 17 Dec); OQ-ARCH-13 (preview test domains) was answered YES in D-030 and is unrelated to the limits. They live in `src/config/rate-limits.ts`, so a change is config only.
 
 | Group | NUT-97 ACs | What must be true |
 |-------|-----------|-------------------|
@@ -67,5 +67,7 @@ PO rulings under C49:
 - **(a)** The sign-up throttle stays inside STORY-02.05 (same table, helper, config and copy), not a separate story.
 - **(b)** The AUTH-06 ACs carry the C48 exit criterion (AC-20). Neither throttle may be descoped or moved out of S2. If either slips, SEC-01 blocks the next story gate (D-013, C48).
 - **(c) Dev Context to add** (NUT-97 does not say it yet): keep `transaction: true` on the throttle write (PRF-02); decide the list-size limit raised in #74 (SEC-04) and record it in the story.
-- **(d) Correction to NUT-97:** NUT-18 is Done (squash 6d18ad7), not In Review. The real blockers are OQ-ARCH-13 and confirming `RATE_LIMIT_HMAC_SECRET` is set in Preview (guide Part 6).
+- **(d) Correction to NUT-97:** NUT-18 is Done (squash 6d18ad7), not In Review. The real open inputs are A-ARCH-13 (limits, config only) and confirming `RATE_LIMIT_HMAC_SECRET` is set in Preview (guide Part 6).
 - Capacity (about 8 points; AUTH-06 alone was 0.5 in the PRD) goes into the C8 re-forecast; a date effect goes to Santhosh (D-021). The PO does not decide a date or a cut.
+
+**PO update 2026-12-15 (Sprint 2 DoR):** NUT-97 AC-1 carries no "Reset my password" button (ux-spec 0.9.4 4.7.2); the button and the "Forgot your password?" link are ACs of STORY-02.04 (NUT-118). AC-3 to AC-5 were reconciled: one indexed account read without hashing, the IP attempt recorded before it and the account attempt after it, both before any password verification. Details: consistency-report section 6.

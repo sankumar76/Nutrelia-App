@@ -110,3 +110,75 @@ Severity: Critical blocks G4; Major must be fixed before the affected sprint's s
 
 ## 5. Issues for other roles
 See the Open rows in §2 (ux-expert F-15, product-manager F-05, F-08, F-16, business-analyst F-06, master F-07, scrum-master F-09 and the S6 slot for STORY-13.03). Nothing in other roles' files was edited.
+
+## 6. Sprint 2 wave 1 (update 3, 2026-12-15)
+
+| Field | Value |
+|-------|-------|
+| Scope | NUT-114, NUT-97, NUT-98, NUT-107 (+ sub-task NUT-108), NUT-115 (21 points). Inputs: PRD 0.9, UX 0.9.4 (sections 4.5 to 4.7), architecture 1.0.13, `sprint-02-plan.md`, conditions C42, C45, C46, C48, C49, C54, C59, C60, C62 |
+| Result | **0 Critical.** 2 Major found and fixed in the stories by the PO (G-1, G-2); 1 Major open with an owner (G-3, gates NUT-97 T7 only); Minors open. **All five stories READY**; one DoR exception (NUT-97 AC count) for master at G4 |
+
+### 6.1 Cross-artefact checks for the wave
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Must FRs covered | PASS | AUTH-06 (Must) in NUT-97. No FR, scope or date change in PRD 0.8/0.9, UX 0.9.1 to 0.9.4 or architecture 1.0.10 to 1.0.13, so the v1.0 map (59/59) is unchanged. Enablers NUT-114 and NUT-98 trace to NFRs, not FRs |
+| 2 | User-facing FR has a UX screen | PASS with one gap | SCR-04 locked state and SCR-02 form exist. **G-3:** no copy for the SCR-02 sign-up throttle refusal (the ux-spec 4.4 "a few seconds" line is for the disabled library limiter, not our 60-minute throttle) |
+| 3 | Architecture coverage | PASS | `auth_attempt` (5.1), throttle (section 8), CI time budget (9.2), C45/C46/C42 (section 8) present; NFR-07 row names the sharding |
+| 4 | Terminology | PASS, 1 Minor | EPIC-02 still called OQ-ARCH-13 the limits blocker (it is A-ARCH-13; OQ-ARCH-13 was closed by D-030). **Fixed** in EPIC-02 |
+| 5 | UX and architecture agree | 1 Major fixed | **G-1** below. The `registerAction` order is now one sentence across UX 4.7.1, architecture section 8, NUT-97 AC-14 and NUT-98 AC-4: Zod, throttle, preview address check, common-password, lookups, hash. Architecture rule 3 (Better Auth `rateLimit` off) leaves UX 4.4's "library limiter 429" row without a producer once NUT-97 lands (G-4) |
+| 6 | Sequencing | PASS, 1 Minor | Jira links: 114 blocks 97 and 107; 97 blocks 98, 02.03, 02.07; 115 blocks 107; 107 blocks 02.07; 98 blocks 02.03. Matches the plan. G-5: the plan table ranks 02.12 (2) before 01.10 (3) while Jira and plan rule 2 run 01.10 first |
+| 7 | NFR allocation | PASS | NFR-03 and 04 (NUT-97), NFR-04 and 20 (NUT-98), NFR-05 (NUT-115, NUT-107), NFR-07 (NUT-114), NFR-10 (en.json strings), each with measurable ACs |
+
+### 6.2 Findings
+
+| ID | Sev | Finding | Owner | Needed by | Status |
+|----|-----|---------|-------|-----------|--------|
+| G-1 | Major | NUT-97 AC-3 (email and User ID share ONE account key) cannot hold with AC-4 and AC-5 ("counted before any account lookup"): the account must be resolved to share a key | product-owner (fixed), solution-architect (confirm) | before NUT-97 T4 | **Fixed in Jira**: one indexed account read without hashing; IP attempt before it, account attempt after it, both before any password verification; unknown identifier keyed on its normalised form. Architect confirmation requested (informational) |
+| G-2 | Major | NUT-97 AC-1 promised a "Reset my password" button whose page (STORY-02.04, first cut candidate) may not exist | ux-expert (ruled), product-owner (fixed) | before T7 | **Fixed**: AC-1 is text only (ux-spec 4.7.2); the button and the "Forgot your password?" link are NUT-118 AC-A to AC-C |
+| G-3 | Major | SCR-02 refused text for the sign-up throttle (NUT-97 AC-15) is not in the UX spec | ux-expert | before NUT-97 T7 (NUT-128) | Open; working copy in AC-15; does not block Ready |
+| G-4 | Minor | UX 4.4 "429 from the library limiter" row is dead once the throttle is ours | ux-expert | with G-3 | Open |
+| G-5 | Minor | Plan rank order vs execution order of 02.12 and 01.10 | scrum-master | next plan edit | Open (Jira links govern) |
+| G-6 | Minor | Duplicate sub-tasks: NUT-99..106 repeat NUT-131..138 (NUT-98); NUT-109 and NUT-110 repeat NUT-139 and NUT-140 (NUT-107) | scrum-master | before Ready | Open |
+| G-7 | Minor | NUT-97 has 20 ACs (DoR allows 3 to 10) | product-owner (exception), master (confirm) | G4 | Exception requested: grouped A, B, C; the split rule is the fallback |
+| G-8 | Minor | NUT-115 AC-8 (real iPhone) cannot run at a story gate | product-owner, master | G4 | Ruled: checked at the customer review; the gate passes on AC-1..7, 9, 10 |
+| G-9 | Minor | Stories carried no MoSCoW and, for NUT-114 and NUT-107, no NFR ID | product-owner | now | **Fixed** (NUT-97, NUT-98 in the description; NUT-114, NUT-107, NUT-115 by binding comment) |
+
+Owner inputs, not defects: A-ARCH-13 sign-up limits (product-manager, Thu 17 Dec, config only); `RATE_LIMIT_HMAC_SECRET` (NUT-97) and `DEV_PAGES_KEY` (NUT-98) in Preview before the first sync with the code that requires them (Santhosh; the env schema requires both on preview, so the preview does not start without them); C54 (a) on `master` before the first S2 branch (developer, #82).
+
+### 6.3 DoR per story (Y = pass, X to Y = failed, fixed by the PO amendment)
+
+| DoR item | NUT-114 | NUT-97 | NUT-98 | NUT-107 (+108) | NUT-115 |
+|----------|---------|--------|--------|----------------|---------|
+| Story form | Y | Y | Y | Y | Y |
+| FR/NFR and epic trace | X to Y: NFR-07, NFR-18 | Y (AUTH-06, NFR-03, 04) | Y (NFR-04, 20) | X to Y: NFR-05, AUTH-01/10 | Y (DS-01, NFR-05) |
+| Value and MoSCoW | X to Y: Must | X to Y: Must | X to Y: Must | X to Y: Must (G8) | X to Y: Must (CR) |
+| BR-IDs | n/a | n/a (D-013, D-032) | D-002, D-005 | n/a | n/a |
+| 3 to 10 ACs with IDs | Y (5) | **X: 20, exception G-7** | Y (7) | Y (5, +2 added) | Y (10) |
+| Given/When/Then, testable | Y | Y | Y | Y | X to Y: criteria measurable; QA writes G/W/T |
+| Negative paths | Y (failing shard) | Y | Y | Y | X to Y: disabled and error states added |
+| NFRs measurable | Y (12 min band) | Y (AC-17, 19) | Y | Y (axe 0 serious) | Y |
+| Dev Context cites sections and files | Y | Y | Y | X to Y: tactic 2 added | Y |
+| Data model / API change | none | Y (`auth_attempt`) | Y (no schema) | none | token only |
+| Dependencies | Y | Y | Y (97 then 98) | Y (114, 115) | Y |
+| No blocking open question | Y | Y (A-ARCH-13, secret; G-3 gates T7 only) | Y (copy final; `DEV_PAGES_KEY` input) | Y | Y |
+| UX link, states, a11y | n/a | Y (4.7.2) | Y (4.7.1) | Y | Y |
+| Sized and tasks | Y (1, 3) | Y (8, 9) | Y (8, 8) | Y (2) | Y (2, 5) |
+| **Verdict** | **READY** | **READY (exception G-7)** | **READY** | **READY** | **READY** |
+
+### 6.4 Carried conditions in the stories
+
+| Condition | Where | Check |
+|-----------|-------|-------|
+| C49, C48/HS-5 exit | NUT-97 AC-1..AC-20, exit AC-20, PRF-02 `transaction: true`, #74 list-size in Dev Context and T9 | present |
+| C45 | NUT-98 AC-1 to AC-3, AC-7 | present |
+| C42 purge | NUT-98 AC-5 | present |
+| C46 | NUT-98 AC-6, T7, T8 | present |
+| C59 | NUT-98 Dev Context (exit), sprint plan | added |
+| C60 | NUT-107 and NUT-108 DoD; NUT-107 AC-6, AC-7 | added as ACs |
+| C62, D-038 | NUT-115 AC-1..AC-10 (= Q29-AC-1..10 of ux-spec 4.6) | present |
+| NUT-114 architect AC1 to AC4 | NUT-114 AC-1 to AC-4 (+ AC-5 per-shard artifact) | match architecture 9.2 |
+| C54 (a) | not a story: on `master` before the first S2 branch | open (developer, #82) |
+
+### 6.5 Issues for other roles
+solution-architect: confirm the G-1 ruling. ux-expert: G-3, G-4. scrum-master: G-5, G-6; transition the five stories after master G4; NUT-118 now carries AC-A to AC-C and still needs its full AC set and DoR. master: confirm G-7 and G-8.
