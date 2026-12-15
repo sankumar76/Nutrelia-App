@@ -45,6 +45,23 @@ describe("AC-7: one global focus ring and reduced motion", () => {
     });
   });
 
+  it("AC7-01b a segmented date input gets the same ring through :focus-within (WebKit never matches :focus-visible on it)", () => {
+    const date = rules.find((rule) => rule.selector === 'input[type="date"]:focus-within');
+    expect(date).toBeDefined();
+    if (date === undefined) return;
+    const base = rules.find((rule) => rule.selector === ":focus-visible");
+    expect(base).toBeDefined();
+    if (base === undefined) return;
+    expect(outlineOf(date)).toMatchObject({
+      width: "3px",
+      style: "solid",
+      color: "var(--brand-ink)",
+      offset: "2px",
+    });
+    expect(outlineOf(date)).toEqual(outlineOf(base));
+    expect(date.own).not.toMatch(/box-shadow/);
+  });
+
   it("AC7-02 the ring is an outline, never a box-shadow, and nothing removes it globally", () => {
     const stripped = rules.filter((rule) => /outline:\s*(?:none|0)\b/.test(rule.own));
     // Only Sonner-scoped replacement rules may talk about outline: none (they restore a ring instead).
