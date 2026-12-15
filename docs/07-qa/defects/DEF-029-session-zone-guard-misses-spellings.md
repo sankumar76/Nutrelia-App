@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Product (guard coverage, `tests/config/session-zone-guard.test.ts`) |
-| Status | Open |
+| Status | Closed (verified 2026-12-15 on e786450) |
 | Found by / date | qa-engineer, 2026-12-15 |
 | Build / commit | 99fd933 (PR #102) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2, PostgreSQL 17.11 (Docker) |
@@ -35,6 +35,6 @@ The connection-parameter pattern `-c\s*time_?zone\s*=|[?&;]time_?zone=` has no `
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-15 | e786450 (guard patterns) |
+| Regression test added | developer | 2026-12-15 | e786450 (fixture strings in `session-zone-guard.test.ts`) |
+| Verified | qa-engineer | 2026-12-15 | black-box run of nine seeded files plus the JSX string prop, report section 11 |

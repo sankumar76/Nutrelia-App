@@ -100,6 +100,25 @@ export const MUST_FAIL: readonly SeededFile[] = [
   { path: "src/server/zz-f05c.ts", text: "const q = `SET LOCAL timezone TO 'UTC'`;\n" },
   { path: "src/server/zz-f05d.ts", text: "const q = `RESET TIME ZONE`;\n" },
   { path: "src/server/zz-f05e.ts", text: "const q = `RESET timezone`;\n" },
+  // DEF-029 (NUT-152): spellings the first version of the guard missed; fixed in e786450.
+  { path: "src/server/zz-d1.ts", text: 'new Client({ options: "--timezone=UTC" });\n' },
+  { path: "src/server/zz-d1b.ts", text: "new Client({ options: '--Timezone=Asia/Kolkata' });\n" },
+  { path: "src/server/zz-d2a.ts", text: "const q = `SET \"TimeZone\" TO 'UTC'`;\n" },
+  { path: "prisma/zz-d2b.sql", text: "ALTER DATABASE x SET \"timezone\" TO 'UTC';\n" },
+  { path: "src/server/zz-d3a.ts", text: "const q = `SET /* note */ TIME ZONE 'UTC'`;\n" },
+  { path: "src/server/zz-d3b.ts", text: "const q = `SET LOCAL /* note */ timezone TO 'UTC'`;\n" },
+  {
+    path: "scripts/zz-d4a.mjs",
+    text: "await c.query(\"SELECT set_config($1, 'UTC', false)\", [name]);\n",
+  },
+  {
+    path: "scripts/zz-d4b.mjs",
+    text: "await c.query(`SELECT set_config(${name}, 'UTC', true)`);\n",
+  },
+  {
+    path: "scripts/zz-d4c.mjs",
+    text: "await c.query(\"SELECT set_config(E'timezone', 'UTC', true)\");\n",
+  },
   // The allowed migration edited to carry a second zone statement (path allowed, content not).
   {
     path: "prisma/migrations/__ALLOWED__/migration.sql",
@@ -125,6 +144,8 @@ export const MUST_PASS: readonly SeededFile[] = [
     text: "// offset time zone; reset the form\nconst q = \"SELECT created_at AT TIME ZONE 'UTC' FROM t\";\n",
   },
   { path: "prisma/zz-p05.prisma", text: 'model Z { timeZone String? @map("time_zone") }\n' },
+  // DEF-029 item 5: a JSX prop with a string value is not a connection parameter.
+  { path: "src/components/zz-p06.tsx", text: 'export const A = () => <Select options="a" />;\n' },
   // Outside the scanned roots: tests, e2e and docs may name anything.
   { path: "tests/zz-allowed.test.ts", text: "const q = `SET TIME ZONE 'UTC'`;\n" },
   {
