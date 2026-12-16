@@ -160,3 +160,8 @@ SCR-02 Register with consent and disclaimer (16 px fields on a phone), SCR-04 Lo
 - **Start gates (unchanged, hold tasks not Ready):** NUT-117 needs NUT-149, NUT-97, NUT-98 merged; NUT-119 needs NUT-97, NUT-107, NUT-115 merged and does its #83 refactor (T1) first and merges it early because NUT-117 edits the same files; NUT-120 needs NUT-119 and NUT-107 merged.
 - **Placeholder rule (PRD 12.1):** legal wording ships as PLACEHOLDER on the preview only; G8 and any production `APP_ENV` are blocked until Santhosh approves it (NUT-119 AC-9 guards it).
 - **Developer order, 2 slots:** A: NUT-149 -> NUT-97 -> NUT-98 -> NUT-117 -> NUT-118. B: #101 fix -> NUT-115 -> NUT-107+108 -> NUT-116 -> NUT-153 -> NUT-119 (T1 #83 early) -> NUT-120.
+
+### Update 2026-12-15 (night, 2): NUT-118 Ready For Dev (scrum-master)
+
+- PO READY (comment 15319; consistency-report 8.13, 8.14) after ux-spec 0.9.11 section 4.9.4 (c325a9c). The PO's binding amendments are folded into the NUT-118 description (AC-E UX detail, AC-G `PASSWORD_MAX_LENGTH` 128 and the "signed you out on every device" sentence, AC-H/AC-K states). Transitioned to Ready For Dev, 4 points, sub-tasks T1 to T11 = NUT-199 to NUT-209.
+- **All 12 Sprint 2 stories are now Ready For Dev** (NUT-98, 107, 115, 116, 153, 117, 118, 119, 120 plus the in-flight NUT-97, NUT-149 and NUT-108). Start gates unchanged: NUT-118 needs NUT-97 and NUT-117 merged (NUT-98 before); re-size to 5 if NUT-117's fragment hook is not reusable. Cut order unchanged; 02.04a carve-out stands.
