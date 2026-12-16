@@ -1569,3 +1569,15 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **C73 update (D-045 (1)):** closes when #110 is squash-merged with F2 conforming (QLT-01 Major fixed) **and** architecture ≥ v1.0.17 is on `master` (docs-only PR `docs/NUT-1-design-sync`, D-045 (2)). At closure, the F4 implementation (NUT-116 AC-6), SEC-03, SEC-04, the F5 tests-tree line, and SEC-01/QLT-02 if they are not fixed in #110, transfer to C54 (c) under its existing hard stop.
 
 **Posted:** Jira NUT-1 comment 15329; PR #110 comment 7754721826 (QLT-01 severity).
+
+---
+
+## NUT-210 (DEF-034, C78) story gate: GO, auto-pass (lean rule)
+
+- **Date:** 2026-12-15 · **Decided by:** orchestrator (lean-delivery §3.6 auto-pass) · **PR:** #115 · **Head:** `811bf46` (code `dd3e65f`; QA docs on top)
+- **G5 (orchestrator, `dd3e65f`):** tsc 0, lint 0, age-gate file 3 runs × 20 passed. Developer: 20/20 loop runs, full unit suite 148 files / 3,420 passed.
+- **Reviews (`docs/06-reviews/NUT-210/`):** standards AWC (3 Minor), quality AWC (2 Minor), performance AWC (1 Minor), security AWC (1 Minor). Zero Blocker/Critical/Major.
+- **QA:** ACCEPT, 0 open defects. Mutation probe in a scratch copy (fix removed → fails deterministically, `expected 10 to be 11`); 10/10 runs on the head; CI on QA's own head 811bf46: run 49699954969 green (4 jobs).
+- **Rebuttals pending:** none.
+- **Minors:** QLT-01 = PRF-01 (drain skipped if the lock transaction itself rejects; only on an already failing run), QLT-02 = SEC-01 (compare all counts), STD-01..03 → tech-debt issue #116. The consolidated fix list (ed6b667) is superseded by #116, because every reviewer marked these optional and a fix pass would hold PR #110 behind C78 while both developer slots are busy.
+- **Conditions:** C78 is met on merge (D-043: 20 clean runs plus green CI; reviewer-quality confirmed the race is removed).
