@@ -120,6 +120,7 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
     page,
     browser,
     baseURL,
+    browserName,
   }) => {
     const user = await newUser(browser, baseURL);
     await failFiveTimes(page, user.username);
@@ -139,7 +140,12 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
     }
     // UX 4.7.2 Tab order: User ID, (password skipped while disabled), Log in, then the page link.
     // Show password is disabled too (QLT-05), so the first stop after User ID is the Log in button.
-    expect(reached).toEqual([`BUTTON:${login.submit}`, "A:Create an account"]);
+    // WebKit does not Tab to links by default (same rule as nut-15-app-shell-pages): there the second
+    // Tab leaves the page, which is the no-trap proof, and only the first stop is compared.
+    const expected = [`BUTTON:${login.submit}`, "A:Create an account"];
+    expect(browserName === "webkit" ? reached.slice(0, 1) : reached).toEqual(
+      browserName === "webkit" ? expected.slice(0, 1) : expected,
+    );
   });
 });
 
