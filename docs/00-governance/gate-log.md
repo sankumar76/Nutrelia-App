@@ -1581,3 +1581,63 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **Rebuttals pending:** none.
 - **Minors:** QLT-01 = PRF-01 (drain skipped if the lock transaction itself rejects; only on an already failing run), QLT-02 = SEC-01 (compare all counts), STD-01..03 → tech-debt issue #116. The consolidated fix list (ed6b667) is superseded by #116, because every reviewer marked these optional and a fix pass would hold PR #110 behind C78 while both developer slots are busy.
 - **Conditions:** C78 is met on merge (D-043: 20 clean runs plus green CI; reviewer-quality confirmed the race is removed).
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-19 C73 Sentry tripwire hardening · PR #110 — 2026-12-16
+
+- **Decision:** **CONDITIONAL GO** (attempt 1, after review round 2). Merge after merge steps M1–M5. **C73 closes on the squash merge.** New condition C82; C54 (c) amended. Tech debt [#119](https://github.com/sankumar76/Nutrelia-App/issues/119).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** Minor findings are deferred to a hard stop, and architecture v1.0.21 (§8 T4) is ahead of the code.
+- **Orchestrator proposal (Jira NUT-19 comment 15361): accepted with two amendments** (D-046): (a) STD-C73-13..16 do **not** go to C54 (c); STD-C73-13 goes to C82, the rest to #119; (b) "before NUT-116 T6" is made exact (C82 due column).
+- **Artefacts evaluated:**
+  - [PR #110](https://github.com/sankumar76/Nutrelia-App/pull/110) at head `8ca1193`. Code head reviewed `e274c0a`; `git diff --stat e274c0a 8ca1193 -- src tests/support tests/config package.json package-lock.json .github` is empty. `52de70b` = merge of `master` `98a79b4` (no tripwire file). `8ca1193` adds QA files only: `tests/acceptance/nut-19/c73-{boot,keys,round2}.test.ts`, the report and the DEF-033 file. `git diff --name-only origin/master 8ca1193`: 25 files under `tests/` (acceptance 9, config 6, support 10) plus 2 under `docs/07-qa/`; no `src/`, manifest, lock, workflow, governance, `.claude/**`, `.env*` or `Setup-Update.txt`. `origin/master` is still `98a79b4`, so the PR holds all of `master`.
+  - Round 1: `docs/06-reviews/NUT-19-c73/{standards,quality,performance,security}.md` and `consolidated.md` (08cb6c9). Round 2: `standards-r2.md` (9fc05a8), `performance-r2.md` (5db68d9), `security-r2.md` (0e865df), `quality-r2.md` (61cdb36).
+  - QA: `docs/07-qa/NUT-19-c73-test-report.md` (Round 2 section, on the PR branch); Jira NUT-19 hand-off 15356.
+  - Architecture §8 T4/T5 v1.0.20 and v1.0.21, §16 v1.0.20–v1.0.22 (ledger branch; `master` has v1.0.19).
+  - **CI 49710150398 on `8ca1193` (checked by master with `gh run view`): conclusion success, headSha `8ca11939`; jobs `quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)` all success.**
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | Round 1 all four; round 2 all four: standards AWC (0/0/0, Minor 2, Info 2), performance AWC (0/0/0/0, Info 2), security AWC (0/0/0, Minor 2, Info 3), quality AWC (0/0/0, Minor 3, Info 4) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Every round 2 count table: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | QLT-01 = SEC-02 = DEF-033 (Major per master, 44e26d0) fixed in `e274c0a`: `TEST_FILE` removed (`sentry-snapshot.ts:39-45`); confirmed by the raiser (`quality-r2.md` probe R1), by security (`security-r2.md` round 1 table) and by QA (Round 2 §1, 7 path cases) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-R2-01 `tests/support/sentry-boot.ts:66-76`; QLT-R2-01 `sentry-boot.ts:31-58`; STD-C73-13 `tests/config/sentry-contract-init.test.ts` (465 lines); PRF-03 `sentry-contract-core.ts:55` |
+| G6-5 | Reviewed code = merged code | | ✅ | Reviews at `e274c0a` (head `52de70b`); nothing under `src`, `tests/support` or `tests/config` changed after it (diff above). The QA files that quality and security saw untracked are the ones committed in `8ca1193` |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | Fix-list items 1–6 and v1.0.20 SEC-03/SEC-04: QA Round 2 §1 and §3 (174 new black-box tests: c73-boot 42, c73-keys 50, c73-round2 82); mutation 26/26 killed (§4); quality AC conformance table all Pass (QLT-R2-01/02 noted); round 1 F1–F3, F5, F6 unchanged and green (508 tests) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-033 (Sev-4, NUT-198, #111) fixed and closed; QA §7: 0 open defects of any severity |
+| G7-3 | Regression recorded and green | ✱ | ✅ | Full unit suite 160 files / 4,366 passed, 0 failed, 1 pre-existing todo (`--maxWorkers=1`, via lock); tsc 0; lint 0; 688/688 c73 tests; CI 49710150398 green on the exact head (D-024 (7): cited in QA's Jira hand-off 15356; the report's "see the final-head line below" points at a line that is missing, see N1). Test-only, no UI: the D-022 all-browser run is not required before ACCEPT; the push matrix is watched at M4 |
+| G7-4 | Exploratory notes | | ✅ | QA Round 2 §6 (Q-probes, including the three v1.0.21 gaps Q5a–c, Q7); reviewers' probes (security 30 cases, quality R1–R4) |
+| G7-5 | Accessibility (UI) | | n/a | No UI |
+| G7-6 | Non-functional | | ✅ | Performance: PRF-01 fixed; PRF-03 (backslash parse, co-located tests scanned) is a correctness trade-off, `quality` job 3m06s = 21 % of its timeout (Green). Security: no dependency change, no secret (grep of added lines), placeholder fixtures only |
+| X-1 | Previous rulings applied | | ✅ | D-033 (1): `git grep "@sentry" 8ca1193 -- package.json package-lock.json` is empty. D-045 (1) closure rule: F2 conforms (QLT-01 fixed) and architecture ≥ v1.0.17 is on `master` (v1.0.19, b8bc212). D-041 (4): all mutation probes in scratch copies. D-017 scope: met |
+| X-2 | Contract and code agree | | ⚠️ | Architecture v1.0.21 §8 T4 is ahead of the code: early-return guard refused (QLT-R2-01, fails closed); `getEnv()` matched by name and position (QLT-R2-02 = SEC-R2-01); `src/instrumentation-node.ts` accepted as a boot module without its checks (SEC-R2-02); QA's four `c73-boot` node-module tests encode v1.0.20 (T-2). v1.0.21 itself allows these to land in C54 (c). All are dormant: the tripwire activates only with a Sentry trace, and C54 (c) blocks any `@sentry/*` merge → C82 |
+
+**Rulings (D-046)**
+1. **C73 is met and closes on the squash merge of #110.** F1–F3 and F6 are in the merged code; F2 conforms to v1.0.20; F4 and F5 are decided in architecture v1.0.17/v1.0.20; architecture ≥ v1.0.17 is on `master`. SEC-01, SEC-03 (for `src/instrumentation.ts`), SEC-04 and QLT-02 are fixed, so none of them transfers.
+2. **The v1.0.21 rules become C82, one test-only PR, and C54 (c) now requires C82.** Scope: QLT-R2-01 (guard shapes, including the required pass case = the real `src/instrumentation.ts` plus the import), QLT-R2-02 = SEC-R2-01 (the `getEnv()` statement rule, `@/server/config/env` binding, catch that cannot fall through), SEC-R2-02 (`src/instrumentation-node.ts` is a non-boot module, fail closed, until the PR that creates it adds its checks), the must-fail list in architecture §16 v1.0.21, QA's T-2 update of the four `c73-boot` node-module tests (they become stricter, so no master call is needed if they only flip from accepted to must-fail), and STD-C73-13 (the new boot cases go in `tests/config/sentry-contract-boot.test.ts`, bringing `sentry-contract-init.test.ts` under 400 lines). Review: quality and security delta, plus QA, at the C82 gate. The orchestrator may auto-pass that gate under the lean rule.
+3. **STD-C73-14, 15, 16 and the round 1 remainders (02, 03, 05, 07–10) do not go to C54 (c).** They are naming, duplication and doc-line findings with no effect on what the tripwire detects. If they were tied to a security hard stop, a rename could hold the Sentry install. They are deferred to [#119](https://github.com/sankumar76/Nutrelia-App/issues/119) (`tech-debt`) and are not merge-blocking. They are picked up the next time these files change.
+4. **Architecture v1.0.20–v1.0.22 on `master` is part of C82's entry.** After #110 merges, the tripwire on `master` enforces v1.0.20 rules that `master` §8 (v1.0.19) does not describe (security-r2 closure item 3). The docs-only sync PR (D-045 (2) pattern: `docs/04-architecture/**` only) merges before the C82 PR merges.
+5. **Accepted as-is (Info):** SEC-R2-03 and QLT-R2-04 (tighter stray-name pattern: only deliberate string manipulation passes, the same class as `"@sen" + "try/"`); SEC-R2-04 (resolved by the v1.0.21 wording, no code change); SEC-R2-05, QLT-R2-06 (good practice); PRF-02, PRF-03 (no action unless `quality` reaches Warn); QLT-03 (`typeof Sentry.init`, type position only). QLT-R2-03 (garbled PR body) is **fixed**: master read the PR body, and the SEC-01 row of "Dev Record, round 2" is whole with one Dev Record pair. QLT-R2-05 is carried by name in C82.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI 49710150398 on `8ca1193` is green in all four jobs (**met at decision time**) and the PR stays mergeable. Any new head needs a scope re-check (`git diff e274c0a <head> -- src tests/support tests/config package.json package-lock.json .github` empty) and green CI on that head.
+- **M2:** the orchestrator posts the consolidated PR comment (`PR_REVIEW_STYLE = summary`) and sets `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(security): harden the Sentry contract tripwire, C73 [NUT-19]`. The body names C73 (closed), DEF-033 (NUT-198, #111), C82, #101 and #119.
+- **M4:** watch the first `master` push run (all browsers, RISK-018). If it is red after its retry for a reason in this diff, raise a Sev-2 against NUT-19 and fix forward before any other merge.
+- **M5:** after the merge, the orchestrator updates C73 to Closed in the register (with the squash SHA) and comments the C82 scope on [#101](https://github.com/sankumar76/Nutrelia-App/issues/101). #101 stays open as the C82 tracker and closes when C82 merges.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C82 | developer (test-only PR); qa-engineer (T-2, verification); solution-architect (docs sync content); reviewer-quality + reviewer-security (delta) | `tests/support/sentry-boot.ts`, `sentry-contract-core.ts`; `tests/config/sentry-contract-boot.test.ts` (new), `sentry-contract-init.test.ts`; `tests/acceptance/nut-19/c73-boot.test.ts`; #101 | Architecture §8 T4 v1.0.21 in full: guard shapes (QLT-R2-01) with the real `src/instrumentation.ts` + import as a pass case; `getEnv()` statement rule, binding and non-fall-through catch (QLT-R2-02 = SEC-R2-01) with must-fail R3d–R3g, `if (false)`, comma guard, `!== "edge"`, guard without `return`; `src/instrumentation-node.ts` a non-boot module until its own PR adds its checks (SEC-R2-02, QLT-R2-05); QA T-2 flip of the four node-module tests; STD-C73-13 split. Entry: architecture ≥ v1.0.21 on `master` (D-046 (4)) | Merged to `master` **before NUT-116 starts T6**, and in every case before any PR merges that adds `@sentry/*`, creates `src/sentry.server.config.ts` or `src/instrumentation-node.ts`, or imports the init file (C54 (c) hard stop); hard limit G8 |
+| N1 | qa-engineer | `docs/07-qa/NUT-19-c73-test-report.md` | Add the missing "final head" line (CI 49710150398 on `8ca1193`, 4 jobs green). Not merge-blocking: the run is cited in Jira 15356 and verified here | Next time QA touches the C73 reports (the C82 report at the latest) |
+
+**Risks registered:** none new. The Sentry data-exposure path is still covered by the C54 (c) hard stop, which now also requires C82. RISK-018 applies to M4.
+**Decisions recorded:** D-046.
+**Posted:** Jira NUT-19 comment 15366; PR #110 comment 7761996145; tech-debt #119 created.
+
+**Rationale:**
+- All four reviewers approve. The one Major is fixed and confirmed by the reviewer who raised it, by security and by QA. The defect is verified closed, with mutation evidence. The code reviewed is the code to be merged, and CI is green on the exact head.
+- The architecture explicitly lets the v1.0.21 tightenings land under C54 (c). They are dormant, and the guard-shape gap fails closed. Building them in a separate test-only PR now saves a full re-review round on #110 and costs no user protection, because no Sentry code can merge before them.
+- Standards findings about taste are kept out of the security hard stop, so the hard stop blocks only what protects users' data (proportionality principle).
+
+---
