@@ -1,5 +1,7 @@
 # C8 Re-forecast (for Thu 17 Dec 2026)
 
+> **DECISION RECORDED 2026-12-16 (D-049): Option B, full scope, G8-ready moves to Fri 19 Feb 2027** (replaces Tue 19 Jan 2027). All 59 FRs stay in v1.0; nothing moves to v1.1; D-011 stands (LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 stay in S9); the ladder L1/L2 and the Option C moves are not taken and stay in reserve (using them is a new Santhosh decision). Planning basis: Tue 16 Feb at 1.25 stories per calendar day plus 3 days of buffer; projected range Sat 6 Feb to Thu 4 Mar. Re-forecasts at the Sprint 2 midpoint (Mon 21 Dec) and the Sprint 2 end (Wed 23 Dec) use this method; if either projects later than Fri 19 Feb, master re-escalates at once (D-021). The S6 slot for STORY-13.03 is checked at the midpoint re-forecast. C8 is resolved. The text below is the 2026-12-15 analysis, kept unchanged as the evidence for the decision (authority: `docs/00-governance/decision-log.md` D-049).
+
 Prepared by the scrum-master on 2026-12-15 on Sprint 1 actuals. **No decision is made here; Santhosh decides** (D-021: no silent date slip, no silent scope cut). Release plan section "Re-forecast checkpoint C8" and D-020 set the method. Repeated at the Sprint 2 midpoint (Mon 21 Dec) and the Sprint 2 end.
 
 ## 1. Sprint 1 actual against plan

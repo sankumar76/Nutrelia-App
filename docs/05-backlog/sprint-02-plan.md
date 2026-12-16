@@ -27,7 +27,7 @@
 | 4 | STORY-02.11 Preview outbox hardening (enabler) | NUT-98 | 8 | A, after 02.05 | NUT-13 (Done); 02.05 merged (same `registerAction`) | **C45, C42 purge, C46**, C47, **C59 exit**, HS-1 to HS-3 |
 | 5 | STORY-01.08a Observability core (enabler; split by the PO, consistency-report 8.7) | NUT-116 | 3 | B | **NUT-97 merged before T1; #101 (C73) merged before T6 (the `@sentry/*` pin)**; 01.10 and 02.12 merged (ordering only) | **C54 (b) and (c), C53, S6 env check**; AC-1 to AC-6 |
 | 5a | C82 Sentry tripwire v1.0.21 rules (test-only, hard stop, D-046 (2)) | NUT-211 | 3 | B, next free developer slot, parallel with NUT-116 T1 to T5 | none (architecture v1.0.21 on `master`, #118) | **Must merge before NUT-116 T6** and before any PR that adds `@sentry/*`; C54 (c), C82; PO READY (Jira comment 15372), consistency-report 8.16. **Not cuttable** |
-| 5a2 | C83 Sentry tripwire residual gaps (test-only, hard stop, D-047) | NUT-214 | 2 | B, **slot B before NUT-116 T6**, right after NUT-211 (NUT-116 T1 to T5 may run in parallel) | architecture v1.0.23 section 8 T4 (`process` binding rule) on `master` for AC-2 | **Must merge before NUT-116 T6** and before any PR that adds `@sentry/*`; C54 (c), C83; blocks NUT-116, relates to NUT-211. **Draft: product-owner DoR needed; not Ready.** **Not cuttable** |
+| 5a2 | C83 Sentry tripwire residual gaps (test-only, hard stop, D-047) | NUT-214 | 2 | B, **slot B before NUT-116 T6**, right after NUT-211 (NUT-116 T1 to T5 may run in parallel) | architecture v1.0.23 section 8 T4 (`process` binding rule) on `master` for AC-2 | **Must merge before NUT-116 T6** and before any PR that adds `@sentry/*`; C54 (c), C83; blocks NUT-116, relates to NUT-211. **READY (product-owner DoR, Jira comment 15413, consistency-report 8.17; Jira Ready For Dev 2026-12-16; the PR may not merge before architecture v1.0.23 is on `master`, now merged as #124).** **Not cuttable** |
 | 5b | STORY-01.08b Error surfaces and closed pages (enabler) | NUT-153 | 2 | B, directly after 01.08a | 01.08a merged (AC-7, AC-8); NUT-98 T7 key gate (AC-7, AC-9) | **C36 (DEF-011), C40 (DEF-016, #49), C21, C52, #45**; AC-7 to AC-11; build order AC-9, 10, 11, then 7, 8 |
 | 6 | STORY-02.03a Email verification (AUTH-03), banner and guard (NUT-171 = 02.03b change-email, Sprint 3, 2 pts, not counted) | NUT-117 | 5 | A, after 02.11 | **NUT-98 merged first (HS-1)**; NUT-97; H3 done | **C41 (architect, Thu 17 Dec) blocks Ready; C43; C44; C42; C45; C59**; C29 (no toast or fix DEF-005) |
 | 7 | STORY-02.07 Consent notice and privacy page draft (enabler) | NUT-119 | 5 | B, after 01.08 | NUT-97 and NUT-107 merged; **#83 STD-02 refactor first** | **C57, C30, C55**, #47 (`/register` 202,626 B), D-010 |
@@ -90,7 +90,7 @@ Critical path: C54 (a) -> 01.08 on lane B; 01.11 -> NUT-97 -> NUT-98 -> 02.03 ->
 1. STORY-02.04 moves to Sprint 3 (needs 02.03 anyway; reset is not needed for the sprint goal's throttles and consent).
 2. STORY-03.02 moves to Sprint 3 (follows 02.07; disclaimer ships with the S3 onboarding wave if needed).
 3. STORY-01.08b (NUT-153) AC-7 `/dev/fail` and AC-8 `global-error` move to Sprint 3 as STORY-01.08c (PO decision, logged, D-021). **AC-9, AC-10 and AC-11 stay in Sprint 2**, and so does all of 01.08a (C54 (b), C53, S6). Consistency-report 8.7.2.
-Not cuttable: NUT-97 (D-013, C48), NUT-98 (HS-1), NUT-107/108 (G8 blocker), 01.10 (customer change request), 01.11 (CI budget), NUT-211 (C82, C54 (c), D-046 (2), G8 hard stop). Any move is a product-owner decision, logged; no silent drop (D-021).
+Not cuttable: NUT-97 (D-013, C48), NUT-98 (HS-1), NUT-107/108 (G8 blocker), 01.10 (customer change request), 01.11 (CI budget), NUT-211 (C82, C54 (c), D-046 (2), G8 hard stop), NUT-214 (C83, D-047, blocks NUT-116 T6). Any move is a product-owner decision, logged; no silent drop (D-021).
 
 ## Impediments
 | ID | Description | Impact | Owner | Action | Target | Status |
@@ -182,3 +182,10 @@ SCR-02 Register with consent and disclaimer (16 px fields on a phone), SCR-04 Lo
 - **Slot B order now:** #101 fix (done) -> NUT-115 -> NUT-107+108 -> NUT-211 (done) -> **NUT-214 (C83)** -> NUT-116 T6 -> NUT-153 -> NUT-119 -> NUT-120. If NUT-214 is blocked past Fri 18 Dec (for example by v1.0.23), NUT-116 T6 moves behind NUT-153 AC-9 to AC-11, as for NUT-211.
 - **Outside the sprint:** NUT-215 (Q29 ellipsis follow-up, 1 point, Draft, backlog, ux-spec 4.6.2) is not committed and does not count.
 - NUT-116 Dev Context note (SEC-04 = QLT-04, `getEnv();` statement form, T6 waits for C83) posted as Jira comment 15410.
+
+### Update 2026-12-16 (D-048, D-049): NUT-214 Ready, NUT-215 Sprint 3, C8 resolved (scrum-master)
+
+- **NUT-214 (C83) is Ready and not cuttable.** Product-owner DoR READY (Jira comment 15413, consistency-report 8.17); Jira status moved to Ready For Dev. It stays in the 48 points / 14 items; the Mon 21 Dec cut order is unchanged (NUT-118 first). Architecture v1.0.23 is on `master` (#124), so the AC-2 dependency is met.
+- **NUT-215 (Q29 ellipsis, ux-spec 4.6.2, 1 point) is for Sprint 3.** It is not in this sprint and not in the 48 points; it enters the Sprint 3 plan.
+- **D-049 (C8 = Option B):** scope unchanged, G8-ready moves from Tue 19 Jan to **Fri 19 Feb 2027**. This plan's scope and capacity do not change. The Sprint 2 midpoint (Mon 21 Dec) and end (Wed 23 Dec) re-forecasts run against the new date; if either projects later than Fri 19 Feb, master re-escalates (D-021). See `docs/05-backlog/c8-reforecast.md`.
+- **D-048 (C80 closed):** NUT-115 AC-11, AC-12 and the landscape half of AC-8 are confirmed (no longer an assumption, no fallback). The PRF-01 Android-tablet keyboard step is added to the AC-8 script and T5 in the Jira description. NUT-115 stays at 2 points.
