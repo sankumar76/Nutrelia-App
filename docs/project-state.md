@@ -22,9 +22,9 @@
 | Overall health     | 🔴 Red — schedule: G8 19 Jan not reachable at full scope on current evidence (RISK-001 20 🔴, D-020). Santhosh: no cuts, all 9 S1 stories at full ACs, S1 end 16–21 Dec accepted (D-021); 19 Jan question open until C8 (Thu 17 Dec) |
 | Last updated       | 2026-12-15 by master (Sprint 2 G4 CONDITIONAL GO, D-039). Before: master (CR Sprint 1 APPROVED recorded, D-037/D-038) |
 
-## ▶ Resume point (updated 2026-12-16 — **PAUSED, critical low memory**; current state in bullet (9))
+## ▶ Resume point (updated 2026-12-16 — **RESUMED after low-memory pause**; current state in bullet (9))
 
-- **Update 16 Dec (9) — PAUSED (CRITICAL low memory, 1.99 GB). Resume from here when the coordinator says so.** All agents stopped; build-lock-3 free and queue empty (checked); free memory 4.96 GB at the check.
+- **Update 16 Dec (9) — RESUMED (7.8 GB, lock free; paused earlier on CRITICAL low memory).** All 4 agents resumed: NUT-97 QA first in the lock queue, then NUT-115 QA; NUT-214 dev; NUT-116 dev (Santhosh allowed the commit/push to its own branch). Santhosh adds `SENTRY_DSN=` to .env.example himself. **Process fix (open, owner: locked3.sh script owner / housekeeper):** a TERM to a wrapper waiting in the queue is deferred until its sleep ends, so the run can start after a pause; the script must drop its queue ticket and exit on TERM while waiting. Interim rule in every brief: confirm wrapper exit and ticket removal before reporting a cancel. Earlier pause state: All agents stopped; build-lock-3 free and queue empty (checked); free memory 4.96 GB at the check.
   - **Merged today:** #110 (3def068), #118, #120 NUT-211 C82 (70ccc8f; master CI green), #124 arch v1.0.23 (13431fd).
   - **NUT-97 (PR #100, QA head dd329e7, CI 49765857478 green):** build ok, targeted Vitest 596/596. QA round 2 still to run: NUT-97 e2e on Chromium, Firefox, WebKit (2 workers, one engine at a time; the stray Chromium run started 05:01:53 was stopped cleanly, wrapper exit 05:03:28, results not counted), then full unit regression (1 worker); then close NUT-168/169/170 and #107/#108/#109, verdict → master story gate (PRF-03 rebuttal, C70, SEC-05, QLT-15) → merge → NUT-98. Untracked qa-probe.test.ts in wt-s2-qa97.
   - **NUT-115 (PR #117, QA report f7d776e):** stage 2 done (119 pass / 4 skip by design / 0 fail, 3 engines). Stage 3 stopped at 95/1088 (all Firefox, all pass): rerun the remaining Firefox suites and all of WebKit, then the full unit regression (the nut-149 ac2-sessions file is load-sensitive). Then verdict → master story gate (AC-8 iPhone check and A-PO-115 by Santhosh; NUT-107-dependent items) → merge.
@@ -243,6 +243,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-16 | orchestrator | RESUMED (7.8 GB). 4 agents resumed (NUT-97 QA, NUT-115 QA, NUT-214 dev, NUT-116 dev with Santhosh's commit approval). NUT-97 QA's e2e start command (helper script + rm -f log + detached loop over locked3.sh) was DENIED; not split or retried; escalated to Santhosh. Process fix for queued-run cancels recorded for the script owner | NUT-1 |
 | 2026-12-16 | orchestrator | PAUSED (CRITICAL low memory, 1.99 GB). All agents told to stop after their current step, kill nothing hard, and commit and push. NUT-115 stage 3 interrupted; NUT-97 QA already paused. Resume point (9) written | NUT-1 |
 | 2026-12-16 | orchestrator | Master push CI 49765981314 green (post #120). Architect v1.0.23 (3b9352e, NUT-1 15416) synced to master: PR #124 squash-merged 13431fd. NUT-214/NUT-116 developers held for memory (3.4 GB) | NUT-1 |
 | 2026-12-16 | orchestrator | **Merged #120 NUT-211 (C82)** as `70ccc8f` after master CONDITIONAL GO (D-047, 4e372e0); labels g6/g7-pass; C82 closed; C83 new (before NUT-116 T6); #119 items 4–6; RISK-014 9→3 (public repo). Build lock cleared by Santhosh; NUT-97 QA locked runs started, NUT-115 QA queued. Master push run 49765981314 watched (M4). | PR #120, NUT-211 |
