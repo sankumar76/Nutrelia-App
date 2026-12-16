@@ -112,7 +112,7 @@ describe("NUT-211 AC-7: src/instrumentation-node.ts is a non-boot module", () =>
 describe("NUT-211 AC-10: new failures name the file, the line and section 8 T4 (v1.0.21)", () => {
   it("the not-a-boot-module message is complete", () => {
     const [message] = problems(nodeRepository('import "./sentry.server.config";\nexport {};'));
-    expect(message).toContain("src/instrumentation-node.ts:1:");
+    expect(message).toContain("src/instrumentation-node.ts:1: NOT_BOOT: ");
     expect(message).toContain("architecture section 8 T4 (v1.0.21)");
     expect(message).toContain("src/instrumentation.ts");
   });
