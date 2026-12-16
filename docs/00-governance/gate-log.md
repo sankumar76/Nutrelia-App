@@ -1753,3 +1753,78 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks:** none new. RISK-008: the STORY-13.03 merge by Tue 5 Jan becomes its check point before H6a; score unchanged. RISK-022 / HS-6 unchanged by C67.
 **Follow-ups for other roles:** scrum-master — the D-050 (4) check on Mon 21 Dec; solution-architect — correct the "S6" wording for STORY-13.03 in architecture §5.3, §9.7, §15, §16 at the next touch; orchestrator — sync the coding-standards change to `master` by a docs PR, and correct the H6a row in `project-state.md` ("ask with the S5 review, 1 Jan" → the release plan says "asked with the S3 review (31 Dec)").
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.10 · NUT-115 field text 16 px · PR #117 — 2026-12-16
+
+- **Decision:** **NO-GO, attempt 1, with a recorded conversion to CONDITIONAL GO** (E1–E6 below). Do not merge yet.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** several items are carried forward (AC-8, AC-5 line, AC-10 half B, AC-4), and two Sev-3/4 test defects were raised and closed during the cycle.
+- **Brief:** Jira NUT-115 comment 15434 (orchestrator → master). **QA result:** comment 15433.
+- **Artefacts evaluated:**
+  - [PR #117](https://github.com/sankumar76/Nutrelia-App/pull/117) at head `cfba968`, MERGEABLE. The reviews cover code up to `453ed91`. `git diff 453ed91 cfba968 -- src .github package.json package-lock.json playwright.config.ts e2e` is empty. After `453ed91` only the QA report, the DEF-035/036 files and `tests/acceptance/nut-115/field-text-cascade.test.ts` changed (QLT-10: the scan set grew and one assertion was added; nothing was weakened, read by master).
+  - The branch lacks `70ccc8f` (#120, test-only) and two docs commits from `master`. PR CI runs on the merge ref, so its result includes them.
+  - Reviews on `docs/NUT-1-status-sprint-02` in `docs/06-reviews/NUT-115/`: `standards.md`, `quality.md`, `performance.md`, `security.md` (round 1, `7e3fd16`); `standards-r2.md`, `quality-r2.md` (round 2, `453ed91`); `consolidated.md`.
+  - QA: `docs/07-qa/NUT-115-test-report.md` at `cfba968`.
+  - **CI on `cfba968`: run 49813667789, green in all four jobs** (checked by master).
+  - D-033 (1): no `@sentry/*` and no manifest or lockfile in the PR file list.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | standards AWC (Minor 4, Info 3) → r2 AWC (Info 2); quality AWC (Minor 5, Info 4) → r2 AWC (Minor 1 = QLT-10, Info 1); performance AWC (Minor 1, Info 3); security APPROVE (Info 4) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Every count table shows 0 Blocker and 0 Critical |
+| G6-3 | Majors fixed or accepted | | ✅ | No Major findings. STD-01..04 and QLT-01..04 were fixed in `453ed91` (r2 evidence). QLT-10 was fixed by QA in `b0368c6` (report "QLT-10, fixed"; master read the diff). QLT-05 and the UX half of STD-04 are in ux-spec 0.9.12 (`8667654`, §4.6.2). PRF-01 is in the AC-8 script (D-048 (2)). PRF-03 was answered by D-047 (4) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. PRF-01 `globals.css:225-229`; QLT-10 `field-text-cascade.test.ts:315-320`; STD-08 `nut-115-field-text-landscape.spec.ts:89` |
+| G6-5 | Reviewed code = merged code | | ✅ | Diff above: no product, e2e or config change after `453ed91` |
+| G7-1 | Every AC has a result with evidence | ✱ | ✅ with carried items | Verified: AC-1, 2, 3, 5 (labels, hints, errors), 6, 7, 9, 10 half A, 11, 12, using QA's own oracle (25 tests, 11 mutants and 5 pin mutations all red) and the nut-115 specs on 3 engines (119 passed, 4 skipped by design: the Chromium-only AC-7 meta check on Firefox and WebKit). AC-11 was measured, not skipped, on all engines. Carried forward with an owner, under the pre-agreed rulings: AC-8 (D-039 (2), D-048 → C69); AC-5 line and AC-10 half B (consistency-report 8.8 (1) → C84); AC-4 (pattern only → C85) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | No product defect. DEF-035 (Sev-3) and DEF-036 (Sev-4) were test defects, fixed in `453ed91`; GitHub #121 and #122 are CLOSED |
+| G7-3 | Regression recorded and green | ✱ | ❌ | Unit: 164 files, 4,414 passed, 0 failed (1 worker, locked). e2e Firefox: 20 files, 451 + 95 passed. e2e WebKit: 20 files, 541 passed. Chromium: PR CI, full suite. **D-022 (1) requires the full e2e suite on all three engines before ACCEPT for a UI story. 42 of the 62 default-run files never ran on Firefox or WebKit**, among them `nut-19-age-gate`, `nut-19-qa-age-gate` (date input; DEF-024 and D-036 history), `nut-17-qa-pointer-shift`, `nut-17-qa-pointer-shift-links`, `nut-14-qa-focus-motion`, `nut-16-qa-motion`, `nut-17-qa-journey`, `nut-18-qa-shell`, `nut-17-qa-round2`, `nut-17-qa-guard-cookies` and `required-fields`, all of which fill or measure fields. The report's "Locked run commands (all run)" is inaccurate for step 4 |
+| G7-4 | Exploratory notes | | ⚠️ | "Not started (needs a browser)". Static observations only; charters EXP-1..6 are unrun → C86 |
+| G7-5 | Accessibility (UI) | | ✅ | Axe in light and dark at 360 and 1280 on `/register` and `/login` on 3 engines (stage 2); `nut-16-qa-axe`, `-keyboard`, `-wcag22`, `a11y` and `keyboard` on Firefox and WebKit (stages 3 and 4); 200 % and 320 px reflow (AC-7). The report's Non-Functional row still says "PENDING (NUT-147)". That row is stale → E4 |
+| G7-6 | Non-functional | | ✅ | PRF-02: about 32 s of worker time, CI jobs 6.8 min under Warn; CSS change about 120 B gzip; no JS and no dependency added; SEC-01..04 Info only |
+| X-1 | Rulings applied | | ✅ | D-038 and D-048: 16 px below 768 px and under `(pointer: coarse) and (max-height: 500px)`, `--field-py` reduced, box height unchanged. D-038 "never loosen a pin": tokens-ac1, nut-14 AC1-03 and AC2-03 are stricter or equal (QA P1–P5, quality r2). D-022 (1) `test.fail`: only the existing DEF-012 waiver (C37). D-024 (7): see E1 |
+| X-2 | PR body (Dev Record, T5) | | ⚠️ | The body still says AC-11 and AC-12 "rest on assumption A-PO-115 (pending Santhosh)" and step 8 "assumption A-PO-115", which is stale after D-048. T5 step 10 is the generic phone step; the PRF-01 Android-tablet step (14 px must not grow) is missing → E6 |
+
+**CI at decision time:** run 49813667789, event pull_request, headSha `cfba968`, conclusion **success**; jobs `quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)` all SUCCESS; PR `mergeStateStatus` CLEAN (master, `gh run view` / `gh pr view`). **E1 is met for `cfba968`**; if the head moves, re-check.
+
+**Rulings (D-052)**
+1. **G7-3 fails on the D-022 (1) scope, so the decision is NO-GO.** The change restyles every typed-text field on every engine. The unrun files include the engine-sensitive date input and the geometry specs (pointer shift, focus motion). Without them, a Firefox or WebKit regression would first appear in the `master` push matrix, which is the failure mode D-022 and RISK-018 exist to prevent. Everything else is green, so the fix is mechanical and a recorded conversion applies (NUT-14 and NUT-15 pattern).
+2. **Chromium leg = PR CI on the exact head** (full suite, CI-representative; D-024 (6)). The 20 files already run on Firefox and WebKit at `453ed91` are reused (D-052 (4)).
+3. **DEF-023 rule, pre-recorded.** A WebKit failure that is a page-load or URL wait timeout in a file in the DEF-023 / C61 scope (`nut-18-login-a11y`, `nut-19-qa-age-gate`, register/login load waits) is re-run alone at `--workers=1`. If it passes alone, it is recorded as DEF-023 evidence on NUT-96 and does not block (D-035 (2), NUT-16 ruling 2). Any other failure, or one that fails again alone, voids the conversion and comes back to master. Never mark it `skip`, `fixme` or `fail`.
+4. **Carried items are conditions, not waivers** (table below). NUT-115 may be Done with AC-8, the AC-5 line and AC-10 half B marked "pending" in Jira, as D-039 (2) and consistency-report 8.8 (1) pre-agreed.
+
+**Exit criteria (recorded conversion; the orchestrator converts, master is not called)**
+| # | Owner | Criterion |
+|---|-------|-----------|
+| E1 | orchestrator | CI on the final head is green in all four jobs (`quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`), checked with `gh run view` on the exact head SHA. If the head moves, `git diff 453ed91 <head> -- src .github package.json package-lock.json playwright.config.ts e2e` must still be empty |
+| E2 | qa-engineer | `E2E_ALL_BROWSERS=true npx playwright test <the 42 files> --project=firefox --retries=0 --workers=1`, and the same with `--project=webkit`. The build's `src` must equal `453ed91`. Use the private database, hold the build lock, and follow the low-memory guard. Batches across pauses are allowed if each file is counted once per engine from one complete run. QA may run the whole suite instead. **Result: 0 failed**, except failures classified under ruling 3. Skips allowed only where existing code skips by design (name each) |
+| E3 | qa-engineer | Each failure is classified under ruling 3, with the solo re-run command and result in the report |
+| E4 | qa-engineer | Update `NUT-115-test-report.md`: a per-engine table for E2 (command, files, passed, failed, skipped, duration); correct "all run" in "Locked run commands"; update the Non-Functional accessibility row to the evidence that exists (G7-5); change DEF-035 "engine run to confirm" to confirmed (stage 2); cite the CI run on the exact head (D-024 (7)). Post a Jira hand-off on NUT-115 |
+| E5 | all | No product, e2e or config change; the E1 diff stays empty. Only QA docs may change. A new Minor in docs or tests goes to the story comment without a master call (materiality bar) |
+| E6 | developer | Update the PR #117 body only (no re-review): AC-11, AC-12 and step 8 cite A-PO-115 **confirmed (D-048)**; add the PRF-01 Android-tablet step to T5, worded as QA's script step 8 ("text stays 14 px; it must not grow to 16 px; record tablet, Android version and browser"); extend the recording line with the phone keyboard and Android tablet fields |
+
+**On conversion the orchestrator records CONDITIONAL GO with these conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C69 (amended) | Santhosh (device check); product-owner (package); qa-engineer (record) | NUT-148 Sprint 2 review package; CR record; `NUT-115-test-report.md` | AC-8 on a real iPhone, portrait **and** landscape, using QA's final script steps 1–8 including the **PRF-01 Android-tablet keyboard step**; recorded with the commit SHA of the synced preview; never PASS from automation. On failure: a Sev-3 defect for Sprint 3 (D-039 (2)). If the Android step reproduces: a defect against AC-12, fixed by the PRF-01 width bound (developer with ux-expert, UX 4.6.1). That does not fail the iPhone part (D-048 (2)). **C62 closes only when AC-8 passes** | Sprint 2 CR (NUT-115 is not "Customer-accepted" before it) |
+| C84 | qa-engineer (NUT-107/108 QA); scrum-master (Dev Context line) | `NUT-107` test report; NUT-115 Jira | Combined run after NUT-107/108: NUT-115 AC-5 "All fields are required." line (AC5-04), AC-10 half B (`aria-required="true"`, the line present, not live) and CMB-01..06 on 3 engines. A failure is a defect against whichever story caused it | **Blocks the NUT-107/108 story gate**; hard limit Sprint 2 CR |
+| C85 | scrum-master (Dev Context); qa-engineer | First story that adds a Select, Textarea, Command or any other text-entry control | AC-4 instance check (AC4-03/04): the control uses `field-text` (or inherits it from `Input`/`Textarea`) and shows 16 / 14 px by width on 3 engines. The dormant scan in `field-components.test.ts` must turn active, not be edited to pass | That story's Ready (DoR line) and its story gate |
+| C86 | qa-engineer | `NUT-115-test-report.md` (Exploratory section) | Run charters EXP-1..6 (time-boxed, any engine; EXP-6 = R-15 viewport-shrink observation, which gives automated evidence for PRF-01). Findings become defects as usual. Charters that only a device can do may point to the C69 script | Before the Sprint 2 review package is issued (NUT-148); not merge-blocking |
+
+**Merge steps after conversion (MERGE_POLICY all-auto)**
+- **M1:** E1 holds at the moment of merge.
+- **M2:** the orchestrator posts the consolidated PR comment (`PR_REVIEW_STYLE = summary`) and sets `review:{standards,quality,performance,security}-approved`, `gate:g6-pass` and `gate:g7-pass`.
+- **M3:** squash title `feat(ui): form field text 16 px below 768 px and on short touch screens [NUT-115]` (STD-09). The body names D-038, D-048, C62 (open until AC-8), C69, C84–C86, DEF-035/036 (closed).
+- **M4:** watch the first `master` push run (all browsers, RISK-018). Check the Linux WebKit date-input cases in particular (`nut-19-*`, register Date of birth; D-036: Windows WebKit is not representative). Red after its retry for a reason in this diff → Sev-2 against NUT-115, fixed forward before any other story merge (D-022, D-023).
+- **M5:** update the condition register (C69 amended, C84–C86 open) and the board row; QA moves NUT-115 to Done with the carried items marked pending.
+
+**Accepted as Info, no action:** STD-05..09, QLT-06..09, QLT-11, PRF-02, PRF-04, SEC-01..04.
+**Risks registered:** none new. RISK-018 applies (M4). RISK-014 is not changed by this PR (PRF-02: at most +1 billed minute per run; D-047 (4)).
+**Decisions recorded:** D-052.
+**Pattern noted:** QA's "affected specs" selection replaced the D-022 full suite without a ruling. From now on, a QA report for a UI story states the full-suite count per engine, or names the master ruling that narrows it.
+
+**Rationale:**
+- The code is small, well reviewed and well tested. Four approvals, 0 B/C/M, an independent oracle with mutants, and AC-11 measured on all engines.
+- The gap is evidence, not quality: 42 of 62 files were never run on Firefox or WebKit, contrary to a binding rule.
+- The conversion closes the gap with one QA run and needs no new review round or master call. That is the proportionate path that keeps the regression bar where D-022 put it.
