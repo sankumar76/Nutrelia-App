@@ -107,7 +107,9 @@ describe("env (AC-6)", () => {
 
   it("counts the length after trimming, and accepts a secret with eight different characters (SEC-02)", () => {
     expect(() => parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: ` ${VARIED_32} ` })).not.toThrow();
-    expect(() => parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: "abcdefgh".repeat(4) })).not.toThrow();
+    expect(() =>
+      parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: "abcdefgh".repeat(4) }),
+    ).not.toThrow();
   });
 
   it("refuses RATE_LIMIT_HMAC_SECRET equal to BETTER_AUTH_SECRET, naming both and no value (AC-18 b)", () => {
@@ -135,9 +137,9 @@ describe("env (AC-6)", () => {
     expect(error.variables).toEqual(["BETTER_AUTH_SECRET"]);
     expect(error.message).toContain("BETTER_AUTH_SECRET (invalid)");
     expect(error.message).not.toContain(short);
-    expect(
-      parseEnv({ ...valid, BETTER_AUTH_SECRET: VARIED_32 }).BETTER_AUTH_SECRET,
-    ).toHaveLength(32);
+    expect(parseEnv({ ...valid, BETTER_AUTH_SECRET: VARIED_32 }).BETTER_AUTH_SECRET).toHaveLength(
+      32,
+    );
   });
 
   it("keeps the Vercel URL variables optional and passes them on when present", () => {

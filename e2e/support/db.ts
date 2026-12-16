@@ -7,14 +7,14 @@ import { LOCAL_DATABASE_URL } from "./local-database";
 // A direct connection to the database the e2e server uses (the same DATABASE_URL), for the few
 // specs that must change state no page can: here, revoking a session behind the browser's back.
 
-/** Runs `use` with a client on the database the e2e server uses, and always disconnects it. */
-async function withDb<T>(use: (db: PrismaClient) => Promise<T>): Promise<T> {
+/** Runs `work` with a client on the database the e2e server uses, and always disconnects it. */
+async function withDb<T>(work: (db: PrismaClient) => Promise<T>): Promise<T> {
   const adapter = new PrismaPg({
     connectionString: process.env["DATABASE_URL"] ?? LOCAL_DATABASE_URL,
   });
   const db = new PrismaClient({ adapter });
   try {
-    return await use(db);
+    return await work(db);
   } finally {
     await db.$disconnect();
   }

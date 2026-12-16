@@ -140,7 +140,9 @@ describe("log-in throttle on `ci` (no IP key without an address)", () => {
     await insertAttempt(key);
     const row = await db().authAttempt.findFirstOrThrow({ where: { keyHash: key.keyHash } });
     expect(await countAttempts(key, row.attemptedAt, "failures", 6)).toBe(0);
-    expect(await countAttempts(key, new Date(row.attemptedAt.getTime() - 1), "failures", 6)).toBe(1);
+    expect(await countAttempts(key, new Date(row.attemptedAt.getTime() - 1), "failures", 6)).toBe(
+      1,
+    );
   });
 
   it("reads no more than the cap of rows of one key, so a flooded key decides as a quiet one (PRF-02)", async () => {

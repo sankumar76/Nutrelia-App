@@ -197,7 +197,9 @@ export function parseEnv(source: EnvSource): Env {
     throw new EnvValidationError(
       names,
       missing,
-      isKeySeparationClash(base) ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."] : [],
+      isKeySeparationClash(base)
+        ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."]
+        : [],
     );
   }
 
