@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { sentryContractProblems } from "../support/sentry-contract";
-import { expectEveryCaseToFail, type Case } from "../support/sentry-assertions";
+import { expectEveryBootCaseToFail, type BootCase } from "../support/sentry-assertions";
+import { REASON } from "../support/sentry-contract-core";
 import { INSTRUMENTATION_PATH, addFiles, makeFile, withGetEnv } from "../support/sentry-fixtures";
 
 // Rule T4 of the C54 (a) tripwire, the runtime guard (architecture section 8 "Sentry contract" T4,
@@ -69,58 +70,62 @@ describe("T4 runtime guard shapes that pass (QLT-R2-01)", () => {
 });
 
 describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
-  const cases: Case[] = [
+  const cases: BootCase[] = [
     [
       "the comma guard (R, 'nodejs') === 'nodejs'",
       boot(branch(`(${NODE_ENV}, "nodejs") === "nodejs"`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "the comma guard on the early return",
       boot(early(`if ((${NODE_ENV}, "nodejs") !== "nodejs") return;`)),
-      "T4",
+      REASON.guard,
     ],
-    ['an early return on !== "edge"', boot(early(`if (${NODE_ENV} !== "edge") return;`)), "T4"],
-    ['a then-branch on === "edge"', boot(branch(`${NODE_ENV} === "edge"`)), "T4"],
+    [
+      'an early return on !== "edge"',
+      boot(early(`if (${NODE_ENV} !== "edge") return;`)),
+      REASON.guard,
+    ],
+    ['a then-branch on === "edge"', boot(branch(`${NODE_ENV} === "edge"`)), REASON.guard],
     [
       "a guard that does not return",
       boot(early(`if (${NODE_ENV} !== "nodejs") { console.warn("edge"); }`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard that returns a value",
       boot(early(`if (${NODE_ENV} !== "nodejs") return skip();`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard that throws instead of returning",
       boot(early(`if (${NODE_ENV} !== "nodejs") throw new Error("edge");`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard whose block does more than return",
       boot(early(`if (${NODE_ENV} !== "nodejs") { log(); return; }`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard with an else branch",
       boot(early(`if (${NODE_ENV} !== "nodejs") return; else { warm(); }`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "=== with a return (the wrong way round)",
       boot(early(`if (${NODE_ENV} === "nodejs") return;`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "an early-return operator on a then-branch import",
       boot(branch(`${NODE_ENV} !== "nodejs"`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard in a nested block",
       boot(register(`{`, `  if (${NODE_ENV} !== "nodejs") return;`, "}", "getEnv();", IMPORT)),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard and the import together in a nested block",
@@ -133,12 +138,12 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           "}",
         ),
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "a guard that comes after the import",
       boot(register("getEnv();", IMPORT, `if (${NODE_ENV} !== "nodejs") return;`)),
-      "T4",
+      REASON.guard,
     ],
     [
       "R read through a variable",
@@ -150,7 +155,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           IMPORT,
         ),
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "R read through a variable in a then-branch",
@@ -163,7 +168,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           "}",
         ),
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "R read through destructuring",
@@ -175,7 +180,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           IMPORT,
         ),
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "R read through destructuring in a then-branch",
@@ -188,29 +193,35 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           "}",
         ),
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "R read with an optional chain",
       boot(early(`if (process.env?.NEXT_RUNTIME !== "nodejs") return;`)),
-      "T4",
+      REASON.guard,
     ],
-    ["R with a non-null assertion", boot(early(`if (${NODE_ENV}! !== "nodejs") return;`)), "T4"],
+    [
+      "R with a non-null assertion",
+      boot(early(`if (${NODE_ENV}! !== "nodejs") return;`)),
+      REASON.guard,
+    ],
     [
       "another variable compared to nodejs",
       boot(early('if (process.env.OTHER !== "nodejs") return;')),
-      "T4",
+      REASON.guard,
     ],
     [
       "the literal as a template string",
       boot(early(`if (${NODE_ENV} !== \`nodejs\`) return;`)),
-      "T4",
+      REASON.guard,
     ],
-    ["the literal in a different case", boot(early(`if (${NODE_ENV} !== "NodeJS") return;`)), "T4"],
+    [
+      "the literal in a different case",
+      boot(early(`if (${NODE_ENV} !== "NodeJS") return;`)),
+      REASON.guard,
+    ],
   ];
-  expectEveryCaseToFail(
-    cases.map(([title, build, rule]): Case => [title, build, rule, INSTRUMENTATION_PATH]),
-  );
+  expectEveryBootCaseToFail(cases);
 });
 
 describe("T4 runtime guard failures name the file, the line and the contract (AC-10)", () => {
@@ -224,7 +235,7 @@ describe("T4 runtime guard failures name the file, the line and the contract (AC
     expect(problemsOf(boot(source))).toContainEqual(
       expect.stringMatching(
         new RegExp(
-          String.raw`^T4 .*src/instrumentation\.ts:${String(importLine)}: .*section 8 T4 \(v1\.0\.21\)`,
+          String.raw`^T4 .*src/instrumentation\.ts:${String(importLine)}: GUARD: .*section 8 T4 \(v1\.0\.21\)`,
         ),
       ),
     );

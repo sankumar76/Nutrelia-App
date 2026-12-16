@@ -7,6 +7,7 @@ import {
   expectFailsClosed,
   expectPasses,
   inNode,
+  REASON,
 } from "./c82-fixtures";
 
 // NUT-211 AC-4, AC-5, AC-6 (QLT-R2-02 = SEC-R2-01): the getEnv() statement rule of architecture section 8
@@ -225,7 +226,7 @@ describe.each(wrappers)(
         ["const x = ready() || getEnv();", "void x;", IMPORT],
       ],
     ])("fails %s", (_title, lines) => {
-      expectFailsClosed(boot(wrap(...lines)));
+      expectFailsClosed(boot(wrap(...lines)), REASON.missing);
     });
   },
 );
@@ -338,14 +339,14 @@ describe("NUT-211 AC-6: getEnv is bound from @/server/config/env", () => {
       "",
     ],
   ])("fails: %s", (_title, source, header) => {
-    expectFailsClosed(boot(source, header));
+    expectFailsClosed(boot(source, header), REASON.unbound);
   });
 
   it("R3e: fails a parameter named getEnv even beside the valid import", () => {
-    expectFailsClosed(boot(body, ENV_IMPORT, "register(getEnv: () => void)"));
+    expectFailsClosed(boot(body, ENV_IMPORT, "register(getEnv: () => void)"), REASON.unbound);
   });
 
   it("R3e: fails a parameter named getEnv with no import", () => {
-    expectFailsClosed(boot(body, "", "register(getEnv: () => void)"));
+    expectFailsClosed(boot(body, "", "register(getEnv: () => void)"), REASON.unbound);
   });
 });

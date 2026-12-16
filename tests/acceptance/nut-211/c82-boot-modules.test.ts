@@ -5,6 +5,7 @@ import {
   IMPORT,
   NODE_PATH,
   R,
+  REASON,
   lineOfImport,
   problems,
   withInstrumentation,
@@ -55,7 +56,7 @@ function nodeRepository(nodeSource: string, instrumentation = INSTRUMENTATION.so
 function notBootModuleProblem(path: string, line: number): RegExp {
   const escaped = path.replaceAll(".", String.raw`\.`);
   return new RegExp(
-    `^T4 \\(.*\\) ${escaped}:${String(line)}: .*not a boot module .*section 8 T4 \\(v1\\.0\\.21\\)`,
+    `^T4 \\(.*\\) ${escaped}:${String(line)}: ${REASON.notBoot}: .*not a boot module .*section 8 T4 \\(v1\\.0\\.21\\)`,
   );
 }
 
@@ -78,7 +79,7 @@ describe("NUT-211 AC-7: src/instrumentation-node.ts is a non-boot module", () =>
   it("names only the node module when the boot module is compliant and the node module also imports", () => {
     const found = problems(nodeRepository(COMPLIANT_NODE_BODY));
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatch(/^T4 .* src\/instrumentation-node\.ts:\d+: /);
+    expect(found[0]).toMatch(/^T4 .* src\/instrumentation-node\.ts:\d+: NOT_BOOT: /);
   });
 
   it("does not report the node module when it does not reach the init file", () => {
@@ -99,7 +100,7 @@ describe("NUT-211 AC-7: src/instrumentation-node.ts is a non-boot module", () =>
     const found = problems(
       repo([], { files: [COMPLIANT_INIT, INSTRUMENTATION, file(path, source)] }),
     );
-    expect(found).toContainEqual(expect.stringContaining(`${path}:1: `));
+    expect(found).toContainEqual(expect.stringContaining(`${path}:1: ${REASON.notBoot}: `));
   });
 
   it("keeps src/instrumentation.ts as the one boot module: a compliant register() alone passes", () => {
@@ -128,7 +129,9 @@ describe("NUT-211 AC-10: new failures name the file, the line and section 8 T4 (
     ].join("\n");
     const found = problems(withInstrumentation(source).repository);
     expect(found).toContainEqual(
-      expect.stringMatching(/^T4 .* src\/instrumentation\.ts:6: .*section 8 T4 \(v1\.0\.21\)/),
+      expect.stringMatching(
+        /^T4 .* src\/instrumentation\.ts:6: MISSING: .*section 8 T4 \(v1\.0\.21\)/,
+      ),
     );
   });
 });

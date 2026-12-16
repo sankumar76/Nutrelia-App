@@ -87,7 +87,11 @@ describe("T4 getEnv() as a plain statement before the import (AC-4)", () => {
 describe("T4 getEnv() placements and catches that fail closed (AC-5)", () => {
   const failing: BootCase[] = [
     // R3d: a catch that falls through, so a refused environment still reaches the import.
-    ["R3d a catch that only logs", boot([guarded("console.error(error);"), IMPORT]), REASON.missing],
+    [
+      "R3d a catch that only logs",
+      boot([guarded("console.error(error);"), IMPORT]),
+      REASON.missing,
+    ],
     ["R3d an empty catch", boot([guarded(""), IMPORT]), REASON.missing],
     [
       "R3d a catch that swallows after a conditional throw",
@@ -134,7 +138,11 @@ describe("T4 getEnv() placements and catches that fail closed (AC-5)", () => {
       boot(["const check = () => {\n    getEnv();\n  };", IMPORT]),
       REASON.missing,
     ],
-    ["R3f a nested arrow that is called", boot(["[1].forEach(() => getEnv());", IMPORT]), REASON.missing],
+    [
+      "R3f a nested arrow that is called",
+      boot(["[1].forEach(() => getEnv());", IMPORT]),
+      REASON.missing,
+    ],
     [
       "R3g the call in a sibling branch",
       boot([`if (ready) {\n    getEnv();\n  } else {\n    ${IMPORT}\n  }`]),
@@ -154,13 +162,21 @@ describe("T4 getEnv() placements and catches that fail closed (AC-5)", () => {
     ["a call behind &&", boot(["ready && getEnv();", IMPORT]), REASON.missing],
     ["a call behind ||", boot(["ready || getEnv();", IMPORT]), REASON.missing],
     ["a call behind ??", boot(["ready ?? getEnv();", IMPORT]), REASON.missing],
-    ["a call in a conditional expression", boot(["ready ? getEnv() : undefined;", IMPORT]), REASON.missing],
+    [
+      "a call in a conditional expression",
+      boot(["ready ? getEnv() : undefined;", IMPORT]),
+      REASON.missing,
+    ],
     [
       "a call inside a switch",
       boot([`switch (mode) {\n    case 1:\n      getEnv();\n  }`, IMPORT]),
       REASON.missing,
     ],
-    ["a call inside a loop", boot(["for (const x of list) {\n    getEnv();\n  }", IMPORT]), REASON.missing],
+    [
+      "a call inside a loop",
+      boot(["for (const x of list) {\n    getEnv();\n  }", IMPORT]),
+      REASON.missing,
+    ],
     // A boundary between the call and the import.
     [
       "an if between the call and the import",
@@ -248,7 +264,11 @@ describe("T4 getEnv is bound from @/server/config/env (AC-6)", () => {
     ],
     [
       "R3e a local arrow beside a valid destructuring",
-      boot([DESTRUCTURED, "{\n    const getEnv = () => ({});\n    getEnv();\n  }", IMPORT], ""),
+      // The block encloses the import, so the placement is valid and only the binding rule can fail it (C83 (3)).
+      boot(
+        [DESTRUCTURED, `{\n    const getEnv = () => ({});\n    getEnv();\n    ${IMPORT}\n  }`],
+        "",
+      ),
       REASON.unbound,
     ],
     ["no binding for getEnv", boot(["getEnv();", IMPORT], ""), REASON.unbound],
@@ -308,7 +328,7 @@ describe("T4 getEnv failures name the file, the line and the contract (AC-10)", 
     expect(sentryContractProblems(fixture)).toContainEqual(
       expect.stringMatching(
         new RegExp(
-          String.raw`^T4 .*src/instrumentation\.ts:${String(importLine)}: .*section 8 T4 \(v1\.0\.21\)`,
+          String.raw`^T4 .*src/instrumentation\.ts:${String(importLine)}: MISSING: .*section 8 T4 \(v1\.0\.21\)`,
         ),
       ),
     );

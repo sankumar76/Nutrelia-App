@@ -209,7 +209,7 @@ const MISSING = withReason(
 );
 const UNBOUND = withReason(
   REASON.unbound,
-  `getEnv must be bound from ${ENV_MODULE}, by a named import or destructured with const from await import("${ENV_MODULE}"); a local function, parameter, let, var or any other binding named getEnv, and any assignment to it, fails (${T4_V1023}, The destructuring is a plain const)`,
+  `getEnv must be bound from ${ENV_MODULE}, by a named import or destructured with const from await import("${ENV_MODULE}"); a local function, parameter, let, var or any other binding named getEnv, and any assignment to it, fails (${T4_V1021}, The getEnv() check; the plain const rule is ${T4_V1023}, The destructuring is a plain const)`,
 );
 
 /**

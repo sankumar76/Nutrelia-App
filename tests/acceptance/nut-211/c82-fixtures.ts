@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { sentryContractProblems, type Repository } from "../../support/sentry-contract";
+import { REASON, type Reason } from "../../support/sentry-contract-core";
 import { COMPLIANT_INIT, INSTRUMENTATION_PATH, file, repo } from "../nut-19/c73-fixtures";
 
 // QA fixtures for NUT-211 (C82): the Sentry tripwire v1.0.21 boot-order rules (architecture section 8 T4).
@@ -7,6 +8,7 @@ import { COMPLIANT_INIT, INSTRUMENTATION_PATH, file, repo } from "../nut-19/c73-
 // issue and from architecture section 8 T4 / section 16 v1.0.21, not from the developer's tests.
 // Everything is synthetic: no DSN, key or personal data.
 
+export { REASON };
 export const R = "process.env.NEXT_RUNTIME";
 export const IMPORT = 'await import("./sentry.server.config");';
 export const ENV_IMPORT = 'import { getEnv } from "@/server/config/env";';
@@ -63,9 +65,13 @@ export function expectPasses(booted: Booted): void {
   expect(problems(booted.repository)).toEqual([]);
 }
 
-/** Fails closed: a T4 problem that names the file and the import's line and cites section 8 T4 (v1.0.21). */
+/**
+ * Fails closed: a T4 problem that names the file and the import's line, says why (`reason`: GUARD, MISSING
+ * or UNBOUND, C83 (3), NUT-214 AC-3) and cites section 8 T4 (v1.0.21).
+ */
 export function expectFailsClosed(
   booted: Booted,
+  reason: Reason,
   path = INSTRUMENTATION_PATH,
   line = booted.line,
 ): void {
@@ -73,17 +79,17 @@ export function expectFailsClosed(
   expect(problems(booted.repository)).toContainEqual(
     expect.stringMatching(
       new RegExp(
-        `^T4 \\(.*\\) ${escaped}:${String(line)}: .*architecture section 8 T4 \\(v1\\.0\\.21\\)`,
+        `^T4 \\(.*\\) ${escaped}:${String(line)}: ${reason}: .*architecture section 8 T4 \\(v1\\.0\\.21\\)`,
       ),
     ),
   );
 }
 
-/** Fails closed on a rule that exists since v1.0.20 (its message need not cite v1.0.21), naming file and line. */
-export function expectFailsOnOldRule(booted: Booted): void {
+/** Fails closed on a rule that exists since v1.0.20 (its message need not cite v1.0.21), naming file, line and reason. */
+export function expectFailsOnOldRule(booted: Booted, reason: Reason): void {
   expect(problems(booted.repository)).toContainEqual(
     expect.stringMatching(
-      new RegExp(`^T4 \\(.*\\) src/instrumentation\\.ts:${String(booted.line)}: `),
+      new RegExp(`^T4 \\(.*\\) src/instrumentation\\.ts:${String(booted.line)}: ${reason}: `),
     ),
   );
 }
