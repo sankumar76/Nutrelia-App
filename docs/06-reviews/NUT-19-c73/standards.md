@@ -23,8 +23,8 @@ Test-only change: the Sentry tripwire detector is split by rule group into nine 
 ## Checks Run
 | Check | Command | Result |
 |-------|---------|--------|
-| Lint + format | `npm run lint` (`eslint . && prettier --check .`) in `wt-s2-dev1`, through `locked3.sh` | LINT_RESULT_PLACEHOLDER |
-| Lint + format (CI) | PR #110 checks, run 49675114772 | `quality` pass (2m55s), `security` pass (20s), `e2e (chromium 1/2, 2/2)` pass |
+| Lint + format (local; orchestrator G5 run, `.claude/tmp/g5-110-lint.log`, which I read; my own queued run was cancelled in favour of it) | `npm run lint` (`eslint . && prettier --check .`) in `wt-s2-dev1` at f99460c, through `locked3.sh` | exit 1 with **one** ESLint error, in an untracked QA file outside the PR: `tests/acceptance/nut-19/c73-snapshot.test.ts:13` (`'file' is defined but never used`). No finding in any tracked file. Because `eslint` failed, `prettier --check` did not run locally |
+| Lint + format (CI, committed code only) | PR #110 checks, run 49675114772 | `quality` pass (2m55s; lint and Prettier on the PR head), `security` pass (20s), `e2e (chromium 1/2, 2/2)` pass. This is the evidence for the PR diff: lint and Prettier clean |
 | Type-check | not run here (tsconfig is `incremental`, so `tsc` writes `tsbuildinfo`; the worktree is read-only for me) | relied on the developer's Dev Record (`npx tsc --noEmit` exit 0) and the CI `quality` job |
 | Secrets / dependencies | `git diff --stat`, read of every changed file | `package.json` and the lock file are untouched; no URL, key or DSN literal; fixtures use `env.sentryDsn`, `11.27.0`, `127.0.0.1` |
 | Casts / escapes | grep of the added lines for `as X`, `!.`, `any`, `eslint-disable`, `@ts-`, `TODO`, `console.`, `debugger` | none in code; every hit is inside a fixture string (for example the SEC-01 `as object` case) |
@@ -32,7 +32,7 @@ Test-only change: the Sentry tripwire detector is split by rule group into nine 
 | Function size (§1, 40) and complexity (10) | TypeScript AST script (scratch, `.claude/tmp`) over the support files, then read | **one function over 40 lines: `dataCollectionProblems`, 45 lines** (STD-C73-01). No `complexity` rule is configured in `eslint.config.mjs`; the longest `&&` chains (`importsScrubber`, `callReference`) read at about 9 to 10, accepted |
 | Dead code | grep of every `export` in `tests/support/sentry-*.ts` for a use outside its definition | none unused |
 | Commit | `git log origin/master..HEAD` | one commit, `test(security): harden the Sentry contract tripwire to architecture v1.0.17 [NUT-19]`, Conventional Commits, story ID, issue refs in the body, attribution line present |
-| Dev worktree | `git status` in `wt-s2-dev1` | tracked tree clean at f99460c; two untracked QA files `tests/acceptance/nut-19/c73-*.ts` are not in the PR |
+| Dev worktree | `git status` in `wt-s2-dev1` | tracked tree clean at f99460c; untracked QA files (`tests/acceptance/nut-19/c73-*.ts`, `docs/07-qa/NUT-19-c73-test-report.md`, `docs/07-qa/defects/DEF-033-*.md`) are not in the PR; one of them carries the lint error above |
 
 ## Findings
 | ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
@@ -51,6 +51,7 @@ Test-only change: the Sentry tripwire detector is split by rule group into nine 
 | STD-C73-12 | Info | whole diff; `tests/support/sentry-contract.ts`, `sentry-snapshot.ts`, `sentry-assertions.ts`, `age-gate-redaction.test.ts` | §1, §3, §4, §6, §9, §10 | Good practice. The 549-line detector became nine modules that each carry a header saying what they own and that they are test-only. The walk's exclusions are named constants, with pure predicates (`isEntered`, `isScannedSource`) tested apart from the disk walk. `readJsonFile` throws with the path instead of swallowing a parse failure. `expectEveryCaseToFail` takes a builder, so a throwing detector fails one named case (the collection-time half of STD-R2-04). `RUNTIME_PROOF_PATH` is one export (STD-R2-03). Every fixture is built from placeholders. The snapshot test writes only below `os.tmpdir()` and removes it in `afterAll`. The commit body maps each change to the issue finding. The new T3/T4 rules each have a must-fail case, and the look-alike negatives (`src/generated-clients`, `tests-helpers`, `e2e2`) are tested. | — | None. |
 
 ## Cross-references (not standards findings)
+- QA: `tests/acceptance/nut-19/c73-snapshot.test.ts:13` has an unused variable that fails `npm run lint`. Fix it before QA commits the file, or the next push to the branch fails the CI `quality` job. DEF-033 (untracked) concerns the scan scope and belongs to reviewer-security and reviewer-quality.
 - reviewer-quality / reviewer-security: `Repository` gained a required `paths` field. The untracked QA files `tests/acceptance/nut-19/c73-fixtures.ts` build a `Repository` (they set `paths: []`), so they already match; a QA file written before this change would fail type-check.
 - reviewer-performance: `readRepository` now lists every file of the repository (outside the never-entered directories), not only `src/`. Cost is theirs to judge (PRF-01 of PR #95 measured the old walk).
 - reviewer-security: the F4 env check (`parseEnv` allow-list for `SENTRY_*`) is deliberately not in this PR; confirm it is tracked in NUT-116 before `@sentry/*` lands (the PR body and the issue say so).
@@ -72,7 +73,7 @@ Test-only change: the Sentry tripwire detector is split by rule group into nine 
 - Status: COMPLETE
 - Verdict: **APPROVE WITH COMMENTS** (Blocker 0, Critical 0, Major 0, Minor 6, Info 6)
 - Artefacts written/updated: `docs/06-reviews/NUT-19-c73/standards.md` (branch `docs/NUT-1-status-sprint-02`)
-- Jira / GitHub updates: summary comment posted on PR #110 (`PR_REVIEW_STYLE = summary`); no Jira comment (the brief asked for the PR comment only)
+- Jira / GitHub updates: summary comment posted on PR #110 (`PR_REVIEW_STYLE = summary`); hand-off comment posted on Jira NUT-19
 - Open questions: none
 - Risks raised: none
 - Recommended next agent: orchestrator. Standards does not block the story gate. STD-C73-01 to STD-C73-05 are cheap, optional fixes that can ride with the next change to these files; STD-C73-11 goes to solution-architect.
