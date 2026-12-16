@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 (not exploitable today: no `@sentry/*` in the repository; fix before NUT-116 adds one) |
 | Type | Product (test-support code) / Requirement (architecture exclusion list is narrower than the code) |
-| Status | New |
+| Status | Open (NUT-198, GitHub #111) |
 | Found by / date | qa-engineer, 2026-12-15 |
 | Build / commit | f99460c (PR #110) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2, scratch copy of `tests/support/sentry-*.ts` |
