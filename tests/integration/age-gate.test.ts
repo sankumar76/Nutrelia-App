@@ -228,6 +228,7 @@ describe("AC-6: the age check comes before any lookup or write", () => {
   it("a minor's answer does not touch the tables at all (ACCESS EXCLUSIVE lock held by another connection)", async () => {
     const { connect, adminUrl } = await import("./setup");
     expect(adminUrl()).toBeTruthy();
+    const before = await counts(); // read before the lock: counts() touches the locked tables
     const holder = connect(database.url);
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
@@ -240,10 +241,16 @@ describe("AC-6: the age check comes before any lookup or write", () => {
       },
       { timeout: 60_000, maxWait: 10_000 },
     );
+    // C78: keep a handle on both registrations. The adult one is still waiting for the lock when the
+    // race below times out, so it commits after release(); it must be awaited inside this test, or
+    // its row lands while the next test counts rows.
+    let minorRegistration: ReturnType<typeof service.registerUser> | undefined;
+    let adultRegistration: ReturnType<typeof service.registerUser> | undefined;
     try {
       await new Promise((resolve) => setTimeout(resolve, 500));
+      minorRegistration = service.registerUser(input({ dateOfBirth: MINOR_BY_A_DAY }), TODAY);
       const minor = await Promise.race([
-        service.registerUser(input({ dateOfBirth: MINOR_BY_A_DAY }), TODAY),
+        minorRegistration,
         new Promise<string>((resolve) =>
           setTimeout(() => {
             resolve("timed out");
@@ -252,8 +259,9 @@ describe("AC-6: the age check comes before any lookup or write", () => {
       ]);
       expect(minor).toEqual({ ok: false, failure: "underage" });
       // Sensitivity: an adult needs the tables, so under the same lock it does not finish.
+      adultRegistration = service.registerUser(input(), TODAY);
       const adult = await Promise.race([
-        service.registerUser(input(), TODAY),
+        adultRegistration,
         new Promise<string>((resolve) =>
           setTimeout(() => {
             resolve("timed out");
@@ -264,8 +272,16 @@ describe("AC-6: the age check comes before any lookup or write", () => {
     } finally {
       release();
       await locked;
+      // Drain, also when an assertion above failed: no write may land after this test ends.
+      await Promise.allSettled([minorRegistration, adultRegistration]);
       await holder.$disconnect();
     }
+    // Once the lock is gone the waiting adult registration completes, inside this test.
+    await expect(adultRegistration).resolves.toEqual({ ok: true });
+    const after = await counts();
+    expect(after.users).toBe(before.users + 1);
+    expect(after.profiles).toBe(before.profiles + 1);
+    expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
   }, 30_000);
 });
 
