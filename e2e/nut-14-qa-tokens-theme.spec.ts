@@ -565,7 +565,14 @@ test.describe("Inter, no third party, scales", () => {
           const own = [...element.childNodes].some(
             (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
           );
-          const isField = element instanceof HTMLInputElement && element.value !== "";
+          // Only inputs that take typed or picked text are fields; the hidden input of a checkbox
+          // or radio has a value too ("on") but no field text.
+          const isField =
+            element instanceof HTMLInputElement &&
+            ["text", "email", "password", "search", "tel", "url", "number", "date"].includes(
+              element.type,
+            ) &&
+            element.value !== "";
           if (!own && !isField) continue;
           const css = getComputedStyle(element);
           weights.add(css.fontWeight);
