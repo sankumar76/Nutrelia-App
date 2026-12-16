@@ -60,8 +60,17 @@ export const COMPLIANT = makeInitFile(COMPLIANT_BODY);
 /** The contract's `init(...)` statement alone, without its imports: a second copy of it is a second init. */
 export const COMPLIANT_CALL = COMPLIANT.source.slice(COMPLIANT.source.indexOf("init({"));
 
+/** `getEnv` as architecture section 8 T4 (v1.0.21) binds it: a static named import from the env module. */
+export const GET_ENV_IMPORT = 'import { getEnv } from "@/server/config/env";';
+
+/** A boot module source with `getEnv` bound the way the contract requires (v1.0.21, QLT-R2-02). */
+export function withGetEnv(source: string): string {
+  return `${GET_ENV_IMPORT}\n${source}`;
+}
+
 /** The boot function as the contract has it: guard, environment check, then a dynamic import. */
 export const BOOT_BODY = [
+  GET_ENV_IMPORT,
   "export async function register() {",
   '  if (process.env.NEXT_RUNTIME === "nodejs") {',
   "    getEnv();",

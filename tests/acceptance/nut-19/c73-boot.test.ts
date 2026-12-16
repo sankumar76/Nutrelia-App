@@ -1,10 +1,12 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   COMPLIANT_INIT,
+  GET_ENV_IMPORT,
   INSTRUMENTATION_PATH,
   expectClean,
   expectRuleOn,
   file,
+  problemsOf,
   repo,
 } from "./c73-fixtures";
 
@@ -12,13 +14,26 @@ import {
 // reference to the init file is a dynamic import() inside the boot function, after the
 // NEXT_RUNTIME === "nodejs" guard and after the statement that calls getEnv(), never in a catch.
 // Black box: only `sentryContractProblems` is called.
+//
+// v1.0.21 (NUT-211, C82): getEnv must be bound from @/server/config/env, so every fixture here gets that
+// import. src/instrumentation-node.ts is a non-boot module until the PR that creates it adds its own
+// checks (SEC-R2-02): the four QA T-2 tests below were flipped or tightened for that.
 
 const NODE_MODULE = "src/instrumentation-node.ts";
 const IMPORT = 'await import("./sentry.server.config");';
 
-/** The repository with `source` as src/instrumentation.ts (the compliant init file stays). */
+/** The failure says why: the module is not a boot module yet (architecture section 8 T4, v1.0.21). */
+function expectNotBoot(fixture: ReturnType<typeof repo>): void {
+  expect(problemsOf(fixture)).toContainEqual(
+    expect.stringMatching(
+      /src\/instrumentation-node\.ts:\d+: .*is not a boot module .*section 8 T4 \(v1\.0\.21\)/,
+    ),
+  );
+}
+
+/** The repository with `source` as src/instrumentation.ts (the compliant init file stays), getEnv bound. */
 function booting(source: string, path = INSTRUMENTATION_PATH) {
-  return repo([], { files: [COMPLIANT_INIT, file(path, source)] });
+  return repo([], { files: [COMPLIANT_INIT, file(path, `${GET_ENV_IMPORT}\n${source}`)] });
 }
 
 /** `register()` with `body` inside the Node.js branch. */
@@ -58,16 +73,21 @@ describe("C73-SEC-03: the boot module reaches the init file by a late dynamic im
     expectClean(booting(source));
   });
 
-  it("accepts src/instrumentation-node.ts as the one boot module (NUT-116 AC-10 layout)", () => {
+  // QA T-2 (NUT-211 AC-8), flipped from "accepts src/instrumentation-node.ts as the one boot module
+  // (NUT-116 AC-10 layout)": architecture v1.0.21 (SEC-R2-02) makes it a boot module only in the PR that
+  // creates it with its own checks, so until then the NUT-116 AC-10 layout fails closed.
+  it("fails src/instrumentation-node.ts as the one importer: it is not a boot module until its own PR (NUT-116 AC-10 layout, v1.0.21)", () => {
     const instrumentation = file(
       INSTRUMENTATION_PATH,
       'export async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n    await import("./instrumentation-node");\n  }\n}',
     );
     const node = file(
       NODE_MODULE,
-      `export async function startNode() {\n  getEnv();\n  ${IMPORT}\n}`,
+      `${GET_ENV_IMPORT}\nexport async function startNode() {\n  getEnv();\n  ${IMPORT}\n}`,
     );
-    expectClean(repo([], { files: [COMPLIANT_INIT, instrumentation, node] }));
+    const fixture = repo([], { files: [COMPLIANT_INIT, instrumentation, node] });
+    expectRuleOn(fixture, "T4", NODE_MODULE);
+    expectNotBoot(fixture);
   });
 
   it.each([
@@ -144,25 +164,31 @@ describe("C73-SEC-03: the boot module reaches the init file by a late dynamic im
     expectRuleOn(booting(source), "T4", INSTRUMENTATION_PATH);
   });
 
-  it("fails when two boot modules both reach the init file", () => {
-    const instrumentation = file(INSTRUMENTATION_PATH, inNode(`    getEnv();\n    ${IMPORT}`));
+  // Kept from v1.0.20 ("fails when two boot modules both reach the init file"). Since v1.0.21 the second
+  // module is not a boot module at all (SEC-R2-02), so it fails on that rule, not on the count.
+  it("fails when two boot modules both reach the init file: the second is a non-boot module (v1.0.21)", () => {
+    const instrumentation = file(
+      INSTRUMENTATION_PATH,
+      `${GET_ENV_IMPORT}\n${inNode(`    getEnv();\n    ${IMPORT}`)}`,
+    );
     const node = file(
       NODE_MODULE,
-      `export async function startNode() {\n  getEnv();\n  ${IMPORT}\n}`,
+      `${GET_ENV_IMPORT}\nexport async function startNode() {\n  getEnv();\n  ${IMPORT}\n}`,
     );
-    expectRuleOn(repo([], { files: [COMPLIANT_INIT, instrumentation, node] }), "T4", NODE_MODULE);
+    const fixture = repo([], { files: [COMPLIANT_INIT, instrumentation, node] });
+    expectRuleOn(fixture, "T4", NODE_MODULE);
+    expectNotBoot(fixture);
   });
 
   it.each([
     ["a static import", 'import "./sentry.server.config";\nexport {};'],
     ["a require", 'const c = require("./sentry.server.config");\nexport { c };'],
     ["a re-export", 'export * from "./sentry.server.config";'],
-  ])("fails %s in src/instrumentation-node.ts", (_title, source) => {
-    expectRuleOn(
-      repo([], { files: [COMPLIANT_INIT, file(NODE_MODULE, source)] }),
-      "T4",
-      NODE_MODULE,
-    );
+  ])("fails %s in src/instrumentation-node.ts as a non-boot module (v1.0.21)", (_title, source) => {
+    // QA T-2, tightened: the failure is now "not a boot module", not only "wrong way to import".
+    const fixture = repo([], { files: [COMPLIANT_INIT, file(NODE_MODULE, source)] });
+    expectRuleOn(fixture, "T4", NODE_MODULE);
+    expectNotBoot(fixture);
   });
 
   it.each([

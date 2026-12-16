@@ -26,6 +26,8 @@ export interface Repository {
 }
 
 export const CONTRACT = 'architecture section 8 "Sentry contract"';
+/** Where the boot-order rules are written; the messages of the v1.0.21 rules name it (NUT-211 AC-10). */
+export const T4_V1021 = "architecture section 8 T4 (v1.0.21)";
 
 export const RULE = {
   version: "T2 (S1 version)",
@@ -40,11 +42,13 @@ export const RULE = {
 export const NEXTJS = "@sentry/nextjs";
 export const INIT_FILE = "src/sentry.server.config.ts";
 export const INSTRUMENTATION_FILE = "src/instrumentation.ts";
-/** The modules that may reach the init file: the one that exports `register`, or its node-only helper. */
-export const BOOT_MODULES: ReadonlyArray<string> = [
-  INSTRUMENTATION_FILE,
-  "src/instrumentation-node.ts",
-];
+/**
+ * The module that may reach the init file: the one that exports `register`. `src/instrumentation-node.ts`
+ * joins this list only in the PR that creates it with its own checks (v1.0.21, SEC-R2-02); until then
+ * it is a non-boot module and any reference from it to the init file fails closed.
+ */
+export const BOOT_MODULES: ReadonlyArray<string> = [INSTRUMENTATION_FILE];
+export const NODE_BOOT_CANDIDATE = "src/instrumentation-node.ts";
 export const RUNTIME_PROOF_PATH = "tests/integration/sentry-envelope.test.ts";
 
 /**
