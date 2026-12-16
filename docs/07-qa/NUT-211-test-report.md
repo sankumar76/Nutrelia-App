@@ -52,7 +52,9 @@ Test count: CI run 49746594702 at `dbb2166`: 4,461 passed, 1 skipped, 1 todo (4,
 | Developer's tripwire tests (reference, by the developer) | `tests/config` + `tests/acceptance/nut-19`, one worker | 1,351 | 1,351 | 0 | 0 | |
 | Full unit suite | Not run locally (low-memory guard). CI run 49746594702, same head `dbb2166` | 4,463 | 4,461 | 0 | 1 skipped, 1 todo (pre-existing) | |
 | Prettier, ESLint, tsc on the new files | `npx prettier --check tests/acceptance/nut-211`; `npx eslint tests/acceptance/nut-211`; `npx tsc --noEmit` | clean, clean (after fixing 6 template-literal findings in my own files), exit 0 | | | | |
-| CI on QA head | See the final-head line below | | | | | |
+| CI on the QA head `0310bc4` | Run 49753914066: quality (lint, prettier, `npm test`: 166 files, 4,669 passed, 1 skipped, 1 todo, which is 4,461 + my 208), security, e2e chromium 1/2 and 2/2 | 4 jobs | 4 success | 0 | | |
+
+The commit that adds this line changes only this report (docs are outside Prettier and outside the test run); its CI run is named in the PR comment with the verdict.
 
 ## Non-Functional Checks
 | Check | NFR | Method | Result |
