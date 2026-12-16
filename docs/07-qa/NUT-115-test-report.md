@@ -117,8 +117,28 @@ Run from `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-s2-dev6`, holding t
 3. Affected specs (pins, field-size readers, four-width suites, a11y), same flags: `e2e/nut-14-qa-tokens-theme.spec.ts e2e/nut-14-design-tokens.spec.ts e2e/nut-14-qa-components.spec.ts e2e/nut-15-qa-no-sideways-scroll.spec.ts e2e/nut-15-qa-shell-layout.spec.ts e2e/nut-16-qa-matrix.spec.ts e2e/nut-16-qa-axe.spec.ts e2e/nut-16-qa-keyboard.spec.ts e2e/nut-16-qa-wcag22.spec.ts e2e/nut-16-qa-explore.spec.ts e2e/nut-17-register.spec.ts e2e/nut-17-register-a11y.spec.ts e2e/nut-18-login.spec.ts e2e/nut-18-login-a11y.spec.ts e2e/viewport-matrix.spec.ts e2e/a11y.spec.ts e2e/keyboard.spec.ts`
 4. Full regression: `npm test`, `npm run lint`, `npx tsc --noEmit`, then `E2E_ALL_BROWSERS=true npx playwright test --retries=0 --workers=2` (re-run failures at `--workers=1` before classifying).
 
+## AC-8 manual script (final, for the Sprint 2 review package; status stays "pending human check, owner Santhosh")
+A-PO-115 is confirmed by Santhosh (C80 closes), so the landscape half is a pass criterion. A real-iPhone result is the only proof against the iOS focus zoom; no Playwright result counts for AC-8.
+
+Record first: iPhone model, iOS version, browser (Safari; Chrome for iOS as a second pass), Page Zoom in the "aA" menu = 100 %, the Sprint 2 preview URL and the deployment's commit SHA (it must match the merged commit), light or dark.
+
+1. Portrait, open the preview in a new tab on `/register`. Tap **User ID**. **Pass:** the keyboard opens and the page keeps its size, with no jump larger or sideways.
+2. Tap **Email**, **Date of birth**, **Password**, one at a time. **Pass:** the same; for Date of birth the picker opens and the page behind it does not zoom.
+3. Tap **Show password**, then tap the password field again. **Pass:** no zoom.
+4. On `/login` repeat for **User ID or email** and **Password**, and Show password. **Pass:** no zoom.
+5. If any tap zooms, note which field and whether you had to pinch to get back. Any zoom is an AC-8 **fail**.
+6. **Landscape (pass criterion):** rotate the iPhone, reload so the page lays out in landscape, and repeat steps 1 to 4 on both screens. **Pass:** no zoom anywhere. Record portrait and landscape as two separate results.
+7. **Landscape with the keyboard open (phone):** in landscape tap a field so the keyboard opens. **Pass:** the text keeps the same size (16 px) and the field does not jump. Any change in text size is a finding.
+8. **Android tablet in landscape with the keyboard open (PRF-01, requested by Santhosh):** on an Android tablet (for example 1280 x 800), open `/register` or `/login` in landscape, tap a field so the on-screen keyboard opens, and type a few characters. **Pass:** the text in the field stays the same size (14 px, it must **not** grow to 16 px) and the field does not shift. **Fail / finding:** the text gets bigger when the keyboard opens or the field moves; record the tablet, Android version and browser. If it reproduces, the developer and ux-expert bound the landscape rule by width as well (PRF-01 suggestion); it does not block the story gate.
+9. Optional, if an iPad is at hand: tap a field in portrait and landscape and record whether iPadOS Safari zooms (the UX ruling assumes it does not).
+10. Optional baseline: on the Sprint 1 build the same tap zooms (Q29 came from it).
+
+Recording line: `AC-8 | date | tester | device | iOS | browser | portrait: register 4/4, login 2/2 | landscape: register 4/4, login 2/2 | landscape keyboard (phone): ok / change | Android tablet keyboard (PRF-01): ok / change / not done | PASS / FAIL`.
+
+**Note for the developer (not edited by QA):** the PR #117 body T5 list has a step 10 "landscape with the soft keyboard open" that is generic. It does not name an Android tablet or say that the text must stay 14 px, so add step 8 above to the T5 list in the PR body and to the review package (NUT-148).
+
 ## Residual Risks / Notes
-- AC-11 / AC-12 rest on assumption A-PO-115 (Santhosh not yet confirmed). If declined, AC-11 / AC-12 and the landscape half of AC-8 drop, and the touch block in `globals.css` and its pins go with them.
+- AC-11 / AC-12 rested on assumption A-PO-115, which **Santhosh has now confirmed** (C80 closes; AC-11, AC-12 and the landscape half of AC-8 stay, no fallback).
 - Playwright documents `isMobile` as unsupported in Firefox, but in the stage 2 run Firefox and WebKit still reported a coarse pointer for a `hasTouch` context, so AC-11 is measured on all three engines (emulated touch, not a real device). AC-8 on a real iPhone remains the only proof against the iOS focus zoom.
 - Soft keyboard on an Android tablet may cross 500 px height and flip 14 to 16 px while typing (PRF-01, R-15): observation for the manual landscape step, not asserted.
 - DEF numbers: next free is DEF-037.
