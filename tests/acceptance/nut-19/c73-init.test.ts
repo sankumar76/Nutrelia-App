@@ -1,6 +1,7 @@
 import { describe, it } from "vitest";
 import {
   COMPLIANT_INIT,
+  GET_ENV_IMPORT,
   HEADER,
   INIT_PATH,
   INSTRUMENTATION,
@@ -241,9 +242,9 @@ describe("C73-T4: where the one init is, how many there are, who imports it", ()
 
   // v1.0.20 (SEC-03): instrumentation.ts may reach the init file only through a dynamic import()
   // in register(), in the nodejs branch, after getEnv(). This replaces the old "static, dynamic or
-  // require are all fine" expectation.
+  // require are all fine" expectation. v1.0.21 (QLT-R2-02): getEnv must be bound from the env module.
   const BOOT = (body: string) =>
-    `export async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n${body}\n  }\n}`;
+    `${GET_ENV_IMPORT}\nexport async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n${body}\n  }\n}`;
 
   it.each([
     [

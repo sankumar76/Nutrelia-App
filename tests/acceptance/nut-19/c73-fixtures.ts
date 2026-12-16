@@ -71,9 +71,13 @@ export function file(path: string, source: string): SourceFile {
 }
 
 export const COMPLIANT_INIT = file(INIT_PATH, initSource());
+/** `getEnv` bound as architecture section 8 T4 (v1.0.21) requires: a named import from the env module. */
+export const GET_ENV_IMPORT = 'import { getEnv } from "@/server/config/env";';
+
 export const INSTRUMENTATION = file(
   INSTRUMENTATION_PATH,
   [
+    GET_ENV_IMPORT,
     "export async function register() {",
     '  if (process.env.NEXT_RUNTIME === "nodejs") {',
     "    getEnv();",
