@@ -6,6 +6,7 @@ import { z } from "../../lib/zod-config.ts";
 
 export const APP_ENVS = ["local", "ci", "preview"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
+export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
 
 /**
  * Which environments are hosted, where other people can reach the app. One entry per environment,
@@ -15,10 +16,15 @@ export type AppEnv = (typeof APP_ENVS)[number];
  */
 const HOSTED: Readonly<Record<AppEnv, boolean>> = { local: false, ci: false, preview: true };
 
+/**
+ * True for an environment other people can reach; see `HOSTED`. It fails closed: a value that is not
+ * in the map (a new environment added without being classified, or a cast) counts as hosted, so the
+ * throttle keeps its strict rules (NUT-97 SEC-09).
+ */
 export function isHostedEnv(appEnv: AppEnv): boolean {
-  return HOSTED[appEnv];
+  const relaxed = Object.hasOwn(HOSTED, appEnv) && !HOSTED[appEnv];
+  return !relaxed;
 }
-export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
@@ -172,6 +178,17 @@ function isKeySeparationClash(base: ReturnType<typeof envSchema.safeParse>): boo
   );
 }
 
+/** The variables behind every issue of the base check and, when it ran, the sender check. */
+function invalidNames(
+  base: ReturnType<typeof envSchema.safeParse>,
+  resend: ReturnType<typeof resendSchema.safeParse> | undefined,
+): string[] {
+  const issues = [base, resend].flatMap((result) =>
+    result === undefined || result.success ? [] : issueNames(result.error),
+  );
+  return [...new Set(issues)];
+}
+
 /**
  * Validates an environment source. Only variable names and a missing/invalid flag are reported,
  * because Zod messages and received values could echo secrets.
@@ -187,12 +204,7 @@ export function parseEnv(source: EnvSource): Env {
     cleaned["EMAIL_TRANSPORT"] === "resend" ? resendSchema.safeParse(cleaned) : undefined;
 
   if (!base.success || (resend !== undefined && !resend.success)) {
-    const names = [
-      ...new Set([
-        ...(base.success ? [] : issueNames(base.error)),
-        ...(resend === undefined || resend.success ? [] : issueNames(resend.error)),
-      ]),
-    ];
+    const names = invalidNames(base, resend);
     const missing = names.filter((name) => cleaned[name] === undefined);
     throw new EnvValidationError(
       names,

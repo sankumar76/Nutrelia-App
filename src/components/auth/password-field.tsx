@@ -8,8 +8,14 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { describedByOf } from "./described-by";
 
-/** The `autocomplete` value of the log-in password input; the log-in form reads it back to find the input. */
+/** The `autocomplete` value of the log-in password input, named once so the form and the field agree. */
 export const CURRENT_PASSWORD = "current-password";
+
+/**
+ * Marks the row that holds the password input and its Show password button, so a form can tell that
+ * focus is "in the password field" whichever of the two has it (UX 4.7.2).
+ */
+export const PASSWORD_CONTROLS_SELECTOR = "[data-password-controls]";
 
 interface PasswordFieldProps<TValues extends FieldValues> {
   readonly control: Control<TValues>;
@@ -56,12 +62,39 @@ function useVisibility(hideSignal: number | undefined, locked: boolean) {
   return [visible && !locked, setVisible] as const;
 }
 
+interface PasswordToggleProps {
+  readonly label: string;
+  readonly visible: boolean;
+  readonly locked: boolean;
+  readonly onToggle: () => void;
+}
+
+/** The show/hide button: a fixed name, `aria-pressed` for the state, natively disabled while locked. */
+function PasswordToggle({ label, visible, locked, onToggle }: PasswordToggleProps) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="min-w-(--tap) px-0"
+      aria-label={label}
+      aria-pressed={visible}
+      disabled={locked}
+      onClick={onToggle}
+    >
+      {visible ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+    </Button>
+  );
+}
+
 /**
  * The password input with a show/hide button and, on sign-up, the live strength meter. The button
  * is a real button with `aria-pressed` and a name that does not change (a changing name plus the
  * pressed state would say the opposite). Pasting is never blocked (WCAG 3.3.8) and there is no
  * second "repeat password" field. Shared by `RegisterForm` and `LoginForm`.
  */
+// STD-17: over 40 lines on purpose. Nearly all of it is the one JSX tree of the field (label, input,
+// toggle, strength, hint, error) inside the Controller render callback, which has to see
+// `fieldState`; the toggle, the visibility rule and the described-by list are already separate.
 export function PasswordField<TValues extends FieldValues>({
   control,
   name,
@@ -94,7 +127,7 @@ export function PasswordField<TValues extends FieldValues>({
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-            <div className="flex gap-2">
+            <div className="flex gap-2" data-password-controls="">
               <Input
                 {...field}
                 id={inputId}
@@ -104,19 +137,14 @@ export function PasswordField<TValues extends FieldValues>({
                 aria-invalid={fieldState.invalid}
                 aria-describedby={describedBy}
               />
-              <Button
-                type="button"
-                variant="outline"
-                className="min-w-(--tap) px-0"
-                aria-label={showLabel}
-                aria-pressed={visible}
-                disabled={locked}
-                onClick={() => {
+              <PasswordToggle
+                label={showLabel}
+                visible={visible}
+                locked={locked}
+                onToggle={() => {
                   setVisible((current) => !current);
                 }}
-              >
-                {visible ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
-              </Button>
+              />
             </div>
             {renderStrength?.(typeof typed === "string" ? typed : "")}
             {hint === undefined ? null : <FieldDescription id={hintId}>{hint}</FieldDescription>}

@@ -169,6 +169,20 @@ test.describe("focus when the lock arrives (UX 4.7.2)", () => {
     await expect(identifierInput(page)).toBeFocused();
   });
 
+  test("from the Show password button, focus moves to the User ID field too, never to the page (UX 4.7.2, QLT-12)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const user = await newUser(browser, baseURL);
+    await failFiveTimes(page, user.username);
+    await fillLoginForm(page, user.username, WRONG_PASSWORD);
+    await page.getByRole("button", { name: /show password/i }).focus();
+    await logInButton(page).click();
+    await expect(lockAlert(page)).toHaveText(LOCK_TEXT);
+    await expect(identifierInput(page)).toBeFocused();
+  });
+
   test("from the button, focus stays on the button", async ({ page, browser, baseURL }) => {
     const user = await newUser(browser, baseURL);
     await failFiveTimes(page, user.username);

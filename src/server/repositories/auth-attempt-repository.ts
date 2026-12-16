@@ -32,7 +32,9 @@ export async function insertAttempt(key: AttemptKey, success = false): Promise<n
  * (comparison `>`, consistency-report 8.2). `failures` leaves out rows marked successful,
  * `successes` keeps only those, `all` counts every row. The read stops at `cap` rows, so its cost
  * does not grow with the number of rows a flood has written for the key (PRF-02): pass the limit
- * plus one and "over the limit" is still exact.
+ * plus one and "over the limit" is still exact. The newest-first order is the order of the key index
+ * (action, key_type, key_hash, attempted_at DESC); without it Prisma orders by id, which the index
+ * cannot serve, and the read walks the whole table in a long flood.
  */
 export function countAttempts(
   key: AttemptKey,
@@ -42,6 +44,7 @@ export function countAttempts(
 ): Promise<number> {
   return getDb().authAttempt.count({
     take: cap,
+    orderBy: { attemptedAt: "desc" },
     where: {
       action: key.action,
       keyType: key.keyType,

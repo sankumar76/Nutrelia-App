@@ -16,7 +16,7 @@ import { isLoginErrorKey, LOGIN_FIELDS } from "@/lib/contracts/login-fields";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { isSummaryVisible, outcomeOf, settle, type Summary } from "./auth-outcome";
 import type { LoginFormLabels } from "./login-labels";
-import { CURRENT_PASSWORD } from "./password-field";
+import { PASSWORD_CONTROLS_SELECTOR } from "./password-field";
 import {
   showOutcome,
   summaryItemsFor,
@@ -51,12 +51,13 @@ function focusAtSubmit(refs: AuthFormRefs): FocusAtSubmit {
   const active = document.activeElement;
   if (active === null) return "other";
   if (active === refs.submit.current) return "submit";
-  return active.getAttribute("autocomplete") === CURRENT_PASSWORD ? "password" : "other";
+  // The input and the Show password button both count: the lock disables both (QLT-12).
+  return active.closest(PASSWORD_CONTROLS_SELECTOR) === null ? "other" : "password";
 }
 
 /**
  * After the lock arrives (UX 4.7.2): focus stays on the button if it was there; if it was in the
- * password input, which the lock disables, it moves to the User ID field; otherwise it stays. Never
+ * password input or on its Show password button, which the lock disables, it moves to the User ID field; otherwise it stays. Never
  * to the page or the alert. Waits until submitting has ended, as the other refusals do.
  */
 function useFocusAfterLock(
@@ -115,6 +116,10 @@ function loginAttemptHandler(
  * password input is disabled with its value kept, the button is `aria-disabled` and does nothing,
  * and the User ID stays editable. There is no timer: the lock ends when the page is reloaded.
  */
+// STD-17: a few lines over 40 on purpose. The hook is one linear sequence (form, state, three
+// effects, the handler) and what it returns is one object; the focus rules, the resolver and the
+// attempt handler are already separate functions above. A ref read inside a helper called while
+// rendering is refused by react-hooks/refs, so the submit handler stays inline.
 export function useLoginForm(
   labels: LoginFormLabels,
   refs: AuthFormRefs,

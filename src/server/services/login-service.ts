@@ -139,24 +139,34 @@ export async function loginUser(
       await hashPassword(password);
       return refused("malformed");
     }
-    const { api } = getAuth();
-    if (routed.path === "email") {
-      await api.signInEmail({ body: { email: routed.value, password } });
-    } else {
-      await api.signInUsername({ body: { username: routed.value, password } });
-    }
+    await signIn(routed, password);
     await throttled.settle(true);
     logInfo("auth.login.succeeded");
     return { ok: true };
   } catch (error) {
-    const code = errorCode(error);
-    // A refusal below 500 is a failed credential check or a rule of the library: the same answer.
-    if (isAPIError(error) && error.statusCode < 500 && code !== SESSION_FAILED_CODE) {
-      return refused("invalid_credentials");
-    }
-    logError("login.failed", code === undefined ? { reason: "unexpected" } : { code });
-    return INTERNAL;
+    return failureOutcome(error);
   }
+}
+
+/** Hands a well-formed identifier and the password to Better Auth, by e-mail or by User ID. */
+async function signIn(routed: RoutedIdentifier, password: string): Promise<void> {
+  const { api } = getAuth();
+  if (routed.path === "email") {
+    await api.signInEmail({ body: { email: routed.value, password } });
+  } else {
+    await api.signInUsername({ body: { username: routed.value, password } });
+  }
+}
+
+/** What a failed sign-in answers: the one generic refusal, or the generic internal error (logged). */
+function failureOutcome(error: unknown): LoginOutcome {
+  const code = errorCode(error);
+  // A refusal below 500 is a failed credential check or a rule of the library: the same answer.
+  if (isAPIError(error) && error.statusCode < 500 && code !== SESSION_FAILED_CODE) {
+    return refused("invalid_credentials");
+  }
+  logError("login.failed", code === undefined ? { reason: "unexpected" } : { code });
+  return INTERNAL;
 }
 
 /**
