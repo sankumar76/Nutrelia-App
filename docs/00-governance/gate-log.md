@@ -1641,3 +1641,82 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - Standards findings about taste are kept out of the security hard stop, so the hard stop blocks only what protects users' data (proportionality principle).
 
 ---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-211 C82 Sentry tripwire v1.0.21 rules (test-only) · PR #120 — 2026-12-16
+
+- **Decision:** **CONDITIONAL GO** (attempt 1, review round 1). Merge as-is after merge steps M1–M5; **no round 2**. **C82 closes on the squash merge.** New condition **C83** (items 1–3) joins the C54 (c) hard stop. Items 4–6 go to tech-debt [#119](https://github.com/sankumar76/Nutrelia-App/issues/119).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** Minor findings that change what a security control detects are deferred, and the mutation evidence is a substitute for a denied run.
+- **Brief:** Jira NUT-211 comment 15405 (orchestrator → master).
+- **Artefacts evaluated:**
+  - [PR #120](https://github.com/sankumar76/Nutrelia-App/pull/120) at head `247cee5`. The reviewed code head is `dbb2166`. `git diff --stat dbb2166 247cee5` touches only `tests/acceptance/nut-211/**` (4 new QA files) and `docs/07-qa/` (the NUT-211 report and the N1 line in the NUT-19 C73 report). `git diff --name-only origin/master...247cee5` gives 12 developer files plus those 6, all under `tests/` or `docs/07-qa/`. Nothing under `src/`, no manifest, lockfile or workflow change. `origin/master` = `3def068` = the PR base; `mergeStateStatus` CLEAN.
+  - Reviews in `docs/06-reviews/NUT-211/`: `standards.md` (7988f64), `quality.md` (f18d4a2), `performance.md` (84a09dd), `security.md` (ac9e96e), `consolidated.md` (1f9ff59).
+  - QA: `docs/07-qa/NUT-211-test-report.md` (PR branch, `247cee5`); Jira NUT-211 hand-off 15403.
+  - Contract: architecture §8 T4 and §16 v1.0.21, on `master` since #118 (`7f7e1de`). This meets the C82 entry rule (D-046 (4)).
+  - **CI 49755452959 on `247cee5` (checked by master with `gh run view` and `gh pr view`): event pull_request, conclusion success, headSha `247cee58`; jobs `quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)` all SUCCESS.**
+  - D-033 (1): `git grep "@sentry" 247cee5 -- package.json package-lock.json` finds nothing. `src/` at `247cee5` has no `sentry.server.config.ts` and no `instrumentation-node.ts`.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | standards AWC (0/0/0, Minor 3, Info 4); quality AWC (0/0/0, Minor 3, Info 4); performance APPROVE (0/0/0/0, Info 1); security AWC (0/0/0, Minor 2, Info 3) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four count tables show Blocker 0 and Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | No Major findings. Prior QLT-R2-01, QLT-R2-02 = SEC-R2-01 and SEC-R2-02 are marked Resolved/Fixed by the reviewers who raised them (`quality.md` "Prior findings"; `security.md` "Prior findings") |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-01 `tests/support/sentry-boot-env.ts:173-197`; QLT-02 `sentry-boot-guard.ts:24-32`; QLT-03 `sentry-contract-env.test.ts:250-254`; STD-C82-01 `sentry-boot-env.ts:52,124,173` |
+| G6-5 | Reviewed code = merged code | | ✅ | All four reviewed `dbb2166`. After it, only QA test files and reports were added (diff above). No detector, fixture or config file changed |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | QA matrix AC-1..AC-10 all Pass. 208 black-box tests written from the ACs and §8 T4, not from the developer's fixtures. The real `src/instrumentation.ts` plus the import passes; 7 single-fault mutants of it are killed. Quality's AC table: all Met |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | QA: 0 defects of any severity |
+| G7-3 | Regression recorded and green | ✱ | ✅ | `tests/config` + `tests/acceptance`, one worker: 2,949 passed, 1 pre-existing todo, 0 failed. Full unit suite in CI: 4,669 passed (run 49753914066 on `0310bc4`, the same tests as `247cee5`). CI 49755452959 is green on the exact head. Test count rose from 4,365 to 4,461 (developer) and to 4,669 (QA); nothing was deleted (AC-8, AC-9). Test-only, no UI, so the D-022 all-browser run is not required; M4 watches the push matrix |
+| G7-4 | Exploratory notes | | ✅ | QA charter (40 min): 3 observations, among them the shadowed `process` (= item 2). Probes: security 26 cases in a scratch copy, quality R3a–R3g plus a failure-reason audit of 68 cases |
+| G7-5 | Accessibility (UI) | | n/a | No UI |
+| G7-6 | Non-functional | | ✅ | Performance: the recognisers run 0 times on the real repository today; `quality` job 226 s (25 % of its timeout, Green); `npm test` 118 s, inside the 106–134 s band. Security: no dependency change; a grep of the added lines finds no secrets (gitleaks and trufflehog are not installed: tooling gap, as before); placeholder fixtures only |
+| X-1 | C82 scope (D-046 (2)) met | | ✅ | Guard shapes with the real-file pass case (AC-1..3); `getEnv()` statement, binding and catch rules with the must-fail cases R3d–R3g, `if (false)`, comma guard, `!== "edge"` and guard without `return` (AC-4..6); `instrumentation-node.ts` treated as non-boot (AC-7); QA T-2 flips, all stricter (AC-8; QA and quality agree); STD-C73-13 split, largest file 319 lines (AC-9; standards: Fixed). Security reviewer: "C82 security part: met" |
+| X-2 | Detector mutation evidence | | ⚠️ | No scratch-copy mutants of `tests/support/sentry-boot*.ts` were run: the developer's copy was denied and nobody worked around the denial (correct). Equivalent evidence accepted, see ruling 3. The residual gap is QLT-03, which goes to C83 |
+| X-3 | Contract and code agree | | ⚠️ | Two deliberate-only bypass shapes outside the v1.0.21 must-fail list: SEC-01 = QLT-01 (`let`/`var` destructured `getEnv` can be reassigned) and SEC-02 = QLT-02 (a binding named `process` defeats the guard and the `process.exit` check). §8 T4 does not yet say how `process` must be bound, so the spec has a gap too. Both are dormant, because the tripwire only activates with a Sentry trace, and C54 (c) blocks every such trace → C83 |
+
+**Rulings (D-047)**
+1. **No round 2: merge as-is. Items 1–3 become C83, and C54 (c) now requires C83. Items 4–6 go to #119.**
+   - Items 1 (SEC-01 = QLT-01) and 2 (SEC-02 = QLT-02) change what the control detects. Under D-046 (6) they therefore belong to the security hard stop.
+   - Item 3 (QLT-03) belongs with them: it is the one case that does not test the rule it is named for, and its fix (a reason pattern on every must-fail case) is what turns the mutation argument into measured evidence (ruling 3).
+   - Items 4–6 (STD-C82-01..03) are complexity comments, one wrong comment and duplicated assertion helpers. None of them changes what the tripwire detects, so they go to tech-debt #119 under the D-046 (3) rule. They are not merge-blocking.
+   - *Why not a round 2 now:* item 2 needs a new §8 T4 rule first. Under D-046 (4) that rule must reach `master` before the tripwire enforces it, otherwise the failure message points to text that `master` lacks. A round 2 would therefore wait on architect → docs sync → developer → three re-reviews → QA. Merging now puts the complete v1.0.21 rules on `master` at once. The user-protection position is the same either way, because no Sentry code can merge before C83.
+   - The NUT-116 critical path does not change: T1–T5 may proceed, and T6 waits for C83 just as it waited for C82.
+2. **C82 closes on the squash merge of #120.** Its D-046 (2) scope is met in full (X-1). Its entry rule is met (architecture v1.0.21 on `master` via `7f7e1de`). Items 1–3 are outside the v1.0.21 must-fail list that defines C82, and both raising reviewers say they may close after this PR.
+3. **Equivalent mutation evidence is accepted for this gate.** The evidence:
+   - the developer's red-before-green runs (33 of 241 and 57 of 60 red on the old detector);
+   - QA's 7 single-fault mutants of the real `src/instrumentation.ts`, all killed;
+   - quality's failure-reason audit: 67 of 68 must-fail cases trip only their own rule's message, so each would go green if that rule were removed;
+   - security's 26 probes in a scratch copy under `.claude/tmp/`, which is permitted (D-041 (4)).
+
+   Together they show that each rule has at least one case that depends on it alone. The single exception is QLT-03, which goes to C83. Missing detector mutants is not a mandatory-item failure: G7-1 asks for AC verification, and that is complete. **The denial is not to be worked around.** If a scratch run is wanted later, it is a permission request to Santhosh. C83 makes it unnecessary: once every must-fail case asserts its reason, removing a rule turns its cases red by construction.
+4. **RISK-014: re-scored now.**
+   - Verified today: `gh repo view` reports `visibility: PUBLIC`, `isPrivate: false`. Standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind. Architecture §15 has recorded this since 2026-12-04 and left the decision to master; this ruling makes it.
+   - P goes from 3 to 1, so the score goes from 9 🟡 to 3 🟢. The register's per-run figure is updated to about 16 billed-equivalent minutes per PR run (PRF-03 estimate).
+   - New triggers: the repository becomes private, or GitHub changes its public-repository runner terms. If it goes private, P returns to 4 at once: 100+ runs × ~16 min already exceeds the 1,000-minute trigger, and Santhosh must choose paid minutes or Pro before the switch.
+   - Today's binding CI limit is job wall time. RISK-019 and PRF-02 / §9.2 already track that, not RISK-014.
+   - **Owner of the residual check: orchestrator**, by asking Santhosh once to open Settings → Billing → Actions usage. The billing API is not readable with this token (`gh api users/…/settings/billing/actions`: needs the `user` scope; not requested). This is not merge-blocking.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI 49755452959 on `247cee5` is green in all four jobs and the PR is MERGEABLE/CLEAN (**met at decision time**). If the head changes, re-check the scope first: `git diff dbb2166 <head> -- src tests/support tests/config package.json package-lock.json .github` must be empty, and CI must be green on that head.
+- **M2:** the orchestrator posts the consolidated PR comment (`PR_REVIEW_STYLE = summary`) and sets `review:{standards,quality,performance,security}-approved`, `gate:g6-pass` and `gate:g7-pass`.
+- **M3:** squash title `test(security): Sentry tripwire v1.0.21 boot-order rules, C82 [NUT-211]`. The body names C82 (closed), C83, #101 and #119.
+- **M4:** watch the first `master` push run (all browsers, RISK-018). If it is red after its retry for a reason in this diff, raise a Sev-2 against NUT-211 and fix forward before any other merge.
+- **M5:** set C82 to Closed in the register, with the squash SHA. **#101 stays open as the C83 tracker** (its title already covers the remaining gaps); comment the C83 scope on it. Add items 4–6 to #119 (master posted both comments with this decision).
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C83 | solution-architect (§8 T4 text + docs sync); developer (test-only PR); qa-engineer (verify); reviewer-quality + reviewer-security (delta) | `docs/04-architecture/architecture.md` §8 T4 and §16; `tests/support/sentry-boot-env.ts`, `sentry-boot-guard.ts`, `sentry-assertions.ts`; `tests/config/sentry-contract-env.test.ts`, `-guard.test.ts`; #101 | (1) SEC-01 = QLT-01: the destructured `getEnv` binding must be a plain `const` (`(flags & BlockScoped) === Const`). Must-fail cases: `let` with reassignment, `var`, and a destructuring assignment. (2) SEC-02 = QLT-02: the boot module fails T4 if it declares any binding named `process`. Must-fail cases: a module-level and a function-level `process` (no-op exit, and always-true guard). The architect first adds the rule to §8 T4 ("Runtime guard shapes" and "The `getEnv()` check") as v1.0.23 or later and syncs it to `master` docs-only before the C83 PR merges (D-046 (4) pattern). Optionally the architect also states "`const` destructuring" for (1). (3) QLT-03: fix the "R3e local arrow" case so it fails on UNBOUND, and add an optional reason pattern to `Case` / `expectEveryCaseToFail`, used by the guard, env and binding suites (GUARD / MISSING / UNBOUND). The orchestrator may auto-pass the C83 gate under the lean rule | Merged to `master` **before NUT-116 starts T6**, and in every case before any PR merges that adds `@sentry/*`, creates `src/sentry.server.config.ts` or `src/instrumentation-node.ts`, or imports the init file (**C54 (c) hard stop**); hard limit G8 |
+| N2 | scrum-master | NUT-116 Dev Context | SEC-04 = QLT-04: the PR that creates `src/instrumentation-node.ts` adds it to `BOOT_MODULES`, restores the exactly-one-importer check, and adds a must-fail case where both files import the init file. Write the call as `getEnv();` or `const env = getEnv();` placed after the guard (QA obs. 2, QLT-05) | NUT-116 T6 Ready (before the T6 work starts) |
+| N3 | solution-architect | architecture §10 tests tree; §8 T4 | List `tests/support/sentry-boot-{env,guard}.ts`, `tests/config/sentry-contract-{boot,env,guard}.test.ts` and `tests/acceptance/nut-211/`. Optionally confirm the QLT-05 "if between" reading. Optionally add `test/<id>-…` to the coding-standards §9 branch prefixes (STD-C82-06; the owner of the standards decides) | With the C83 docs sync; not merge-blocking |
+
+**Accepted as-is (Info):** STD-C82-04..07, QLT-05..07 (QLT-06, the nested `register`, predates this PR; it joins #119 as a candidate), PRF-01, SEC-03..05.
+**Risks registered:** none new. RISK-014 re-scored 9 → 3 (ruling 4). The Sentry data-exposure path stays covered by the C54 (c) hard stop, which now requires C83. RISK-018 applies to M4.
+**Decisions recorded:** D-047.
+**Tooling gaps:** the GitHub billing API needs the `user` scope (not requested); gitleaks and trufflehog are not installed (security reviewer).
+
+**Rationale:**
+- All four reviewers approve, with 0 Blocker, Critical or Major findings. QA accepts with all 10 ACs verified by tests written independently of the developer's. The code reviewed is the code to be merged, and CI is green on the exact head.
+- The two open bypass shapes are deliberate-only and dormant. They change what a security control detects, so they go to the hard stop (D-046 (6)), not to tech debt. One of them needs a spec change first, so fixing it in this PR would cost more time than a follow-up PR and would give no extra user protection.
+- Same evidence, same decision: this is the D-046 pattern (merge the met scope, and move the residual detection gaps to a hard-stopped, test-only follow-up).
+
+---
