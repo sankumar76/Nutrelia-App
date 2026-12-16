@@ -99,12 +99,18 @@ The product code did not change after the build; the only later source change is
 - **Full unit regression:** 164 test files, 4414 passed, 1 todo, 0 failed, 892 s. `tests/acceptance/nut-149/ac2-sessions.test.ts` passed in this run, so no separate rerun was needed (it had failed only under load earlier, and passed alone 8 of 8).
 - Servers and browsers were stopped after each stage; the lock directory was released by the wrapper; no process of mine remains and nothing listens on port 3100.
 
+## Locked runs, stage 5 (2026-12-16, E2 of gate condition D-052): the 42 default-run e2e files not yet run
+62 default-run e2e files exist. QA ran 20 (the 3 nut-115 specs and 17 affected files, stages 2 to 4). The other 42 (list in `.claude/tmp/rest42.txt`, not committed) are run on Firefox and WebKit, `--retries=0 --workers=1`, built from source equal to `453ed91` (no change to `src`, `e2e`, config or manifests after it). CI run 49813667789 on `cfba968` is the Chromium leg for all 62 files.
+- **Firefox, PAUSED at 09:46 by coordinator order (565 of 683 tests reported, 83 %):** 400 passed, 164 skipped, 1 expected failure, **0 unexpected failures**. The 164 skips are in-code engine skips (Chromium-only request-level specs such as `nut-15-qa-routes` 67, `nut-13-qa-gate` 22, `nut-12-ac6-health` 14, `nut-17-qa-guard-cookies` 10; reasons are `browserName !== "chromium"`). The expected failure is `nut-14-qa-toast` AC3-14 DEF-005 (`test.fail` waiver for a Sonner defect, counted as passed). I stopped only my own Playwright runner tree (checked by parent chain and the wt-s2-dev6 path) with `taskkill /T /F`; the wrapper exited by itself, the lock and my ticket are gone, port 3100 is free, no process of mine remains. The partial run is not a pass for the unreported 118 tests.
+- **WebKit:** not started.
+- **Still to run for E2:** the whole Firefox run again (a partial run is not accepted as the leg), then WebKit, each through `locked3.sh`, `E2E_ALL_BROWSERS=true`, private database `nutrelia_e2e_nut115`. Final per-engine table to be written when both finish.
+
 ## Non-Functional Checks
 | Check | Method | Result |
 |-------|--------|--------|
 | Performance | reviewer-performance PRF-02: new spec about 32 s worker time, CSS delta about 120 B gzip | accepted, not re-measured |
 | Security smoke | `Input` changes only `className`; viewport unchanged; no secrets (reviewer-security SEC-01..04); QA scan finds no zoom blocker in `src` | no finding |
-| Accessibility (axe light and dark, focus ring, contrast, NUT-16 suites, 1.4.4 / 1.4.10 on 3 engines) | Chromium axe is in the dev spec (CI green); nothing run by QA | **PENDING** (NUT-147) |
+| Accessibility (axe, keyboard and focus order, WCAG 2.2, reflow and no-sideways-scroll) | Chromium: CI run 49813667789. Firefox and WebKit (QA, `--retries=0`): `nut-16-qa-axe`, `nut-16-qa-keyboard`, `nut-16-qa-wcag22`, `nut-16-qa-matrix`, `a11y`, `keyboard`, `viewport-matrix`, `nut-17-register-a11y`, `nut-18-login-a11y`, `nut-15-qa-no-sideways-scroll` all in the 17-file runs: 0 failed on both engines (WebKit skips the two tab-order cases because WebKit does not Tab to links by default). Colour contrast and `nut-14-qa-contrast-a11y`: see stage 5 (not finished) | Pass for the 17 files on three engines; **contrast file pending (stage 5)** |
 
 ## Exploratory Testing
 Not started (needs a browser). Charters EXP-1..6 in the test design stay planned. Static observations only: (1) 14 px invalid field is 41 px in a 40 px box, pre-existing; (2) `field-text` carries `padding-block` and a caller `py-*` class would compete with it (no caller does today); (3) `--field-py` and the reduced landscape padding are not in UX section 7 (STD-04, ux-expert follow-up, not QA's).
@@ -112,7 +118,7 @@ Not started (needs a browser). Charters EXP-1..6 in the test design stay planned
 ## Defects
 | ID | Title | Severity | Status | Linked AC | Tracking |
 |----|-------|----------|--------|-----------|----------|
-| DEF-035 | AC-11 touch cases return early and show as passed when the engine cannot emulate a coarse pointer (QLT-01) | Sev-3 (test) | **Closed (fixed in `453ed91`, verified statically; engine run to confirm)** | AC-11 | Jira NUT-212, GitHub #121 |
+| DEF-035 | AC-11 touch cases return early and show as passed when the engine cannot emulate a coarse pointer (QLT-01) | Sev-3 (test) | **Closed (fixed in `453ed91`; confirmed on Chromium, Firefox and WebKit: every AC-11 case was measured, none skipped, because each engine reported a coarse pointer for a touch context)** | AC-11 | Jira NUT-212, GitHub #121 |
 | DEF-036 | nut-14 AC2-03 pin skips input types outside an allow-list (QLT-02) | Sev-4 (test) | **Closed (fixed in `453ed91`, verified statically)** | C62 | Jira NUT-213, GitHub #122 |
 
 No product defect found so far.
@@ -127,7 +133,7 @@ No product defect found so far.
 3. AC-4 stays a pattern check until a Select or Textarea exists; the shared `Input` owns the class and the scan in `tests/acceptance/nut-115` fails if another raw control appears.
 4. Developer: add the Android-tablet keyboard step (AC-8 step 8) to the PR #117 T5 list and the review package.
 
-## Locked run commands (all run; kept for reference)
+## Locked run commands (steps 1 to 3 run; step 4, the full e2e regression, is covered per engine, see the table in stage 5)
 Run from `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-s2-dev6`, holding the build lock, one at a time. Private database: set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the local compose URL with database name `nutrelia_e2e_nut115`.
 1. `npm run build`
 2. NUT-115 specs, all engines, no retries, 1 worker: `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-field-text.spec.ts e2e/nut-115-field-text-landscape.spec.ts e2e/nut-115-qa-field-text.spec.ts --retries=0 --workers=1` (add `--reporter=list`; copy every `engine-limit` skip reason into the report)
