@@ -6,7 +6,7 @@
 | Build / commit | first pass at `7e3fd16`, re-verified at `453ed91` (round 1 fix pass, developer's CI 49753638879 green) on `feat/NUT-115-field-text-16px` (PR #117); QA adds tests and docs on top, no production code touched. The developer split the field-text e2e into `e2e/nut-115-field-text.spec.ts` (per width, AC-1 to AC-7), `e2e/nut-115-field-text-landscape.spec.ts` (AC-11, AC-12) and the helper `e2e/support/field-text.ts` |
 | Environment | Windows 11 worktree `wt-s2-dev6`, Node, 1 vitest worker; **no build, no browser, no e2e run by QA in this pass** (build-lock-3 stale, memory-limited) |
 | Date | 2026-12-16 |
-| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass, and the nut-115 specs pass on Chromium, Firefox and WebKit (stage 2, 119 passed, 4 skipped by design, 0 failed); the affected specs, the full regression and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. DEF-035 and DEF-036 (test defects) are fixed in `453ed91` and closed after static re-verification; the engine runs will confirm them |
+| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass, and the nut-115 specs pass on Chromium, Firefox and WebKit (stage 2, 119 passed, 4 skipped by design, 0 failed); WebKit for the affected specs, the full unit regression and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. DEF-035 and DEF-036 (test defects) are fixed in `453ed91` and closed after static re-verification; the engine runs will confirm them |
 | Design | `docs/07-qa/NUT-115-test-cases.md` v0.2 on `qa/NUT-115-NUT-107-test-design` (2da0648), automated as far as a lock-free pass allows |
 
 ## Summary
@@ -80,6 +80,13 @@ Command (held build-lock-3 through `locked3.sh`, after `npm run build`, exit 0):
 
 ## Locked run, stage 3 (affected specs on Firefox and WebKit): INTERRUPTED, not complete
 Started 04:52 under build-lock-3 (1088 tests, 1 worker). A low-memory pause was ordered. A normal TERM to the `locked3.sh` wrapper does not stop a run, because bash defers its trap until its foreground child (Playwright) ends; the orchestrator then authorised stopping QA's own Playwright processes. The run was stopped at 05:01 by stopping only QA's own Playwright runner and its Next server and Firefox children (each tied to the wrapper by its parent chain and command line); the wrapper exited by itself and released the lock. 95 of 1088 tests had run (Firefox only: `keyboard.spec.ts`, `nut-14-design-tokens.spec.ts`, `nut-14-qa-components.spec.ts` and the first nut-14 theme specs): **95 passed, 0 failed, 0 skipped**. The rest (the nut-14 AC2-03 pin, NUT-15 and NUT-16 four-width suites, NUT-17 and NUT-18 forms, all of WebKit) are **not verified**. The full unit regression was not started.
+
+## Locked run, stage 3 resumed: Firefox complete (2026-12-16, `142dda1` source, built from `453ed91`)
+Command (through `locked3.sh`, 05:27 to 06:10, 42.6 min): `E2E_ALL_BROWSERS=true npx playwright test <13 spec files not yet covered> --project=firefox --retries=0 --workers=1` (nut-14 theme, nut-15 no-sideways-scroll and shell-layout, nut-16 matrix, axe, keyboard, wcag22 and explore, nut-17 register and register-a11y, nut-18 login and login-a11y, viewport-matrix). **Result: 451 passed, 1 skipped, 0 failed (exit 0).** Together with the earlier 95 Firefox tests of the interrupted run (a11y, keyboard, nut-14-design-tokens, nut-14-qa-components: all passed) the 17 affected spec files are now **complete on Firefox with 0 failures**.
+- The 1 skip is the nut-14 AC4-03 sensitivity case, skipped in its own code unless the scheme is dark (by design).
+- One case shows a cross in the list reporter, nut-15 AC10-04 "unbroken text never widens the page": it is the `test.fail` waiver for DEF-012 (NUT-85, #53, deferred under C37) failing as expected; the run counts it as passed.
+- The nut-14 AC2-03 pin (the one changed on purpose, with the exclusion list of DEF-036) passed on Firefox, together with the NUT-16 four-width, axe, keyboard and WCAG 2.2 suites and the Register and Log in specs.
+- **Not run (paused on request):** the same 17 files on WebKit, and the full unit regression. WebKit already passed the three nut-115 specs in stage 2.
 
 ## Non-Functional Checks
 | Check | Method | Result |
