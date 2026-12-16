@@ -78,11 +78,9 @@ export function validateMessage(input: unknown): Result<EmailMessage> {
   const parsed = messageSchema.safeParse(input);
   if (!parsed.success) {
     const fields = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
-    return fail(
-      "VALIDATION",
-      messages.Email.invalidMessage,
-      Object.fromEntries(fields.map((field) => [field, ["Email.fieldInvalid"]])),
-    );
+    return fail("VALIDATION", messages.Email.invalidMessage, {
+      fieldErrors: Object.fromEntries(fields.map((field) => [field, ["Email.fieldInvalid"]])),
+    });
   }
   return ok(parsed.data);
 }

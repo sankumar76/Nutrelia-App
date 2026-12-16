@@ -61,9 +61,11 @@ describe("outcomeOf for the register form", () => {
 
   it("maps field errors to messages in tab order and focuses the first (AC-2, AC-5)", () => {
     const result = fail("VALIDATION", "Check the form.", {
-      password: ["Use at least 8 characters with a letter and a number."],
-      username: ["That User ID is taken. Try another."],
-      unknown: ["ignored"],
+      fieldErrors: {
+        password: ["Use at least 8 characters with a letter and a number."],
+        username: ["That User ID is taken. Try another."],
+        unknown: ["ignored"],
+      },
     });
     expect(registerOutcome({ result })).toEqual({
       kind: "fields",
@@ -76,7 +78,7 @@ describe("outcomeOf for the register form", () => {
   });
 
   it("uses the first message of a field", () => {
-    const result = fail("VALIDATION", "x", { email: ["first", "second"] });
+    const result = fail("VALIDATION", "x", { fieldErrors: { email: ["first", "second"] } });
     expect(registerOutcome({ result })).toMatchObject({
       messages: [{ field: "email", message: "first" }],
     });
@@ -93,7 +95,10 @@ describe("outcomeOf for the register form", () => {
   it.each([
     ["an INTERNAL result", fail("INTERNAL", "Something went wrong.")],
     ["a VALIDATION result without field errors", fail("VALIDATION", "x")],
-    ["a VALIDATION result with only unknown fields", fail("VALIDATION", "x", { other: ["y"] })],
+    [
+      "a VALIDATION result with only unknown fields",
+      fail("VALIDATION", "x", { fieldErrors: { other: ["y"] } }),
+    ],
     ["an unauthenticated result", fail("UNAUTHENTICATED", "x")],
   ])("maps %s to the server-failure summary", (_name, result) => {
     expect(registerOutcome({ result })).toEqual({ kind: "internal" });
@@ -112,10 +117,24 @@ describe("outcomeOf for the log-in form (AC-1, AC-3, AC-4, UX 4.4)", () => {
     ).toEqual({ kind: "credentials" });
   });
 
+  it("maps the throttle's RATE_LIMITED answer to the locked summary (NUT-97 AC-1, UX 4.7.2)", () => {
+    const result = fail("RATE_LIMITED", "Too many tries.", { retryAfter: 900 });
+    expect(loginOutcome({ result })).toEqual({ kind: "rateLimited" });
+    expect(registerOutcome({ result })).toEqual({ kind: "rateLimited" });
+  });
+
+  it("shows a framework or proxy 429 that is not our result as the server-failure text (UX 4.7.2)", () => {
+    expect(loginOutcome({ thrown: new Error("429 Too Many Requests") })).toEqual({
+      kind: "internal",
+    });
+  });
+
   it("maps field errors to the first field in tab order, focus on it (AC-4)", () => {
     const result = fail("VALIDATION", "x", {
-      password: ["Enter your password."],
-      identifier: ["Enter your User ID or email."],
+      fieldErrors: {
+        password: ["Enter your password."],
+        identifier: ["Enter your User ID or email."],
+      },
     });
     expect(loginOutcome({ result })).toEqual({
       kind: "fields",
@@ -157,6 +176,7 @@ describe("isSummaryVisible", () => {
     expect(isSummaryVisible("conflict", 0)).toBe(true);
     expect(isSummaryVisible("internal", 0)).toBe(true);
     expect(isSummaryVisible("credentials", 0)).toBe(true);
+    expect(isSummaryVisible("rateLimited", 0)).toBe(true);
     expect(isSummaryVisible("fields", 0)).toBe(false);
     expect(isSummaryVisible("fields", 1)).toBe(true);
   });
@@ -164,12 +184,14 @@ describe("isSummaryVisible", () => {
 
 describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
   it("is the block when the date field carries the block sentence, whatever else came with it", () => {
-    const result = fail("VALIDATION", UNDER_AGE, { dateOfBirth: [UNDER_AGE] });
+    const result = fail("VALIDATION", UNDER_AGE, { fieldErrors: { dateOfBirth: [UNDER_AGE] } });
     expect(registerOutcome({ result })).toEqual({ kind: "underage" });
   });
 
   it("is an ordinary field error when the date field carries another sentence (AC-4)", () => {
-    const result = fail("VALIDATION", "Check.", { dateOfBirth: ["Enter a valid date of birth."] });
+    const result = fail("VALIDATION", "Check.", {
+      fieldErrors: { dateOfBirth: ["Enter a valid date of birth."] },
+    });
     expect(registerOutcome({ result })).toEqual({
       kind: "fields",
       focus: "dateOfBirth",
@@ -179,9 +201,7 @@ describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
 
   it("lists the date of birth between email and password in tab order", () => {
     const result = fail("VALIDATION", "Check.", {
-      password: ["p"],
-      dateOfBirth: ["d"],
-      email: ["e"],
+      fieldErrors: { password: ["p"], dateOfBirth: ["d"], email: ["e"] },
     });
     expect(registerOutcome({ result })).toMatchObject({
       messages: [
@@ -202,6 +222,7 @@ describe("focusTargetFor (QLT-02, QLT-11)", () => {
     ["conflict", "summary"],
     ["underage", "summary"],
     ["internal", "submit"],
+    ["rateLimited", "submit"],
     ["fields", null],
     ["credentials", null],
     [null, null],
@@ -209,7 +230,15 @@ describe("focusTargetFor (QLT-02, QLT-11)", () => {
     expect(focusTargetFor(summary, false)).toBe(target);
   });
 
-  it.each(["conflict", "underage", "internal", "fields", "credentials", null] as const)(
+  it.each([
+    "conflict",
+    "underage",
+    "internal",
+    "rateLimited",
+    "fields",
+    "credentials",
+    null,
+  ] as const)(
     "while a request is running, a stale %s summary takes no focus (a retry after a conflict)",
     (summary) => {
       expect(focusTargetFor(summary, true)).toBeNull();

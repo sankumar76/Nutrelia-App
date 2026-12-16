@@ -14,5 +14,7 @@ export interface LoginFormLabels {
   /** Texts of the contract's message keys, for the browser-side validation. */
   readonly errors: Readonly<Record<LoginErrorKey, string>>;
   readonly invalidCredentials: string;
+  /** The locked state (AUTH-06): shown in the alert, with no countdown. */
+  readonly rateLimited: string;
   readonly internal: string;
 }

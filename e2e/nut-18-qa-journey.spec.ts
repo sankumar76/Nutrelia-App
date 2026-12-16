@@ -1,6 +1,7 @@
 import { request } from "node:http";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
+import { clearLoginAttemptsOf } from "./support/db";
 import { waitForAppReady } from "./support/app-ready";
 import {
   GUEST_STATE,
@@ -44,6 +45,12 @@ let user: Credentials;
 test.beforeAll(async ({ browser, baseURL }) => {
   user = { ...uniqueCredentials("QaJ"), password: STRONG_PASSWORD };
   await registerElsewhere(browser, baseURL, user);
+});
+
+// Each test starts with a clean log-in throttle for this user (NUT-97): this file fails many log-ins
+// on one account, far past the limit of five in 15 minutes.
+test.beforeEach(async () => {
+  await clearLoginAttemptsOf(user.username);
 });
 
 async function guardEvil(page: Page): Promise<string[]> {

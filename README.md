@@ -31,8 +31,11 @@ DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 DATABASE_URL_UNPOOLED=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 SHADOW_DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia_shadow
 # Fill in at least 32 random characters, one per environment (openssl rand -hex 32). Left empty,
-# the server refuses to start. Never commit a real value.
+# blank, or made of one repeated character, the server refuses to start. Never commit a real value.
 BETTER_AUTH_SECRET=
+# Keys the sign-in and sign-up throttle (NUT-97): another random value of 32 or more characters,
+# never equal to BETTER_AUTH_SECRET.
+RATE_LIMIT_HMAC_SECRET=
 ```
 
 | Command              | What it does                                                                                  |

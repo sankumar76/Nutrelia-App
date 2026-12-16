@@ -20,6 +20,8 @@ export interface AuthSummaryLabels {
   readonly invalidCredentials?: string;
   /** Register: the 18+ block message (AC-2). */
   readonly underAge?: string;
+  /** Both forms: the throttle refused the attempt (NUT-97); the text differs per form. */
+  readonly rateLimited?: string;
 }
 
 interface AuthErrorSummaryProps {
@@ -38,6 +40,7 @@ function formLevelText(summary: Exclude<Summary, "fields">, labels: AuthSummaryL
     conflict: labels.conflict,
     underage: labels.underAge,
     credentials: labels.invalidCredentials,
+    rateLimited: labels.rateLimited,
     internal: labels.internal,
   } as const;
   return texts[summary] ?? labels.internal;

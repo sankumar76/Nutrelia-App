@@ -62,7 +62,10 @@ describe("AC3-06 wiring: the server decides what today is, once per request", ()
   it("registerAction reads today from todayInZone(DEFAULT_TIME_ZONE) exactly once and passes it on", () => {
     expect(action.match(/todayInZone\(/gu)).toHaveLength(1);
     expect(action).toMatch(/todayInZone\(DEFAULT_TIME_ZONE\)/u);
-    expect(action).toMatch(/registerUser\(parsed\.data, today\)/u);
+    // The client address (NUT-97) is the third argument; today is still the one read above.
+    expect(action).toMatch(
+      /registerUser\(parsed\.data, today, \{ clientIp: await readClientIp\(\) \}\)/u,
+    );
   });
 
   it("the age check comes before the schema parse and before the service call in registerAction", () => {

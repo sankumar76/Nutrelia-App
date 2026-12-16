@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { E2E_AUTH_SECRET } from "../playwright.config";
+import { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET } from "../playwright.config";
 import { ROOT } from "../tests/support/files";
 import { GUEST_STATE } from "./support/auth";
 
@@ -128,6 +128,7 @@ test.describe("AC3-06 AC9-09 nothing secret is in the files the browser download
       const content = readFileSync(file, "utf8");
       for (const entry of rare) expect(content.includes(entry), `${entry} in ${file}`).toBe(false);
       expect(content.includes(E2E_AUTH_SECRET), file).toBe(false);
+      expect(content.includes(E2E_RATE_LIMIT_SECRET), file).toBe(false);
       expect(content, file).not.toMatch(/common-passwords|@node-rs\/argon2|argon2id/i);
     }
   });
@@ -138,6 +139,7 @@ test.describe("AC3-06 AC9-09 nothing secret is in the files the browser download
     const html = await (await request.get("/register")).text();
     for (const entry of rare) expect(html.includes(entry)).toBe(false);
     expect(html.includes(E2E_AUTH_SECRET)).toBe(false);
+    expect(html.includes(E2E_RATE_LIMIT_SECRET)).toBe(false);
   });
 });
 
