@@ -501,3 +501,37 @@ ux-spec 0.9.11 section 4.9.4 (c325a9c) supplies the SCR-05 step 1 to 3 strings, 
 ## 8.15 NUT-116 AC-3 aligned to the architecture 9.3 auth-event catalogue (product-owner, 2026-12-15)
 
 Architecture v1.0.22 (a453a55) adds section 9.3 "Auth log events" (13 events). AC-3 now says the constant set equals that catalogue exactly, including the two new members `auth.throttle.fault` (fields `{ key_type }` or `{}`, never the caught error) and `auth.throttle.ip_fallback` (constant only; NUT-118 builds the emission). The source-scan test also fails when a catalogue name is missing or the set holds an unlisted name; a new auth event goes into 9.3 first. Only `login.failed` and `logout.failed` are renamed; `register.failed` keeps its catalogue name. No size change (3 points: one more constant and a stricter scan); T3 and the testing notes updated. DoR re-confirmed: **NUT-116 stays READY / Ready For Dev.** Minor for the architect: `register.failed` is the one catalogue name without an `auth.` prefix; no change asked.
+
+## 8.16 NUT-211 (C82) DoR and Sprint 2 capacity (product-owner, 2026-12-16)
+
+### 8.16.1 DoR result: READY (after two AC corrections)
+
+NUT-211 (Sentry tripwire v1.0.21 rules, test-only, 3 points, blocks NUT-116 T6) passes every DoR item. Two defects in the scrum-master's draft were fixed on the issue:
+
+| Item | Result | Note |
+|------|--------|------|
+| Story form, FR/NFR + epic trace, MoSCoW | Pass | NFR-04, architecture 8 S6/T4, C54 (c), D-046 (2); Must (hard stop); parent NUT-2 (EPIC-01) |
+| BR-IDs | Pass | None apply (enabler); the issue now says so |
+| 3 to 10 ACs, IDs, Given/When/Then | Pass after fix | The draft had 11 ACs. Old AC-9 (split) and AC-10 (scope) merged into AC-9 (a to d); old AC-11 is now AC-10. Trace to architecture v1.0.21 checked line by line against 8 T4 (guard shapes, getEnv statement, binding, instrumentation-node) and section 16 v1.0.21 (must-fail list R3d to R3g, `if (false)`, comma guard, `!== "edge"`) |
+| Negative paths, NFR | Pass | AC-2, AC-5, AC-7 are must-fail; fail-closed messages in AC-10; mutation check in Dev Context |
+| Dev Context, contract changes, dependencies | Pass after fix | Files re-verified on `master` 3def068; no API or data change; blocked by nothing (architecture 1.0.21 on `master`, #118) |
+| UX | n/a | Test-only, no screen |
+| Sizing, tasks | Pass | 3 points, T1 to T9 mapped to ACs (T7, T8, T9 re-pointed to the new AC-9 and AC-10) |
+
+**Defect 1 (wrong file).** The draft said `c73-boot.test.ts` has 465 lines. On `master` it has 186. The 465-line file is `tests/config/sentry-contract-init.test.ts` (standards-r2 STD-C73-13); the two describes to move start at lines 287 and 395. AC-9, the Files list and T7 now name it, so the developer does not split a file that is already under the limit.
+
+**Defect 2 (untestable "the four tests").** AC-8 did not name the four `c73-boot` node-module tests. It now names them: "accepts src/instrumentation-node.ts as the one boot module (NUT-116 AC-10 layout)" and the three "fails %s in src/instrumentation-node.ts" cases (QA report `NUT-19-c73-test-report.md` line 127). The "two boot modules" test must keep passing with a stated reason.
+
+**Issue for scrum-master:** NUT-211 is in Sprint 71 and Ready For Dev; no change needed beyond the plan edits in 8.16.2. **Issue for solution-architect:** none; v1.0.21 text is consistent with the ACs.
+
+### 8.16.2 Capacity recommendation: accept the overrun, no pre-emptive cut
+
+Facts: the plan is 43 points, 12 items (the 42 in the C68 note is the ten stories; plus the C41 enabler STORY-01.12 at 1 point = 43). NUT-211 makes it **46 points, 13 items**, 7 % over the 43 that S1 delivered with 4 days lost. If C8 (Thu 17 Dec) pulls NUT-171 (2 points) in, it is 48.
+
+**Recommendation (decision for the product-owner, logged here, D-021):**
+1. **Accept the +3 for now; do not move NUT-153 AC-7 and AC-8 today.** Reasons: (a) NUT-211 is a hard stop (C54 (c), G8) and not cuttable, so it enters the "Not cuttable" list; (b) it is test-only, has no dependency and runs in the free slot B while NUT-116 does T1 to T5, so it adds parallel work, not a new critical-path link (critical path stays 02.03 -> 02.04, about 25 points); (c) cutting AC-7 and AC-8 recovers about 1 point, not 3 (NUT-153 is 2 points and AC-9 to AC-11 stay), so it would not offset the addition and would defer the `/dev/fail` and `global-error` surfaces for no net capacity; (d) the cut order already holds the buffer, and its first item is bigger.
+2. **Keep the cut order, with a trigger.** At the midpoint check (Mon 21 Dec), if NUT-211 is not merged or the forecast is below 46 points, cut in the written order: STORY-02.04 / NUT-118 (4 points, which alone covers the +3) first, then STORY-03.02, then NUT-153 AC-7 and AC-8 as STORY-01.08c. Do not skip item 1 to protect NUT-118: the 02.03 -> 02.04 chain is the likeliest slip already.
+3. **Sequencing:** C82 starts in the next free developer slot and must be merged before NUT-116 T6; if slot B is blocked past Fri 18 Dec, NUT-116 T6 moves behind NUT-153 AC-9 to AC-11 (no stall).
+4. **Effect on the dates (estimate, not a commitment):** about 0.6 day by points (3 of 4.8 per effective day) to 1 day by items; the proven-rate outer limit moves from Sat 26 Dec to about Sun 27 Dec. The Jira sprint ends 23 Dec 12:30; the plan's own caveat (target Wed 23 Dec, outer limit after it) stands.
+
+**For scrum-master (plan edits, not made here):** `sprint-02-plan.md` header and totals 43 -> 46 and 12 -> 13 items; add NUT-211 to slot B order before NUT-116 T6; add NUT-211 to "Not cuttable"; fix the risk-table line "42 points ... (43 with 01.12)" to read 43 + 3.
