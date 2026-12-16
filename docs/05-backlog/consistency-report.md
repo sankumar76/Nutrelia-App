@@ -535,3 +535,25 @@ Facts: the plan is 43 points, 12 items (the 42 in the C68 note is the ten storie
 4. **Effect on the dates (estimate, not a commitment):** about 0.6 day by points (3 of 4.8 per effective day) to 1 day by items; the proven-rate outer limit moves from Sat 26 Dec to about Sun 27 Dec. The Jira sprint ends 23 Dec 12:30; the plan's own caveat (target Wed 23 Dec, outer limit after it) stands.
 
 **For scrum-master (plan edits, not made here):** `sprint-02-plan.md` header and totals 43 -> 46 and 12 -> 13 items; add NUT-211 to slot B order before NUT-116 T6; add NUT-211 to "Not cuttable"; fix the risk-table line "42 points ... (43 with 01.12)" to read 43 + 3.
+
+## 8.17 NUT-214 (C83) DoR, NUT-215 refinement and Sprint 2 capacity at 48 points (product-owner, 2026-12-16)
+
+### 8.17.1 NUT-214 (C83, test-only, 2 points): READY, with one explicit dependency
+
+Passes every DoR item. Wording fixes made on the issue: AC-1 now states the `const` pass case; AC-2 names file and line in the failure, one must-fail case per declaration kind, and carries the v1.0.23 dependency inside the AC; AC-3 names the test files in scope and requires the count of must-fail cases to equal the count that assert a reason (the reason set GUARD, MISSING, UNBOUND is for the developer to re-verify); AC-4 adds the 400-line limit and a per-rule mutation record. BR-IDs "none" and the 2-point estimate (confirmed) are now stated. Trace NFR-04, architecture 8 T4, C54 (c), D-047; no UX (test-only).
+
+**Dependency (not a DoR failure, D-047 (1)):** AC-2 needs architecture v1.0.23 section 8 T4 (the `process` binding rule) on `master`. Checked today: `master` and the ledger both show 1.0.22, so v1.0.23 is not in yet. T1 and T3 can start without it; the PR must not merge until it is on `master`. Owner: solution-architect. Fallback already in the plan: if it is not on `master` by Fri 18 Dec, NUT-116 T6 moves behind NUT-153 AC-9 to AC-11.
+
+### 8.17.2 NUT-215 (Q29 ellipsis follow-up, 1 point): refined, NOT Ready
+
+ACs reworded from ux-spec 4.6.2 as AC-1 to AC-4 (= Q29-AC-13, 14, excluded controls, 15). Changes: AC-2 says how it is verified (class plus the utility's CSS declaration in a unit test, because jsdom does not compute Tailwind, plus one Playwright computed-style check); new AC-3 covers the negative paths (Textarea, labels, helper and error text, `type=date`, focused field); AC-4 adds a 200-character value test and axe (NFR-05). Trace NFR-05, NFR-06, NFR-10; MoSCoW Should; screens SCR-02, 04, 05. It is not Ready because NUT-115 (In Review) must be merged first so the `field-text` utility is on `master`. **Recommended sprint: Sprint 3, first week.** It stays outside the 48 points.
+
+### 8.17.3 Capacity: accept 48 points, 14 items; no cut today
+
+Facts: 43 (S1 delivered 43 with 4 days lost) + NUT-211 (3, already merged, #120) + NUT-214 (2) = 48 points, 14 items, 12 % over the S1 rate. If C8 (Thu 17 Dec) also pulls in NUT-171 (2 points), the total would be 50 (the 48 in 8.16.2 counted that case, not C83).
+
+Ruling (D-021, logged here): **accept 48, name no cut now.** Reasons: (a) NUT-214 is a hard stop (C54 (c), C83) and joins the "Not cuttable" list; (b) it is test-only, has no dependency except the architect's text, and runs in slot B before NUT-116 T6, so it adds parallel work and not a critical-path link (critical path stays 02.03 -> 02.04, about 25 points); (c) NUT-211, 1 of the 3 added points group, is already merged, so the real remaining overrun is 2 points, not 5; (d) the written cut order still holds a larger buffer than the addition.
+
+**Cut order stays as in 8.16.2** and is triggered at the Mon 21 Dec midpoint check if NUT-214 is not merged, the forecast is below 48, or NUT-171 is pulled in: (1) STORY-02.04 / NUT-118 (4 points, alone covers +2 or +4), (2) STORY-03.02, (3) NUT-153 AC-7 and AC-8 as STORY-01.08c. Never cut NUT-214, NUT-116 or NUT-153 AC-9 to AC-11. Date effect: about 0.4 day (2 of 4.8 points per effective day); the target Wed 23 Dec and the outer limit near Sun 27 Dec stand as estimates, not commitments. The Jira sprint ends 23 Dec 12:30.
+
+**Issues for other roles:** solution-architect: land architecture v1.0.23 section 8 T4 on `master` by Fri 18 Dec (blocks NUT-214 merge). scrum-master: set NUT-214 Ready; add NUT-214 to "Not cuttable" and the NUT-215 Sprint 3 note in `sprint-02-plan.md`.
