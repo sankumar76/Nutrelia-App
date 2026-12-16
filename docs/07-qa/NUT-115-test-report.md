@@ -86,7 +86,7 @@ Command (through `locked3.sh`, 05:27 to 06:10, 42.6 min): `E2E_ALL_BROWSERS=true
 - The 1 skip is the nut-14 AC4-03 sensitivity case, skipped in its own code unless the scheme is dark (by design).
 - One case shows a cross in the list reporter, nut-15 AC10-04 "unbroken text never widens the page": it is the `test.fail` waiver for DEF-012 (NUT-85, #53, deferred under C37) failing as expected; the run counts it as passed.
 - The nut-14 AC2-03 pin (the one changed on purpose, with the exclusion list of DEF-036) passed on Firefox, together with the NUT-16 four-width, axe, keyboard and WCAG 2.2 suites and the Register and Log in specs.
-- **Not run (paused on request):** the same 17 files on WebKit, and the full unit regression. WebKit already passed the three nut-115 specs in stage 2.
+- **WebKit, 17 affected files, stopped early on a coordinator pause (2026-12-16 07:01):** 41 of 544 planned tests had run (a11y and the start of keyboard): 41 passed, 0 failed. I stopped only my own Playwright runner tree (checked by parent chain and the wt-s2-dev6 path) with `taskkill /T /F`; the `locked3.sh` wrapper exited by itself, the lock directory is gone, my ticket is gone, nothing listens on port 3100, and no process of mine remains. The partial run is NOT evidence of the rest. Still to run when the go is given: the 17 files on WebKit, and the full unit regression (`npx vitest run --maxWorkers=1`). WebKit already passed the three nut-115 specs in stage 2.
 
 ## Non-Functional Checks
 | Check | Method | Result |
