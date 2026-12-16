@@ -20,6 +20,7 @@ const JAVASCRIPT_KINDS = new Map([
   [".cjs", ts.ScriptKind.JS],
 ]);
 
+/** Parses one file with the script kind its extension implies. */
 export function parseSource(file: SourceFile): ts.SourceFile {
   const extension = file.path.slice(file.path.lastIndexOf("."));
   return ts.createSourceFile(
@@ -31,6 +32,7 @@ export function parseSource(file: SourceFile): ts.SourceFile {
   );
 }
 
+/** The 1-based line on which `node` starts. */
 export function lineOf(sourceFile: ts.SourceFile, node: ts.Node): number {
   return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
 }
@@ -49,13 +51,13 @@ export function* descendants(root: ts.Node): Generator<ts.Node> {
 
 export type ReferenceKind = "import" | "re-export" | "require" | "dynamic-import";
 
-export interface SentryReference {
+export interface ModuleReference {
   readonly node: ts.Node;
   readonly module: string;
   readonly kind: ReferenceKind;
 }
 
-function declarationReference(node: ts.Node): Omit<SentryReference, "node"> | undefined {
+function declarationReference(node: ts.Node): Omit<ModuleReference, "node"> | undefined {
   if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
     return { module: node.moduleSpecifier.text, kind: "import" };
   }
@@ -76,7 +78,7 @@ function declarationReference(node: ts.Node): Omit<SentryReference, "node"> | un
   return undefined;
 }
 
-function callReference(node: ts.Node): Omit<SentryReference, "node"> | undefined {
+function callReference(node: ts.Node): Omit<ModuleReference, "node"> | undefined {
   if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
     const literal = node.argument.literal;
     return ts.isStringLiteral(literal)
@@ -94,16 +96,79 @@ function callReference(node: ts.Node): Omit<SentryReference, "node"> | undefined
     : undefined;
 }
 
-/** Every import, re-export, `require` and dynamic import of a Sentry module outside comments. */
-export function sentryReferences(sourceFile: ts.SourceFile): SentryReference[] {
-  const references: SentryReference[] = [];
+/** Every import, re-export, `require` and dynamic import with a literal specifier, outside comments. */
+export function moduleReferences(sourceFile: ts.SourceFile): ModuleReference[] {
+  const references: ModuleReference[] = [];
   for (const node of descendants(sourceFile)) {
     const reference = declarationReference(node) ?? callReference(node);
-    if (reference !== undefined && SENTRY_MODULE.test(reference.module)) {
-      references.push({ node, ...reference });
-    }
+    if (reference !== undefined) references.push({ node, ...reference });
   }
   return references;
+}
+
+const SENTRY_NAME = /^@sentry(-internal)?\/[\w.-]*(\/\S*)?$/;
+
+/** True when `literal` is the module name of a static `import`, or one that the reference kinds already report. */
+function isReportedElsewhere(literal: ts.Node): boolean {
+  const parent = literal.parent;
+  if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent)) return true;
+  if (ts.isExternalModuleReference(parent) || isImportTypeArgument(parent)) return true;
+  return (
+    ts.isCallExpression(parent) &&
+    parent.arguments[0] === literal &&
+    (parent.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isIdentifier(parent.expression) && parent.expression.text === "require"))
+  );
+}
+
+function isImportTypeArgument(node: ts.Node): boolean {
+  return ts.isLiteralTypeNode(node) && ts.isImportTypeNode(node.parent);
+}
+
+function isLiteralText(node: ts.Node): node is ts.StringLiteralLike | ts.TemplateLiteralToken {
+  return (
+    ts.isStringLiteralLike(node) ||
+    ts.isTemplateHead(node) ||
+    ts.isTemplateMiddle(node) ||
+    ts.isTemplateTail(node)
+  );
+}
+
+export interface StrayName {
+  readonly name: string;
+  readonly line: number;
+}
+
+/**
+ * Sentry module names written anywhere but a static `import` (SEC-01): `createRequire(url)("@sentry/x")`,
+ * `module.require("@sentry/x")`, `require.call(null, "@sentry/x")`, `"@sentry/" + "nextjs"`. A name that the
+ * reference kinds already report (`require`, `import()`, `export … from`) is left to them.
+ */
+export function strayModuleNames(sourceFile: ts.SourceFile): StrayName[] {
+  return [...descendants(sourceFile)]
+    .filter(isLiteralText)
+    .filter((node) => SENTRY_NAME.test(node.text) && !isReportedElsewhere(node))
+    .map((node) => ({ name: node.text, line: lineOf(sourceFile, node) }));
+}
+
+/** The references that name a Sentry module. */
+export function sentryReferences(references: ReadonlyArray<ModuleReference>): ModuleReference[] {
+  return references.filter((reference) => SENTRY_MODULE.test(reference.module));
+}
+
+/** Looks down through parentheses and `!`: `(init)` and `init!` are the same value as `init`. */
+export function skipWrappers(expression: ts.Expression): ts.Expression {
+  return ts.isParenthesizedExpression(expression) || ts.isNonNullExpression(expression)
+    ? skipWrappers(expression.expression)
+    : expression;
+}
+
+/** Looks up through the same wrappers: the outermost expression that still stands for `node`. */
+export function outermostWrapper(node: ts.Node): ts.Node {
+  const parent = node.parent;
+  return ts.isParenthesizedExpression(parent) || ts.isNonNullExpression(parent)
+    ? outermostWrapper(parent)
+    : node;
 }
 
 export interface ImportedName {
@@ -143,32 +208,6 @@ export function sentryImports(sourceFile: ts.SourceFile): SentryImports {
   return { namespaces, named };
 }
 
-function isNamespace(expression: ts.Expression, namespaces: ReadonlySet<string>): boolean {
-  return ts.isIdentifier(expression) && namespaces.has(expression.text);
-}
-
-function isInitCallee(callee: ts.Expression, imports: SentryImports): boolean {
-  if (ts.isIdentifier(callee)) {
-    return imports.named.some((name) => name.imported === "init" && name.local === callee.text);
-  }
-  if (ts.isPropertyAccessExpression(callee)) {
-    return callee.name.text === "init" && isNamespace(callee.expression, imports.namespaces);
-  }
-  return (
-    ts.isElementAccessExpression(callee) &&
-    ts.isStringLiteralLike(callee.argumentExpression) &&
-    callee.argumentExpression.text === "init" &&
-    isNamespace(callee.expression, imports.namespaces)
-  );
-}
-
-/** Every call of Sentry's `init`: `init(…)`, `init as other`, `Sentry.init(…)`, `Sentry["init"](…)`. */
-export function initCalls(sourceFile: ts.SourceFile, imports: SentryImports): ts.CallExpression[] {
-  return [...descendants(sourceFile)]
-    .filter(ts.isCallExpression)
-    .filter((call) => isInitCallee(call.expression, imports));
-}
-
 /** True when the file starts with a `"use client"` directive (it then runs in the browser). */
 export function hasUseClientDirective(sourceFile: ts.SourceFile): boolean {
   for (const statement of sourceFile.statements) {
@@ -202,7 +241,7 @@ export interface NamespaceUse {
   readonly line: number;
 }
 
-function isBindingOrPropertyName(identifier: ts.Identifier): boolean {
+export function isBindingOrPropertyName(identifier: ts.Identifier): boolean {
   const parent = identifier.parent;
   return (
     ts.isImportClause(parent) ||
