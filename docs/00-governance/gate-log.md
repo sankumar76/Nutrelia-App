@@ -1493,3 +1493,79 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Rationale:**
 - The fix is correct and does not weaken the limit: the reviewer's mutations prove both directions, and my reading of the diff confirms the load and assertions are untouched and every application session is tagged.
 - The remaining items are cheap, test-only and inside the same file. Fixing them now costs one CI cycle; deferring them leaves a wrong root cause in the permanent record and a small chance of a new flake that would block another merge under D-023 (1).
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-01.12 · NUT-149 (C41 enabler: UTC database time zone and session-zone guard) · PR #102 — 2026-12-15
+
+- **Decision:** **CONDITIONAL GO** (attempt 1, after review round 2). Merge after merge steps M1–M5. New conditions C78 and C79. C41 and C64 close on the squash merge.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003)  ·  **Human override:** none
+- **Why master and not auto-pass (lean §3.6):** STD-08 needs a standards ruling; there are Minors to defer; two planned QA mutation checks were not run (permission denial); one red CI run on a QA head (`80c88b0`) was not in any hand-off.
+- **Artefacts evaluated:**
+  - [PR #102](https://github.com/sankumar76/Nutrelia-App/pull/102) at head `2353fbe`, `MERGEABLE`. The code head is `e786450`. `git diff --stat e786450 2353fbe`: `tests/acceptance/nut-149/oracle.ts` (+21: nine must-fail and one must-pass fixture for DEF-029; it hardens and weakens nothing, read by master), the QA report and the DEF-029 file. There are 12 PR files: the migration, 2 developer tests, nut-19 AC9-04 and 6 QA files under `tests/acceptance/nut-149/`, plus 2 QA docs. There is no `src/`, `package.json`, lock file, `.github`, governance, `.claude/**`, `Setup-Update.txt` or `.env*` change.
+  - Round 1 (`99fd933`): `docs/06-reviews/NUT-149/{standards,quality,performance,security}.md`, `consolidated.md` (fix list 1–6). Round 2 (`e786450`): `standards-r2.md` (AWC 0/0/0/1/2), `quality-r2.md` (AWC 0/0/0/1/2), `security-r2.md` (AWC, new 0/0/0/3/2; SEC-03 still with the architect, #106). Performance was not re-run: round 1 was APPROVE (0/0/0/0/1), and the delta is three test files (lean §3.5).
+  - QA: `docs/07-qa/NUT-149-test-report.md` §11 on the PR branch: ACCEPT, 0 open defects, DEF-029 (NUT-152, #104) verified and closed, `tests/acceptance/nut-149` 58/58.
+  - G5 (orchestrator, `e786450`): tsc 0, lint 0; unit 3,418 passed, 1 todo, 2 failed. The two failures were 60 s timeouts (nut-12 AC1-11, AC3-04) while QA's 582 s suite shared the machine and the Docker database. Both files rerun alone: 60/60 (orchestrator at `80c88b0`; QA independently).
+  - CI (`gh run list --branch feat/NUT-149-db-timezone-utc`, read by master): 49663919219 on `e786450` success; **49673126172 on `80c88b0` failure**: `quality`, 1 of 148 files, `tests/integration/age-gate.test.ts` "AC-5 … a direct auth.api.signUpEmail call without the registration context writes 0 rows", `expected { users: 11, profiles: 11, … } to deeply equal { users: 10, profiles: 10, … }`; e2e skipped. **49674992070 on `2353fbe` (the PR head) success**: quality, security, e2e chromium 1/2 and 2/2. `80c88b0` → `2353fbe` is a 2-line report change, so the same code went red once and green once.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | All four in round 1. Round 2 re-ran for the reviewers who asked for changes or held open items (standards, quality, security), per lean §3.5 |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Every round 2 count table, and performance round 1: Blocker 0, Critical 0 |
+| G6-3 | Majors fixed or explicitly accepted | | ✅ | The only Major was QLT-01 = STD-02 = SEC-01 (`--timezone=`). Fixed at `e786450` (`session-zone-guard.test.ts:38-41`). `quality-r2.md` "Fixed" (23/23 must-flag, 18/18 benign probes); `security-r2.md` "Fixed"; DEF-029 verified by QA |
+| G6-4 | Findings cite file:line | | ✅ | e.g. STD-08 `database-timezone.test.ts:161-166`; QLT-09 `session-zone-guard.test.ts:36`; SEC-R2-03 `harness.ts:5-7,96-118` |
+| G6-5 | Reviewed head = merged code | | ✅ | The review head is `e786450`. After it, only QA's additive fixtures in `oracle.ts` and docs changed (master read the diff; D-025 (5)) |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | AC-1 to AC-5 verdicts in §11 rest on QA's own oracles at the new head: AC2-01/AC2-07 assert `current_database()` independently; AC3-04 writes from one session zone and deletes from another (2/2/4/1). The two planned **mutations of the developer's tests were not run (permission denial)**. They would only measure the sensitivity of the developer's copy. That is shown by the developer's scratch-database probe (1/0/3 rows under UTC / Asia/Kolkata / America/Los_Angeles, PR Dev Record) and the reviewers' probes. Ruling D-043 (3) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | Open defects 0. DEF-029 (Sev-4) is closed |
+| G7-3 | Regression recorded and green | ✱ | ✅ | CI 49674992070 is green on the exact head, `2353fbe` (D-024 (7)). G5 has 3,418 passed; its two timeouts were on a loaded, non-representative machine (D-024 (6)), and the files rerun alone are 60/60. The `80c88b0` red is not caused by this diff (D-043 (4)) → C78 |
+| G7-4 | Exploratory notes | | ✅ | Round 1 charter; round 2 black-box guard batches (41 must-fail files); limits stated (AC4-12, SQL built at run time) |
+| G7-5 | Accessibility (UI) | | n/a | No UI |
+| G7-6 | Non-functional | | ✅ | Performance: the migration is O(1); there is no per-connection cost; the guard is ≤ 3 ms on realistic files (QLT-10 is Info, input built to stress it). Security: the A-ARCH-14 non-owner deploy fails closed with no credential leak (SEC-R2-04); no dependency change; Gitleaks, audit and Semgrep are green |
+| X-1 | Previous rulings applied | | ⚠️ | D-033 (2): STD-08 is not a repeat (D-043 (1)). D-033 (1): no `@sentry/*` in the diff. D-041 (4): reviewer probes ran in scratch copies. D-024 (7): **partial.** The QA report cites CI only on `e786450`, not its own heads, and no hand-off mentioned the red run 49673126172 (recurring pattern, NUT-16 and NUT-19) |
+
+**Rulings (D-043)**
+1. **STD-08 (raw `INSERT` in `insertServerSide`): accepted. It is not a D-033 (2) repeat.** D-033 (2) refused raw SQL for counts, reads and deletes that the Prisma client covers. Here the query builder's `Date` binding is the subject under test, so a fixture written through it cannot detect a wrong session zone. The narrow reading of §10 (c): a test fixture write may use raw SQL only when it must bypass the query builder's value binding that the test examines, through `Prisma.sql` with bound values, an explicit column list, and a comment that states why. The comment at `:156-160` meets this. Santhosh owns the standards file and is asked to add this line with the C44 text (not merge-blocking).
+2. **Deferred to [#112](https://github.com/sankumar76/Nutrelia-App/issues/112) (`tech-debt`) under C79:** SEC-R2-01 (`RESET ALL`, `--` comment between words), SEC-R2-02 = QLT-09 (`options=` concatenation, template and URL-encoded forms), QLT-10 (optional). Architect text items: STD-09 = QLT-11 (§5.3 rule 2 "every `set_config(`"), SEC-R2-03 (C44 rule for plain-`pg` SQL in the QA harness), STD-06 (A-ARCH-14 runbook). AC-4 is met (PO 8.6 (2)). Each gap needs deliberate code that review still reads. A new head now would cost a full re-review and CI round while NUT-149 holds the NUT-97 gate and NUT-98 T4. SEC-03 stays on #106; the developer part of #112 goes with it.
+3. **The not-run mutation checks are accepted on equivalent evidence.** They are not re-run by anyone in another form (no permission laundering, NUT-16 rule). The ACs rest on QA's independent oracles. The sensitivity of the developer's copy is shown by the developer's probe and the reviewers' probes.
+4. **The red run 49673126172 is a sub-threshold flake under D-023 (1), not caused by this diff → C78.** `80c88b0` changed only the nut-149 oracle (test data in a scratch copy, per-file throwaway databases). The same code is green on `2353fbe`. Master's reading of the likely cause (to be confirmed by the developer, not recorded as fact; D-042 (3)): the preceding AC-6 test, "ACCESS EXCLUSIVE lock held by another connection" (`age-gate.test.ts:227-268`), races an adult `registerUser` against a 3 s timer, releases the lock in `finally`, and never awaits the losing promise. That registration then commits one user, profile, account and session while the next test (AC-5) is counting. Extra CPU load from the new nut-149 suite makes the window more likely; it does not create it. It is test-only. The fix awaits or settles the raced registration before the next test, and must not weaken the AC-5 equality or the AC-6 sensitivity check.
+5. **C41 and C64 close on the squash merge.** C41: the server-side `ALTER DATABASE … SET timezone` migration, `SHOW TIME ZONE` through `getDb()` (AC-2), the guard (AC-4), and the D-025 `DELETE` ruling (architecture v1.0.14 §5.3 point 5). C64: the 1-point enabler as specified; the `restore.sh`/`verify.sh` part is in `pending-story-notes.md` under STORY-13.03.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI 49674992070 on `2353fbe` is green in all jobs (**met at decision time**) and the PR is `MERGEABLE`. Any new head needs a scope re-check (`git diff 2353fbe <head> -- src prisma tests package.json .github`) and green CI on that head.
+- **M2:** the orchestrator posts the consolidated PR comment and replaces `review:quality-changes-requested` and `gate:g6-changes` with `review:quality-approved`, `gate:g6-pass` and `gate:g7-pass`.
+- **M3:** squash subject `feat(db): database time zone UTC and session-zone guard, C41 [NUT-149]`. The body names DEF-029 (NUT-152), #112, #106, C41/C64 closed and C78.
+- **M4:** watch the first `master` push run (all browsers, RISK-018). If it is red because of this diff, raise a Sev-2 against NUT-149 and fix forward before any other merge. An age-gate AC-5 failure there counts toward C78 (D-023 (1)).
+- **M5:** C78 blocks the next story merge after #102 (C74 pattern). Then NUT-97 and NUT-98 T4 follow their recorded steps (`git merge origin/master`, CI green on the new head).
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C78 | qa-engineer (raise the defect: Jira Bug + GitHub `bug`, linked to NUT-19 and NUT-149); developer (test-only PR); reviewer-quality (confirm) | `tests/integration/age-gate.test.ts` (AC-6 lock test, `:227-268`) | Confirm or correct the D-043 (4) cause. Make the raced adult registration settle before the AC-6 test ends (for example, keep its promise and `await Promise.allSettled([...])` after `release()`), so no write from one test lands in the next. Do not weaken the AC-5 `toEqual(before)` or the AC-6 `"timed out"` sensitivity check. Evidence: the file run 20 times at `--maxWorkers=2`, 0 failures; green CI on the exact head; master reads the diff (D-025 (5)). Exit criteria as in the C74 gate (E1 one file, test-only; E2 reviewer-quality; E3 20/20; E5 CI). When they are met, the orchestrator records the conversion without calling master | Blocks the next story merge to `master` after #102 |
+| C79 | developer (SEC-R2-01, SEC-R2-02/QLT-09, QLT-10 optional; with #106); solution-architect (STD-09/QLT-11, SEC-R2-03, STD-06); reviewer-security (confirm) | `tests/config/session-zone-guard.test.ts`, `tests/acceptance/nut-149/oracle.ts`; architecture §5.3 rule 2, C44 rule; [#112](https://github.com/sankumar76/Nutrelia-App/issues/112) | As in #112. No fixture removed and no pattern narrowed | Sprint 2 close (before the Sprint 2 CR package); not merge-blocking |
+
+**Risks registered:** none new. RISK-018 applies to M4. RISK-016 note: the shared machine produced the G5 timeouts again.
+**Decisions recorded:** D-043.
+**Posted:** Jira NUT-149 comment 15328; PR #102 comment 7754714381; tech-debt [#112](https://github.com/sankumar76/Nutrelia-App/issues/112).
+
+**Rationale:**
+- Every mandatory item passes. All reviewers approve; the one Major is fixed and confirmed by all three reviewers who raised it; QA accepts with independent oracles on the exact head; CI is green on the head that merges.
+- The deferred items are defence-in-depth gaps in a static guard against deliberate code, and #112 tracks them with an owner and a date. Holding the C41 enabler would hold the NUT-97 gate and NUT-98.
+- The one red run is in another story's test, is not caused by this diff, and has a plausible test-isolation cause. D-023 (1) treats it as it treated #99: it blocks the next merge, not this one.
+
+---
+
+## Governance record (no gate) — conditions register additions and the C73 closure rule — 2026-12-15
+
+- **Recorded by:** master, as the product-owner (consistency-report 8.7.4, 8.8, 8.11.1) and the product-manager (PRD v0.10 §12.1) asked. **Decisions:** D-044, D-045. These are not gate decisions. The orchestrator transcribes the rows into the `project-state.md` register (this record does not edit it).
+
+| # | Owner agent | Artefact | Required change | Due gate |
+|---|-------------|----------|-----------------|----------|
+| C75 | product-owner → scrum-master | The first story with a diary-writing action | An AC that the action calls `requireVerifiedUser`, plus the end-to-end `EMAIL_UNVERIFIED` test (8.7.3) | That story's Ready (DoR) |
+| C76 | product-manager (N, privacy-page line) → product-owner (story) | PRD; EPIC-02 data-rights wave | Decide N for deleting never-verified accounts with their profile rows; then write the story (no Jira story before N) | N by Sprint 3 planning; hard limit G8 (NFR-14 fact list) |
+| C77 | product-owner with product-manager | NUT-171 or a Settings item | Decide the home of "Change my email" for an unverified account (ux-spec 4.9.1 gap) | C8 checkpoint, Thu 17 Dec |
+| C80 | Santhosh (product-manager / orchestrator ask); product-owner (fallback) | NUT-115 AC-8, AC-11, AC-12; ux-spec 4.6.1 | Confirm or decline A-PO-115 (landscape touch 16 px and the 8.10 padding rule). If he declines, apply the D-044 (4) fallback | Sprint 2 CR at the latest |
+| C81 | Santhosh | Privacy page, consent notice, health disclaimer; `CONSENT_VERSION` | PRD 12.1 (b) 3: written approval of the wording, draft notices removed, `CONSENT_VERSION` bumped | Before any public launch. **At G8:** met, or the release is confirmed invite-only |
+
+**C73 update (D-045 (1)):** closes when #110 is squash-merged with F2 conforming (QLT-01 Major fixed) **and** architecture ≥ v1.0.17 is on `master` (docs-only PR `docs/NUT-1-design-sync`, D-045 (2)). At closure, the F4 implementation (NUT-116 AC-6), SEC-03, SEC-04, the F5 tests-tree line, and SEC-01/QLT-02 if they are not fixed in #110, transfer to C54 (c) under its existing hard stop.
+
+**Posted:** Jira NUT-1 comment 15329; PR #110 comment 7754721826 (QLT-01 severity).
