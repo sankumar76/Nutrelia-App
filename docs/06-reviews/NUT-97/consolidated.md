@@ -65,3 +65,33 @@ Extra items for the fix pass:
 - PRF-02 did not reproduce as a measurable cost at 20 000 rows (report §6). Fix item #2 still stands: it caps the work at limit+1 and is cheap.
 
 Re-review scope: quality, performance, a standards and security delta, and QA re-test (all three defects, the markers removed, full regression on all three engines). The gate states that HS-6 continues (C70) and covers SEC-05.
+
+## Round 2 (added by the orchestrator, 2026-12-16)
+
+Head reviewed: `075bebe` (delta from `34ea7a6`). CI 49706162937 green.
+
+| Source | Verdict |
+|---|---|
+| reviewer-standards (`standards-r2.md`, aea38d6) | APPROVE WITH COMMENTS: 4 Minor, 4 Info; STD-07 (c) deferral accepted |
+| reviewer-quality (`quality-r2.md`, 75bdc41) | APPROVE WITH COMMENTS: 2 Minor, 2 Info; DEF-030/031/032 fixed correctly |
+| reviewer-performance (`performance-r2.md`, fd77775) | **REQUEST CHANGES**: PRF-02 reopened, Major; PRF-03 rebuttal accepted |
+| reviewer-security (`security-r2.md`, 450a261) | APPROVE WITH COMMENTS: 0 Minor, 3 Info; `.gitleaksignore` entry correct; SEC-05 and C70 for master |
+| QA round 2 | running on `075bebe` |
+| solution-architect | v1.0.22 (a453a55): `auth.throttle.fault` accepted as built and in the §9.3 catalogue; covers QLT-13 (architecture half) and STD-18 |
+
+### Fix list for the developer (round 2, one small pass)
+
+| # | ID | Sev | Where | Fix |
+|---|---|---|---|---|
+| 21 | PRF-02 (reopened) | **Major** | `src/server/repositories/auth-attempt-repository.ts:43-44` | Add `orderBy: { attemptedAt: "desc" }` to the capped count, so the key index serves it (no `ORDER BY id`). The counted rows and the decision are unchanged. Add one integration assertion on the recorded SQL (`tests/support/sql-recorder.ts`) that the count orders by the attempt time and not by `id`. |
+| 22 | QLT-12 | Minor | `src/components/auth/use-login-form.ts:50-55, 74-75` | Treat the Show password toggle as part of the password field when the lock engages, so focus moves to User ID instead of dropping to the page body. Add a focus assertion in your own test, and tell QA so it can extend AC1-14. |
+| 23 | SEC-09 | Info (cheap) | `src/server/config/env-schema.ts` `isHostedEnv` | `HOSTED[appEnv] !== false`, so an unknown value fails closed. Add the doc comment (STD-20). |
+| 24 | STD-19 | Minor | `tests/integration/rate-limit.test.ts` (423 lines) | Split it under 400 lines, with no test change. |
+| 25 | STD-17 | Minor | `loginUser`, `parseEnv`, `useLoginForm`, `password-field.tsx:65/87` | Split where cheap; otherwise add the inline justification §1 asks for. |
+| 26 | SEC-11 | Info | PR #100 body | Correct "16 different characters" to 8 for the AC18-05 fixture. Rewrite the body from a file. |
+
+Not in this pass: STD-21..24, QLT-14 (share `normaliseIdentifier()` next time), PRF-04/06/07/08/09 (routed or carried), PRF-03 (rebuttal accepted by performance; master to rule).
+For QA: count both `auth.throttle.failed` and `auth.throttle.fault` in AC4-06 and X-04 (QLT-13); add the sustained-flood shape to the §6 note (performance).
+For master at the gate: PRF-03 ruling; C70 (HS-6 continues); SEC-05 (extend HS-6 and RISK-022 to sign-up); QLT-15 (check the Preview `BETTER_AUTH_SECRET` against the new strength rule at AC-20).
+
+Re-review scope: performance (PRF-02) and quality (QLT-12) delta, plus QA re-verification.
