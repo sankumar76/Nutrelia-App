@@ -115,18 +115,62 @@ Counts: Sev-1 0, Sev-2 1, Sev-3 2, Sev-4 0. Files in `docs/07-qa/defects/DEF-030
 
 ---
 
-## Round 2 (interim, paused before completion)
+## Round 2 (paused; results so far)
 
-Status: PAUSED by the orchestrator at the user's request. No recommendation is given yet; the verdict is still the round 1 REJECT until the remaining checks below are run.
-Branch head tested: 075bebe (developer round 1 fixes plus master 98a79b4). QA head: 2a15b28 (adds one QLT-04 case).
+Status: PAUSED by the orchestrator on the user's instruction before the last legs. Recommendation: **ACCEPT, conditional**. All 20 ACs and the three round 1 defects are verified on the engines run so far, but the full default-run e2e suite on Firefox and WebKit at the final head (D-022 (1)) has not been run yet. Master's G7 needs those two legs before ACCEPT stands.
 
-Verified on 075bebe (Vitest, one worker, real database):
-- Review of the developer's changes to three QA pins: AC12-05 and AC12-08 (source-scans) follow the renamed code (`isHostedEnv`, `recordAndCount`) and still assert that the hosted decision depends on APP_ENV only and that exactly one reservation insert exists, for the GLOBAL key; AC18-05 uses an 8-character cycling secret instead of a repeated single character (SEC-02), and the 31/32/33 boundary is unchanged. Intent preserved, not weakened.
-- No `it.fails` / `test.fail` markers remain in `tests/integration/qa-nut-97-*` or `e2e/nut-97-qa-*`.
-- Seven QA files (acceptance nut-97 plus login, signup, hosted, concurrency integration): 7 files, 239 tests, 239 pass, 229.6 s. This includes DEF-030 (AC4-06) and DEF-032 (QLT-03 case) now passing as normal tests, so both are verified fixed.
-- Added a QLT-04 case: every APP_ENV value is classified, and only local and ci are not hosted (39/39 pass in the env file).
+Heads: developer 075bebe (round 1 fixes), then 7d553f2 (fixes 21 to 25) merged with master 3def068 as ab95635. QA head cee6011 (adds test changes only; src, config and migrations equal ab95635).
+CI on my final head cee6011: run 49810469760, success (security, quality, e2e chromium 1/2 and 2/2). That run is the Chromium leg of the full suite. Earlier runs: 49741197491 on ab95635 and 49765857478 on dd329e7, both success.
 
-Not yet done:
-- DEF-031 Playwright cases (AC1-14, AC19-04, AC15-04) and the full e2e on three engines (needs a fresh build at the new head; the build was queued and cancelled on pause).
-- Full unit regression with one worker (started, stopped on pause; one NUT-12 AC1-11 timeout seen under machine load, as in round 1).
-- Delta check of the developer's round 2 fix pass (items 21 to 26), CI run on the final QA head, AC-20 / mergeability confirmation, report finalisation, closing NUT-168/169/170 and #107/#108/#109.
+### Defects
+
+| Defect | Result | Evidence |
+|---|---|---|
+| DEF-030 (Sev-2) folded identifier longer than the cap gives 500 | Fixed, verified | AC4-06 passes as a normal test (marker removed): outcome "bad", no auth.throttle.failed event. Re-run in the 26-file targeted set at ab95635, 596 of 596 |
+| DEF-031 (Sev-3) Show password not disabled / not re-hidden | Fixed, verified on 3 engines | AC1-14 (with QLT-12 focus assertion), AC1-15 (new), AC19-04, AC15-04 pass without markers. Chromium 47 of 47; Firefox 33 passed, 14 skipped; WebKit see below |
+| DEF-032 (Sev-3) hosted GLOBAL reservation stays true when the count fails | Fixed, verified | The QLT-03 case passes as a normal test, in the hosted file (239 of 239 on 075bebe) and in the 596 set |
+
+No new product defect found in round 2.
+
+### Developer edits to my three pins
+
+AC12-05 and AC12-08 (source-scans) follow the renamed code (isHostedEnv, recordAndCount) and still assert that the hosted decision depends on APP_ENV only and that exactly one reservation insert exists (the GLOBAL key). AC18-05 uses an 8-character cycling secret (a repeated single character is refused by SEC-02); the 31/32/33 boundary is unchanged. Intent preserved, nothing weakened. I added a QLT-04 case: every APP_ENV value is classified, only local and ci are not hosted (2a15b28). In 7d553f2 isHostedEnv fails closed for an unknown value (SEC-09); the QLT-04 case still passes.
+
+### Delta check of fixes 21 to 25 (7d553f2)
+
+- password-field.tsx / use-login-form.ts: focus on the Show password button counts as "in the password field", so after the lock focus moves to the User ID field (QLT-12). Verified by AC1-15 (new) and the developer spec, on all three engines; AC1-14 also asserts a disabled Show button never keeps focus.
+- auth-attempt-repository.ts: the capped count is ordered newest-first to match the key index (PRF-02). Covered by the concurrency file (index use at 50 000 rows) and rate-limit tests: pass.
+- login-service.ts: sign-in and failure outcome split into functions; behaviour covered by login-service, rate-limit and QA login files: pass.
+- env-schema.ts: invalidNames split, isHostedEnv fail-closed; ac18 file 39 of 39 plus env tests: pass.
+
+### AC verification matrix change
+
+AC-20 (NUT-149 migration present, no conflict): met. The profile migration (20261213051221_profile) is on the branch, PR #100 is MERGEABLE (mergeStateStatus UNSTABLE only while CI ran) and CI runs again on every push. All other ACs are unchanged from round 1 (pass); AC-1, AC-15 and AC-19 now pass without expected-failure markers.
+
+### Regression and e2e results (round 2)
+
+| Run | Head | Result |
+|---|---|---|
+| QA files + acceptance nut-97 (7 files), 1 worker | 075bebe | 239 of 239 pass, 229.6 s |
+| Targeted Vitest set (26 files: QA, rate-limit, src/server), 1 worker | ab95635 | 596 of 596 pass, 243 s |
+| Full unit regression, `vitest run --coverage --maxWorkers=1` | cee6011 | 177 files, 4776 passed, 1 todo, 0 failed, 1453.6 s |
+| Build (npm run build via locked3.sh) | dd329e7 | exit 0 (src equal to ab95635 and cee6011) |
+
+### Playwright, per engine (round 2, scratch DB nutrelia_e2e_nut97, 2 workers, retries 0)
+
+| Engine | Files run | Head | Result |
+|---|---|---|---|
+| Chromium | nut-97 specs (login-lockout, qa-login-locked, qa-signup-refused, qa-a11y, qa-direct-routes) | dd329e7 | 47 of 47 pass, 2.2 min |
+| Chromium | all default-run e2e files | cee6011 | CI run 49810469760, success |
+| Firefox | nut-97 specs | dd329e7 | 33 passed, 14 skipped (the designed Chromium-only database and HTTP checks), 0 failed, 6.5 min |
+| Firefox | all other default-run e2e files | - | NOT RUN at this head (round 1 full run was at src 502cd42: 1077 passed, 4 failed = 2 DEF-031 and 2 known DEF-023 timeouts) |
+| WebKit | nut-97 specs | dd329e7 | 32 passed, 14 skipped, 1 failed: AC19-04 (test defect, see below), 4.4 min |
+| WebKit | nut-97-qa-login-locked after the test fix | cee6011 | 5 passed, 3 skipped, 1.2 min |
+| WebKit | all other default-run e2e files | - | NOT RUN at this head (round 1 full run was at src 502cd42: 1057 passed, 2 failed = DEF-031) |
+
+WebKit AC19-04: first result was a failure. After Log in the second Tab on WebKit leaves the page (BODY), because WebKit does not Tab to links by default (the repository already skips for this reason in nut-15-app-shell-pages). It is a defect in my own test, not in the product: the round 1 expected-failure marker had hidden it. I changed the test (cee6011) to compare only the first stop on WebKit (the second Tab leaving the page is the no-trap proof) and kept both stops on Chromium and Firefox. Re-run alone on WebKit: pass.
+
+### Remaining before ACCEPT stands
+
+1. Full default-run e2e on Firefox and WebKit at the final head (D-022 (1)), one locked run per engine, 2 workers.
+2. Close NUT-168/169/170 and #107/#108/#109; post the Jira and PR comments (cite the CI run on the final head).
