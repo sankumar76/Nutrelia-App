@@ -1,4 +1,5 @@
 import "server-only";
+import { currentRequestId } from "./request-context";
 
 /**
  * The only fields a server log line may carry: fixed identifiers and numbers, never a message, a
@@ -13,9 +14,23 @@ export interface LogFields {
   readonly status?: number;
 }
 
-/** Writes one structured error line. The request ID joins it with the logger story (NFR-13). */
+/**
+ * One single-line JSON object. While a request is being served (`withRequestContext`) the line
+ * also carries its `requestId` (NFR-13). The ID is added last, so no caller field can replace it.
+ */
+function line(level: string, event: string, fields: LogFields): string {
+  const requestId = currentRequestId();
+  return JSON.stringify({
+    level,
+    event,
+    ...fields,
+    ...(requestId === undefined ? {} : { requestId }),
+  });
+}
+
+/** Writes one structured error line, with the request ID while a request is being served. */
 export function logError(event: string, fields: LogFields = {}): void {
-  console.error(JSON.stringify({ level: "error", event, ...fields }));
+  console.error(line("error", event, fields));
 }
 
 /**
@@ -24,10 +39,10 @@ export function logError(event: string, fields: LogFields = {}): void {
  * user ID and request ID join it with the logger story (STORY-01.08, architecture section 8).
  */
 export function logInfo(event: string, fields: LogFields = {}): void {
-  console.info(JSON.stringify({ level: "info", event, ...fields }));
+  console.info(line("info", event, fields));
 }
 
 /** A refusal worth seeing in the log (a failed log-in): not a fault, but a trail for an attack. */
 export function logWarn(event: string, fields: LogFields = {}): void {
-  console.warn(JSON.stringify({ level: "warn", event, ...fields }));
+  console.warn(line("warn", event, fields));
 }
