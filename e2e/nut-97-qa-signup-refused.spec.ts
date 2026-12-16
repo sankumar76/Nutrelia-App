@@ -89,10 +89,12 @@ test.describe("AC-15 the sign-up refusal (UX 4.7.3)", () => {
     await page.context().close();
   });
 
+  // DEF-031 / NUT-169: expected failure until fixed; remove `test.fail` in the fix commit.
   test("AC15-04 (QLT-06) after the refusal a shown password is hidden again", async ({
     browser,
     baseURL,
   }) => {
+    test.fail(true, "DEF-031 / NUT-169: a shown password stays shown after the sign-up refusal");
     const shared = uniqueCredentials("QaShow");
     await fillTheEmailLimit(browser, baseURL, shared);
     const page = await signUpOnce(

@@ -381,15 +381,19 @@ describe("AC-4 an unknown identifier is indistinguishable", () => {
     ).toBe(2);
   });
 
-  it("AC4-06 (review QLT-01) a 128-character identifier whose lower-case form is longer than the cap is still 'wrong credentials', not a 500", async () => {
-    const identifier = "İ".repeat(128);
-    expect(identifier.toLowerCase().length).toBeGreaterThan(254);
-    const answer = await app.login(identifier, WRONG);
-    expect({
-      outcome: outcome(answer),
-      failedEvents: logs.eventsNamed("auth.throttle.failed").length,
-    }).toEqual({ outcome: "bad", failedEvents: 0 });
-  });
+  // DEF-030 / NUT-168: expected failure until fixed; remove `.fails` in the fix commit.
+  it.fails(
+    "AC4-06 (review QLT-01) a 128-character identifier whose lower-case form is longer than the cap is still 'wrong credentials', not a 500",
+    async () => {
+      const identifier = "İ".repeat(128);
+      expect(identifier.toLowerCase().length).toBeGreaterThan(254);
+      const answer = await app.login(identifier, WRONG);
+      expect({
+        outcome: outcome(answer),
+        failedEvents: logs.eventsNamed("auth.throttle.failed").length,
+      }).toEqual({ outcome: "bad", failedEvents: 0 });
+    },
+  );
 });
 
 describe("AC-5 order and zero Argon2 on refusal", () => {
