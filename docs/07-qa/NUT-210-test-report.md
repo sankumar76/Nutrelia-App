@@ -26,4 +26,4 @@ The probe copy was made with `git archive` into `.claude/tmp/qa210-clone` (allow
 DEF-034 (Sev-4, test flake): fixed by this PR, verified here. Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 0 open.
 
 ## CI
-(final head and run id added below after the push)
+CI on the QA head is recorded in the NUT-210 and PR #115 comments (a commit that wrote the run id here would itself be a new head). Run 49698595001 on `44945da`, the head before this line was reworded: success (quality, security, e2e chromium 1-2/2).
