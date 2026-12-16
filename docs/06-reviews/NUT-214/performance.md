@@ -39,11 +39,11 @@ Worktree `wt-s2-dev1` at 103e774, 1 worker (`--maxWorkers=1 --no-file-parallelis
 ## Cost analysis
 Estimates are marked; measured figures are from the table above.
 
-1. **AST passes per boot module.** `importerProblems` (`tests/support/sentry-boot.ts:84-97`) calls `processProblems`
+1. **AST passes per boot module.** `importerProblems` (`tests/support/sentry-boot.ts:81-96`) calls `processProblems`
    only when `isBootModule && references.length > 0`. `BOOT_MODULES` holds one path, so in the real-repo scan it is one
    walk of one 23-line file: 63 nodes, about 0.1 ms measured. Cost is O(n) in the file's nodes (plus O(depth) per
    `isAssignedTo` climb, bounded by `writtenThrough`); no cost scales with repository size. `isAssignedTo` was added
-   to the `getEnv` loop in `isBoundFromEnvModule` (`sentry-boot-env.ts:182`) but runs only on identifiers named `getEnv`.
+   to the `getEnv` loop in `isBoundFromEnvModule` (`sentry-boot-env.ts:198`) but runs only on identifiers named `getEnv`.
 2. **AST passes per test.** Each must-fail case runs `sentryContractProblems` once on a 2-file fixture (compliant init
    file plus a boot file). Parsing both is about 0.2 to 0.5 ms (measured, warm). The 9 ms median per case is vitest
    per-test overhead, `expect(...).toContainEqual(stringMatching)` and cold JIT, not AST work (estimate: AST under 10%
@@ -52,7 +52,7 @@ Estimates are marked; measured figures are from the table above.
 3. **Duplicated parsing.** None in the new rule code: `processProblems` receives `entry.tree` from `scanSources`; it does
    not re-read or re-parse. In tests, the compliant init file is re-parsed per case because `makeRepository` builds a
    fresh snapshot; at 0.12 ms that is not worth a cache. The two "names the line" tests call `sentryContractProblems`
-   twice on one fixture (`sentry-contract-process.test.ts:176-181`, `-const.test.ts:136-143`), about 20 ms in all, fine.
+   twice on one fixture (`sentry-contract-process.test.ts:151-160`, `-const.test.ts:140-148`), about 20 ms in all, fine.
    Case tables are lazy (`boot(...)` returns a closure), so nothing is built at collection time.
 4. **Memory.** About 100 short-lived ASTs per file, none retained; no module-level caches, listeners or timers added.
 5. **`npm test` wall time.** Added work is about 1.2 s of test time plus the per-file import and transform cost of
@@ -73,14 +73,14 @@ Estimates are marked; measured figures are from the table above.
 | ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
 |----|----------|-----------|-----------------|-------|--------|---------------|
 | PRF-01 | Info | `tests/config/sentry-contract-process.test.ts`, `tests/config/sentry-contract-const.test.ts` (new files) | §9.2 CI budget (`quality`) | Each new test file pays the per-file import and transform cost of `typescript` (vitest isolates modules per file), about 0.7 to 1.5 s of worker CPU each, more than the const file's own 0.23 s of tests | About 1.5 to 3 s of worker CPU (estimate); not visible in the CI run (`npm test` 104 s vs 105 s / 133 s) | None required. The split is driven by the 400-line limit. For the next Sentry contract story: add cases to an existing file where it stays under 400 lines rather than opening a new file for under 20 cases. Watch the `quality` band at the sprint regression as usual |
-| PRF-02 | Info | `tests/support/sentry-boot-process.ts:48` | none (cold path) | `bindings()` materialises every node into an array (`[...descendants(tree)].filter(...)`), and `descendants` is a recursive generator with `yield*` (O(n x depth) delegation) | 0.10 ms for the real 63-node file; bounded to one boot module. No measurable effect | None needed. If the file ever grows, replace the spread with a `for...of` that collects matches, so no intermediate array is built |
+| PRF-02 | Info | `tests/support/sentry-boot-process.ts:41` | none (cold path) | `bindings()` materialises every node into an array (`[...descendants(tree)].filter(...)`), and `descendants` is a recursive generator with `yield*` (O(n x depth) delegation) | 0.10 ms for the real 63-node file; bounded to one boot module. No measurable effect | None needed. If the file ever grows, replace the spread with a `for...of` that collects matches, so no intermediate array is built |
 
 ## Previous Findings (re-review only)
 Not applicable (round 1).
 
 ## Issues for other roles
 - reviewer-quality (observation, not a performance matter): `importerProblems` runs `processProblems` only when the
-  boot module references the init file (`sentry-boot.ts:90`). A boot module that binds `process` but has no reference
+  boot module references the init file (`sentry-boot.ts:86`). A boot module that binds `process` but has no reference
   to the init file is not reported with PROCESS. Confirm that this matches the T4 v1.0.23 wording.
 
 ## Hand-off
