@@ -561,17 +561,27 @@ test.describe("Inter, no third party, scales", () => {
         const weights = new Set<string>();
         const offenders: string[] = [];
         let fields = 0;
+        const NOT_FIELD_TYPES = [
+          "checkbox",
+          "radio",
+          "hidden",
+          "range",
+          "color",
+          "file",
+          "button",
+          "submit",
+          "reset",
+          "image",
+        ];
         for (const element of document.querySelectorAll("main *")) {
           const own = [...element.childNodes].some(
             (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
           );
-          // Only inputs that take typed or picked text are fields; the hidden input of a checkbox
-          // or radio has a value too ("on") but no field text.
+          // The hidden input of a checkbox or radio has a value too ("on") but no field text. These
+          // types carry none, so every other input type stays a field and stays pinned.
           const isField =
             element instanceof HTMLInputElement &&
-            ["text", "email", "password", "search", "tel", "url", "number", "date"].includes(
-              element.type,
-            ) &&
+            !NOT_FIELD_TYPES.includes(element.type) &&
             element.value !== "";
           if (!own && !isField) continue;
           const css = getComputedStyle(element);

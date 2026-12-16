@@ -22,8 +22,8 @@ describe("AC-1: design tokens in globals.css", () => {
     const stray: string[] = [];
     for (const name of Object.keys(EXPECTED)) {
       const paths = tokens.occurrences.get(name) ?? [];
-      // --tap and --fs-input are the tokens that change with the viewport (UX sections 4.1 and 4.6:
-      // 768 px; --fs-input also on a short touch screen, 4.6.1). Nothing else may.
+      // --tap, --fs-input and --field-py are the tokens that change with the viewport (UX sections
+      // 4.1 and 4.6: 768 px; the two field tokens also on a short touch screen, 4.6.1). Nothing else may.
       const allowed =
         name === "--tap"
           ? [":root", "@media (min-width: 768px) > :root"]
@@ -33,7 +33,9 @@ describe("AC-1: design tokens in globals.css", () => {
                 "@media (min-width: 768px) > :root",
                 "@media (pointer: coarse) and (max-height: 500px) > :root",
               ]
-            : [":root", ".dark"];
+            : name === "--field-py"
+              ? [":root", "@media (pointer: coarse) and (max-height: 500px) > :root"]
+              : [":root", ".dark"];
       for (const path of paths) if (!allowed.includes(path)) stray.push(`${name} in ${path}`);
       if (paths.filter((path) => path === ":root").length !== 1)
         stray.push(`${name} not once in :root`);

@@ -26,6 +26,7 @@ export const LIGHT: Readonly<Record<string, string>> = {
   "--radius-full": "999px",
   "--tap": "44px",
   "--fs-input": "16px",
+  "--field-py": "var(--s2)",
   "--shadow": "0 4px 24px rgba(15, 23, 42, 0.08)",
   "--blur": "blur(12px)",
   "--bg": "#f6f8fb",

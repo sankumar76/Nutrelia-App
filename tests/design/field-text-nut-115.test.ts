@@ -69,7 +69,8 @@ describe("--fs-input in globals.css (AC-1, AC-2, AC-11)", () => {
   it("the condition is spelled once in the stylesheet", () => {
     const code = stripComments(css);
     expect(code.match(/pointer:\s*coarse/g)).toHaveLength(1);
-    expect(code.match(/max-height/g)).toHaveLength(1);
+    // The media condition only: a `max-height` property (a dialog, a toast) is not a copy of it.
+    expect(code.match(/@media[^{]*max-height/g)).toHaveLength(1);
   });
 });
 

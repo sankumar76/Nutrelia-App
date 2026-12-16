@@ -21,18 +21,31 @@ const FIELD_COMPONENTS = [
   { file: "input-group.tsx", slot: "input-group-control" },
 ] as const;
 
+/** Shared components that already apply `field-text`, so a control built on one inherits it. */
+const COMPOSED_FROM = ["Input", "Textarea"];
+
 /** `true` when the control with this `data-slot` in `source` follows the pattern. */
 function followsFieldTextPattern(source: string, slot: string): boolean {
-  const slotAt = source.indexOf(`data-slot="${slot}"`);
+  const marker = `data-slot="${slot}"`;
+  let slotAt = source.indexOf(marker);
   if (slotAt === -1) return false;
-  // The control's own element: from its slot to the end of its tag.
-  const control = source.slice(slotAt, source.indexOf("/>", slotAt));
-  const names = control.split(/[\s"'`,()]+/);
-  // `file:text-sm` is the file-picker button, not typed text.
-  const forbidden = names.filter(
-    (name) => !name.startsWith("file:") && /^(?:[\w-]+:)*text-(?:sm|base)$/.test(name),
-  );
-  return names.includes("field-text") && forbidden.length === 0;
+  // A slot can mark several controls (InputGroupInput and InputGroupTextarea share one): all must pass.
+  while (slotAt !== -1) {
+    const tagStart = source.lastIndexOf("<", slotAt);
+    const tag = /^<([A-Za-z][\w.]*)/.exec(source.slice(tagStart, slotAt))?.[1] ?? "";
+    // The control's own element: from its slot to the end of its tag.
+    const control = source.slice(slotAt, source.indexOf("/>", slotAt));
+    const names = control.split(/[\s"'`,()]+/);
+    // `file:text-sm` is the file-picker button, not typed text.
+    const forbidden = names.filter(
+      (name) => !name.startsWith("file:") && /^(?:[\w-]+:)*text-(?:sm|base)$/.test(name),
+    );
+    // Built on the shared Input or Textarea, the control gets field-text from them (AC-9: one place).
+    const inherits = COMPOSED_FROM.includes(tag);
+    if ((!inherits && !names.includes("field-text")) || forbidden.length > 0) return false;
+    slotAt = source.indexOf(marker, slotAt + marker.length);
+  }
+  return true;
 }
 
 describe("shared field components follow the field-text pattern (NUT-115 AC-4, AC-9)", () => {
@@ -55,5 +68,20 @@ describe("shared field components follow the field-text pattern (NUT-115 AC-4, A
     expect(followsFieldTextPattern(small, "textarea")).toBe(false);
     expect(followsFieldTextPattern(base, "select-trigger")).toBe(false);
     expect(followsFieldTextPattern(none, "textarea")).toBe(false);
+  });
+
+  it("accepts a control built on the shared Input or Textarea, and still checks every control in the slot", () => {
+    const group = [
+      '<Input data-slot="input-group-control" className={cn("flex-1", className)} {...props} />',
+      '<Textarea data-slot="input-group-control" className={cn("flex-1", className)} {...props} />',
+    ].join("\n");
+    const oneBad = [
+      '<Input data-slot="input-group-control" className="flex-1" />',
+      '<textarea data-slot="input-group-control" className="text-sm" />',
+    ].join("\n");
+    const composedButSmall = '<Input data-slot="input-group-control" className="text-sm" />';
+    expect(followsFieldTextPattern(group, "input-group-control")).toBe(true);
+    expect(followsFieldTextPattern(oneBad, "input-group-control")).toBe(false);
+    expect(followsFieldTextPattern(composedButSmall, "input-group-control")).toBe(false);
   });
 });
