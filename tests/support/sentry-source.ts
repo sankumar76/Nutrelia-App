@@ -106,6 +106,51 @@ export function moduleReferences(sourceFile: ts.SourceFile): ModuleReference[] {
   return references;
 }
 
+const SENTRY_NAME = /^@sentry(-internal)?\/[\w.-]*(\/\S*)?$/;
+
+/** True when `literal` is the module name of a static `import`, or one that the reference kinds already report. */
+function isReportedElsewhere(literal: ts.Node): boolean {
+  const parent = literal.parent;
+  if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent)) return true;
+  if (ts.isExternalModuleReference(parent) || isImportTypeArgument(parent)) return true;
+  return (
+    ts.isCallExpression(parent) &&
+    parent.arguments[0] === literal &&
+    (parent.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isIdentifier(parent.expression) && parent.expression.text === "require"))
+  );
+}
+
+function isImportTypeArgument(node: ts.Node): boolean {
+  return ts.isLiteralTypeNode(node) && ts.isImportTypeNode(node.parent);
+}
+
+function isLiteralText(node: ts.Node): node is ts.StringLiteralLike | ts.TemplateLiteralToken {
+  return (
+    ts.isStringLiteralLike(node) ||
+    ts.isTemplateHead(node) ||
+    ts.isTemplateMiddle(node) ||
+    ts.isTemplateTail(node)
+  );
+}
+
+export interface StrayName {
+  readonly name: string;
+  readonly line: number;
+}
+
+/**
+ * Sentry module names written anywhere but a static `import` (SEC-01): `createRequire(url)("@sentry/x")`,
+ * `module.require("@sentry/x")`, `require.call(null, "@sentry/x")`, `"@sentry/" + "nextjs"`. A name that the
+ * reference kinds already report (`require`, `import()`, `export … from`) is left to them.
+ */
+export function strayModuleNames(sourceFile: ts.SourceFile): StrayName[] {
+  return [...descendants(sourceFile)]
+    .filter(isLiteralText)
+    .filter((node) => SENTRY_NAME.test(node.text) && !isReportedElsewhere(node))
+    .map((node) => ({ name: node.text, line: lineOf(sourceFile, node) }));
+}
+
 /** The references that name a Sentry module. */
 export function sentryReferences(references: ReadonlyArray<ModuleReference>): ModuleReference[] {
   return references.filter((reference) => SENTRY_MODULE.test(reference.module));

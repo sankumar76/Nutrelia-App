@@ -157,7 +157,6 @@ describe("T5 spotlight and debug (S6, v1.0.17): an explicit false beats the envi
 
   it.each([
     ["the two options", SAFE_FLAGS],
-    ["the options as quoted keys", '"spotlight": false,\n  "debug": false,'],
     ["the options in the other order", "debug: false,\n  spotlight: false,"],
   ])("accepts %s", (_title, tail) => {
     expect(sentryContractProblems(flags(tail)())).toEqual([]);
@@ -225,5 +224,40 @@ describe("T6 beforeSend (S4): scrubSentryEvent, from the allow-list module", () 
   it("accepts the relative path to the allow-list module", () => {
     const relative = IMPORTS.replace("@/server/log/sentry-scrub", "./server/log/sentry-scrub");
     expect(sentryContractProblems(hook(BEFORE_SEND, relative)())).toEqual([]);
+  });
+});
+
+describe("T5 top-level keys (S3, SEC-04): an allow-list", () => {
+  const WITH = `${DATA_COLLECTION}\n  ${BEFORE_SEND}`;
+  const extra = (text: string) => () => repositoryWith(makeInitFile(`${WITH}\n  ${text}`));
+
+  expectEveryCaseToFail([
+    ["a custom transport", extra("transport: makeTransport,"), "T5"],
+    ["a tunnel", extra('tunnel: "https://example.invalid/t",'), "T5"],
+    ["integrations", extra("integrations: [],"), "T5"],
+    ["a function for integrations", extra("integrations: (defaults) => defaults,"), "T5"],
+    ["defaultIntegrations", extra("defaultIntegrations: false,"), "T5"],
+    ["beforeSendTransaction", extra("beforeSendTransaction: keep,"), "T5"],
+    ["beforeBreadcrumb", extra("beforeBreadcrumb: keep,"), "T5"],
+    ["a key that a later SDK might add", extra("newSdkOption: true,"), "T5"],
+    ["a quoted key for an allowed name", extra('"environment": "x",'), "T5"],
+    ["a numeric key", extra("1: true,"), "T5"],
+    ["environment given twice", extra('environment: "a", environment: "b",'), "T5"],
+    ["a getter for a refused key", extra("get transport() { return makeTransport; },"), "T5"],
+  ]);
+
+  it("names the refused key and the allowed ones", () => {
+    const problems = sentryContractProblems(extra("transport: makeTransport,")());
+    expect(problems.join("\n")).toMatch(
+      /"transport" is not an allowed init option \(allowed: dsn, dataCollection/,
+    );
+  });
+
+  it.each([
+    ["environment", "environment: process.env.APP_ENV,"],
+    ["release", "release: process.env.VERCEL_GIT_COMMIT_SHA,"],
+    ["both", "environment: process.env.APP_ENV,\n  release: process.env.VERCEL_GIT_COMMIT_SHA,"],
+  ])("accepts %s", (_title, text) => {
+    expect(sentryContractProblems(extra(text)())).toEqual([]);
   });
 });

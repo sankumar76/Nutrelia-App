@@ -148,12 +148,27 @@ describe("C73-T5: the S3 block, spotlight false and debug false in every init", 
     ).toBeGreaterThan(0);
   });
 
-  it("accepts key order changes, benign extra options, quoted keys and a parenthesised literal", () => {
+  // v1.0.20 (SEC-04): a quoted key is refused. This replaces the old "quoted keys are accepted" case.
+  it("fails quoted keys for the S6 flags", () => {
     const source = [
       HEADER,
       "init(({",
       '  "debug": false,',
       '  "spotlight": false,',
+      "  beforeSend: scrubSentryEvent,",
+      `  ${DATA_COLLECTION},`,
+      "  dsn: process.env.SENTRY_DSN,",
+      "}));",
+    ].join("\n");
+    expectRuleOn(repoWithInit(source), "T5", INIT_PATH);
+  });
+
+  it("accepts key order changes, the optional environment and release, and a parenthesised literal", () => {
+    const source = [
+      HEADER,
+      "init(({",
+      "  debug: false,",
+      "  spotlight: false,",
       "  environment: process.env.APP_ENV,",
       "  release: process.env.VERCEL_GIT_COMMIT_SHA,",
       "  beforeSend: scrubSentryEvent,",

@@ -40,11 +40,22 @@ export const RULE = {
 export const NEXTJS = "@sentry/nextjs";
 export const INIT_FILE = "src/sentry.server.config.ts";
 export const INSTRUMENTATION_FILE = "src/instrumentation.ts";
+/** The modules that may reach the init file: the one that exports `register`, or its node-only helper. */
+export const BOOT_MODULES: ReadonlyArray<string> = [
+  INSTRUMENTATION_FILE,
+  "src/instrumentation-node.ts",
+];
 export const RUNTIME_PROOF_PATH = "tests/integration/sentry-envelope.test.ts";
 
-/** Files that cannot matter to the tripwire are not parsed: a cheap text test comes first. */
+/**
+ * Files that cannot matter to the tripwire are not parsed: a cheap text test comes first. A
+ * backslash always makes a file worth parsing, because an escape (`"\u0040sentry/nextjs"`, a line
+ * continuation) can spell a module name that the raw text does not show (QLT-02).
+ */
 export function worthParsing(names: ReadonlyArray<string>): RegExp {
-  return new RegExp(["@sentry", String.raw`sentry\.server\.config`, ...names].join("|"));
+  return new RegExp(
+    ["@sentry", String.raw`sentry\.server\.config`, String.raw`\\`, ...names].join("|"),
+  );
 }
 
 /** One message per problem: the rule, the file (and line), the detail, and where the contract is. */

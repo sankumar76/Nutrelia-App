@@ -1,6 +1,6 @@
 import { RULE, formatProblem, type ScannedFile } from "./sentry-contract-core";
 import { initCalls } from "./sentry-init";
-import { lineOf, nameHits, namespaceUses } from "./sentry-source";
+import { lineOf, nameHits, namespaceUses, strayModuleNames } from "./sentry-source";
 
 // Rule T7 of the Sentry contract tripwire: forbidden option names and the import allow-list
 // (architecture section 8 "Sentry contract", S2, S3, S5 and S6). Test-only code.
@@ -59,6 +59,16 @@ export function importProblems(entry: ScannedFile): string[] {
         file.path,
         `a ${reference.kind} of "${reference.module}" is not allowed; use a static named import`,
         lineOf(tree, reference.node),
+      ),
+    );
+  }
+  for (const stray of strayModuleNames(tree)) {
+    found.push(
+      formatProblem(
+        RULE.names,
+        file.path,
+        `"${stray.name}" may be named only in a static import, not in a call, a concatenation or a template`,
+        stray.line,
       ),
     );
   }

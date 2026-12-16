@@ -5,7 +5,7 @@ import type { SourceFile } from "./sentry-source";
 // No fixture holds a real DSN, key or personal data.
 
 export const SERVER_CONFIG = "src/sentry.server.config.ts";
-export const INSTRUMENTATION = "src/instrumentation.ts";
+export const INSTRUMENTATION_PATH = "src/instrumentation.ts";
 export const IMPORTS = [
   'import { init, type ExhaustiveDataCollection } from "@sentry/nextjs";',
   'import { scrubSentryEvent } from "@/server/log/sentry-scrub";',
@@ -51,14 +51,28 @@ export function makeInitFile(body: string, options: InitFileOptions = {}): Sourc
   return makeFile(path, `${imports}\n\ninit({ dsn: env.sentryDsn, ${body}\n  ${tail} });\n`);
 }
 
+/** The compliant `init` argument body (S3 block, S4 hook); the S6 flags follow it in `makeInitFile`. */
+export const COMPLIANT_BODY = `${DATA_COLLECTION}\n  ${BEFORE_SEND}`;
+
 /** The contract's `init`: the one call that every other fixture departs from. */
-export const COMPLIANT = makeInitFile(`${DATA_COLLECTION}\n  ${BEFORE_SEND}`);
+export const COMPLIANT = makeInitFile(COMPLIANT_BODY);
+
+/** The contract's `init(...)` statement alone, without its imports: a second copy of it is a second init. */
+export const COMPLIANT_CALL = COMPLIANT.source.slice(COMPLIANT.source.indexOf("init({"));
+
+/** The boot function as the contract has it: guard, environment check, then a dynamic import. */
+export const BOOT_BODY = [
+  "export async function register() {",
+  '  if (process.env.NEXT_RUNTIME === "nodejs") {',
+  "    getEnv();",
+  '    await import("./sentry.server.config");',
+  "  }",
+  "}",
+  "",
+].join("\n");
 
 /** `src/instrumentation.ts` as the contract has it: the one importer of the init file. */
-export const INSTRUMENTATION_FILE = makeFile(
-  INSTRUMENTATION,
-  'export async function register() {\n  await import("./sentry.server.config");\n}\n',
-);
+export const INSTRUMENTATION_SOURCE = makeFile(INSTRUMENTATION_PATH, BOOT_BODY);
 
 export function makeRepository(overrides: Partial<Repository> = {}): Repository {
   return {

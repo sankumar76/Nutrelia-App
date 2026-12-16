@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { sentryContractProblems } from "../support/sentry-contract";
 import { expectEveryCaseToFail, expectProblem, type Case } from "../support/sentry-assertions";
 import {
-  BEFORE_SEND,
   COMPLIANT,
-  DATA_COLLECTION,
+  COMPLIANT_BODY,
+  COMPLIANT_CALL,
   IMPORTS,
-  INSTRUMENTATION_FILE,
+  INSTRUMENTATION_SOURCE,
   SERVER_CONFIG,
   addFiles,
   makeFile,
@@ -23,10 +23,9 @@ import {
 const START = "src/lib/start.ts";
 const NAMED = 'import { init } from "@sentry/nextjs";';
 const NAMESPACE = 'import * as Sentry from "@sentry/nextjs";';
-const BODY = `${DATA_COLLECTION}\n  ${BEFORE_SEND}`;
 
 describe("T4 one init, in one file", () => {
-  const compliantAt = (path: string) => () => addFiles(makeInitFile(BODY, { path }));
+  const compliantAt = (path: string) => () => addFiles(makeInitFile(COMPLIANT_BODY, { path }));
 
   expectEveryCaseToFail([
     [
@@ -39,13 +38,7 @@ describe("T4 one init, in one file", () => {
     ],
     [
       "a second compliant init in the same file",
-      () =>
-        repositoryWith(
-          makeFile(
-            SERVER_CONFIG,
-            `${COMPLIANT.source}\n${COMPLIANT.source.split("\n").slice(3).join("\n")}`,
-          ),
-        ),
+      () => repositoryWith(makeFile(SERVER_CONFIG, `${COMPLIANT.source}\n${COMPLIANT_CALL}`)),
       "T4",
     ],
     ["a compliant init in another src file", compliantAt("src/lib/sentry.ts"), "T4"],
@@ -103,13 +96,13 @@ describe("T4 one init, in one file", () => {
   });
 
   it("passes the contract's single init, with instrumentation.ts as its importer", () => {
-    expect(sentryContractProblems(addFiles(INSTRUMENTATION_FILE))).toEqual([]);
+    expect(sentryContractProblems(addFiles(INSTRUMENTATION_SOURCE))).toEqual([]);
   });
 });
 
 describe("T4 the init file is imported only by src/instrumentation.ts", () => {
   const importer = (path: string, text: string) => () =>
-    addFiles(INSTRUMENTATION_FILE, makeFile(path, text));
+    addFiles(INSTRUMENTATION_SOURCE, makeFile(path, text));
 
   const cases: Case[] = [
     ["a relative import", importer("src/app/x.ts", 'import "./../sentry.server.config";'), "T4"],
@@ -148,15 +141,13 @@ describe("T4 the init file is imported only by src/instrumentation.ts", () => {
   ];
   expectEveryCaseToFail(cases);
 
-  it("lets instrumentation.ts import it, statically or dynamically", () => {
-    const staticImport = makeFile(INSTRUMENTATION_FILE.path, 'import "./sentry.server.config";');
-    expect(sentryContractProblems(addFiles(staticImport))).toEqual([]);
-    expect(sentryContractProblems(addFiles(INSTRUMENTATION_FILE))).toEqual([]);
+  it("lets instrumentation.ts import it dynamically, as the contract's boot function does", () => {
+    expect(sentryContractProblems(addFiles(INSTRUMENTATION_SOURCE))).toEqual([]);
   });
 
   it("does not mistake another module with the same file name for the init file", () => {
     const other = makeFile("src/lib/x.ts", 'import "./sentry.server.config";');
-    expect(sentryContractProblems(addFiles(INSTRUMENTATION_FILE, other))).toEqual([]);
+    expect(sentryContractProblems(addFiles(INSTRUMENTATION_SOURCE, other))).toEqual([]);
   });
 });
 
@@ -290,5 +281,185 @@ describe("T4 the init argument is an object literal", () => {
       "T4",
       SERVER_CONFIG,
     );
+  });
+});
+
+describe("T4 the init file is reached only by a dynamic import in the boot function (SEC-03)", () => {
+  const boot =
+    (body: string, path = INSTRUMENTATION_SOURCE.path) =>
+    () =>
+      addFiles(makeFile(path, body));
+  const REGISTER = (inner: string) =>
+    `export async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n${inner}\n  }\n}`;
+  const IMPORT = '    await import("./sentry.server.config");';
+
+  expectEveryCaseToFail([
+    [
+      "a static import",
+      boot('import "./sentry.server.config";\nexport async function register() {}'),
+      "T4",
+    ],
+    [
+      "a static named import",
+      boot('import * as config from "./sentry.server.config";\nexport const c = config;'),
+      "T4",
+    ],
+    ["a require inside register", boot(REGISTER('    require("./sentry.server.config");')), "T4"],
+    ["a dynamic import at module level", boot('await import("./sentry.server.config");'), "T4"],
+    ["a dynamic import before getEnv()", boot(REGISTER(`${IMPORT}\n    getEnv();`)), "T4"],
+    ["a dynamic import with no getEnv() at all", boot(REGISTER(IMPORT)), "T4"],
+    [
+      "a dynamic import outside the nodejs branch",
+      boot(`export async function register() {\n  getEnv();\n${IMPORT}\n}`),
+      "T4",
+    ],
+    [
+      "a dynamic import in the else branch of the guard",
+      boot(
+        `export async function register() {\n  getEnv();\n  if (process.env.NEXT_RUNTIME === "nodejs") {} else {\n${IMPORT}\n  }\n}`,
+      ),
+      "T4",
+    ],
+    [
+      "a dynamic import under a guard for another runtime",
+      boot(
+        `export async function register() {\n  getEnv();\n  if (process.env.NEXT_RUNTIME === "edge") {\n${IMPORT}\n  }\n}`,
+      ),
+      "T4",
+    ],
+    [
+      "a dynamic import in a catch clause",
+      boot(REGISTER(`    getEnv();\n    try { getEnv(); } catch {\n  ${IMPORT}\n    }`)),
+      "T4",
+    ],
+    [
+      "getEnv() only inside a catch clause",
+      boot(REGISTER(`    try { throw 1; } catch { getEnv(); }\n${IMPORT}`)),
+      "T4",
+    ],
+    [
+      "a dynamic import in a function that is not register",
+      boot(
+        `export async function start() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n    getEnv();\n${IMPORT}\n  }\n}`,
+      ),
+      "T4",
+    ],
+    [
+      "two boot modules that both import it",
+      () =>
+        addFiles(
+          INSTRUMENTATION_SOURCE,
+          makeFile(
+            "src/instrumentation-node.ts",
+            `export async function boot() {\n  getEnv();\n${IMPORT}\n}`,
+          ),
+        ),
+      "T4",
+      "src/instrumentation-node.ts",
+    ],
+  ]);
+
+  it("names the line of a static import", () => {
+    const problems = sentryContractProblems(boot('\nimport "./sentry.server.config";')());
+    expect(problems).toContainEqual(
+      expect.stringMatching(
+        /^T4 .*src\/instrumentation\.ts:2: a static import, re-export or require runs init at module load/,
+      ),
+    );
+  });
+
+  it.each([
+    ["a guard written with ==", 'if (process.env.NEXT_RUNTIME == "nodejs") {'],
+    ["a guard with the operands swapped", 'if ("nodejs" === process.env.NEXT_RUNTIME) {'],
+    ["a guard in parentheses", 'if ((process.env.NEXT_RUNTIME === "nodejs")) {'],
+  ])("accepts %s", (_title, guard) => {
+    const body = `export async function register() {\n  ${guard}\n    getEnv();\n${IMPORT}\n  }\n}`;
+    expect(sentryContractProblems(boot(body)())).toEqual([]);
+  });
+
+  it("accepts the node-only boot module when it is the only importer", () => {
+    const node = makeFile(
+      "src/instrumentation-node.ts",
+      `export async function bootNode() {\n  getEnv();\n${IMPORT}\n}`,
+    );
+    const plain = makeFile(INSTRUMENTATION_SOURCE.path, "export async function register() {}");
+    expect(sentryContractProblems(addFiles(plain, node))).toEqual([]);
+  });
+
+  it("fails a static import in the node-only boot module", () => {
+    const node = makeFile("src/instrumentation-node.ts", 'import "./sentry.server.config";');
+    expectProblem(addFiles(node), "T4", "src/instrumentation-node.ts");
+  });
+});
+
+describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {
+  const escaped = (path: string, text: string) => () => addFiles(makeFile(path, text));
+  const BARE = "init({ dsn: env.sentryDsn });";
+
+  expectEveryCaseToFail([
+    [
+      "a bare second init behind a unicode escape",
+      escaped("src/lib/other.ts", `import { init } from "\\u0040sentry/nextjs";\n${BARE}`),
+      "T4",
+    ],
+    [
+      "a bare second init behind a hex escape",
+      escaped("src/lib/other.ts", `import { init } from "\\x40sentry/nextjs";\n${BARE}`),
+      "T4",
+    ],
+    [
+      "a bare second init behind a line continuation",
+      escaped("src/lib/other.ts", `import { init } from "@sen\\\ntry/nextjs";\n${BARE}`),
+      "T4",
+    ],
+    [
+      "a bare second init behind an escape, seen by T5 too",
+      escaped("src/lib/other.ts", `import { init } from "\\u0040sentry/nextjs";\n${BARE}`),
+      "T5",
+    ],
+    [
+      "an escaped alias import of the init file",
+      escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";'),
+      "T4",
+    ],
+    [
+      "an escaped relative import of the init file",
+      escaped("src/lib/x.ts", 'import "../sentry\\x2eserver.config";'),
+      "T4",
+    ],
+    [
+      "a require of a forbidden member behind an escape",
+      escaped("src/lib/x.ts", 'export const { setUser } = require("\\u0040sentry/nextjs");'),
+      "T7",
+    ],
+    [
+      "an escaped import outside src/",
+      escaped("scripts/x.ts", 'import { captureException } from "\\u0040sentry/nextjs";'),
+      "T4",
+    ],
+  ]);
+
+  it("leaves a file with an unrelated escape alone", () => {
+    const clean = makeFile("src/lib/regex.ts", "export const digits = /\\d+/;");
+    expect(sentryContractProblems(addFiles(clean))).toEqual([]);
+  });
+});
+
+describe("T4 a module that is not a boot module cannot reach the init file", () => {
+  it("fails a well-formed dynamic import from an ordinary module when no boot module exists", () => {
+    const loader = makeFile(
+      "src/lib/x.ts",
+      'export async function load() {\n  getEnv();\n  await import("@/sentry.server.config");\n}',
+    );
+    expectProblem(addFiles(loader), "T4", "src/lib/x.ts");
+  });
+
+  it("names the boot modules in the message", () => {
+    const loader = makeFile(
+      "src/lib/x.ts",
+      'export const f = () => import("@/sentry.server.config");',
+    );
+    const problems = sentryContractProblems(addFiles(loader));
+    expect(problems.join("\n")).toContain("src/instrumentation.ts or src/instrumentation-node.ts");
   });
 });

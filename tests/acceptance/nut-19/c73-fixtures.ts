@@ -73,7 +73,15 @@ export function file(path: string, source: string): SourceFile {
 export const COMPLIANT_INIT = file(INIT_PATH, initSource());
 export const INSTRUMENTATION = file(
   INSTRUMENTATION_PATH,
-  'export async function register() {\n  await import("./sentry.server.config");\n}\n',
+  [
+    "export async function register() {",
+    '  if (process.env.NEXT_RUNTIME === "nodejs") {',
+    "    getEnv();",
+    '    await import("./sentry.server.config");',
+    "  }",
+    "}",
+    "",
+  ].join("\n"),
 );
 
 export const PROOF_SOURCE = [

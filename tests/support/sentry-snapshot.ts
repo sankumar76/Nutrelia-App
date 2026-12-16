@@ -7,23 +7,39 @@ import { RUNTIME_PROOF_PATH, type Repository } from "./sentry-contract-core";
 // is a named constant so a test can show that a look-alike directory is still scanned (#101 F2).
 
 const SOURCE_FILE = /\.(c|m)?(t|j)sx?$/;
-const TEST_FILE = /\.test\./;
 const MODULES_DIRECTORY = "node_modules";
-/** Never entered, at the repository root: tools, build output and agent files, not app code. */
-const ROOT_EXCLUDED = [".git", ".next", "coverage", ".claude", "claude-agent-team-kit"];
-/** Left out of the T4 source scan, but their file names are still checked by T3. */
-const NOT_APP_CODE = ["src/generated", "tests", "e2e"];
+/**
+ * Never entered, as exact top-level folder names: tools, build and report output, agent files.
+ * A deeper folder with the same name is app code and is still read (architecture v1.0.20, PRF-01).
+ */
+const ROOT_EXCLUDED: ReadonlyArray<string> = [
+  ".git",
+  ".next",
+  "coverage",
+  ".claude",
+  "claude-agent-team-kit",
+  "out",
+  "playwright-report",
+  "test-results",
+  ".lighthouseci",
+  "lhci-reports",
+  ".vercel",
+];
+/**
+ * Left out of the T4 source scan, but their file names are still checked by T3. Co-located
+ * `*.test.ts(x)` files are not here: they are scanned like app code (architecture v1.0.20, QLT-01).
+ */
+const NOT_APP_CODE: ReadonlyArray<string> = ["src/generated", "tests", "e2e"];
 
 /** True unless `path` (relative to the root) is a directory the walk never enters. */
 export function isEntered(path: string): boolean {
   return posix.basename(path) !== MODULES_DIRECTORY && !ROOT_EXCLUDED.includes(path);
 }
 
-/** True when `path` is app source for the T4 scan: a script file outside the exclusions and test files. */
+/** True when `path` is source for the T4 scan: a script file outside the exclusions (any `.test.` name is read). */
 export function isScannedSource(path: string): boolean {
   return (
     SOURCE_FILE.test(path) &&
-    !TEST_FILE.test(path) &&
     !NOT_APP_CODE.some((directory) => path === directory || path.startsWith(`${directory}/`))
   );
 }

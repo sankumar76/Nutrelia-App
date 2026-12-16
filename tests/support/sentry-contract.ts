@@ -261,7 +261,7 @@ export function sentryContractProblems(repository: Repository): string[] {
     ...oneInitProblems(scanned),
     ...scanned.flatMap(initArgumentProblems),
     ...scanned.flatMap(nameProblems),
-    ...scanned.filter((entry) => entry.references.length > 0).flatMap(importProblems),
+    ...scanned.flatMap(importProblems),
     ...proofProblems(repository),
   ];
 }

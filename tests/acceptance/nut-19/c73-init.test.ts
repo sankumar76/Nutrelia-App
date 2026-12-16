@@ -239,15 +239,33 @@ describe("C73-T4: where the one init is, how many there are, who imports it", ()
     },
   );
 
-  it("allows src/instrumentation.ts to import it statically, dynamically or by require", () => {
-    for (const source of [
-      'import "./sentry.server.config";',
-      'export async function register() {\n  await import("./sentry.server.config");\n}',
-      'export function register() {\n  require("./sentry.server.config");\n}',
-      'export async function register() {\n  await import("@/sentry.server.config");\n}',
-    ]) {
-      expectClean(repo([], { files: [COMPLIANT_INIT, file(INSTRUMENTATION_PATH, source)] }));
-    }
+  // v1.0.20 (SEC-03): instrumentation.ts may reach the init file only through a dynamic import()
+  // in register(), in the nodejs branch, after getEnv(). This replaces the old "static, dynamic or
+  // require are all fine" expectation.
+  const BOOT = (body: string) =>
+    `export async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n${body}\n  }\n}`;
+
+  it.each([
+    [
+      "a relative dynamic import",
+      BOOT('    getEnv();\n    await import("./sentry.server.config");'),
+    ],
+    ["an alias dynamic import", BOOT('    getEnv();\n    await import("@/sentry.server.config");')],
+    [
+      "getEnv() held in a variable statement",
+      BOOT('    const env = getEnv();\n    await import("./sentry.server.config");'),
+    ],
+  ])("allows src/instrumentation.ts to import it as %s", (_t, source) => {
+    expectClean(repo([], { files: [COMPLIANT_INIT, file(INSTRUMENTATION_PATH, source)] }));
+  });
+
+  it.each([
+    ["a static import", 'import "./sentry.server.config";'],
+    ["a require", 'export function register() {\n  require("./sentry.server.config");\n}'],
+    ["a dynamic import at module level", 'await import("./sentry.server.config");'],
+  ])("fails src/instrumentation.ts importing it as %s", (_t, source) => {
+    const files = [COMPLIANT_INIT, file(INSTRUMENTATION_PATH, source)];
+    expectRuleOn(repo([], { files }), "T4", INSTRUMENTATION_PATH);
   });
 
   it("does not take a different file that merely looks like the init file for it", () => {

@@ -20,6 +20,12 @@ describe("isEntered: the directories the walk never goes into", () => {
     "coverage",
     ".claude",
     "claude-agent-team-kit",
+    "out",
+    "playwright-report",
+    "test-results",
+    ".lighthouseci",
+    "lhci-reports",
+    ".vercel",
   ])("skips %s", (path) => {
     expect(isEntered(path)).toBe(false);
   });
@@ -37,6 +43,15 @@ describe("isEntered: the directories the walk never goes into", () => {
     "tests",
     "e2e",
     "config",
+    "src/out",
+    "docs/test-results",
+    "lib/playwright-report",
+    "src/.lighthouseci",
+    "a/b/lhci-reports",
+    "lib/.vercel",
+    "outputs",
+    "out2",
+    ".vercel-cache",
   ])("enters %s", (path) => {
     expect(isEntered(path)).toBe(true);
   });
@@ -54,6 +69,11 @@ describe("isScannedSource: the files the T4 scan reads", () => {
     "vitest.config.ts",
     "src/a.tsx",
     "src/a.cjs",
+    "src/a.test.ts",
+    "src/a.test.tsx",
+    "src/lib/x.test.ts",
+    "src/lib/monitor.test.helpers.ts",
+    "src/app/a.test.b/page.ts",
   ])("reads %s", (path) => {
     expect(isScannedSource(path)).toBe(true);
   });
@@ -63,8 +83,6 @@ describe("isScannedSource: the files the T4 scan reads", () => {
     "src/generated/x.ts",
     "tests/config/a.ts",
     "e2e/support/a.ts",
-    "src/a.test.ts",
-    "src/a.test.tsx",
     "README.md",
     "package.json",
     "public/logo.svg",
@@ -82,6 +100,7 @@ describe("isScannedSource: the files the T4 scan reads", () => {
 
 describe("readRepository on a throw-away directory", () => {
   let root = "";
+  const BARE_INIT = 'import { init } from "@sentry/nextjs";\ninit({});';
   const LAYOUT: Record<string, string> = {
     "package.json": JSON.stringify({ dependencies: {} }),
     "src/app/page.ts": "export {};",
@@ -96,6 +115,17 @@ describe("readRepository on a throw-away directory", () => {
     ".claude/tmp/x.ts": "export {};",
     ".git/hooks/pre-commit.js": "export {};",
     "coverage/lcov.js": "export {};",
+    "out/a.ts": "export {};",
+    "playwright-report/a.js": "export {};",
+    "test-results/a.ts": "export {};",
+    ".lighthouseci/a.js": "export {};",
+    "lhci-reports/a.js": "export {};",
+    ".vercel/output/a.js": "export {};",
+    "src/out/a.ts": "export {};",
+    "docs/test-results/a.ts": "export {};",
+    "src/lib/monitor.test.helpers.ts": BARE_INIT,
+    "src/app/a.test.b/page.ts": BARE_INIT,
+    "src/lib/x.test.ts": BARE_INIT,
     "claude-agent-team-kit/a.ts": "export {};",
     "scripts/instrumentation-client.js": "export {};",
     "README.md": "# readme",
@@ -113,40 +143,71 @@ describe("readRepository on a throw-away directory", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it("scans source below a nested directory called generated, and outside src/", () => {
+  it("scans source below nested folders named like an exclusion, test-named files, and outside src/", () => {
     const scanned = readRepository(root)
       .files.map((file) => file.path)
       .sort();
     expect(scanned).toEqual([
       "config/sentry.ts",
+      "docs/test-results/a.ts",
       "scripts/instrumentation-client.js",
+      "src/app/a.test.b/page.ts",
       "src/app/page.ts",
       "src/lib/generated/sentry.ts",
+      "src/lib/monitor.test.helpers.ts",
+      "src/lib/x.test.ts",
+      "src/out/a.ts",
     ]);
   });
 
-  it("lists every file outside the never-entered directories for the T3 name check", () => {
-    const { paths } = readRepository(root);
-    expect(paths).toContain("src/generated/prisma/client.ts");
-    expect(paths).toContain("tests/support/a.ts");
-    expect(paths).toContain("e2e/b.spec.ts");
-    expect(paths).toContain("README.md");
-    for (const hidden of [
-      "node_modules",
-      ".next",
-      ".claude",
-      ".git",
-      "coverage",
-      "claude-agent-team-kit",
-    ]) {
-      expect(paths.filter((path) => path.includes(hidden))).toEqual([]);
-    }
+  it.each([
+    "src/generated/prisma/client.ts",
+    "tests/support/a.ts",
+    "e2e/b.spec.ts",
+    "README.md",
+    "src/out/a.ts",
+    "docs/test-results/a.ts",
+  ])("lists %s for the T3 name check", (path) => {
+    expect(readRepository(root).paths).toContain(path);
   });
 
-  it("makes the tripwire fail on Sentry that hides in a nested generated directory", () => {
+  it.each([
+    "node_modules",
+    ".next",
+    ".claude",
+    ".git",
+    "coverage",
+    "claude-agent-team-kit",
+    "out",
+    "playwright-report",
+    "test-results",
+    ".lighthouseci",
+    "lhci-reports",
+    ".vercel",
+  ])("never lists a file below the root folder %s", (folder) => {
+    const below = readRepository(root).paths.filter((path) => path.startsWith(`${folder}/`));
+    expect(below).toEqual([]);
+  });
+
+  it("never lists a file below a nested node_modules", () => {
+    const below = readRepository(root).paths.filter((path) => path.includes("node_modules/"));
+    expect(below).toEqual([]);
+  });
+
+  it.each([
+    "src/lib/generated/sentry.ts",
+    "config/sentry.ts",
+    "src/lib/monitor.test.helpers.ts",
+    "src/app/a.test.b/page.ts",
+    "src/lib/x.test.ts",
+  ])("makes the tripwire fail (T4) on a bare init in %s", (path) => {
     const problems = sentryContractProblems(readRepository(root));
-    expect(problems).toContainEqual(expect.stringMatching(/^T4 .*src\/lib\/generated\/sentry\.ts/));
-    expect(problems).toContainEqual(expect.stringMatching(/^T4 .*config\/sentry\.ts/));
+    const escaped = path.replaceAll(".", String.raw`\.`);
+    expect(problems).toContainEqual(expect.stringMatching(new RegExp(`^T4 .*${escaped}`)));
+  });
+
+  it("makes the tripwire fail (T3) on a client file name outside src/", () => {
+    const problems = sentryContractProblems(readRepository(root));
     expect(problems).toContainEqual(
       expect.stringMatching(/^T3 .*scripts\/instrumentation-client\.js/),
     );

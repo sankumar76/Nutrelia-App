@@ -3,14 +3,14 @@ import { isDeepStrictEqual } from "node:util";
 import ts from "typescript";
 import {
   INIT_FILE,
-  INSTRUMENTATION_FILE,
   NEXTJS,
   RULE,
   formatProblem,
   recordOf,
   type ScannedFile,
 } from "./sentry-contract-core";
-import { indirectInitUses, initCalls, referenceLinesTo } from "./sentry-init";
+import { importerProblems } from "./sentry-boot";
+import { indirectInitUses, initCalls } from "./sentry-init";
 import { descendants, lineOf, literalValue, propertiesNamed, unwrap } from "./sentry-source";
 
 // Rules T4, T5 and T6 of the Sentry contract tripwire: where `init` is, how it is called and what
@@ -43,6 +43,17 @@ const EXPLICIT_FALSE: Readonly<Record<string, string>> = {
   spotlight: "SENTRY_SPOTLIGHT",
   debug: "SENTRY_DEBUG",
 };
+
+/** S3: the only top-level keys of the `init` argument (an allow-list, like S4 and S6). */
+const ALLOWED_KEYS: ReadonlySet<string> = new Set([
+  "dsn",
+  "dataCollection",
+  "beforeSend",
+  "spotlight",
+  "debug",
+  "environment",
+  "release",
+]);
 
 /** T4 (S2, amended v1.0.17): one init, in one file, imported by one file, only ever called. */
 export function oneInitProblems(scanned: ReadonlyArray<ScannedFile>): string[] {
@@ -98,19 +109,7 @@ function indirectProblems(scanned: ReadonlyArray<ScannedFile>): string[] {
         ),
       ),
     );
-  const importers = scanned
-    .filter((entry) => entry.file.path !== INSTRUMENTATION_FILE)
-    .flatMap((entry) =>
-      referenceLinesTo(entry.file.path, entry.tree, entry.modules, INIT_FILE).map((line) =>
-        formatProblem(
-          RULE.init,
-          entry.file.path,
-          `${INIT_FILE} may be imported only by ${INSTRUMENTATION_FILE}`,
-          line,
-        ),
-      ),
-    );
-  return [...indirect, ...outsideSource, ...importers];
+  return [...indirect, ...outsideSource, ...importerProblems(scanned)];
 }
 
 function isScrubberModule(importerPath: string, specifier: string): boolean {
@@ -197,51 +196,61 @@ function isExhaustiveType(type: ts.TypeNode, entry: ScannedFile): boolean {
   );
 }
 
+/** T5 (S3): the one block ends with `satisfies ExhaustiveDataCollection` and equals the contract's literal. */
+function blockProblems(
+  entry: ScannedFile,
+  property: ts.PropertyAssignment,
+  line: number,
+): string[] {
+  const path = entry.file.path;
+  const initializer = unwrap(property.initializer);
+  const satisfies = ts.isSatisfiesExpression(initializer);
+  const typed =
+    satisfies && isExhaustiveType(initializer.type, entry)
+      ? []
+      : [
+          formatProblem(
+            RULE.dataCollection,
+            path,
+            `the block must end with "satisfies ${EXHAUSTIVE_TYPE}", imported from ${NEXTJS}`,
+            line,
+          ),
+        ];
+  const differences = dataCollectionDifferences(
+    literalValue(satisfies ? initializer.expression : initializer),
+  );
+  const differing =
+    differences.length === 0
+      ? []
+      : [
+          formatProblem(
+            RULE.dataCollection,
+            path,
+            `the block differs from S3 at: ${differences.join(", ")}`,
+            line,
+          ),
+        ];
+  return [...typed, ...differing];
+}
+
 /** T5 (S3): the dataCollection block is the contract's literal, followed by `satisfies`. */
 function dataCollectionProblems(
   entry: ScannedFile,
   options: ts.ObjectLiteralExpression,
   line: number,
 ): string[] {
-  const path = entry.file.path;
   const [property, ...others] = propertiesNamed(options, "dataCollection");
   if (property === undefined || others.length > 0 || !ts.isPropertyAssignment(property)) {
     return [
       formatProblem(
         RULE.dataCollection,
-        path,
+        entry.file.path,
         "every init needs exactly one dataCollection block",
         line,
       ),
     ];
   }
-  const initializer = unwrap(property.initializer);
-  const satisfies = ts.isSatisfiesExpression(initializer);
-  const problems: string[] = [];
-  if (!satisfies || !isExhaustiveType(initializer.type, entry)) {
-    problems.push(
-      formatProblem(
-        RULE.dataCollection,
-        path,
-        `the block must end with "satisfies ${EXHAUSTIVE_TYPE}", imported from ${NEXTJS}`,
-        line,
-      ),
-    );
-  }
-  const differences = dataCollectionDifferences(
-    literalValue(satisfies ? initializer.expression : initializer),
-  );
-  if (differences.length > 0) {
-    problems.push(
-      formatProblem(
-        RULE.dataCollection,
-        path,
-        `the block differs from S3 at: ${differences.join(", ")}`,
-        line,
-      ),
-    );
-  }
-  return problems;
+  return blockProblems(entry, property, line);
 }
 
 /** T5 (S6): `spotlight: false` and `debug: false`, because an explicit false beats the environment. */
@@ -267,6 +276,29 @@ function explicitFalseProblems(
             line,
           ),
         ];
+  });
+}
+
+/** T5 (S3): the top-level keys are the allow-list: no `transport`, `tunnel`, `integrations`, no quoted key. */
+function keyProblems(entry: ScannedFile, options: ts.ObjectLiteralExpression): string[] {
+  const seen = new Set<string>();
+  return options.properties.flatMap((property) => {
+    const name = property.name;
+    // A spread and a computed key are reported by bypassProblems.
+    if (name === undefined || ts.isComputedPropertyName(name)) return [];
+    const report = (detail: string): string[] => [
+      formatProblem(RULE.dataCollection, entry.file.path, detail, lineOf(entry.tree, property)),
+    ];
+    if (!ts.isIdentifier(name))
+      return report("a quoted or numeric key is not allowed in the init argument");
+    if (!ALLOWED_KEYS.has(name.text)) {
+      return report(
+        `"${name.text}" is not an allowed init option (allowed: ${[...ALLOWED_KEYS].join(", ")})`,
+      );
+    }
+    const repeated = seen.has(name.text);
+    seen.add(name.text);
+    return repeated ? report(`"${name.text}" is given more than once`) : [];
   });
 }
 
@@ -313,6 +345,7 @@ export function initArgumentProblems(entry: ScannedFile): string[] {
     }
     return [
       ...bypassProblems(entry, options),
+      ...keyProblems(entry, options),
       ...dataCollectionProblems(entry, options, line),
       ...explicitFalseProblems(entry, options, line),
       ...beforeSendProblems(entry, options, line),

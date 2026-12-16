@@ -95,15 +95,12 @@ function resolvedPath(importerPath: string, specifier: string): string | undefin
   return target?.replace(SCRIPT_EXTENSION, "");
 }
 
-/** The lines on which `importerPath` references `targetPath` (extension ignored) by any kind of import. */
-export function referenceLinesTo(
+/** The references from `importerPath` to `targetPath` (extension ignored), by any kind of import. */
+export function referencesTo(
   importerPath: string,
-  tree: ts.SourceFile,
   references: ReadonlyArray<ModuleReference>,
   targetPath: string,
-): number[] {
+): ModuleReference[] {
   const wanted = targetPath.replace(SCRIPT_EXTENSION, "");
-  return references
-    .filter((reference) => resolvedPath(importerPath, reference.module) === wanted)
-    .map((reference) => lineOf(tree, reference.node));
+  return references.filter((reference) => resolvedPath(importerPath, reference.module) === wanted);
 }

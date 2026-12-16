@@ -4,7 +4,7 @@ import { expectEveryCaseToFail, expectProblem } from "../support/sentry-assertio
 import {
   BEFORE_SEND,
   DATA_COLLECTION,
-  INSTRUMENTATION_FILE,
+  INSTRUMENTATION_SOURCE,
   SERVER_CONFIG,
   addFiles,
   makeFile,
@@ -173,7 +173,86 @@ describe("T7 namespace members and other ways in", () => {
       "export const all = [captureRequestError, captureException, flush, Sentry.flush];",
       "export type Hooks = [ErrorEvent, EventHint, Sentry.ErrorEvent];",
     ].join("\n");
-    const instrumentation = makeFile(INSTRUMENTATION_FILE.path, allowed);
+    const instrumentation = makeFile(INSTRUMENTATION_SOURCE.path, allowed);
     expect(sentryContractProblems(addFiles(instrumentation))).toEqual([]);
+  });
+});
+
+describe("T7 Sentry module names outside a static import (SEC-01)", () => {
+  const withSource = (text: string) => () => addFiles(makeFile("src/lib/loader.ts", text));
+
+  expectEveryCaseToFail([
+    [
+      "createRequire(import.meta.url)(name)",
+      withSource(
+        'const load = createRequire(import.meta.url);\nexport const s = load("@sentry/nextjs");',
+      ),
+      "T7",
+    ],
+    ["module.require", withSource('export const s = module.require("@sentry/nextjs");'), "T7"],
+    ["require.call", withSource('export const s = require.call(null, "@sentry/nextjs");'), "T7"],
+    ["a concatenated name", withSource('export const s = require("@sentry/" + "nextjs");'), "T7"],
+    [
+      "a template with a substitution",
+      withSource("export const s = load(`@sentry/${pkg}`);"),
+      "T7",
+    ],
+    [
+      "a template without a substitution",
+      withSource("export const s = load(`@sentry/nextjs`);"),
+      "T7",
+    ],
+    [
+      "a name kept in a variable",
+      withSource('const name = "@sentry/nextjs";\nexport const s = load(name);'),
+      "T7",
+    ],
+    [
+      "an @sentry-internal name",
+      withSource('export const s = load("@sentry-internal/tracing");'),
+      "T7",
+    ],
+    [
+      "a name in an array handed to a loader",
+      withSource('export const s = ["@sentry/nextjs"].map(load);'),
+      "T7",
+    ],
+    [
+      "a name with a deep path",
+      withSource('export const s = load("@sentry/nextjs/server");'),
+      "T7",
+    ],
+    [
+      "an escaped name in a call",
+      withSource('export const s = load("\\u0040sentry/nextjs");'),
+      "T7",
+    ],
+  ]);
+
+  it.each([
+    ["prose that mentions the package", 'export const m = "@sentry/nextjs is not installed";'],
+    ["a look-alike scope", 'export const m = "@sentryfoo/x";'],
+    ["a comment", '// load("@sentry/nextjs")\nexport {};'],
+    [
+      "a static type import",
+      'import type { ErrorEvent } from "@sentry/nextjs";\nexport type E = ErrorEvent;',
+    ],
+    [
+      "a static import of an allowed value",
+      'import { flush } from "@sentry/nextjs";\nexport const f = flush;',
+    ],
+  ])("leaves %s alone", (_title, text) => {
+    expect(sentryContractProblems(withSource(text)())).toEqual([]);
+  });
+
+  it("names the string and the line", () => {
+    const problems = sentryContractProblems(
+      withSource('\nexport const s = load("@sentry/nextjs");')(),
+    );
+    expect(problems).toContainEqual(
+      expect.stringMatching(
+        /^T7 .*src\/lib\/loader\.ts:2: "@sentry\/nextjs" may be named only in a static import/,
+      ),
+    );
   });
 });
