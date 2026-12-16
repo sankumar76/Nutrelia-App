@@ -6,7 +6,7 @@
 | Build / commit | `f99460c` on `test/NUT-19-c73-tripwire-hardening` (PR #110, CI run 49675114772 green). QA adds tests and this report on top; `origin/master` is already merged (0 commits behind) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2; worktree `wt-s2-dev1`; synthetic fixtures only (no DSN, key or personal data). No build, no e2e (test-only change; CI ran e2e) |
 | Date | 2026-12-15 |
-| **Recommendation** | **ACCEPT.** F1, F2, F3, F5, F6 and amended T1 to T8 are enforced and the tripwire is dormant on today's repository. 0 open Sev-1/Sev-2/Sev-3. One Sev-4 (DEF-033, NUT-198, #111) and one test-quality finding, neither blocks. F4's `parseEnv` check is NUT-116 scope and was not run |
+| **Recommendation** | Round 1: **ACCEPT.** Round 2 (head 52de70b): **ACCEPT**, see the last section. Round 1 text: F1, F2, F3, F5, F6 and amended T1 to T8 are enforced and the tripwire is dormant on today's repository. 0 open Sev-1/Sev-2/Sev-3. One Sev-4 (DEF-033, NUT-198, #111) and one test-quality finding, neither blocks. F4's `parseEnv` check is NUT-116 scope and was not run |
 
 ## Summary
 Black-box verification of the hardened tripwire (`sentryContractProblems`, `readRepository`). I wrote 508 new tests from architecture v1.0.17 section 8 and issue #101, not from the developer's fixtures: mostly must-fail cases (one per indirect shape, rule branch and scan-scope path) plus must-pass cases (compliant spellings, look-alikes, documented exclusions). All 508 pass against `f99460c`. To show they test something, I applied 47 mutants to the detector in a scratch copy; 47 of 47 are killed (3 survived the first round, were closed by new cases, and were re-run). On the real repository the check reports no activation reason and no problem (dormant), and reads 155 source files and 698 paths in 162 ms.
@@ -64,7 +64,7 @@ Observations that are not defects: the walk never enters `.claude`, `claude-agen
 ## Findings
 | ID | Finding | Severity | Status |
 |----|---------|----------|--------|
-| DEF-033 (NUT-198, #111) | T4 scan skips every `*.test.*` file in `src/` (not on the architecture's exclusion list) and any file with an escaped Sentry specifier; hides a second init from T1, T4, T7 | Sev-4 | Open: needs an architect ruling (add the exclusion to section 8, or drop it); not a blocker, must be settled before NUT-116 |
+| DEF-033 (NUT-198, #111) | T4 scan skips every `*.test.*` file in `src/` (not on the architecture's exclusion list) and any file with an escaped Sentry specifier; hides a second init from T1, T4, T7 | Sev-4 | Closed in round 2: architect ruled (v1.0.20), developer fixed in e274c0a, QA verified (see Round 2) |
 | T-1 (test quality, no ticket) | The refactor dropped two QLT-03/SEC-05 regression tests ("comment opener inside a string", "`//` inside a URL string"). The AST reader makes the bug class unlikely, but the guard was lost | Sev-4 | Closed in this run: QA restored both plus two more shapes in `c73-names` (4 tests) |
 
 ## Issues for other roles
@@ -78,4 +78,56 @@ Observations that are not defects: the walk never enters `.claude`, `claude-agen
 - Scratch copies live in `.claude/tmp/qa-nut19-c73/` (mutation copy, old-detector baseline, logs). Housekeeper may remove them.
 
 ## Regression note (full unit suite, 19:37 to 19:59, `--maxWorkers=1`, through `locked3.sh`)
-150 of 151 files passed (3,955 tests). One failure: `tests/acceptance/nut-12/ac1-migrations.test.ts` "AC1-11 two builds at the same moment end with one bookkeeping row per migration and one extension", `TestTimeoutError: Test timed out in 60000ms`. This branch changes only files under `tests/` that no NUT-12 test imports (`tests/support/sentry-*.ts` and `tests/config/sentry-*`), so it cannot cause the failure. The test starts two concurrent builds against a real PostgreSQL; other agents were running browsers and servers on the machine during this window, and the suite is already known to time out under load (GitHub #99, AC6-10). The same file is re-run alone (below) and CI run 49675114772 is green on the same code, which includes this test. RERUN_RESULT
+150 of 151 files passed (3,955 tests). One failure: `tests/acceptance/nut-12/ac1-migrations.test.ts` "AC1-11 two builds at the same moment end with one bookkeeping row per migration and one extension", `TestTimeoutError: Test timed out in 60000ms`. This branch changes only files under `tests/` that no NUT-12 test imports (`tests/support/sentry-*.ts` and `tests/config/sentry-*`), so it cannot cause the failure. The test starts two concurrent builds against a real PostgreSQL; other agents were running browsers and servers on the machine during this window, and the suite is already known to time out under load (GitHub #99, AC6-10). The same file is re-run alone (below) and CI run 49675114772 is green on the same code, which includes this test. Rerun alone through the lock: 13 of 13 passed (84 s). Classified as an environment (load) timeout, not a product defect.
+
+## Round 2 (2026-12-15): PR #110 head 52de70b (code e274c0a, master merged at 98a79b4), architecture v1.0.20
+**Recommendation: ACCEPT.** DEF-033 is fixed and closed; SEC-03, SEC-04 and the root-only exclusions behave as v1.0.20 section 8 says; none of my three files was weakened; 0 open defects of any severity.
+
+### 1. DEF-033 re-verification (NUT-198, #111): fixed
+| Check | Result |
+|-------|--------|
+| Second init in `src/lib/monitor.test.helpers.ts`, `src/app/a.test.b/x.ts`, `src/lib/x.test.ts`, `.test.tsx`, `.spec.ts`, `.test.mjs`, `src/x.test.ts` | T4 reported for each (7 tests) |
+| Co-located test with `vi.mock`, `vi.doMock`, `jest.mock` of `@sentry/nextjs`, dynamic import, require, calling or holding `init`, namespace as a value, importing the init file (relative and alias), forbidden option name | Fails (11 shapes). Type-only imports of allowed names, text that only says "sentry", regexes and Windows paths with backslashes pass (5 tests) |
+| Escaped specifiers: \\u0073 and \\x73 escapes, escaped init-file path, template escape, line continuation, `createRequire`, `module.require`, `require.call`, concatenation, template substitution, `@sentry-internal` | Fails (11 shapes), both in an app file and in a co-located test (22 tests). A Sentry-free repository full of backslashes stays clean |
+| `tests/` and `e2e/` | Still unscanned, as specified |
+
+### 2. Did the developer weaken my three files? No
+Diff of `c73-fixtures.ts`, `c73-init.test.ts`, `c73-options.test.ts` against my round-1 head (4348521):
+- `c73-fixtures.ts`: `INSTRUMENTATION` now follows SEC-03 (`getEnv();` then `await import("./sentry.server.config")` inside the nodejs branch). The old static form is obsolete by v1.0.20, so the fixture had to change. No assertion was loosened.
+- `c73-init.test.ts`: the single accepting test "instrumentation.ts may import it statically, dynamically or by require" (4 forms) became 3 accepted forms (relative dynamic import, alias dynamic import, `getEnv()` in a variable statement) and 3 must-fail forms (static import, `require`, module-level dynamic import). Stricter, and exactly what SEC-03 says.
+- `c73-options.test.ts`: the accepting test that used quoted keys `"debug"` and `"spotlight"` was split into a must-fail test (SEC-04: quoted keys) and an accepting test with unquoted keys plus `environment` and `release`. Stricter.
+- `c73-snapshot`, `c73-scope`, `c73-names` were not touched and still pass unchanged. No test was skipped, deleted or relaxed. In the developer's own `tests/config/sentry-*.test.ts`, the removed lines are the `skips src/a.test.ts` case (now "scans"), the obsolete static-import allowance, the quoted-key acceptance and the old exclusion list; the root-and-nested generated and path-list assertions are present in rewritten form.
+
+### 3. New black-box tests (174 tests, `tests/acceptance/nut-19/`)
+| File | Tests | Covers |
+|------|-------|--------|
+| `c73-boot.test.ts` | 42 | SEC-03. Accepted: import after the guard and `getEnv()` (relative, alias, `.ts` specifier, `getEnv()` in a variable, statements between, `void import`, bound result, arrow `register`, operands reversed, unrelated earlier `catch`), and `instrumentation-node.ts` as the one boot module. Must fail: static side-effect, default, alias imports; `export * from` and named re-export; `require` in `register`; `import = require`; module-level dynamic import; no `getEnv()`; import before `getEnv()`; `getEnv()` only in a catch; import in a catch (both shapes); import before the guard, after it, in its else branch, in the edge branch; another variable compared to "nodejs"; function not named `register`; callback or nested helper inside `register`; other check function; two boot modules; static, `require` and re-export in `instrumentation-node.ts`; 5 non-boot paths (`src/lib/boot.ts`, `src/app/layout.tsx`, `src/instrumentation.tsx`, `src/instrumentation-edge.ts`, `instrumentation.ts`) |
+| `c73-keys.test.ts` | 50 | SEC-04. Accepted: the five keys; `environment`, `release`, both. Fails: 30 extra keys (`transport`, `tunnel`, `integrations`, `defaultIntegrations`, `beforeSendTransaction`, `beforeBreadcrumb`, a made-up future key and others); shorthand, method, getter, async, numeric, quoted and computed and template-literal keys; quoted spelling of each of the four allowed keys; computed "spotlight"; any allowed key given twice |
+| `c73-round2.test.ts` | 82 | DEF-033 cases above, plus root-only exclusions: 12 names never entered at the root (6 new ones `out`, `playwright-report`, `test-results`, `.lighthouseci`, `lhci-reports`, `.vercel`, and the 6 earlier ones; `node_modules` excluded at any depth), 11 same-named nested folders (`src/out`, `packages/app/.vercel` and so on) scanned and T4-reported, 8 look-alike root folders scanned, exact paths `src/generated`, `tests`, `e2e` unscanned while `src/generated2` and `src/lib/generated` are scanned |
+
+### 4. Mutation probes in a scratch copy (round 2)
+26 mutants (`.claude/tmp/qa-nut19-c73/mutate2.mjs`, log `mutants2.log`) of the new rules: test-file filter back, each of the six folders dropped, nested-folder matching, backslash parse filter off, stray-name rule off, static import allowed, catch allowed, any function name, guard not required, `getEnv()` order dropped, `getEnv()` in catch counted, instrumentation-node not allowed, two boot modules, any importer, guard operator inverted, `environment` and `release` disallowed, quoted key allowed, any key allowed, duplicate key allowed, node module held to the register rule. First run: 25 killed, 1 survived (R25, duplicate allowed key). I added three duplicate-key tests and R25 is then killed: **26 of 26 killed**. The round-1 47 mutants were not re-run; the detector files they target changed, and the new tests plus the unchanged round-1 files (508 tests) all pass on the new code.
+
+### 5. Regression and checks (head 52de70b plus my three test files)
+| Check | Command | Result |
+|-------|---------|--------|
+| QA c73 tests | `npx vitest run tests/acceptance/nut-19/c73- --maxWorkers=2` | 688 of 688 pass (8 files), 17 s |
+| Full unit suite | `npx vitest run --maxWorkers=1` through `locked3.sh`, 22:00 to 22:22 | 160 files, 4,366 passed, 1 todo (pre-existing), 0 failed. No nut-12 timeout this time, so no rerun was needed. The suite began before I added the 3 duplicate-key tests (R25); those were run alone (c73-keys 50 of 50) and again in the 688 run above |
+| Type-check | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` through `locked3.sh`, 22:22 to 22:24 | exit 0 (ESLint, Prettier clean, includes the new files) |
+| Real repository | `readRepository` + `sentryContractProblems` | Still dormant (no activation reason, 0 problems). 213 source files, 718 paths: read 0.97 s, check 1.6 s the first call and 0.63 s the second; synthetic 3,300 files 1.9 s. Cost grew from 162 ms and 29 ms in round 1 because test files, docs and every file with a backslash are now parsed; far inside the test timeout. A synthetic worst case of 3,000 files with 40 backslash lines each took 36 s in one probe run; the real repository has 48 files with a backslash, so this is an observation, not a defect |
+| CI | See the final-head line below | |
+
+### 6. Exploratory notes (Q-probes, scratch)
+Detected as specified: Q1 (second init in three example paths), Q2 (`vi.mock`), Q3b (test imports the init file), Q4a to Q4e, Q4g, Q4h (escapes, `createRequire`, concatenation).
+Not detected, none a v1.0.20 failure:
+- Q3: `vi.mock("../sentry.server.config")` in a co-located test. It does not import the init file and carries no `@sentry/` specifier, so the v1.0.20 wording ("call, mock or hold init") is met only through the package name. Observation.
+- Q4f: a name split across two string literals (`"@sen" + "try/nextjs"`). Known limit of a source reader.
+- Q6: a literal or shorthand `dsn` value passes; SEC-04 allow-lists keys, not values.
+- **Ahead of the code, architecture v1.0.21 (not in the v1.0.20 request).** The architect has since added rulings from the round 2 reviews (QLT-R2-01, QLT-R2-02 = SEC-R2-01, SEC-R2-02), which the code at 52de70b does not yet implement: Q5b the early-return guard `if (process.env.NEXT_RUNTIME !== "nodejs") return;` is refused (v1.0.21 accepts it, and it is the shape of today's `src/instrumentation.ts`, so NUT-116's first run would be red); Q5a and Q5c `getEnv()` inside a dead arrow or `if (false)` before the import is accepted (v1.0.21 refuses); Q7 `src/instrumentation-node.ts` is already treated as a boot module without the register, guard and `getEnv()` checks (v1.0.21 says it is not one until its PR adds them). The architecture says these may land in C54 (c), green before NUT-116 T6. My tests assert none of the opposite behaviour except the node-module acceptance cases (`c73-boot` "accepts src/instrumentation-node.ts" and 3 "fails ... in src/instrumentation-node.ts" tests), which will need to change with that work.
+
+### 7. Findings
+None new. T-2 (test quality, no ticket): `c73-boot` encodes v1.0.20 for `instrumentation-node.ts`; it will need updating when the v1.0.21 rules land. Defects: DEF-033 closed (Sev-4). Open: 0 Sev-1, 0 Sev-2, 0 Sev-3, 0 Sev-4.
+
+### 8. Permission denials
+None in round 2. (Round 1: one compound shell command denied, not retried.)

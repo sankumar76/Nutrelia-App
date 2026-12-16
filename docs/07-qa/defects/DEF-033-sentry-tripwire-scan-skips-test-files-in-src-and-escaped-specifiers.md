@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 (not exploitable today: no `@sentry/*` in the repository; fix before NUT-116 adds one) |
 | Type | Product (test-support code) / Requirement (architecture exclusion list is narrower than the code) |
-| Status | Open (NUT-198, GitHub #111) |
+| Status | Closed: fixed and verified by QA on 2026-12-15 (round 2, head 52de70b; NUT-198, GitHub #111) |
 | Found by / date | qa-engineer, 2026-12-15 |
 | Build / commit | f99460c (PR #110) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2, scratch copy of `tests/support/sentry-*.ts` |
@@ -38,6 +38,7 @@ Step 3 returns `[]` (probe P1, P1c). `isScannedSource` in `tests/support/sentry-
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Ruling | solution-architect | 2026-12-15 | Architecture v1.0.20 section 8 T4: co-located tests are scanned, no `.test.`/`.spec.` filter; escaped specifiers parsed |
+| Fixed | developer | 2026-12-15 | e274c0a: `TEST_FILE` filter removed, `worthParsing` parses any file with a backslash, `strayModuleNames` flags a Sentry module name outside a static import |
+| Regression test added | developer and qa-engineer | 2026-12-15 | Developer: `tests/config/sentry-*.test.ts`. QA: `tests/acceptance/nut-19/c73-round2.test.ts` (82 tests: 7 co-located paths, 11 test-file shapes incl. `vi.mock`, 11 escaped or indirect specifiers each in an app file and in a co-located test, exact-root folder exclusions) |
+| Verified | qa-engineer | 2026-12-15 | Probes Q1a to Q1d (second init in `src/lib/monitor.test.helpers.ts`, `src/app/a.test.b/x.ts`, `src/lib/x.test.ts`, `.tsx`): detected. Q2, Q2b (`vi.mock`, `jest.mock` of `@sentry/nextjs`): detected (T7). Q4a to Q4e, Q4g, Q4h (unicode and hex escapes, line continuation, template, `createRequire`, concatenation): detected. Residual, by design: a name split across two string literals (`"@sen" + "try/nextjs"`, Q4f) is not detected |
