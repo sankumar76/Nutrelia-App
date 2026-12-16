@@ -6,7 +6,7 @@
 | Build / commit | first pass at `7e3fd16`, re-verified at `453ed91` (round 1 fix pass, developer's CI 49753638879 green) on `feat/NUT-115-field-text-16px` (PR #117); QA adds tests and docs on top, no production code touched. The developer split the field-text e2e into `e2e/nut-115-field-text.spec.ts` (per width, AC-1 to AC-7), `e2e/nut-115-field-text-landscape.spec.ts` (AC-11, AC-12) and the helper `e2e/support/field-text.ts` |
 | Environment | Windows 11 worktree `wt-s2-dev6`, Node, 1 vitest worker; **no build, no browser, no e2e run by QA in this pass** (build-lock-3 stale, memory-limited) |
 | Date | 2026-12-16 |
-| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass; Firefox, WebKit, axe, reflow and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. DEF-035 and DEF-036 (test defects) are fixed in `453ed91` and closed after static re-verification; the engine runs will confirm them |
+| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass, and the nut-115 specs pass on Chromium, Firefox and WebKit (stage 2, 119 passed, 4 skipped by design, 0 failed); the affected specs, the full regression and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. DEF-035 and DEF-036 (test defects) are fixed in `453ed91` and closed after static re-verification; the engine runs will confirm them |
 | Design | `docs/07-qa/NUT-115-test-cases.md` v0.2 on `qa/NUT-115-NUT-107-test-design` (2da0648), automated as far as a lock-free pass allows |
 
 ## Summary
@@ -64,6 +64,20 @@ Reviewed the diff and then broke the stylesheet on purpose in the worktree (rest
 - `tests/acceptance/nut-115/field-text-cascade.test.ts`: QA's independent oracle (its own px figures, not read from the code under test) evaluates the media queries in source order for 40+ windows, works out the field box from the `field-text` utility, and is run on 11 mutants of the stylesheet (16 px at every width, switch at 767 and 769, touch block first, no pointer condition, `max-height` 600 and 400, padding not reduced, `--tap` changed in landscape, line height 1.25, padding 12 px); each mutant is red. Plus AC-7, AC-9, AC-10 half A scans, each with a self-test.
 - `e2e/nut-115-qa-field-text.spec.ts` (**written, linted and type-checked, not yet run**): registry-driven size and box check of every typed-text control on every route at 360, 767, 768, 1280, with a deny-list selector (R-3); gallery default / invalid / disabled in 844 x 390 touch with box 40 px and label / hint / error sizes (AC11-05, AC11-08); gallery boxes by width; a per-engine emulation guard test that reports "skipped" (never passed) when no coarse pointer can be produced.
 
+## Locked run, stage 2 (2026-12-16, QA, `453ed91`): nut-115 specs on three engines
+Command (held build-lock-3 through `locked3.sh`, after `npm run build`, exit 0): `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-field-text.spec.ts e2e/nut-115-field-text-landscape.spec.ts e2e/nut-115-qa-field-text.spec.ts --retries=0 --workers=1 --reporter=list`, private database `nutrelia_e2e_nut115`. **Result: 119 passed, 4 skipped, 0 failed, 10.2 min** (123 tests = 41 per engine on Chromium, Firefox, WebKit). The lock was released normally, no server or Playwright browser was left running.
+
+| Engine | Passed | Skipped | Failed |
+|--------|--------|---------|--------|
+| Chromium | 41 | 0 | 0 |
+| Firefox | 39 | 2 (AC-7 viewport meta, `/register` and `/login`: head-only check, Chromium only by design, architecture 9.2 tactic 2) | 0 |
+| WebKit | 39 | 2 (the same two) | 0 |
+
+- **AC-11 / AC-12 evidence per engine.** No AC-11 case was skipped on any engine. Playwright's `hasTouch` context reported `(pointer: coarse)` as true on Firefox and WebKit as well as Chromium here (the guard test "AC-11 evidence" passes on all three, and the gallery landscape test and the 500/501 boundary test, which skip when the pointer is fine, ran to the end). So the 844 x 390 and 932 x 430 results on Firefox and WebKit are measured, not vacuous: 16 px text, 40 px box, 24 px line, no clipping; 667 x 375: 16 px / 44 px; 1024 x 768 touch, 768 x 1024, 1280 x 800, 1280 x 400, 900 x 500: 14 px / 40 px. This corrects the expectation in this report that Firefox could not emulate a coarse pointer: `isMobile` is unsupported there, but the pointer still matched. `test.skip` would have reported any gap, which closes DEF-035 on the engine run too.
+- **Registry-driven check** (QA spec): every typed-text control on `/register`, `/login`, the Diary, More and the 404 routes is 16 px at 360 and 767, 14 px at 768 and 1280, unclipped, box 44 / 40 (invalid at most 1 px more at 14 px), on all three engines.
+- **Developer spec on Firefox and WebKit:** AC-1, AC-2 (700 to 800 sweep), AC-3 (own-size proxy), AC-5 (labels 14, hints and errors 12), AC-6 (no shift), AC-7 (200 % and 320 px reflow), axe light and dark at 360 and 1280 on `/register` and `/login`: all pass.
+- **Not yet run (on hold, memory):** stage 3 (the affected specs on Firefox and WebKit, including the nut-14 AC2-03 pin and the NUT-16 four-width suites), the full e2e regression, and the full unit regression. The runner script printed "stage 3 exit 0": that is the exit code of the preceding echo, **stage 3 did not run** (no log exists).
+
 ## Non-Functional Checks
 | Check | Method | Result |
 |-------|--------|--------|
@@ -88,7 +102,7 @@ No product defect found so far.
 
 ## Pending (needs the locked runs, not started)
 1. `npm run build` (hold build-lock-3), then `npx playwright test` per engine, `--retries=0`, with the private database (`nutrelia_e2e_nut115`).
-2. Firefox and WebKit: nut-115 spec, QA registry spec, and the affected specs (below). AC-11 evidence labelled per engine.
+2. Firefox and WebKit: nut-115 specs and the QA registry spec are DONE (stage 2). Still to run: the affected specs (stage 3, below).
 3. axe light and dark, 200 % / 320 px reflow on three engines (NUT-147), NUT-16 four-width suites, full regression.
 4. Human: AC-8 (portrait and landscape, NUT-148); Santhosh: A-PO-115.
 5. After NUT-107 lands: AC-5 line, AC-10 half B, CMB-01..06.
@@ -102,6 +116,6 @@ Run from `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-s2-dev6`, holding t
 
 ## Residual Risks / Notes
 - AC-11 / AC-12 rest on assumption A-PO-115 (Santhosh not yet confirmed). If declined, AC-11 / AC-12 and the landscape half of AC-8 drop, and the touch block in `globals.css` and its pins go with them.
-- Firefox cannot emulate a coarse pointer, so AC-11 on Firefox can be evidenced only by the width rule (667 x 375) and the static oracle.
+- Playwright documents `isMobile` as unsupported in Firefox, but in the stage 2 run Firefox and WebKit still reported a coarse pointer for a `hasTouch` context, so AC-11 is measured on all three engines (emulated touch, not a real device). AC-8 on a real iPhone remains the only proof against the iOS focus zoom.
 - Soft keyboard on an Android tablet may cross 500 px height and flip 14 to 16 px while typing (PRF-01, R-15): observation for the manual landscape step, not asserted.
 - DEF numbers: next free is DEF-037.
