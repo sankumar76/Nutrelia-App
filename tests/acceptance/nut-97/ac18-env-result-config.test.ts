@@ -10,6 +10,7 @@ import { fail, failFromError } from "../../../src/lib/result";
 import {
   APP_ENVS,
   EnvValidationError,
+  isHostedEnv,
   MIN_AUTH_SECRET_LENGTH,
   parseEnv,
 } from "../../../src/server/config/env-schema";
@@ -67,6 +68,12 @@ describe("AC18-04 RATE_LIMIT_HMAC_SECRET is required on every APP_ENV", () => {
 describe("AC12-05 an unknown APP_ENV is refused, never treated as hosted-off", () => {
   it.each(["production", "staging", "Preview", ""])("%j", (appEnv) => {
     expect(failure(() => parseEnv(source(appEnv))).variables).toContain("APP_ENV");
+  });
+});
+
+describe("QLT-04 every environment is classified, and only local and ci are not hosted", () => {
+  it.each(APP_ENVS)("%s", (appEnv) => {
+    expect(isHostedEnv(appEnv)).toBe(appEnv !== "local" && appEnv !== "ci");
   });
 });
 
