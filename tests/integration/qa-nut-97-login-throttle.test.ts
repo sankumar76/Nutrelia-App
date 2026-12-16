@@ -871,3 +871,16 @@ describe("AC-17 table shape and timestamps (login rows)", () => {
     expect(await app.db.authAttempt.count({ where: { keyHash: "old-b" } })).toBe(0);
   });
 });
+
+describe("AC18-17 retryAfter exists only on RATE_LIMITED", () => {
+  it("invalid credentials, a validation refusal and the lock: only the lock carries retryAfter", async () => {
+    const hasRetryAfter = (called: Awaited<ReturnType<typeof app.login>>): boolean =>
+      "error" in called && "retryAfter" in called.error;
+    expect(hasRetryAfter(await app.login("qa97_alice", WRONG))).toBe(false);
+    expect(hasRetryAfter(await app.login("", WRONG))).toBe(false);
+    for (let index = 0; index < 4; index += 1) await app.login("qa97_alice", WRONG);
+    const locked = await app.login("qa97_alice", PASSWORD);
+    expect(hasRetryAfter(locked)).toBe(true);
+    expect("error" in locked && locked.error.retryAfter).toBe(900);
+  });
+});
