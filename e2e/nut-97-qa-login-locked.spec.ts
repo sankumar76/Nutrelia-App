@@ -91,6 +91,28 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
     await expect(formAlert(page)).toHaveText(LOCK_TEXT);
     await expect(passwordInput(page)).toHaveAttribute("type", "password");
     await expect(showButton(page)).toBeDisabled();
+    // QLT-12: a disabled control never keeps the focus.
+    await expect(showButton(page)).not.toBeFocused();
+  });
+
+  test("AC1-15 (QLT-12) focus on the Show password button when the lock arrives moves to the User ID field, not to the page", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const user = await newUser(browser, baseURL);
+    await failFiveTimes(page, user.username);
+    await fillLoginForm(page, user.username, WRONG);
+    await showButton(page).focus();
+    await expect(showButton(page)).toBeFocused();
+    // requestSubmit leaves the focus where it is (a click on Log in would move it to that button).
+    await page.evaluate(() => {
+      document.querySelector("form")?.requestSubmit();
+    });
+    await expect(formAlert(page)).toHaveText(LOCK_TEXT);
+    await expect(showButton(page)).toBeDisabled();
+    await expect(identifierInput(page)).toBeFocused();
+    await expect(formAlert(page)).not.toBeFocused();
   });
 
   // DEF-031 / NUT-169: fixed, the expected-failure marker is removed.
