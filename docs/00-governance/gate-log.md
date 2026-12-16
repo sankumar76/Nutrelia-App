@@ -1720,3 +1720,17 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - Same evidence, same decision: this is the D-046 pattern (merge the met scope, and move the residual detection gaps to a hard-stopped, test-only follow-up).
 
 ---
+
+---
+## Governance record (no gate) — human decisions on C80 and C8 — 2026-12-16
+
+- **Recorded by:** master. **Decided by:** Santhosh (delivery lead and sponsor), through AskUserQuestion in the main session, relayed by the coordinator (NUT-1 15422). Master did not receive the answers first-hand. **Decisions:** D-048, D-049. These are not gate decisions; master records and does not decide scope or date.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C80 | Santhosh | NUT-115 AC-8, AC-11, AC-12; ux-spec 4.6.1 | A-PO-115 **confirmed**: 16 px under `(pointer: coarse) and (max-height: 500px)` with the reduced padding; the D-044 (4) fallback is withdrawn; the PRF-01 Android-tablet keyboard step is added to the AC-8 manual script | **Closed** 2026-12-16 (D-048). AC-8 stays "pending human check" until Santhosh's real-iPhone check on the synced preview (D-039 (2)); C62 closes only when AC-8 passes |
+| C8 | scrum-master; Santhosh | `c8-reforecast.md`; release plan | **Option B**: full scope, D-011 stands, G8-ready **Fri 19 Feb 2027** (was Tue 19 Jan) | **Resolved** 2026-12-16 (D-049). Recurring: re-forecasts at the S2 midpoint (Mon 21 Dec) and the S2 end (Wed 23 Dec); a projection past 19 Feb is re-escalated to Santhosh. STORY-13.03 S6 slot moves to the release-plan re-plan (product-manager) |
+
+**Risks:** RISK-001 re-scored P5 × I4 = 20 → P4 × I4 = 16 🔴 against the new date; RISK-015 closed (P1 × I3 = 3 🟢; S1 closed 15 Dec, trigger not hit); RISK-012 date note. No new risk.
+**Follow-ups for other roles:** product-manager updates `release-plan.md` and the PRD to 19 Feb (D-049 (6)); business-analyst updates the brief's release date; scrum-master updates NUT-115 (ASSUMPTION labels removed, PRF-01 step in AC-8 and T5) and records the outcome in `c8-reforecast.md`; product-owner updates consistency-report 8.10 and the Sprint 2 review package AC-8 script; orchestrator updates the `project-state.md` Summary rows "Release target" and "Overall health".
