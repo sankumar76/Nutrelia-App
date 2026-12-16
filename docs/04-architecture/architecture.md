@@ -2,8 +2,11 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.19 (2026-12-15: two NUT-118 (STORY-02.04) rulings, checked in the Better Auth 1.7.30 source (`api/routes/password.mjs`, `utils/password.mjs`, `db/internal-adapter.mjs`, `db/verification-token-storage.mjs`) and its current docs (Context7). **Reset link:** the token travels in the URL **fragment**, as for verification. It holds no personal data, but it is a bearer credential: whoever reads it within 30 minutes can take over the account. The library's own link puts it in a path and then a `?token=` query, both of which reach Vercel's request logs; our `sendResetPassword` builds `/reset-password#token=…` and the page posts the token in a Server Action body. The mail is sent through `after()` (the library docs say not to await it). **`revokeSessionsOnPasswordReset: true`:** available in 1.7.30 and run in the same transaction as the token consume and the password write; no auto sign-in after a reset. It needs the emailed token, so it adds no unauthenticated way to sign a victim out; the `RESET_REQUEST` throttle, the D-040 residual and HS-6 are unchanged, and a reset does not clear `auth_attempt` rows. New §8 "Password reset link and session revocation"; §6, §16. No FR, NFR target, scope or date change) |
-| Previous | 1.0.18 (2026-12-15: NUT-117 blocking rulings and four routed items. **OQ-1 (NUT-117):** the UX and ADR-002 hold: an unverified user may sign in and browse, and diary writes answer `EMAIL_UNVERIFIED`. Checked in Better Auth 1.7.30 (the `package-lock.json` pin: `api/routes/sign-in.mjs:341`, `plugins/username/index.mjs:200`, `api/routes/sign-up.mjs:155-156`) and its current docs: `requireEmailVerification: true` refuses every email and User ID sign-in with 403 `EMAIL_NOT_VERIFIED`, while the uniform sign-up answer is also switched on by `autoSignIn: false`. So `requireEmailVerification` stays `false` and `autoSignIn` becomes `false`; the v1.0.9 §16 line is superseded. **Verification token:** in 1.7.30 it is a stateless HS256 JWT that carries the email and is never stored; the link carries it in the URL fragment and the page posts it to a Server Action, so no address reaches a request line or log, and earlier links stay valid until expiry. **OQ-2:** SCR-03 renders in place from the register form's client state; a reload falls back to the "Send a new link" state; no cookie, no URL parameter. **UX Q30 (ux-spec 0.9.7):** replacing an unverified account by registering again is rejected; "Wrong email?" becomes a change-email step that asks for the password, runs the existing login path and then Better Auth `changeEmail`. All in the new §8 "Email verification". **NUT-116 A-01:** confirmed, `x-vercel-id` read only on Vercel (§9.3). **NUT-149 SEC-03, QLT-05:** the session-zone guard widens to root config inputs, GitHub [#106](https://github.com/sankumar76/Nutrelia-App/issues/106) (§5.3 rule 2). **NUT-149 STD-06, SEC-05:** the A-ARCH-14 fallback runbook, with a `pg_db_role_setting` check before `resolve --applied`, now lives in §5.3 rule 1. **NUT-97 STD-01:** §4 C15 and the §10 tree place the throttle in `services/throttle.ts` and `repositories/auth-attempt-repository.ts`. No FR, NFR target, scope or date change; NUT-117 AC wording goes to the product-owner (§16)) |
+| Version | 1.0.22 (2026-12-15: NUT-97 round 1 fix pass (PR #100, 4edf0c7): new log event `auth.throttle.fault`, emitted instead of `auth.throttle.failed` when the throttle fails because of a JavaScript fault in our own code (`RangeError`, `TypeError`, `ReferenceError`, `SyntaxError`) rather than a store error. Same fields (`key_type` when known, request ID once STORY-01.08 adds it), no error object or message, same fail-closed outcome: it fits NFR-04 and NFR-13. New §9.3 "Auth log events" catalogue (§8 "Throttle failure is fail closed", §16). No FR, NFR target, scope or date change) |
+| Previous | 1.0.21 (2026-12-15: T4 boot-order rulings from PR #110 round 2 (`docs/06-reviews/NUT-19-c73/quality-r2.md`, `security-r2.md`). **QLT-R2-01:** the runtime guard may be the early return that `src/instrumentation.ts` uses today (`if (process.env["NEXT_RUNTIME"] !== "nodejs") return;`) as well as an `=== "nodejs"` then-branch; both spellings of the member access are accepted, every other shape (comma guard, `!== "edge"`, a guard that does not return) fails. **QLT-R2-02 = SEC-R2-01:** the `getEnv()` check is a statement of its own in a block that encloses the import, earlier in that block, with no function, condition or loop between; inside a `try` only if the catch cannot fall through (ends in `throw` or `process.exit(…)`); `getEnv` must be bound from `@/server/config/env`. **SEC-R2-02:** `src/instrumentation-node.ts` is not a boot module until the PR that creates it adds the same checks. **SEC-R2-04:** `node_modules` is excluded at any depth; the other names stay root-only. All may land in C54 (c), green before NUT-116 T6. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.20 (2026-12-15: Sentry contract rulings from the PR #110 (C73) review, `docs/06-reviews/NUT-19-c73/`. **(1) T4 exclusion list (QLT-01 = SEC-02 Major, DEF-033 / NUT-198, PRF-01):** co-located `*.test.ts(x)` files are **not** excluded: no `.test.` filter of any kind, so a module named or placed like a test is scanned as app code (fail closed, master's preferred fix); a test that must touch `init` or the init file lives under `tests/`. `.git`, `out`, `playwright-report`, `test-results`, `.lighthouseci`, `lhci-reports` and `.vercel` join the never-entered list as exact top-level folders. **(2) SEC-03:** yes, T4 now requires the one reference to the init file to be a dynamic `import()` in the boot function, after the Node.js runtime guard and after the `getEnv()` check, never a static import. **(3) SEC-04:** yes, S3 is an allow-list of top-level `init` keys (`dsn`, `dataCollection`, `beforeSend`, `spotlight`, `debug`, and optionally `environment`, `release`); T5 refuses any other key, so `transport`, `tunnel`, `integrations` and `beforeSendTransaction` fail. **(4) STD-C73-11:** the §10 tests tree lists the nine Sentry support files and the six tripwire config tests. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.19 (2026-12-15: two NUT-118 (STORY-02.04) rulings, checked in the Better Auth 1.7.30 source (`api/routes/password.mjs`, `utils/password.mjs`, `db/internal-adapter.mjs`, `db/verification-token-storage.mjs`) and its current docs (Context7). **Reset link:** the token travels in the URL **fragment**, as for verification. It holds no personal data, but it is a bearer credential: whoever reads it within 30 minutes can take over the account. The library's own link puts it in a path and then a `?token=` query, both of which reach Vercel's request logs; our `sendResetPassword` builds `/reset-password#token=…` and the page posts the token in a Server Action body. The mail is sent through `after()` (the library docs say not to await it). **`revokeSessionsOnPasswordReset: true`:** available in 1.7.30 and run in the same transaction as the token consume and the password write; no auto sign-in after a reset. It needs the emailed token, so it adds no unauthenticated way to sign a victim out; the `RESET_REQUEST` throttle, the D-040 residual and HS-6 are unchanged, and a reset does not clear `auth_attempt` rows. New §8 "Password reset link and session revocation"; §6, §16. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.18 (2026-12-15: NUT-117 blocking rulings and four routed items. **OQ-1 (NUT-117):** the UX and ADR-002 hold: an unverified user may sign in and browse, and diary writes answer `EMAIL_UNVERIFIED`. Checked in Better Auth 1.7.30 (the `package-lock.json` pin: `api/routes/sign-in.mjs:341`, `plugins/username/index.mjs:200`, `api/routes/sign-up.mjs:155-156`) and its current docs: `requireEmailVerification: true` refuses every email and User ID sign-in with 403 `EMAIL_NOT_VERIFIED`, while the uniform sign-up answer is also switched on by `autoSignIn: false`. So `requireEmailVerification` stays `false` and `autoSignIn` becomes `false`; the v1.0.9 §16 line is superseded. **Verification token:** in 1.7.30 it is a stateless HS256 JWT that carries the email and is never stored; the link carries it in the URL fragment and the page posts it to a Server Action, so no address reaches a request line or log, and earlier links stay valid until expiry. **OQ-2:** SCR-03 renders in place from the register form's client state; a reload falls back to the "Send a new link" state; no cookie, no URL parameter. **UX Q30 (ux-spec 0.9.7):** replacing an unverified account by registering again is rejected; "Wrong email?" becomes a change-email step that asks for the password, runs the existing login path and then Better Auth `changeEmail`. All in the new §8 "Email verification". **NUT-116 A-01:** confirmed, `x-vercel-id` read only on Vercel (§9.3). **NUT-149 SEC-03, QLT-05:** the session-zone guard widens to root config inputs, GitHub [#106](https://github.com/sankumar76/Nutrelia-App/issues/106) (§5.3 rule 2). **NUT-149 STD-06, SEC-05:** the A-ARCH-14 fallback runbook, with a `pg_db_role_setting` check before `resolve --applied`, now lives in §5.3 rule 1. **NUT-97 STD-01:** §4 C15 and the §10 tree place the throttle in `services/throttle.ts` and `repositories/auth-attempt-repository.ts`. No FR, NFR target, scope or date change; NUT-117 AC wording goes to the product-owner (§16)) |
 | Earlier | 1.0.17 (2026-12-15: five short rulings. **#101 F4 (NUT-19 SEC-R2-03):** the SDK takes settings from the environment that bypass `beforeSend` (checked in `@sentry/node@11.27.0` `build/esm/sdk/index.js`: `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE_LIFECYCLE`, `SENTRY_SPOTLIGHT`, `SENTRY_DEBUG` and more). New §8 S6: the env schema refuses every `SENTRY_*` or `NEXT_PUBLIC_SENTRY_*` variable except `SENTRY_DSN`, at build and at boot, before any Sentry import; S3 adds `spotlight: false` and `debug: false` to every `init`; T5, T7 and T8 extended. **#101 F5 (QLT-R2-03, QLT-R2-04, STD-R2-07):** `withSentryConfig` is out of scope for v1.0, so S2 now agrees with T7; T4 pins the init to one call in `src/sentry.server.config.ts`, with `init` referenced only as that call's callee (this also settles SEC-R2-01 and SEC-R2-02 as contract rules); the §10 tests tree adds `sentry-contract.ts` and `sentry-source.ts`. **NUT-114 PRF-04:** the §9.2 shard floor is judged on an engine's slowest shard on a green `master` push run, never on one shard; the end-of-S2 forecast is quoted as a range. **NUT-114 STD-06:** the stale `playwright.config.ts:7` comment is fixed by the next story that touches that file (§16). **NUT-149 OQ-2, OQ-3:** the session-zone guard also covers `SET LOCAL`/`SET SESSION` forms, `RESET` forms, `PGTZ` and `PGOPTIONS`; the migration allow-list matches path and normalised content (§5.3 rule 2). No FR, NFR target, scope, AC or date change) |
 | Earlier | 1.0.16 (2026-12-15: applies reviewer-security's design conditions on OQ-ARCH-15 / NUT-118 AC-D (`docs/06-reviews/NUT-118-design/security.md`, 5181c46). **SEC-01:** the v1.0.15 claim "one IP then cannot keep another person's login locked" and the "5 or more IPs" residual were wrong. AC-D stops one IP from locking more than one account per window. One IP can still keep one known account's login and reset request locked indefinitely, and IPv6 /64 rotation makes more IPs cheap. That residual is acceptable only while every deployment that runs login or reset is behind Vercel Authentication; it is reviewed again before any such deployment is reachable without it, including the production domain (HS-6, D-040, RISK-022; §15, §16). **SEC-02:** corrected AC-D testable statement, cases (a) to (d) (§16). **SEC-03:** new §8 "Reset-request throttle": every request counts on each key it reaches, the `EMAIL` key is the submitted normalised email and never an account id, and the account is read only after the throttle decision. **SEC-04:** §8 rule 4 and "Login throttle order" reworded for the `IP` short-circuit from STORY-02.04. SEC-05 and SEC-06 become STORY-02.04 Dev Context lines (§16); SEC-08 and the pre-launch pair-key option go in §15. Residual wording aligned with master's D-040 (1). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.15 (2026-12-15: four Sprint 2 rulings. **Sentry: adopt v11, do not pin v10** (NUT-19 SEC-01, QLT-01, QLT-05; PR #95): new §8 "Sentry contract" S1 to S5 (exact pin of `@sentry/nextjs` 11; Node.js runtime only, no client or Edge init; the all-`false` `dataCollection` `satisfies ExhaustiveDataCollection` in every `init`; an allow-list `beforeSend: scrubSentryEvent`; tracing, logs and metrics off) and tripwire rules T1 to T8, which the C54 (a) fix pass implements. Option names checked against the `@sentry/core@11.27.0` type definitions and MIGRATION.md. NFR-04 row (§7), B3 threat row (§8), error surfaces, §10 tree and §11 updated. **QA-OQ-2:** `GLOBAL` is race-safe by a `success: true` reservation that is released on any outcome other than a created user; strict cap, no schema change. **QA-OQ-4:** throttle storage failure fails closed (`INTERNAL`, 0 Argon2id, no session, user or email); bookkeeping failures after the decision are logged and never change the outcome. **OQ-ARCH-15:** recommend an `IP` short-circuit in the shared helper, landing as one AC in STORY-02.04 (product-owner decides); residual distributed lockout in §15. QA-OQ-1 architecture view for the product-owner in §16. No FR, NFR target, scope, AC or date change) |
@@ -1007,7 +1010,10 @@ T8, and the C54 (b) runtime test proves it.
   import allow-list therefore keeps refusing it, and adding it later needs an architecture amendment that also rules
   on `tunnelRoute` (unset), the token's scope and where it is stored.
 - **S3 Restrictive `dataCollection` in every `init`.** The `init` argument is an object literal with no spread (`...`)
-  and no `as` cast, and it contains exactly:
+  and no `as` cast, and it contains exactly the block below. **"Exactly" is an allow-list of top-level keys (v1.0.20,
+  SEC-04):** the block's keys plus `dsn` (S2) and, optionally, `environment` and `release` (S6); nothing else (T5). The
+  C54 (b) runtime test lives under `tests/`; it captures the real argument (by mocking `init` and importing the init
+  file) and adds its stub `transport` itself, so `transport` never appears in `src/`:
   ```ts
   dataCollection: {
     userInfo: false,
@@ -1080,11 +1086,65 @@ T8, and the C54 (b) runtime test proves it.
   - **T3 Client ban (S2).** The test fails if `instrumentation-client.*`, `sentry.client.config.*` or
     `sentry.edge.config.*` exists outside `node_modules`. It also fails if a file with a `"use client"` directive,
     `src/app/global-error.tsx` or any file under `src/components/` imports `@sentry/`.
-  - **T4 One init, called directly (S2; amended v1.0.17, QLT-R2-04, SEC-R2-01, SEC-R2-02).** The scan covers the
-    whole repository except `node_modules`, `.next`, `coverage`, `.claude`, `claude-agent-team-kit`, the exact path
-    `src/generated`, and `tests/` and `e2e/`, whose fixtures are not app code. In it:
+  - **T4 One init, called directly (S2; amended v1.0.17, QLT-R2-04, SEC-R2-01, SEC-R2-02; v1.0.20, QLT-01, SEC-02,
+    SEC-03, PRF-01).** The scan covers the whole repository except these, and nothing else:
+    - `node_modules` at **any** depth (v1.0.21, SEC-R2-04: the code and its test already do this; `.gitignore` also
+      ignores it at any depth, so such a folder never reaches the CI checkout unless force-added);
+    - top-level folders, matched as exact names at the repository root only (a folder of the same name deeper in the
+      tree is scanned): `.git`, `.next`, `coverage`, `.claude`, `claude-agent-team-kit`, and
+      (v1.0.20, PRF-01; build and report output) `out`, `playwright-report`, `test-results`, `.lighthouseci`,
+      `lhci-reports`, `.vercel`;
+    - the exact path `src/generated`;
+    - the root folders `tests/` and `e2e/`, whose fixtures are not app code.
+
+    **Co-located test files are scanned (v1.0.20, QLT-01 = SEC-02, DEF-033).** No path or file name is skipped because
+    it contains `.test.`, `.spec.` or any other marker: a module such as `src/lib/monitor.test.helpers.ts`, a file under
+    `src/app/a.test.b/`, and a real Vitest file `src/lib/x.test.ts` are all read as app code. A co-located test may
+    import the T7-allowed type names; it may not call, mock or hold `init`, import the init file, or carry an
+    `@sentry/` specifier outside a static import. A test that needs any of that lives under `tests/`. On `master` no
+    co-located test mentions Sentry (checked 2026-12-15), so this costs no false positive. Must-fail cases: a bare
+    second `init` in each of the three example paths. In the scan:
     - exactly one call of `init` from `@sentry/` exists, in `src/sentry.server.config.ts`, and that file is imported
-      only by `src/instrumentation.ts`;
+      by exactly one module, the **boot module**: `src/instrumentation.ts`, or `src/instrumentation-node.ts` once
+      NUT-116 AC-10 creates it (then `src/instrumentation.ts` does not import the init file). **(v1.0.21, SEC-R2-02)**
+      `src/instrumentation-node.ts` joins the boot-module set only in the PR that creates it, and that PR adds these
+      checks with it: `register` reaches it only by a dynamic `import()` after the runtime guard; its boot function
+      holds the `getEnv()` statement and then the init-file import, by the rules below; the module makes no top-level
+      call of that function. Until then the tripwire treats it as a non-boot module (fail closed);
+    - **(v1.0.20, SEC-03) that one reference is a dynamic `import()`** whose nearest enclosing function is the boot
+      function (`register` in `src/instrumentation.ts`, or the function in `src/instrumentation-node.ts` that
+      `register` awaits). It comes after the `NEXT_RUNTIME === "nodejs"` guard and, in source order in that body,
+      after the statement that calls `getEnv()` (the S6 boot check), not inside its `catch`. A static
+      `import "./sentry.server.config"`, an `import … from`, a `require`, or a dynamic import before the check fails,
+      naming the file and line: a static import runs `init` at module load, before S6 can refuse
+      `SENTRY_TRACES_SAMPLE_RATE` or `SENTRY_SPOTLIGHT`, and in every runtime that loads the module. The C54 (b) S6 case
+      also asserts at run time that no Sentry client exists after `register()` refuses the environment; it drives the
+      real `register()`, not a copy;
+    - **Runtime guard shapes (v1.0.21, QLT-R2-01).** `R` is exactly `process.env.NEXT_RUNTIME` or
+      `process.env["NEXT_RUNTIME"]` (a string-literal element access), and the other operand is exactly the literal
+      `"nodejs"`. Two shapes are accepted: (a) a then-branch, `if (R === "nodejs") { … }` (or `==`, operands either
+      way), with the import inside the then-block; (b) an early return, an earlier statement directly in the boot
+      function's body, `if (R !== "nodejs") return;` (or `!=`, operands either way), with no `else` and a then-branch
+      that is only a bare `return` (or a block holding only that). Every other shape fails: the comma guard
+      `(R, "nodejs") === "nodejs"`, a comparison with another runtime (`!== "edge"`), a guard that does not return, a
+      guard inside a nested block, `R` read through a variable or destructuring. Required pass case: the real
+      `src/instrumentation.ts` with the import added after its `try` statement. NUT-116 does not rewrite `register()`.
+    - **The `getEnv()` check (v1.0.21, QLT-R2-02 = SEC-R2-01).** "After the statement that calls `getEnv()`" means all
+      of the following, so the check always runs and its refusal always stops the import:
+      - the call is a statement of its own: `getEnv();`, `await getEnv();` or `const <name> = getEnv();`;
+      - it sits in a block that encloses the import's statement (the same block or an enclosing one inside the boot
+        function), earlier in that block, with no function boundary, `if`, `switch`, conditional expression, `&&`,
+        `||`, `??` or loop between the two. A call in a nested arrow, under `if (false)`, or in a sibling branch fails;
+      - it may sit inside the `try` block of a `try` statement in such a block only if that statement's `catch` cannot
+        fall through: the catch block's last statement is `throw …;` or `process.exit(…);`, and the catch contains no
+        `return`, `break` or `continue` (an inner `if (…) throw error;` is fine). A `finally` containing `return` fails.
+        Today's catch (rethrow anything that is not an `EnvValidationError`, log the names, `process.exit(1)`) passes;
+        a catch that only logs fails, because S6 is tracing's only control;
+      - `getEnv` is bound from `@/server/config/env`: a static named import, or destructured from
+        `await import("@/server/config/env")` as the real file does. A local function, a parameter or any other
+        binding named `getEnv` fails.
+    - **Where the v1.0.21 rules land.** All of them may be built in PR #110 or carried to C54 (c). C54 (c) must be green
+      before NUT-116 T6 adds `@sentry/*`. They are dormant until then, and the guard-shape rule fails closed.
     - no file outside `src/` imports `@sentry/`;
     - the `init` binding (a named import, or `<namespace>.init`) appears only as the direct callee of that one call.
       Parentheses and `!` around the callee are looked through. Any other reference fails, naming the file and line:
@@ -1095,6 +1155,12 @@ T8, and the C54 (b) runtime test proves it.
   - **T5 `dataCollection` (S3).** In each such file, the `init` argument has no `...` and no `as`, and contains every
     S3 entry with exactly the value shown (`frameContextLines`: any number), followed by
     `satisfies ExhaustiveDataCollection`. It also contains `spotlight: false` and `debug: false` (v1.0.17, S6).
+    **Top-level key allow-list (v1.0.20, SEC-04):** the argument's keys are exactly `dsn`, `dataCollection`,
+    `beforeSend`, `spotlight` and `debug`, plus optionally `environment` and `release` (set in code from `APP_ENV` and
+    `VERCEL_GIT_COMMIT_SHA`, S6). Any other key fails, and so does a computed or string-literal key. This refuses
+    `transport` and `tunnel` (another destination for events), `integrations` and `defaultIntegrations`,
+    `beforeSendTransaction`, `beforeBreadcrumb` and any key a later SDK adds. Adding a key needs an architecture
+    amendment, as for S4 and S6.
   - **T6 `beforeSend` (S4).** Each such file has `beforeSend: scrubSentryEvent`, with `scrubSentryEvent` imported from
     `@/server/log/sentry-scrub` (or the relative path to that file).
   - **T7 Forbidden and allowed names (S3, S5).** No Sentry init file and no file in `src/` contains, outside comments,
@@ -1467,7 +1533,10 @@ extends its `auth_attempt` table, so no new ADR is needed.
   the window count, the `GLOBAL` reservation, or the login account read (missing table, permission, timeout, lost
   connection). It answers the generic `INTERNAL` result (ux-spec 4.4 text; no SQL, host or stack), makes **0**
   Argon2id calls, and creates no session, no user row and no email. It logs one `auth.throttle.failed` event (fixed
-  event name, request ID, `key_type` when known; no new log field). Fail open would switch the control off without
+  event name, request ID, `key_type` when known; no new log field). **(v1.0.22, NUT-97 fix pass 4edf0c7)** When the
+  cause is a JavaScript fault in our own code (`RangeError`, `TypeError`, `ReferenceError`, `SyntaxError`) and not
+  the store, the one line is `auth.throttle.fault` instead, with the same fields. The outcome is identical; only the
+  name tells an outage from a defect, without logging the error. Fail open would switch the control off without
   anyone noticing. Fail closed costs no availability, because a database that cannot take an insert cannot sign
   anyone in either (users and sessions live in the same database). **Bookkeeping after the decision never changes a
   decided outcome.** A failed purge on write, a failed `success` update (login) or a failed reservation release
@@ -1851,6 +1920,35 @@ next sprint merge before Santhosh syncs, the preview also contains them; each ha
 review package lists them as "also included".
 
 ### 9.3 Observability
+**Auth log events (v1.0.22; the fixed names in the code at PR #100 head 075bebe, plus one committed by NUT-118).** Every line is one
+JSON object written through `src/server/log/log-event.ts`, whose `LogFields` type is the allow-list: `code`,
+`reason`, `status`, `key_type` (a Prisma enum word: `ACCOUNT`, `EMAIL`, `USERNAME`, `IP` or `GLOBAL`, never a
+key value or hash), and from STORY-01.08 the request ID. No error object, message, email, User ID, IP or token is
+ever a field. NUT-116 AC-3 moves these names into one prefixed constant set; a new auth event is added here first.
+
+| Event | Level | Fields | Emitted when | Source |
+|-------|-------|--------|--------------|--------|
+| `auth.login.succeeded` | info | none | A login succeeds | NUT-18 |
+| `auth.login.failed` | warn | `reason` | A login is refused (wrong credentials) | NUT-18 |
+| `auth.login.throttled` | warn | `key_type` | A login is refused by the throttle | NUT-97 |
+| `login.failed` | error | `code` or `reason` | A login fails unexpectedly (renamed `auth.login.error` by NUT-116 AC-3) | NUT-18 |
+| `auth.logout` | info | none | A log-out succeeds | NUT-18 |
+| `auth.logout.repaired` | warn | `reason` | The session row left by sign-out is deleted by our repository | NUT-18 |
+| `logout.failed` | error | `reason` | The session row could not be deleted (renamed `auth.logout.error` by NUT-116 AC-3) | NUT-18 |
+| `register.failed` | error | `code` or `reason` | A sign-up fails unexpectedly (lists, lookups, library) | NUT-17 |
+| `auth.signup.throttled` | warn | `key_type` | A sign-up is refused by the throttle | NUT-97 |
+| `auth.throttle.failed` | error | `key_type` when known | A throttle step fails because of the store (Prisma, driver, network); fail closed | NUT-97 (§8) |
+| `auth.throttle.fault` | error | `key_type` when known | A throttle step fails because of a JavaScript fault in our code; fail closed, same outcome | NUT-97 fix pass (v1.0.22) |
+| `auth.throttle.bookkeeping_failed` | error | none | Purge, `success` update or reservation release fails after the decision; outcome unchanged | NUT-97 (§8) |
+| `auth.throttle.ip_fallback` | warn | none | A request has no `IP` key, so no `IP` short-circuit (not built yet) | NUT-118 (§16 v1.0.16) |
+
+`auth.throttle.fault` (checked at PR #100 head 075bebe, `src/server/services/throttle.ts` `failClosed`,
+`isCodeFault`): it logs `{ key_type }` or `{}` and never the caught error, so it carries no personal data (NFR-04)
+and is a fixed name (NFR-13). The fault-or-store split is a diagnostic hint only: both names mean "the throttle
+refused everything", and the Sentry alert and any log review treat them alike. A driver that wraps a network failure
+in `TypeError` would log `fault` for an outage; that is accepted, because the response and the fail-closed rule do not
+depend on the name.
+
 Structured JSON logs to stdout (Vercel keeps 1 h on Hobby) with `requestId`, route, status, duration, user ID (opaque),
 error code; never request bodies, emails, names or nutrient values. Sentry (server-side SDK) receives every 5xx with the
 request ID; alert rule: error count ≥ 10 in 5 min (ASSUMPTION A-ARCH-03: a count threshold stands in for "5xx > 2%"
@@ -2169,16 +2267,27 @@ ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh,
 tests/                       tests that have no single source file to sit next to:
   integration/               real Postgres (setup.ts refuses non-local hosts)
   acceptance/<story-key>/    QA acceptance tests per story (qa-engineer)
-  config/                    assertions on repository config (workflows, compose, package.json)
+  config/                    assertions on repository config (workflows, compose, package.json); the Sentry tripwire
+                             tests (v1.0.20, STD-C73-11): age-gate-redaction.test.ts, sentry-contract.test.ts,
+                             sentry-contract-init.test.ts, sentry-contract-names.test.ts,
+                             sentry-contract-options.test.ts, sentry-snapshot.test.ts
   scripts/                   unit tests for scripts/** (Vitest `include` covers src and tests only)
   design/                    token, contrast and hex-scan checks for globals.css (NUT-14)
   lint/                      ESLint rule probes and guards
   support/                   shared test helpers (no tests): files.ts, seed-scan.ts, intl.ts (en.json translator
                              for unit tests), render.tsx (renders async Server Components in Vitest),
                              auth-secret.ts (labelled test-only Vitest signing key, NUT-17),
-                             sentry-contract.ts (pure detector for §8 Sentry tripwire T1 to T8 over a repository
-                             snapshot) and sentry-source.ts (TypeScript-AST helpers it uses) (NUT-19 C54 (a), v1.0.17
-                             STD-R2-07; a third directory walker next to `filesUnder` makes `filesUnder` take a skip set)
+                             the Sentry tripwire, nine files (NUT-19 C54 (a) and C73; v1.0.17 STD-R2-07, v1.0.20
+                             STD-C73-11; a third directory walker next to `filesUnder` makes `filesUnder` take a skip
+                             set): sentry-contract.ts (entry point, T1 to T8 over a repository snapshot, pure),
+                             sentry-contract-core.ts (snapshot type, rule labels, message format),
+                             sentry-contract-init.ts (T4 to T6: where `init` is, how it is reached, its argument),
+                             sentry-contract-names.ts (T7: forbidden names, import allow-list),
+                             sentry-init.ts (finds `init` calls and indirect uses in a syntax tree),
+                             sentry-source.ts (TypeScript-AST helpers), sentry-snapshot.ts (reads the repository from
+                             disk with the §8 T4 exclusions as named constants), sentry-fixtures.ts (fixture
+                             builders, no real DSN) and sentry-assertions.ts (shared assertions);
+                             also adult-registration.ts and ci-matrix.ts
   stubs/                     module stubs for Vitest (e.g. server-only)
   fixtures/, factories/      synthetic data only (D-005)
   seed-scan.test.ts          repository-wide synthetic-data scan (NFR-04)
@@ -2566,6 +2675,38 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.22 (2026-12-15; Jira NUT-97; PR #100 fix pass 4edf0c7, head 075bebe).**
+  - **developer / reviewers (NUT-97):** `auth.throttle.fault` is accepted as implemented (§9.3 "Auth log events"); no
+    code change.
+  - **scrum-master (NUT-116 AC-3):** add `auth.throttle.fault` (and `auth.throttle.ip_fallback` from NUT-118) to the
+    member list of the auth event constant set.
+- **v1.0.21 (2026-12-15; Jira NUT-19 C73; PR #110 round 2, `quality-r2.md`, `security-r2.md`).**
+  - **developer (PR #110 or C54 (c)):** §8 T4 "Runtime guard shapes", "The `getEnv()` check" and the SEC-R2-02
+    boot-module rule. Pass case: the real `src/instrumentation.ts` plus the import. Must-fail cases: R3d (swallowing
+    catch), R3e (local `getEnv`), R3f (nested arrow), R3g (sibling branch), `if (false) getEnv()`, the comma guard,
+    `!== "edge"`, a guard without `return`, and `instrumentation-node.ts` that imports the init file before it is a
+    boot module. Recommended in PR #110 because they are cheap and NUT-116's first run would otherwise be red on
+    QLT-R2-01. SEC-R2-04 needs no code change. QLT-R2-03 (the PR body) is not an architecture item.
+  - **scrum-master (NUT-116 Dev Context; quote):** "Keep `register()` as it is: the early-return guard and the
+    `try { getEnv() } catch { …; process.exit(1) }` pass §8 T4 (v1.0.21). Add `await import("./sentry.server.config")`
+    after the `try` statement. If AC-10 moves the boot code to `src/instrumentation-node.ts`, the same PR adds the
+    SEC-R2-02 checks."
+- **v1.0.20 (2026-12-15; Jira NUT-19 C73, NUT-198 DEF-033; PR #110 review, `docs/06-reviews/NUT-19-c73/`).**
+  - **developer (PR #110, one pass):** item 1 = §8 T4 "Co-located test files are scanned": remove the `.test.` filter
+    entirely (no basename variant), add the three must-fail cases and change `skips src/a.test.ts` to "scans". Item 6
+    = PRF-01: the six folders join `ROOT_EXCLUDED` as exact root names, with a look-alike case deeper in the tree that
+    is still scanned. SEC-03 (T4 dynamic import after `getEnv()`) and SEC-04 (T5 key allow-list) are contract rules
+    now: build them in this PR if cheap, otherwise they move to C54 (c) with C73's closure and must be green before
+    NUT-116 T6 adds `@sentry/*`. Recommended in the same pass if master accepts the scope: add `.vercel` to
+    `.gitignore` (the other five folders are there already).
+  - **qa-engineer:** DEF-033 (NUT-198) is fixed by item 1; re-verify with the three must-fail paths. Tests that
+    encoded the old `.test.` skip change meaning; the Dev Record explains each.
+  - **scrum-master (NUT-116 Dev Context; quote):** "§8 T4 (v1.0.20): `src/sentry.server.config.ts` is loaded only by a
+    dynamic `import()` inside the boot function, after the `NEXT_RUNTIME` guard and after `getEnv()`; with AC-10 that
+    boot function may be in `src/instrumentation-node.ts`. T5: `init` keys are only `dsn`, `dataCollection`,
+    `beforeSend`, `spotlight`, `debug`, optional `environment`, `release`. The envelope test adds its stub `transport`
+    under `tests/`."
+  - **master:** none of these rulings changes the C73 closure rule.
 - **v1.0.19 (2026-12-15; Jira NUT-118 comment 15294, open item 1).**
   - **scrum-master (NUT-118 Dev Context; quote):** "Reset link `/reset-password#token=<token>` (fragment, built in
     `sendResetPassword` from its `token` argument; never a query parameter or path). The page removes the fragment, keeps
