@@ -17,7 +17,9 @@ describe("AC-3: the e2e job runs Playwright against the built app", () => {
     // NUT-12: the build is `npm run vercel-build` (guard, migrate, seed, then `next build`), the
     // same chain the preview runs, instead of a bare `npm run build` plus hand-written steps.
     const build = commands.findIndex((command) => command === "npm run vercel-build");
-    const run = commands.findIndex((command) => command === "npm run test:e2e");
+    const run = commands.findIndex(
+      (command) => command === 'npm run test:e2e -- --shard="$E2E_SHARD"',
+    );
     expect(build).toBeGreaterThanOrEqual(0);
     expect(run).toBeGreaterThan(build);
     expect(config).toMatch(/command:\s*`npm run start /);

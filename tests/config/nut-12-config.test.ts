@@ -165,7 +165,9 @@ describe("AC-2 / AC-5: CI services, drift check and e2e preparation", () => {
     const order = commands("e2e");
     const chain = order.indexOf("npm run vercel-build");
     expect(chain).toBeGreaterThanOrEqual(0);
-    expect(chain).toBeLessThan(order.indexOf("npm run test:e2e"));
+    const playwright = order.indexOf('npm run test:e2e -- --shard="$E2E_SHARD"');
+    expect(playwright).toBeGreaterThanOrEqual(0);
+    expect(chain).toBeLessThan(playwright);
     // The chain replaces the hand-written copy of it, so the two cannot drift apart.
     expect(
       order.filter((command) => /prisma (migrate|db seed)|npm run build/.test(command)),
