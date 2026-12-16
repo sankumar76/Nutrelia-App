@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate (the evidence is vacuous on Firefox and possibly WebKit; no product defect found) |
 | Priority | P2 (fix before the all-engine run, so the report can label evidence per engine) |
 | Type | Test |
-| Status | New |
+| Status | Closed (fixed in 453ed91, verified statically 2026-12-16; the Firefox/WebKit run confirms) |
 | Found by / date | qa-engineer, 2026-12-16 |
 | Build / commit | `7e3fd16` (PR #117), `e2e/nut-115-field-text.spec.ts` |
 | Environment | static review of the spec (no Firefox or WebKit run yet); Chromium CI run 49745081137 is green |
@@ -32,6 +32,6 @@ Code reading, lines 452-457 and 505-511. The Chromium result (isMobile gives a c
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-16 | 453ed91: `test.skip(..., "engine-limit: ...")` in e2e/nut-115-field-text-landscape.spec.ts |
+| Regression test added | developer | 2026-12-16 | QA guard test in e2e/nut-115-qa-field-text.spec.ts also skips |
+| Verified | qa-engineer | 2026-12-16 | static re-read of 453ed91; engine run pending |

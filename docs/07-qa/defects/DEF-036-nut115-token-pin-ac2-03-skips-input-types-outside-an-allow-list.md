@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor (narrowing of a guard; no input of such a type exists today) |
 | Priority | P3 |
 | Type | Test |
-| Status | New |
+| Status | Closed (fixed in 453ed91, verified statically 2026-12-16; the Firefox/WebKit run confirms) |
 | Found by / date | qa-engineer, 2026-12-16 |
 | Build / commit | `7e3fd16` (PR #117), `e2e/nut-14-qa-tokens-theme.spec.ts` lines 548-600 |
 | Environment | static review; the deliberate part of the change (field size by width) is sound |
@@ -31,6 +31,6 @@ Code reading. QA's replacement guard for the same risk, registry-driven with a d
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-16 | 453ed91: exclusion list of ten non-text input types in e2e/nut-14-qa-tokens-theme.spec.ts AC2-03 |
+| Regression test added | developer | 2026-12-16 | same test (the pin itself) |
+| Verified | qa-engineer | 2026-12-16 | static re-read of 453ed91; QA registry spec uses the same exclusions |

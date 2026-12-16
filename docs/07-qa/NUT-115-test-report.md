@@ -3,10 +3,10 @@
 | Field | Value |
 |-------|-------|
 | Tester | qa-engineer |
-| Build / commit | `7e3fd16` on `feat/NUT-115-field-text-16px` (PR #117); QA adds tests and docs on top, no production code touched |
+| Build / commit | first pass at `7e3fd16`, re-verified at `453ed91` (round 1 fix pass, developer's CI 49753638879 green) on `feat/NUT-115-field-text-16px` (PR #117); QA adds tests and docs on top, no production code touched. The developer split the field-text e2e into `e2e/nut-115-field-text.spec.ts` (per width, AC-1 to AC-7), `e2e/nut-115-field-text-landscape.spec.ts` (AC-11, AC-12) and the helper `e2e/support/field-text.ts` |
 | Environment | Windows 11 worktree `wt-s2-dev6`, Node, 1 vitest worker; **no build, no browser, no e2e run by QA in this pass** (build-lock-3 stale, memory-limited) |
 | Date | 2026-12-16 |
-| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass; Firefox, WebKit, axe, reflow and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. Two test defects open (Sev-3, Sev-4) |
+| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass; Firefox, WebKit, axe, reflow and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. DEF-035 and DEF-036 (test defects) are fixed in `453ed91` and closed after static re-verification; the engine runs will confirm them |
 | Design | `docs/07-qa/NUT-115-test-cases.md` v0.2 on `qa/NUT-115-NUT-107-test-design` (2da0648), automated as far as a lock-free pass allows |
 
 ## Summary
@@ -52,8 +52,9 @@ Reviewed the diff and then broke the stylesheet on purpose in the worktree (rest
 ## Automated Test Results (QA, this pass)
 | Suite | Command | Total | Passed | Failed | Skipped | Duration |
 |-------|---------|-------|--------|--------|---------|----------|
-| Targeted: design, nut-14 acceptance, ui components | `npx vitest run tests/design tests/acceptance/nut-14 src/components/ui --maxWorkers=1` | 278 (21 files) | 278 | 0 | 0 | 256 s |
-| New QA test (24 tests: cascade oracle, 11 mutants, AC-7, AC-9, AC-10 half A) | `npx vitest run tests/acceptance/nut-115 --maxWorkers=1` | 24 | 24 | 0 | 0 | 2 s |
+| Targeted at `453ed91`: design, nut-14 acceptance, ui components, nut-115 | `npx vitest run tests/design tests/acceptance/nut-14 tests/acceptance/nut-115 src/components/ui --maxWorkers=1` (the `nut-14` prefix also picked up `tests/acceptance/nut-149`) | 307 (22 files) | 305 | 2 | 0 | 2756 s (machine under heavy load; 256 s on the first pass) |
+| Re-run of the 2 failures: `tests/acceptance/nut-149/ac2-sessions.test.ts` (database test, not NUT-115 code) | `npx vitest run tests/acceptance/nut-149/ac2-sessions.test.ts --maxWorkers=1` | 8 | 8 | 0 | 0 | 48 s |
+| New QA test (25 tests: cascade oracle, 11 mutants, AC-7, AC-9, AC-10 half A) | `npx vitest run tests/acceptance/nut-115 --maxWorkers=1` | 25 | 25 | 0 | 0 | 2 s |
 | Lint on the two new files | `npx eslint <files>`, `npx prettier --check` | 2 files | clean | 0 | n/a | |
 | Type check | `npx tsc --noEmit` (after adding the new files) | project | exit 0 | | | |
 | CI (developer, not re-run by QA) | run 49745081137 | 4,384 unit, 629 e2e per Chromium shard | green | 0 | | |
@@ -76,10 +77,14 @@ Not started (needs a browser). Charters EXP-1..6 in the test design stay planned
 ## Defects
 | ID | Title | Severity | Status | Linked AC | Tracking |
 |----|-------|----------|--------|-----------|----------|
-| DEF-035 | AC-11 touch cases return early and show as passed when the engine cannot emulate a coarse pointer (QLT-01) | Sev-3 (test) | New | AC-11 | Jira NUT-212, GitHub #121 |
-| DEF-036 | nut-14 AC2-03 pin skips input types outside an allow-list (QLT-02) | Sev-4 (test) | New | C62 | Jira NUT-213, GitHub #122 |
+| DEF-035 | AC-11 touch cases return early and show as passed when the engine cannot emulate a coarse pointer (QLT-01) | Sev-3 (test) | **Closed (fixed in `453ed91`, verified statically; engine run to confirm)** | AC-11 | Jira NUT-212, GitHub #121 |
+| DEF-036 | nut-14 AC2-03 pin skips input types outside an allow-list (QLT-02) | Sev-4 (test) | **Closed (fixed in `453ed91`, verified statically)** | C62 | Jira NUT-213, GitHub #122 |
 
-No product defect found so far. Neither defect blocks by itself (Sev-3 and Sev-4), but DEF-035 must be fixed before the Firefox and WebKit run is read, otherwise "pass" would overstate AC-11 on those engines. For the all-engine run QA reads every AC-11 result with its `engine-limit` annotation and counts a no-measure case as **not verified**.
+No product defect found so far.
+
+**Static re-verification at `453ed91`.** DEF-035: in `e2e/nut-115-field-text-landscape.spec.ts` the early `return` is gone. The 844 x 390 and 932 x 430 cases call `test.skip(needsPointer && !coarse, "engine-limit: ...")` after loading the page and before any field is measured, and the 500/501 boundary case calls `test.skip(!coarse, "engine-limit: ...")`, so an engine without a coarse pointer reports **skipped**, not passed; cases that hold by width or in a tall window (667 x 375, all AC-12) still measure on every engine. DEF-036: the `isField` allow-list in `e2e/nut-14-qa-tokens-theme.spec.ts` AC2-03 is now an exclusion list (checkbox, radio, hidden, range, color, file, button, submit, reset, image), so every other input type with a value is pinned again. For the all-engine run QA still reads every AC-11 result with its skip reason: a skipped case counts as **not verified** for that engine.
+
+**QLT-10 (quality r2, owner QA), fixed.** The AC-10 half A scan in `tests/acceptance/nut-115/field-text-cascade.test.ts` now finds every `e2e/nut-115-*.spec.ts` by name (so the landscape spec and any later split are covered), lists `e2e/support/field-text.ts` explicitly, and asserts that the landscape spec, the QA spec and the helper are in the scanned set. The all-engine command below includes the landscape spec.
 
 ## Pending (needs the locked runs, not started)
 1. `npm run build` (hold build-lock-3), then `npx playwright test` per engine, `--retries=0`, with the private database (`nutrelia_e2e_nut115`).
@@ -91,7 +96,7 @@ No product defect found so far. Neither defect blocks by itself (Sev-3 and Sev-4
 ## Ready for locked runs: exact commands (not started; waiting for the go and the lock)
 Run from `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-s2-dev6`, holding the build lock, one at a time. Private database: set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the local compose URL with database name `nutrelia_e2e_nut115`.
 1. `npm run build`
-2. NUT-115 specs, all engines, no retries, 1 worker: `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-field-text.spec.ts e2e/nut-115-qa-field-text.spec.ts --retries=0 --workers=1`
+2. NUT-115 specs, all engines, no retries, 1 worker: `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-field-text.spec.ts e2e/nut-115-field-text-landscape.spec.ts e2e/nut-115-qa-field-text.spec.ts --retries=0 --workers=1` (add `--reporter=list`; copy every `engine-limit` skip reason into the report)
 3. Affected specs (pins, field-size readers, four-width suites, a11y), same flags: `e2e/nut-14-qa-tokens-theme.spec.ts e2e/nut-14-design-tokens.spec.ts e2e/nut-14-qa-components.spec.ts e2e/nut-15-qa-no-sideways-scroll.spec.ts e2e/nut-15-qa-shell-layout.spec.ts e2e/nut-16-qa-matrix.spec.ts e2e/nut-16-qa-axe.spec.ts e2e/nut-16-qa-keyboard.spec.ts e2e/nut-16-qa-wcag22.spec.ts e2e/nut-16-qa-explore.spec.ts e2e/nut-17-register.spec.ts e2e/nut-17-register-a11y.spec.ts e2e/nut-18-login.spec.ts e2e/nut-18-login-a11y.spec.ts e2e/viewport-matrix.spec.ts e2e/a11y.spec.ts e2e/keyboard.spec.ts`
 4. Full regression: `npm test`, `npm run lint`, `npx tsc --noEmit`, then `E2E_ALL_BROWSERS=true npx playwright test --retries=0 --workers=2` (re-run failures at `--workers=1` before classifying).
 

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GLOBALS_CSS, declarations, parseBlocks, stripComments } from "../../design/css-tokens";
@@ -312,8 +312,13 @@ describe("AC-9: no field element outside the shared components", () => {
 // ---- AC-10 half A: NUT-115's own tests assert nothing of NUT-107/108 -----------------------
 
 describe("AC-10 half A: NUT-115 tests do not assert NUT-107/108 values", () => {
+  // Every NUT-115 e2e spec is found by name, so a spec split off later is scanned without an edit
+  // (QLT-10); the shared helper and the unit and design tests are listed.
   const OWN_FILES = [
-    "e2e/nut-115-field-text.spec.ts",
+    ...readdirSync(resolve(ROOT, "e2e"))
+      .filter((name) => /^nut-115-.*\.spec\.ts$/.test(name))
+      .map((name) => `e2e/${name}`),
+    "e2e/support/field-text.ts",
     "tests/design/field-text-nut-115.test.ts",
     "src/components/ui/input.test.tsx",
     "src/components/ui/field-components.test.ts",
@@ -325,6 +330,17 @@ describe("AC-10 half A: NUT-115 tests do not assert NUT-107/108 values", () => {
     const code = stripComments(readText(path)).replaceAll(/^\s*\/\/.*$/gm, "");
     expect(code.length).toBeGreaterThan(200);
     expect(NUT_107.test(code), path).toBe(false);
+  });
+
+  it("the scan covers every NUT-115 e2e file, the landscape spec and the helper included", () => {
+    expect(OWN_FILES).toEqual(
+      expect.arrayContaining([
+        "e2e/nut-115-field-text.spec.ts",
+        "e2e/nut-115-field-text-landscape.spec.ts",
+        "e2e/nut-115-qa-field-text.spec.ts",
+        "e2e/support/field-text.ts",
+      ]),
+    );
   });
 
   it("the scan can fail", () => {
