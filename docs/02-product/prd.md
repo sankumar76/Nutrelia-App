@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.9 (Q29 Option A decided 2026-12-15: NFR-05 gains the form-field text size line; no FR, scope or date change; builds on 0.8: OQ-ARCH-13 answered YES, placed in the "Preview outbox hardening" enabler, not NUT-17; no FR, NFR, scope or date change; builds on 0.7: NFR-08 measurement restated to architecture v1.0.4, no target change; builds on 0.6: G2 condition C10: NFR-12 / A-06 / NFR-08 / RISK-P3 aligned to architecture §9.4 and §15; no scope or date change; builds on 0.5: D-011, S9, G8-ready Tue 19 Jan 2027) |
+| Version | 0.10 (legal and health wording ownership, section 12.1, 2026-12-15; no FR, NFR, scope or date change; builds on 0.9: Q29 Option A decided 2026-12-15: NFR-05 gains the form-field text size line; no FR, scope or date change; builds on 0.8: OQ-ARCH-13 answered YES, placed in the "Preview outbox hardening" enabler, not NUT-17; no FR, NFR, scope or date change; builds on 0.7: NFR-08 measurement restated to architecture v1.0.4, no target change; builds on 0.6: G2 condition C10: NFR-12 / A-06 / NFR-08 / RISK-P3 aligned to architecture §9.4 and §15; no scope or date change; builds on 0.5: D-011, S9, G8-ready Tue 19 Jan 2027) |
 | Owner | product-manager |
 | Date | 2026-12-03 |
 | Status | In Review (gates decided by `master`, D-003) |
@@ -452,6 +452,20 @@ Owner Santhosh unless stated. None blocks work (D-003): the team proceeds on the
 | OQ-10 | Absorbing D-006..D-010 (+4.5 stories) | - | **Closed: D-011** (SP-08 rejected; four FRs kept; G8-ready Tue 19 Jan; S9 added) | closed |
 | OQ-ARCH-13 | On the preview, may the sign-up form refuse a real-looking email? | - | **Answered YES by Santhosh, 2026-12-13 (D-027..D-030).** Preview only: AUTH-01 accepts test domains only (example.com, example.org, `*.test`; same synthetic-recipient predicate as architecture v1.0.9 C45) and shows a clear message for any other address. Production is unaffected. Copy intent (exact text in `en.json` by UX): say this is the test version and that an address such as name@example.com is needed; never imply the address is invalid in general. **Placement:** an AC of the EPIC-02 "Preview outbox hardening" enabler (or a small follow-up story beside it), reusing the C45 predicate. **Not NUT-17:** it is in QA round 2, the predicate does not exist in code until C45 is built, and NUT-17 sends no mail and writes no outbox row, so D-026 HS-1..HS-3 do not bind it. **Required before** the enabler's gate and STORY-02.03; no later sign-up code is synced to the preview fork without it. Until it lands, the S1 review package tells Santhosh to use `example.test` addresses only. | closed (answered 2026-12-13) |
 
+### 12.1 Ownership of legal and health wording (NUT-119, NUT-120; proposal of 2026-12-15)
+
+**(a) Owner.** Santhosh, as business sponsor and delivery lead, owns and approves the final wording of the privacy policy and consent notice (NFR-14, D-010) and of the health disclaimer (PROF-03, BR-013). He may delegate to counsel, and to the dietitian of D-008 for the health content; the approver is recorded. No agent writes or approves legal text as final. Agents may draft only (1) factual lists taken from the architecture (data held, processors, hosting region, retention, cookie inventory) and (2) boilerplate wording that is visibly marked as placeholder.
+
+**(b) Sprint 2 ships placeholder text behind a release gate.** NUT-119 and NUT-120 proceed in S2 with "Draft: not yet legally reviewed" copy; this is consistent with D-010 and is not a new scope decision. Conditions:
+1. Each placeholder block is marked in the UI (draft notice, AC-6 of NUT-119) and in code (one constant per text block, comment `PLACEHOLDER-LEGAL`), so wording changes without logic changes.
+2. `CONSENT_VERSION` keeps a `-draft-` value (NUT-119 A-01) until approved wording is in; approval bumps it, so earlier acceptances stay identifiable.
+3. **G8 condition (new):** before any public launch (any use beyond invited testers, D-010 and A-14), the wording of the privacy page, consent notice and disclaimer is approved in writing by the owner in (a), the draft notices are removed, and `CONSENT_VERSION` is bumped. Invite-only v1.0 is not blocked by it; the HS-4 and HS-6 hard stops are unchanged.
+4. Ready for NUT-119 and NUT-120 needs only the UX placement and structure with placeholder text; neither story waits for final wording. This lifts the "content owner missing" blocker in both stories.
+
+**(c) Question for Santhosh (not blocking Sprint 2; working ASSUMPTION: option A).** *Who gives the final sign-off on the privacy policy, consent notice and health disclaimer wording before any public launch?* A: me alone, while v1.0 stays invite-only (recommended for now; revisit before public launch). B: a lawyer or counsel I will engage, for all three texts. C: counsel for the privacy policy and consent notice, and the dietitian (D-008) for the health disclaimer. Needed by: before any public launch; owner: Santhosh.
+
+**Note for master (rule 6):** no FR, NFR, release or date change. Record the owner and the new G8 condition (b3, c) in the decision log, and update the owner and mitigation text of RISK-009 and RISK-P7.
+
 ## 13. Issues for other roles
 
 - **business-analyst:** nothing open. Brief ASSUMPTION-03 was corrected (decision D-005: real MyFitnessPal exports stay gitignored and are never committed, used in CI or loaded into preview databases; repo fixtures are synthetic) and brief §8 gap 4 is resolved (OFF is text-search only, from v1.1).
@@ -476,3 +490,4 @@ Owner Santhosh unless stated. None blocks work (D-003): the team proceeds on the
 | 0.7 | 2026-12-04 | NFR-08 measurement column restated to architecture v1.0.4 (NUT-12 ruling PRF-01): uptime monitor targets DB-free `/api/live` (app and platform availability); database availability via Sentry 5xx alerts and backup runs; `/api/health` never polled on a schedule. Target (99.5%, 3 to 5 min interval) unchanged. No FR, scope or date change | Architecture v1.0.4 alignment | none (alignment) |
 | 0.8 | 2026-12-13 | OQ-ARCH-13 answered YES (preview sign-up accepts test email domains only); placed in the "Preview outbox hardening" enabler, not NUT-17 | Santhosh answer; architecture v1.0.9 A-ARCH-12 accepted | D-027..D-030 (master) |
 | 0.9 | 2026-12-15 | NFR-05 adds: text inside form fields is 16 px below 768 px and 14 px from 768 px; viewport stays zoomable (WCAG 1.4.4). No FR, scope, date or other NFR change; the PRD held no other fixed-type wording | Q29 Option A, UX spec v0.9.3 section 4.6 | Santhosh 2026-12-15 (decision-log entry by master) |
+| 0.10 | 2026-12-15 | New section 12.1: owner of final legal and health wording (Santhosh), Sprint 2 placeholder text behind a G8 condition, question for Santhosh. No FR, NFR, scope or date change | NUT-119, NUT-120 blocked on a content owner | master to record (D-010 follow-up) |
