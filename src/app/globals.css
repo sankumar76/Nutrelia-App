@@ -70,6 +70,15 @@
   --blur: blur(12px);
   /* Tap target: 44 px on the phone layout, 40 px from 768 px (UX section 4.1, set below). */
   --tap: 44px;
+  /* Text typed or chosen inside a form field (UX section 4.6, Q29): 16 px on the phone layout, so
+     iOS Safari does not zoom the page on focus, 14 px from 768 px, and 16 px again on a touch
+     screen at most 500 px high (a phone in landscape, 4.6.1). Switched below; every field reads it
+     through the `field-text` utility, so nothing else in the app changes size. */
+  --fs-input: 16px;
+  /* Vertical padding of a field. The 24 px line of 16 px text plus 8 px padding twice plus the
+     border is 42 px (44 when invalid), which would grow a 40 px box in landscape; the padding
+     shrinks there so the box keeps the height the width rule gives (UX 4.6: "reduced to fit"). */
+  --field-py: var(--s2);
 
   /* Brand. */
   --brand: #0f766e;
@@ -204,6 +213,19 @@
 @media (min-width: 768px) {
   :root {
     --tap: 40px;
+    --fs-input: 14px;
+  }
+}
+
+/* Landscape phones (UX 4.6.1): same token, same 16 px, no new size. This block must stay AFTER the
+   min-width block above: both set `--fs-input` on :root with the same specificity, so the later
+   one wins on a touch screen that is 768 px wide or more. `--tap` is not touched here, the box
+   height still follows the width. A desktop window has a fine pointer and tablets are taller than
+   500 px, so both keep 14 px. */
+@media (pointer: coarse) and (max-height: 500px) {
+  :root {
+    --fs-input: 16px;
+    --field-py: var(--s1);
   }
 }
 
@@ -326,6 +348,17 @@
   -webkit-backdrop-filter: var(--blur);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
+}
+
+/* The text of a form field and its placeholder (UX section 4.6, Q29): the size comes from
+   `--fs-input`, line height 1.5, and the vertical padding from `--field-py`. Every shared field
+   component (Input today; Textarea, Select trigger, Command input later) carries this one class
+   instead of `text-sm` / `text-base`. It is not a `text-*` name on purpose: `cn` would read that as
+   a colour and drop the real text colour next to it. */
+@utility field-text {
+  font-size: var(--fs-input);
+  line-height: 1.5;
+  padding-block: var(--field-py);
 }
 
 /* Numbers that must line up (calories, macros, totals) use tabular figures (UX section 7). */
