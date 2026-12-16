@@ -69,6 +69,8 @@ export const EXPECTED: Readonly<Record<string, readonly [string, string | null]>
   "--s7": ["48px", null],
   "--s8": ["64px", null],
   "--tap": ["44px", null],
+  // Field text (UX 4.6, Q29): the phone value; 14 px from 768 px and 16 px on a short touch screen.
+  "--fs-input": ["16px", null],
 };
 
 /** shadcn variable -> token it must alias (ADR-005, AC-1). */

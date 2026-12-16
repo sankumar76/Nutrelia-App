@@ -83,7 +83,9 @@ test.describe("AC-1 the page and the happy path", () => {
     expect(seen).toEqual([]);
   });
 
-  test("the inputs stay 14 px and have the right type and autocomplete", async ({ page }) => {
+  test("the inputs stay 14 px at desktop width (16 px below 768 px is in nut-115-field-text.spec.ts) and have the right type and autocomplete", async ({
+    page,
+  }) => {
     await openRegister(page);
     for (const label of ["User ID", "Email"]) {
       await expect(page.getByLabel(label)).toHaveCSS("font-size", "14px");
