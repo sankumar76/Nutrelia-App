@@ -154,7 +154,8 @@ function namedImport(specifier: ts.ImportSpecifier): Reach | undefined {
 
 /** True when the declaration list is exactly `const` (not `let`, `var`, `using` or `await using`; v1.0.23, C83 (1)). */
 function isPlainConst(list: ts.VariableDeclarationList): boolean {
-  return (list.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Const;
+  const others = ts.NodeFlags.BlockScoped & ~ts.NodeFlags.Const;
+  return (list.flags & ts.NodeFlags.Const) !== 0 && (list.flags & others) === 0;
 }
 
 /** `const { getEnv } = await import("@/server/config/env")`: reaches calls after it in the same or an inner block. */
