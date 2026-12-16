@@ -62,7 +62,7 @@ jobs:
           cache: npm
       - run: npm ci
       # Throwaway keys for this job only (auth and throttle): made here, masked, gone with the runner.
-      - name: Generate a throwaway auth secret
+      - name: Generate throwaway auth and throttle secrets
         run: |
           secret=$(openssl rand -hex 32)
           echo "::add-mask::$secret"

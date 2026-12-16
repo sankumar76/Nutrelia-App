@@ -30,10 +30,18 @@ export async function insertAttempt(key: AttemptKey, success = false): Promise<n
 /**
  * Counts the attempts of one key made after `since`: a row exactly at `since` is outside the window
  * (comparison `>`, consistency-report 8.2). `failures` leaves out rows marked successful,
- * `successes` keeps only those, `all` counts every row.
+ * `successes` keeps only those, `all` counts every row. The read stops at `cap` rows, so its cost
+ * does not grow with the number of rows a flood has written for the key (PRF-02): pass the limit
+ * plus one and "over the limit" is still exact.
  */
-export function countAttempts(key: AttemptKey, since: Date, counts: CountedRows): Promise<number> {
+export function countAttempts(
+  key: AttemptKey,
+  since: Date,
+  counts: CountedRows,
+  cap: number,
+): Promise<number> {
   return getDb().authAttempt.count({
+    take: cap,
     where: {
       action: key.action,
       keyType: key.keyType,

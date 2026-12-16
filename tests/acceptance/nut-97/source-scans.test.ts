@@ -79,18 +79,23 @@ describe("AC12-05 the hosted decision depends on APP_ENV only", () => {
         /NODE_ENV|VERCEL|process\.env/,
       ),
     ).toEqual([]);
-    expect(code("src/server/services/throttle.ts")).toContain('getEnv().APP_ENV === "preview"');
+    // Since the QLT-04 / SEC-01 fix the decision is one exhaustive map keyed by APP_ENV (isHostedEnv).
+    expect(code("src/server/services/throttle.ts")).toContain("isHostedEnv(getEnv().APP_ENV)");
+    expect(code("src/server/rate-limit/client-ip.ts")).toContain("isHostedEnv(appEnv)");
+    expect(code("src/server/services/throttle.ts")).not.toContain('"preview"');
   });
 });
 
 describe("AC12-08 only the hosted GLOBAL reservation is ever inserted true", () => {
-  it("the repository default is false, and the single `true` path is the reservation flag of recordStep", () => {
+  it("the repository default is false, and the single `true` path is the reservation flag of recordAndCount", () => {
     const repository = code("src/server/repositories/auth-attempt-repository.ts");
     expect(repository).toMatch(/insertAttempt\(key: AttemptKey, success = false\)/);
     const throttle = code("src/server/services/throttle.ts");
     const calls = [...throttle.matchAll(/insertAttempt\(([^)]*)\)/g)].map((match) => match[1]);
     expect(calls).toEqual(["row, reservation"]);
-    const reservationCalls = [...throttle.matchAll(/recordStep\(([^;]*?),\s*true\s*\)/gs)];
+    const reservationCalls = [
+      ...throttle.matchAll(/recordAndCount\(([^;]*?),\s*\{\s*reservation:\s*true\s*\}\s*\)/gs),
+    ];
     expect(reservationCalls).toHaveLength(1);
     expect(reservationCalls[0]?.[0]).toContain("globalSignupKey()");
     expect(

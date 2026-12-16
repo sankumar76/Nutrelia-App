@@ -1,11 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ArgonModule from "../../src/server/auth/argon2";
 import { LOGIN_LIMITS } from "../../src/config/rate-limits";
+import { parseClientIp } from "../../src/server/rate-limit/client-ip";
 import { PASSWORD, USERNAME, startAuthHarness, type AuthHarness } from "./auth-harness";
 
 // NUT-97 (AUTH-06) against a real PostgreSQL 17 (architecture section 13: no database mocks): the
 // log-in and sign-up throttles end to end through the real services, Better Auth, Argon2 and tables.
-// The rules and the order of the steps are unit-tested (src/server/services/throttle.test.ts); this
+// The rules and the order of the steps are unit-tested (src/server/services/throttle-login.test.ts and throttle-signup.test.ts); this
 // file proves the SQL: the window operator, the counting per key, parallel attempts, the hosted
 // daily cap and the fail-closed behaviour. A call-through spy counts every Argon2 operation.
 
@@ -73,10 +74,11 @@ describe("log-in throttle on `ci` (no IP key without an address)", () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       expect(await harness.login({ identifier: USERNAME, password: WRONG })).toEqual(FAILED);
     }
-    const [, before] = operations();
-    expect(before).toBe(5);
+    const [hashesBefore, verifiesBefore] = operations();
+    expect(verifiesBefore).toBe(5);
     expect(await harness.login({ identifier: USERNAME, password: PASSWORD })).toEqual(LIMITED);
-    expect(operations()).toEqual([operations()[0], before]);
+    // A refused attempt makes no Argon2 operation of either kind (QLT-07).
+    expect(operations()).toEqual([hashesBefore, verifiesBefore]);
     expect(await db().authSession.count()).toBe(0);
   });
 
@@ -118,7 +120,7 @@ describe("log-in throttle on `ci` (no IP key without an address)", () => {
     });
   });
 
-  it("the window slides: rows older than 900 s stop counting, 899 s still count (AC-7)", async () => {
+  it("the window slides: rows older than 900 s stop counting, 899 s still count (AC-6)", async () => {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       await harness.login({ identifier: USERNAME, password: WRONG });
     }
@@ -131,17 +133,42 @@ describe("log-in throttle on `ci` (no IP key without an address)", () => {
     expect(await harness.login({ identifier: USERNAME, password: PASSWORD })).toEqual({ ok: true });
   });
 
-  it("a row exactly one window old is outside it: the count uses a strict greater-than (AC-7, QA-OQ-1)", async () => {
+  it("a row exactly one window old is outside it: the count uses a strict greater-than (AC-6, QA-OQ-1)", async () => {
     const { countAttempts, insertAttempt } =
       await import("../../src/server/repositories/auth-attempt-repository");
     const key = { action: "LOGIN", keyType: "ACCOUNT", keyHash: "a".repeat(64) } as const;
     await insertAttempt(key);
     const row = await db().authAttempt.findFirstOrThrow({ where: { keyHash: key.keyHash } });
-    expect(await countAttempts(key, row.attemptedAt, "failures")).toBe(0);
-    expect(await countAttempts(key, new Date(row.attemptedAt.getTime() - 1), "failures")).toBe(1);
+    expect(await countAttempts(key, row.attemptedAt, "failures", 6)).toBe(0);
+    expect(await countAttempts(key, new Date(row.attemptedAt.getTime() - 1), "failures", 6)).toBe(1);
   });
 
-  it("parallel wrong passwords never under-count: at most five are verified, the rest refused (AC-2)", async () => {
+  it("reads no more than the cap of rows of one key, so a flooded key decides as a quiet one (PRF-02)", async () => {
+    const { countAttempts } = await import("../../src/server/repositories/auth-attempt-repository");
+    const key = { action: "LOGIN", keyType: "ACCOUNT", keyHash: "c".repeat(64) } as const;
+    const limit = LOGIN_LIMITS.keys[0]?.limit ?? 0;
+    const since = new Date(Date.now() - 15 * MINUTE);
+    const decide = async (): Promise<boolean> =>
+      (await countAttempts(key, since, "failures", limit + 1)) > limit;
+    // At the boundary: limit rows are allowed, limit + 1 are refused, and so are 200.
+    for (const [rows, refused] of [
+      [limit - 1, false],
+      [limit, false],
+      [limit + 1, true],
+      [200, true],
+    ] as const) {
+      await db().authAttempt.deleteMany();
+      await db().authAttempt.createMany({
+        data: Array.from({ length: rows }, () => ({ ...key, success: false })),
+      });
+      expect([rows, await decide()]).toEqual([rows, refused]);
+    }
+    // The count itself stops at the cap, however many rows there are.
+    expect(await countAttempts(key, since, "failures", limit + 1)).toBe(limit + 1);
+    expect(await countAttempts(key, since, "failures", 1_000)).toBe(200);
+  });
+
+  it("parallel wrong passwords never under-count: at most five are verified, the rest refused (AC-5)", async () => {
     const results = await Promise.all(
       Array.from({ length: 10 }, () => harness.login({ identifier: USERNAME, password: WRONG })),
     );
@@ -236,17 +263,27 @@ describe("log-in throttle with an IP key", () => {
     ).toEqual(FAILED);
   });
 
-  it("an IPv6 address is one key per /64 (AC-13)", async () => {
+  it("an IPv6 address is one key per /64: five hosts of one /64 trip it for a sixth, another /64 is free (AC-13)", async () => {
+    // Raw addresses go through the real parser, so removing the /64 reduction makes this fail (QLT-07).
+    const client = (host: string) => ({ clientIp: parseClientIp(host) });
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const client = { clientIp: `2001:db8:1:2:${String(attempt)}::/64` };
       expect(
-        await harness.login({ identifier: `nobody_${String(attempt)}`, password: WRONG }, client),
+        await harness.login(
+          { identifier: `nobody_${String(attempt)}`, password: WRONG },
+          client(`2001:db8:1:2:aaaa:bbbb:cccc:${String(attempt + 1)}`),
+        ),
       ).toEqual(FAILED);
     }
     expect(
       await harness.login(
         { identifier: "nobody_x", password: WRONG },
-        { clientIp: "2001:db8:1:2:9::/64" },
+        client("2001:db8:1:2:dead:beef:0:99"),
+      ),
+    ).toEqual(LIMITED);
+    expect(
+      await harness.login(
+        { identifier: "nobody_y", password: WRONG },
+        client("2001:db8:1:3:dead:beef:0:99"),
       ),
     ).toEqual(FAILED);
   });

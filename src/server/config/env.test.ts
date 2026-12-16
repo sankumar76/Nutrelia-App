@@ -14,6 +14,9 @@ const valid = {
   RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
 } as const;
 
+/** Exactly 32 characters with 16 different ones: the shortest value a secret check must accept. */
+const VARIED_32 = "0123456789abcdef0123456789abcdef";
+
 function failureOf(source: Record<string, string | undefined>): EnvValidationError {
   try {
     parseEnv(source);
@@ -79,8 +82,32 @@ describe("env (AC-6)", () => {
     expect(error.message).toContain("RATE_LIMIT_HMAC_SECRET (invalid)");
     expect(error.message).not.toContain(short);
     expect(
-      parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: "b".repeat(32) }).RATE_LIMIT_HMAC_SECRET,
+      parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: VARIED_32 }).RATE_LIMIT_HMAC_SECRET,
     ).toHaveLength(32);
+  });
+
+  it.each(["RATE_LIMIT_HMAC_SECRET", "BETTER_AUTH_SECRET"] as const)(
+    "refuses a blank or trivially weak %s, naming the variable and never the value (SEC-02)",
+    (name) => {
+      const weak = [
+        " ".repeat(40),
+        ["x", " ".repeat(40), "y"].join(""),
+        "a".repeat(40),
+        "ab".repeat(20),
+        "abcdefg".repeat(6),
+      ];
+      for (const value of weak) {
+        const error = failureOf({ ...valid, [name]: value });
+        expect(error.variables).toEqual([name]);
+        expect(error.message).toContain(`${name} (invalid)`);
+        if (value.trim() !== "") expect(error.message).not.toContain(value);
+      }
+    },
+  );
+
+  it("counts the length after trimming, and accepts a secret with eight different characters (SEC-02)", () => {
+    expect(() => parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: ` ${VARIED_32} ` })).not.toThrow();
+    expect(() => parseEnv({ ...valid, RATE_LIMIT_HMAC_SECRET: "abcdefgh".repeat(4) })).not.toThrow();
   });
 
   it("refuses RATE_LIMIT_HMAC_SECRET equal to BETTER_AUTH_SECRET, naming both and no value (AC-18 b)", () => {
@@ -109,7 +136,7 @@ describe("env (AC-6)", () => {
     expect(error.message).toContain("BETTER_AUTH_SECRET (invalid)");
     expect(error.message).not.toContain(short);
     expect(
-      parseEnv({ ...valid, BETTER_AUTH_SECRET: "a".repeat(32) }).BETTER_AUTH_SECRET,
+      parseEnv({ ...valid, BETTER_AUTH_SECRET: VARIED_32 }).BETTER_AUTH_SECRET,
     ).toHaveLength(32);
   });
 

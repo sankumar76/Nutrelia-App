@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import type { AppEnv } from "@/server/config/env-schema";
+import { isHostedEnv, type AppEnv } from "@/server/config/env-schema";
 
 // How the client address becomes the input of the `IP` key (architecture section 8 "Sign-up
 // throttle", "Client IP"). Pure, so the whole table of forms is unit-tested.
@@ -11,6 +11,9 @@ const IPV6_GROUPS = 8;
 const PREFIX_GROUPS = 4;
 const HEX_BASE = 16;
 const BYTE = 256;
+/** An IPv4-mapped address is five zero groups, `ffff`, then the two groups of the IPv4 address. */
+const MAPPED_ZERO_GROUPS = 5;
+const MAPPED_MARKER = 0xffff;
 
 /** The eight 16-bit groups of an IPv6 address that `isIP` has already accepted. */
 function ipv6Groups(address: string): number[] {
@@ -38,8 +41,13 @@ function ipv4Groups(address: string): string[] {
 
 /** `::ffff:a.b.c.d` (dotted or hex) is the IPv4 address a.b.c.d. */
 function mappedIpv4(groups: readonly number[]): string | undefined {
-  const [g0 = 1, g1 = 1, g2 = 1, g3 = 1, g4 = 1, g5 = 0, high = 0, low = 0] = groups;
-  if (g0 !== 0 || g1 !== 0 || g2 !== 0 || g3 !== 0 || g4 !== 0 || g5 !== 0xffff) return undefined;
+  const isMapped =
+    groups.length === IPV6_GROUPS &&
+    groups.slice(0, MAPPED_ZERO_GROUPS).every((group) => group === 0) &&
+    groups[MAPPED_ZERO_GROUPS] === MAPPED_MARKER;
+  if (!isMapped) return undefined;
+  const high = groups[MAPPED_ZERO_GROUPS + 1] ?? 0;
+  const low = groups[MAPPED_ZERO_GROUPS + 2] ?? 0;
   return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
 }
 
@@ -73,15 +81,16 @@ function isLoopback(parsed: string): boolean {
 }
 
 /**
- * What the `IP` key hashes. On `local` and `ci`, which nobody else can reach, a missing address
+ * What the `IP` key hashes. On `local` and `ci` (the only environments `isHostedEnv` calls not
+ * hosted, so a new environment gets the hosted rules), which nobody else can reach, a missing address
  * means no `IP` key, and so does a loopback address: `next start` and `next dev` fill in the
  * socket address (`::1` or `127.0.0.1`) when a request carries none, so without this every
  * browser test and every developer would share one key. A header that a test sets itself to a
- * non-loopback address is used as given. On the preview, where the platform sets the header, a
+ * non-loopback address is used as given. On a hosted environment, where the platform sets the header, a
  * missing address falls into one shared key, so removing the header never removes the limit (fail
  * closed), and a loopback address is a normal key.
  */
 export function clientIpKeyInput(parsed: string | undefined, appEnv: AppEnv): string | undefined {
-  if (appEnv === "preview") return parsed ?? MISSING_IP_KEY_INPUT;
+  if (isHostedEnv(appEnv)) return parsed ?? MISSING_IP_KEY_INPUT;
   return parsed === undefined || isLoopback(parsed) ? undefined : parsed;
 }

@@ -191,7 +191,7 @@ enum AuthAttemptKeyType {
 
 /// One throttled attempt (AUTH-06 and the sign-up throttle, architecture sections 5.1 and 8). The key
 /// is an HMAC-SHA256 of the account id, email, User ID or client IP: no raw value is ever stored.
-/// Rows older than 24 hours are deleted on write by `src/server/rate-limit`; the table is keyed by
+/// Rows older than 24 hours are deleted on write by `src/server/services/throttle.ts` (through `src/server/repositories/auth-attempt-repository.ts`); the table is keyed by
 /// value, not by user, so there is no foreign key by design.
 model AuthAttempt {
   id          Int                @id @default(autoincrement())

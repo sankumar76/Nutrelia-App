@@ -80,7 +80,8 @@ describe("AC18-05 length boundary (MIN_AUTH_SECRET_LENGTH)", () => {
     [33, true],
     [64, true],
   ])("%i characters accepted: %s", (length, accepted) => {
-    const secret = "k".repeat(length);
+    // 16 different characters, so the length alone decides (SEC-02 refuses a repeated single one).
+    const secret = "0123456789abcdef".repeat(8).slice(0, length);
     const run = (): unknown => parseEnv(source("ci", { RATE_LIMIT_HMAC_SECRET: secret }));
     if (accepted) expect(run).not.toThrow();
     else expect(failure(run).message).toContain("RATE_LIMIT_HMAC_SECRET (invalid)");

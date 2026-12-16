@@ -6,6 +6,18 @@ import { z } from "../../lib/zod-config.ts";
 
 export const APP_ENVS = ["local", "ci", "preview"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
+
+/**
+ * Which environments are hosted, where other people can reach the app. One entry per environment,
+ * so adding a value to `APP_ENVS` fails to compile until it is classified here. The throttle
+ * relaxes its rules only where this says `false` (`local` and `ci`): a loopback or missing client
+ * address is not keyed, and the hosted daily sign-up cap is off (NUT-97 QLT-04, SEC-01).
+ */
+const HOSTED: Readonly<Record<AppEnv, boolean>> = { local: false, ci: false, preview: true };
+
+export function isHostedEnv(appEnv: AppEnv): boolean {
+  return HOSTED[appEnv];
+}
 export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
@@ -15,6 +27,23 @@ const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
  * Better Auth guidance (256 bits as hex).
  */
 export const MIN_AUTH_SECRET_LENGTH = 32;
+
+/**
+ * Fewest different characters in a secret: refuses "aaaa..." and a repeated short word, which pass
+ * a length check but are no key. A random 32-digit hex string has about 14 different characters.
+ */
+const MIN_DISTINCT_SECRET_CHARACTERS = 8;
+
+/**
+ * True for a secret that is long once surrounding spaces are removed and has enough different
+ * characters (NUT-97 SEC-02). It only says yes or no: the issue names the variable, never the value.
+ */
+function isStrongSecret(value: string): boolean {
+  return (
+    value.trim().length >= MIN_AUTH_SECRET_LENGTH &&
+    new Set(value).size >= MIN_DISTINCT_SECRET_CHARACTERS
+  );
+}
 
 /** The rule a refinement of the base object reports, so the error can say which two names clash. */
 const KEY_SEPARATION_RULE = "key-separation";
@@ -55,13 +84,13 @@ const envSchema = z
     /** Direct connection, used by migrations and the seed. Never by the runtime. */
     DATABASE_URL_UNPOOLED: postgresUrl,
     /** Signs and encrypts what Better Auth issues (STORY-02.01). Never logged or printed. */
-    BETTER_AUTH_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH),
+    BETTER_AUTH_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH).refine(isStrongSecret),
     /**
      * Keys the HMAC of every throttle row (NUT-97, architecture section 8 "The HMAC key"). Required on
      * every environment, because the identifier keys run everywhere and a built-in fallback would be a
      * hard-coded secret. Never logged or printed; never equal to `BETTER_AUTH_SECRET` (key separation).
      */
-    RATE_LIMIT_HMAC_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH),
+    RATE_LIMIT_HMAC_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH).refine(isStrongSecret),
     // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
     // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
     VERCEL_URL: z.string().optional(),
@@ -133,6 +162,16 @@ function issueNames(error: z.ZodError): string[] {
   return error.issues.map((issue) => String(issue.path[0] ?? "(root)"));
 }
 
+/** True when the base check failed because the two secrets are equal. */
+function isKeySeparationClash(base: ReturnType<typeof envSchema.safeParse>): boolean {
+  return (
+    !base.success &&
+    base.error.issues.some(
+      (issue) => issue.code === "custom" && issue.params?.["rule"] === KEY_SEPARATION_RULE,
+    )
+  );
+}
+
 /**
  * Validates an environment source. Only variable names and a missing/invalid flag are reported,
  * because Zod messages and received values could echo secrets.
@@ -155,15 +194,10 @@ export function parseEnv(source: EnvSource): Env {
       ]),
     ];
     const missing = names.filter((name) => cleaned[name] === undefined);
-    const clash =
-      !base.success &&
-      base.error.issues.some(
-        (issue) => issue.code === "custom" && issue.params?.["rule"] === KEY_SEPARATION_RULE,
-      );
     throw new EnvValidationError(
       names,
       missing,
-      clash ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."] : [],
+      isKeySeparationClash(base) ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."] : [],
     );
   }
 

@@ -2,7 +2,8 @@ import type { AuthAttemptKeyType } from "@/generated/prisma/enums";
 
 // Every limit of the throttles in one place (architecture section 8 "Sign-up throttle", section 6
 // "Rate limits"). A change to a number is a config edit and a story AC, not an architecture change.
-// `src/server/rate-limit` reads this file and holds no number of its own.
+// `src/server/services/throttle.ts` (the decision) and `src/server/rate-limit` (the keys) read this file
+// and hold no number of their own.
 
 /**
  * Which rows of a key a window counts (consistency-report 8.1, architecture section 8):

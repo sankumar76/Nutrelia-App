@@ -553,8 +553,8 @@ describe("X-04 (4) the hosted reservation fails closed", () => {
 });
 
 describe("AC12-09 / QLT-03 a throw after the GLOBAL insert releases the reservation", () => {
-  // DEF-032 / NUT-170: expected failure until fixed; remove `.fails` in the fix commit.
-  it.fails(
+  // DEF-032 / NUT-170: fixed, the expected-failure marker is removed.
+  it(
     "the count after the reservation insert fails: INTERNAL, and the reservation row is false (architecture 1.0.15: every outcome except a created user releases it)",
     async () => {
       let seen = 0;

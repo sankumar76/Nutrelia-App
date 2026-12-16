@@ -6,7 +6,12 @@ import { getAuth } from "@/server/auth/auth";
 import { isCommonPassword } from "@/server/auth/common-passwords";
 import { runAsAdultRegistration } from "@/server/auth/registration";
 import { logError, logWarn } from "@/server/log/log-event";
-import { ThrottleUnavailableError, throttleSignup } from "@/server/services/throttle";
+import {
+  NO_CLIENT_ADDRESS,
+  ThrottleUnavailableError,
+  throttleSignup,
+  type ClientAddress,
+} from "@/server/services/throttle";
 import { emailExists, usernameExists } from "@/server/repositories/user-repository";
 
 /**
@@ -81,13 +86,6 @@ async function classifyFailure(error: unknown, input: RegisterInput): Promise<Re
   return "internal";
 }
 
-/** Who is asking, as far as the throttle needs to know (NUT-97 AC-13); see `loginUser`. */
-export interface ClientAddress {
-  readonly clientIp: string | undefined;
-}
-
-const NO_ADDRESS: ClientAddress = { clientIp: undefined };
-
 /**
  * Creates an account and signs the person in (AC-1). Better Auth sets the session cookie through
  * `nextCookies()`, so this must run inside a Server Action. The input already passed
@@ -105,7 +103,7 @@ const NO_ADDRESS: ClientAddress = { clientIp: undefined };
 export async function registerUser(
   input: RegisterInput,
   today: string,
-  client: ClientAddress = NO_ADDRESS,
+  client: ClientAddress = NO_CLIENT_ADDRESS,
 ): Promise<RegisterOutcome> {
   if (!isAdult(input.dateOfBirth, today)) return REFUSED.underage;
   let decision: Awaited<ReturnType<typeof throttleSignup>>;

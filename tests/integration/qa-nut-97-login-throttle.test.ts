@@ -381,8 +381,8 @@ describe("AC-4 an unknown identifier is indistinguishable", () => {
     ).toBe(2);
   });
 
-  // DEF-030 / NUT-168: expected failure until fixed; remove `.fails` in the fix commit.
-  it.fails(
+  // DEF-030 / NUT-168: fixed, the expected-failure marker is removed.
+  it(
     "AC4-06 (review QLT-01) a 128-character identifier whose lower-case form is longer than the cap is still 'wrong credentials', not a 500",
     async () => {
       const identifier = "İ".repeat(128);

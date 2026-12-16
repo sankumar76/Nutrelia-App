@@ -4,9 +4,11 @@ import {
   LOGIN_LIMITS,
   SIGNUP_LIMITS,
   type ActionLimits,
+  type KeyLimit,
 } from "@/config/rate-limits";
 import type { AuthAttemptAction, AuthAttemptKeyType } from "@/generated/prisma/enums";
 import { getEnv } from "@/server/config/env";
+import { isHostedEnv } from "@/server/config/env-schema";
 import { logError } from "@/server/log/log-event";
 import {
   countAttempts,
@@ -14,6 +16,7 @@ import {
   insertAttempt,
   markAttemptsFailed,
   markAttemptsSucceeded,
+  type AttemptKey,
 } from "@/server/repositories/auth-attempt-repository";
 import { clientIpKeyInput } from "@/server/rate-limit/client-ip";
 import {
@@ -34,7 +37,8 @@ import {
 // the rows of that key in the window, including the new one, are then counted. Over the limit means
 // refused. Concurrent requests can over-count, which fails closed; they can never under-count.
 // A throttle that cannot record or count fails closed (QA-OQ-4, architecture v1.0.15): the decision
-// functions throw `ThrottleUnavailableError` after one `auth.throttle.failed` line, the caller
+// functions throw `ThrottleUnavailableError` after one `auth.throttle.failed` line (`auth.throttle.fault`
+// when the cause is a JavaScript fault in our own code, not the store), the caller
 // answers the generic `INTERNAL` result, and no hash is made. Bookkeeping after the decision (the
 // purge, the `success` update, releasing a reservation) never changes a decided answer: a failure
 // is logged as `auth.throttle.bookkeeping_failed` and leaves rows that over-count.
@@ -46,6 +50,11 @@ const ACTION_LIMITS: Readonly<Record<ThrottledAction, ActionLimits>> = {
   SIGNUP: SIGNUP_LIMITS,
 };
 
+/** Fixed event words: the store failed, or our own code did (a fault, not an outage). */
+const THROTTLE_FAILED_EVENT = "auth.throttle.failed";
+const THROTTLE_FAULT_EVENT = "auth.throttle.fault";
+const BOOKKEEPING_FAILED_EVENT = "auth.throttle.bookkeeping_failed";
+
 /** The throttle could not record, count or read; the request must be refused as an internal failure. */
 export class ThrottleUnavailableError extends Error {
   constructor() {
@@ -54,9 +63,35 @@ export class ThrottleUnavailableError extends Error {
   }
 }
 
+/** Who is asking, as far as the throttle needs to know (NUT-97 AC-13); shared by every action. */
+export interface ClientAddress {
+  /** Output of `parseClientIp`: an IPv4 address, an IPv6 /64 prefix, or `undefined` when missing. */
+  readonly clientIp: string | undefined;
+}
+
+/** No address: no `IP` key on `local` and `ci`, the shared key on a hosted environment. */
+export const NO_CLIENT_ADDRESS: ClientAddress = { clientIp: undefined };
+
+/** Sets `success` on the rows of one request once its outcome is known. */
+export type Settle = (success: boolean) => Promise<void>;
+
 /** The key a decision was working on when it failed, if it got that far (for the one log line). */
 interface Progress {
   keyType?: AuthAttemptKeyType;
+}
+
+/**
+ * True for a JavaScript fault class (a bug in our code, such as a value no key may have), as
+ * opposed to a store error (Prisma, the driver, the network), so the log tells an outage from a
+ * defect without carrying a message (STD-04). An error object is never logged.
+ */
+function isCodeFault(error: unknown): boolean {
+  return (
+    error instanceof RangeError ||
+    error instanceof TypeError ||
+    error instanceof ReferenceError ||
+    error instanceof SyntaxError
+  );
 }
 
 /**
@@ -66,9 +101,9 @@ interface Progress {
 async function failClosed<T>(progress: Progress, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
-  } catch {
+  } catch (error) {
     logError(
-      "auth.throttle.failed",
+      isCodeFault(error) ? THROTTLE_FAULT_EVENT : THROTTLE_FAILED_EVENT,
       progress.keyType === undefined ? {} : { key_type: progress.keyType },
     );
     throw new ThrottleUnavailableError();
@@ -76,10 +111,10 @@ async function failClosed<T>(progress: Progress, work: () => Promise<T>): Promis
 }
 
 /** The actions this module serves so far; RESET_REQUEST and VERIFY_RESEND join with their stories. */
-export type ThrottledAction = Extract<AuthAttemptAction, "LOGIN" | "SIGNUP">;
+type ThrottledAction = Extract<AuthAttemptAction, "LOGIN" | "SIGNUP">;
 
 /** What one throttle decision works with; made by `beginThrottle`. */
-export interface ThrottleContext {
+interface ThrottleContext {
   readonly action: ThrottledAction;
   readonly limits: ActionLimits;
   readonly secret: string;
@@ -89,17 +124,19 @@ export interface ThrottleContext {
 }
 
 /** The rows one step inserted and the first key that went over its limit, if any. */
-export interface Step {
+interface RecordedKeys {
   readonly ids: readonly number[];
   readonly tripped: AuthAttemptKeyType | undefined;
 }
+
+const NOTHING_RECORDED: RecordedKeys = { ids: [], tripped: undefined };
 
 /**
  * Starts a decision: deletes the rows older than 24 hours (purge on write, AC-17; the daily job
  * never runs on the preview) and returns the context. A failed purge only costs table size, so it
  * is logged and does not refuse anyone.
  */
-export async function beginThrottle(
+async function beginThrottle(
   action: ThrottledAction,
   now: Date = new Date(),
   progress: Progress = {},
@@ -107,7 +144,7 @@ export async function beginThrottle(
   try {
     await deleteAttemptsBefore(new Date(now.getTime() - ATTEMPT_RETENTION_SECONDS * MS_PER_SECOND));
   } catch {
-    logError("auth.throttle.bookkeeping_failed");
+    logError(BOOKKEEPING_FAILED_EVENT);
   }
   return {
     action,
@@ -119,15 +156,66 @@ export async function beginThrottle(
 }
 
 /**
- * Records and counts each key in order. Every key is recorded before any decision, so a refused
- * attempt has taken the same steps as an allowed one (AC-4, AC-8). `reservation` inserts the rows
- * as `success: true`, which only the hosted daily cap does (architecture v1.0.15).
+ * Rows to settle once the outcome is known: `kept` are set to `success` on a success and stay
+ * `false` otherwise; `reservations` were inserted as `true` and are set back to `false` on
+ * anything but a success.
  */
-export async function recordStep(
+interface Settlement {
+  readonly kept: readonly number[];
+  readonly reservations: readonly number[];
+}
+
+/**
+ * Sets `success` on the rows of this request by id (AC-5), never by key. A failure here cannot
+ * undo the outcome the person already got, so it is logged and the request goes on.
+ */
+async function settleAttempts(settlement: Settlement, success: boolean): Promise<void> {
+  try {
+    if (success) await markAttemptsSucceeded(settlement.kept);
+    else await markAttemptsFailed(settlement.reservations);
+  } catch {
+    logError(BOOKKEEPING_FAILED_EVENT);
+  }
+}
+
+/** How a row is inserted: only the hosted daily cap inserts a reservation, as `success: true`. */
+interface RecordOptions {
+  readonly reservation?: boolean;
+}
+
+/**
+ * Counts the rows of one key in its window, reading no more than the decision needs (PRF-02): one
+ * row past the limit already means "refused", so a flooded key costs the same as a quiet one. If the
+ * count throws after a reservation was inserted, the reservation is released before the error goes
+ * on (QLT-03, DEF-032), so a transient fault does not use up one of the daily sign-ups.
+ */
+async function countWithinLimit(
+  context: ThrottleContext,
+  row: AttemptKey,
+  rule: KeyLimit,
+  reservationId: number | undefined,
+): Promise<number> {
+  const since = new Date(context.now.getTime() - rule.windowSeconds * MS_PER_SECOND);
+  try {
+    return await countAttempts(row, since, rule.counts, rule.limit + 1);
+  } catch (error) {
+    if (reservationId !== undefined) {
+      await settleAttempts({ kept: [], reservations: [reservationId] }, false);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Records and counts each key in order. Every key is recorded before any decision, so a refused
+ * attempt has taken the same steps as an allowed one (AC-4, AC-8). With `reservation` the rows are
+ * inserted as `success: true`, which only the hosted daily cap does (architecture v1.0.15).
+ */
+async function recordAndCount(
   context: ThrottleContext,
   keys: readonly ThrottleKey[],
-  reservation = false,
-): Promise<Step> {
+  { reservation = false }: RecordOptions = {},
+): Promise<RecordedKeys> {
   const ids: number[] = [];
   let tripped: AuthAttemptKeyType | undefined;
   for (const key of keys) {
@@ -139,35 +227,12 @@ export async function recordStep(
       keyType: key.keyType,
       keyHash: hashKey(context.secret, key),
     };
-    ids.push(await insertAttempt(row, reservation));
-    const since = new Date(context.now.getTime() - rule.windowSeconds * MS_PER_SECOND);
-    const counted = await countAttempts(row, since, rule.counts);
+    const id = await insertAttempt(row, reservation);
+    ids.push(id);
+    const counted = await countWithinLimit(context, row, rule, reservation ? id : undefined);
     if (counted > rule.limit) tripped ??= key.keyType;
   }
   return { ids, tripped };
-}
-
-/**
- * Rows to settle once the outcome is known: `kept` are set to `success` on a success and stay
- * `false` otherwise; `reservations` were inserted as `true` and are set back to `false` on
- * anything but a success.
- */
-export interface Settlement {
-  readonly kept: readonly number[];
-  readonly reservations: readonly number[];
-}
-
-/**
- * Sets `success` on the rows of this request by id (AC-5), never by key. A failure here cannot
- * undo the outcome the person already got, so it is logged and the request goes on.
- */
-export async function settleAttempts(settlement: Settlement, success: boolean): Promise<void> {
-  try {
-    if (success) await markAttemptsSucceeded(settlement.kept);
-    else await markAttemptsFailed(settlement.reservations);
-  } catch {
-    logError("auth.throttle.bookkeeping_failed");
-  }
 }
 
 /** The outcome of a throttle check: allowed with a way to settle, or refused by one key type. */
@@ -175,7 +240,7 @@ export type ThrottleDecision =
   | {
       readonly allowed: true;
       /** Call once with the outcome: sets `success` on this request's rows. */
-      readonly settle: (success: boolean) => Promise<void>;
+      readonly settle: Settle;
     }
   | { readonly allowed: false; readonly keyType: AuthAttemptKeyType };
 
@@ -194,7 +259,10 @@ function ipKeys(clientIp: string | undefined): readonly ThrottleKey[] {
  */
 export async function throttleLogin(input: {
   readonly clientIp: string | undefined;
-  /** The identifier, trimmed; case is folded here. At most `IDENTIFIER_MAX_LENGTH` characters. */
+  /**
+   * The identifier, trimmed; case is folded here. Its folded form is at most `IDENTIFIER_MAX_LENGTH`
+   * characters, which the caller checks (the key derivation refuses more, QLT-01).
+   */
   readonly identifier: string;
   readonly findAccountId: () => Promise<string | undefined>;
   readonly now?: Date;
@@ -202,9 +270,11 @@ export async function throttleLogin(input: {
   const progress: Progress = {};
   return failClosed(progress, async () => {
     const context = await beginThrottle("LOGIN", input.now, progress);
-    const ip = await recordStep(context, ipKeys(input.clientIp));
+    const ip = await recordAndCount(context, ipKeys(input.clientIp));
+    // A failure of this read is the ACCOUNT step failing, not the IP step that came before it.
+    progress.keyType = "ACCOUNT";
     const accountId = await input.findAccountId();
-    const account = await recordStep(context, [
+    const account = await recordAndCount(context, [
       accountId === undefined ? unknownIdentifierKey(input.identifier) : accountKey(accountId),
     ]);
     const tripped = ip.tripped ?? account.tripped;
@@ -215,6 +285,16 @@ export async function throttleLogin(input: {
       settle: (success: boolean) => settleAttempts(settlement, success),
     } as const;
   });
+}
+
+/**
+ * The hosted daily cap (AC-12): off on `local` and `ci`, so the e2e suite, which registers many
+ * unique users, is not throttled. The row is a reservation that already counts as a success.
+ */
+function recordDailyCap(context: ThrottleContext): Promise<RecordedKeys> {
+  return isHostedEnv(getEnv().APP_ENV)
+    ? recordAndCount(context, [globalSignupKey()], { reservation: true })
+    : Promise.resolve(NOTHING_RECORDED);
 }
 
 /**
@@ -233,7 +313,7 @@ export async function throttleSignup(input: {
   const progress: Progress = {};
   return failClosed(progress, async () => {
     const context = await beginThrottle("SIGNUP", input.now, progress);
-    const identifiers = await recordStep(context, [
+    const identifiers = await recordAndCount(context, [
       ...ipKeys(input.clientIp),
       emailKey(input.email),
       usernameKey(input.username),
@@ -241,12 +321,7 @@ export async function throttleSignup(input: {
     if (identifiers.tripped !== undefined) {
       return { allowed: false, keyType: identifiers.tripped } as const;
     }
-
-    // Off on `local` and `ci`, so the e2e suite, which registers many unique users, is not throttled.
-    const hosted = getEnv().APP_ENV === "preview";
-    const global = hosted
-      ? await recordStep(context, [globalSignupKey()], true)
-      : { ids: [], tripped: undefined };
+    const global = await recordDailyCap(context);
     const settlement = { kept: identifiers.ids, reservations: global.ids };
     if (global.tripped !== undefined) {
       await settleAttempts(settlement, false);

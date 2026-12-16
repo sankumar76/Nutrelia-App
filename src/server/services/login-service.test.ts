@@ -162,6 +162,28 @@ describe("loginUser: the throttle (NUT-97)", () => {
     expect(mocks.hashPassword).not.toHaveBeenCalled();
   });
 
+  it("refuses an identifier whose lower-case form is over the cap, before the throttle (QLT-01, DEF-030)", async () => {
+    // U+0130 is one character that lower-cases to two, so 128 of them fold to 256 characters.
+    const identifier = "\u0130".repeat(IDENTIFIER_MAX_LENGTH / 2 + 1);
+    expect(identifier.length).toBeLessThanOrEqual(IDENTIFIER_MAX_LENGTH);
+    expect(identifier.toLowerCase().length).toBeGreaterThan(IDENTIFIER_MAX_LENGTH);
+    await expect(loginUser({ identifier, password: "pw" }, CLIENT)).resolves.toEqual({
+      ok: false,
+      failure: "invalid_credentials",
+    });
+    expect(mocks.throttleLogin).not.toHaveBeenCalled();
+    expect(mocks.hashPassword).not.toHaveBeenCalled();
+    expect(mocks.signInUsername).not.toHaveBeenCalled();
+    expect(logs.error).not.toHaveBeenCalled();
+  });
+
+  it("still accepts an identifier that folds to exactly the cap (QLT-01)", async () => {
+    const identifier = "\u0130".repeat(IDENTIFIER_MAX_LENGTH / 2);
+    expect(identifier.toLowerCase()).toHaveLength(IDENTIFIER_MAX_LENGTH);
+    await loginUser({ identifier, password: "pw" }, CLIENT);
+    expect(mocks.throttleLogin).toHaveBeenCalledTimes(1);
+  });
+
   it("works without an address: the throttle decides what a missing address means (AC-13)", async () => {
     await loginUser({ identifier: "qa_user", password: "pw" });
     expect(mocks.throttleLogin).toHaveBeenCalledExactlyOnceWith(

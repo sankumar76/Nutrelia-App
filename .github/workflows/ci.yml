@@ -131,7 +131,7 @@ jobs:
       # Throwaway keys for this job only (BETTER_AUTH_SECRET and RATE_LIMIT_HMAC_SECRET, 32 characters
       # or more each, never equal): made here, masked, and gone with the runner. CI holds no real
       # secret (architecture 9.2).
-      - name: Generate a throwaway auth secret
+      - name: Generate throwaway auth and throttle secrets
         run: |
           secret=$(openssl rand -hex 32)
           echo "::add-mask::$secret"
