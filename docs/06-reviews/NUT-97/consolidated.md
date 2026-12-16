@@ -48,3 +48,20 @@ Rulings since the PR head: ux-spec 0.9.6 (5534f20: QLT-05/06/08), architecture a
 
 ## Round 2 scope
 quality (QLT-01..07), performance (PRF-02/03/05), a delta confirmation by standards and security, plus QA re-verification and regression.
+
+## QA round 1 (added by the orchestrator, 2026-12-15)
+
+QA head `34ea7a6` on the PR branch (`git diff bd16fd0 34ea7a6 -- src prisma` is empty). Recommendation: **REJECT**. Sev-1 0, Sev-2 1, Sev-3 2. Report: `docs/07-qa/NUT-97-test-report.md` on the branch.
+
+| Defect | Sev | Jira / GitHub | Same as fix item | Note |
+|---|---|---|---|---|
+| DEF-030 | **Sev-2** | NUT-168 / #107 | #1 (QLT-01) | `"İ".repeat(128)` returns INTERNAL, not invalid_credentials; reproduced independently |
+| DEF-031 | Sev-3 | NUT-169 / #108 | #8, #9 (QLT-05, QLT-06) | Show password stays enabled while the form is locked; a shown password stays shown after a lock or a sign-up refusal. 3 QA e2e cases red on Chromium and Firefox |
+| DEF-032 | Sev-3 | NUT-170 / #109 | #7 (QLT-03) | The hosted daily-cap reservation stays true when the count after its insert fails |
+
+Extra items for the fix pass:
+- **19 (integration).** `git merge origin/master`, never rebase. Master now has NUT-149 (6f273c4) and the design docs (b8bc212). Resolve the `tests/acceptance/nut-19/source-scans.test.ts` conflict by keeping master's by-name `_profile` form (PO OQ-4: the second PR to merge keeps the by-name form). This also unblocks CI, which GitHub does not start while the PR conflicts. AC-20 (NUT-149 migration present) is then met.
+- **20 (markers).** QA marked the defect-exposing cases `it.fails` / `test.fail`. Remove each marker in the commit that fixes it; the 2 Vitest and 3 Playwright cases must then pass.
+- PRF-02 did not reproduce as a measurable cost at 20 000 rows (report §6). Fix item #2 still stands: it caps the work at limit+1 and is cheap.
+
+Re-review scope: quality, performance, a standards and security delta, and QA re-test (all three defects, the markers removed, full regression on all three engines). The gate states that HS-6 continues (C70) and covers SEC-05.
