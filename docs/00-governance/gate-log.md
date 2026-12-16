@@ -1734,3 +1734,22 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks:** RISK-001 re-scored P5 × I4 = 20 → P4 × I4 = 16 🔴 against the new date; RISK-015 closed (P1 × I3 = 3 🟢; S1 closed 15 Dec, trigger not hit); RISK-012 date note. No new risk.
 **Follow-ups for other roles:** product-manager updates `release-plan.md` and the PRD to 19 Feb (D-049 (6)); business-analyst updates the brief's release date; scrum-master updates NUT-115 (ASSUMPTION labels removed, PRF-01 step in AC-8 and T5) and records the outcome in `c8-reforecast.md`; product-owner updates consistency-report 8.10 and the Sprint 2 review package AC-8 script; orchestrator updates the `project-state.md` Summary rows "Release target" and "Overall health".
+
+---
+
+## Governance record (no gate) — STORY-13.03 slot, test-only branch prefix, C67 met — 2026-12-16
+
+- **Recorded by:** master, on the orchestrator's brief. **Decisions:** D-050, D-051. These are not gate decisions. C67 is recorded from the owner's report relayed by the orchestrator; master did not see the Vercel settings first-hand, and no secret values were shared or recorded.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C8 (remaining part, D-049 (4)) | product-manager; scrum-master | `release-plan.md` v0.7 §3 (`3abfe45`, NUT-1 15427); `c8-reforecast.md` | STORY-13.03 placed in **S4 (Fri 1 - Fri 8 Jan)**, not S6 (now 17 - 24 Jan). **Accepted (D-050):** same calendar window as before, no scope or human-date change | Pulled first in S4, on `master` by **Tue 5 Jan** (H6a Wed 6 Jan). **Scrum-master checks at the Mon 21 Dec midpoint re-forecast** and records it in `c8-reforecast.md`; a miss means H6a/H6c move, which master escalates to Santhosh |
+| C67 | Santhosh | Vercel Preview environment | `RATE_LIMIT_HMAC_SECRET` and `DEV_PAGES_KEY` set in Preview only, generated with `openssl rand -base64 32` (44 characters), distinct from each other and from `BETTER_AUTH_SECRET`; redeployed, build Ready | **Met by the owner 2026-12-16.** The A-ARCH-14 statement stays a standing instruction if the C41 migration ever fails on Neon |
+| C46 (environment precondition) | Santhosh (key); developer (code, NUT-98) | Vercel Preview; `proxy.ts` | `DEV_PAGES_KEY` present on the preview | **Precondition met 2026-12-16**; C46 stays **Open** until the gate code is on `master` and synced (NUT-98), at the latest Wed 13 Jan (HS-3 unchanged) |
+| QLT-15 (NUT-97 quality-r2) | Santhosh; master (NUT-97 story gate) | Preview `BETTER_AUTH_SECRET` | Owner checked the value against the new rule (at least 32 characters after trimming, at least 8 different characters) | **Checked 2026-12-16.** Master takes it as met at the NUT-97 story gate (AC-20); not re-asked there |
+
+**Standards change (D-051):** `docs/standards/coding-standards.md` §9 now lists `test/<story-id>-short-name` for test-only PRs (only `tests/**` or `e2e/**`), matching architecture v1.0.23 §10 and PRs #78, #95, #110, #120. Closes the architecture §16 request (NUT-211 STD-C82-06).
+
+**Risks:** none new. RISK-008: the STORY-13.03 merge by Tue 5 Jan becomes its check point before H6a; score unchanged. RISK-022 / HS-6 unchanged by C67.
+**Follow-ups for other roles:** scrum-master — the D-050 (4) check on Mon 21 Dec; solution-architect — correct the "S6" wording for STORY-13.03 in architecture §5.3, §9.7, §15, §16 at the next touch; orchestrator — sync the coding-standards change to `master` by a docs PR, and correct the H6a row in `project-state.md` ("ask with the S5 review, 1 Jan" → the release plan says "asked with the S3 review (31 Dec)").
