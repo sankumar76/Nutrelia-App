@@ -32,12 +32,27 @@ function input(html: string): string {
   return /<input[^>]*name="password"[^>]*>/.exec(html)?.[0] ?? "";
 }
 
+function toggle(html: string): string {
+  return /<button[^>]*aria-label="Show password"[^>]*>/.exec(html)?.[0] ?? "";
+}
+
 describe("the locked password field", () => {
   it("is natively disabled, keeps its value and points at the alert (UX 4.7.2)", () => {
     const tag = input(renderToStaticMarkup(<Password lockedBy={LOCK_ID} />));
     expect(tag).toContain(' disabled=""');
     expect(tag).toContain('value="kept-value"');
     expect(tag).toContain(`aria-describedby="${LOCK_ID}"`);
+  });
+
+  it("has its Show password toggle disabled, so it leaves the tab order, and shows the value hidden (UX 4.7.2, QLT-05, DEF-031)", () => {
+    const html = renderToStaticMarkup(<Password lockedBy={LOCK_ID} />);
+    expect(toggle(html)).toContain(' disabled=""');
+    expect(toggle(html)).toContain('aria-pressed="false"');
+    expect(input(html)).toContain('type="password"');
+  });
+
+  it("has its Show password toggle enabled when not locked (UX 4.7.3)", () => {
+    expect(toggle(renderToStaticMarkup(<Password />))).not.toContain(' disabled=""');
   });
 
   it("is an ordinary enabled field when not locked", () => {

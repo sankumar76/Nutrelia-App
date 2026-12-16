@@ -155,6 +155,20 @@ test.describe("focus when the lock arrives (UX 4.7.2)", () => {
     await expect(lockAlert(page)).not.toBeFocused();
   });
 
+  test("a mouse click on Log in leaves focus in the password input, so it moves to the User ID field (UX 4.7.2, QLT-08)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const user = await newUser(browser, baseURL);
+    await failFiveTimes(page, user.username);
+    await fillLoginForm(page, user.username, WRONG_PASSWORD);
+    await passwordInput(page).focus();
+    await logInButton(page).click();
+    await expect(lockAlert(page)).toHaveText(LOCK_TEXT);
+    await expect(identifierInput(page)).toBeFocused();
+  });
+
   test("from the button, focus stays on the button", async ({ page, browser, baseURL }) => {
     const user = await newUser(browser, baseURL);
     await failFiveTimes(page, user.username);
@@ -208,6 +222,46 @@ test.describe("axe on the locked state", () => {
       });
     }
   }
+});
+
+// The refused sign-up form is browser behaviour (focus, enabled state, kept values), so it runs on
+// every engine (architecture 9.2 T2); it sends no `x-forwarded-for` and reads no database.
+test.describe("a refused sign-up", () => {
+  test("a sixth sign-up with one e-mail is refused: one alert, nothing created, Create account enabled, values kept and focused", async ({
+    browser,
+    baseURL,
+  }) => {
+    const shared = uniqueCredentials("Mail");
+    const attempt = async (username: string): Promise<{ page: Page; context: BrowserContext }> => {
+      const context = await browser.newContext({
+        baseURL: baseURL ?? "",
+        storageState: GUEST_STATE,
+      });
+      const page = await context.newPage();
+      await openRegister(page);
+      await fillRegisterForm(page, { ...shared, username });
+      await page.getByRole("button", { name: "Create account" }).click();
+      return { page, context };
+    };
+    for (let count = 1; count <= 5; count += 1) {
+      const { page, context } = await attempt(`${shared.username}_${String(count)}`);
+      // The first creates the account and goes to the Diary; the rest are the generic conflict.
+      if (count === 1) await expect(page).toHaveURL(/\/diary\//u);
+      else await expect(formAlert(page)).toHaveText(register.errors.conflict);
+      await context.close();
+    }
+    const { page, context } = await attempt(`${shared.username}_6`);
+    await expect(formAlert(page)).toHaveText(register.errors.rateLimited);
+    await expect(formAlert(page)).toHaveCount(1);
+    const create = page.getByRole("button", { name: "Create account" });
+    await expect(create).toBeEnabled();
+    await expect(create).not.toHaveAttribute("aria-disabled", "true");
+    await expect(create).toBeFocused();
+    await expect(page.getByLabel("Email")).toHaveValue(shared.email);
+    await expect(page.getByLabel("Password", { exact: true })).toHaveValue(shared.password);
+    await expect(page).toHaveURL(/\/register$/u);
+    await context.close();
+  });
 });
 
 // What a page cannot show: the keys behind the answer, and the table. Chromium only: the specs
@@ -287,41 +341,5 @@ test.describe("keys and table (Chromium)", () => {
     const rows = await readAuthAttempts();
     expect(rows.some((row) => row.keyType === "GLOBAL")).toBe(false);
     expect(rows.some((row) => row.action === "SIGNUP" && row.keyType === "EMAIL")).toBe(true);
-  });
-
-  test("a sixth sign-up with one e-mail is refused: one alert, nothing created, Create account enabled, values kept and focused", async ({
-    browser,
-    baseURL,
-  }) => {
-    const shared = uniqueCredentials("Mail");
-    const attempt = async (username: string): Promise<{ page: Page; context: BrowserContext }> => {
-      const context = await browser.newContext({
-        baseURL: baseURL ?? "",
-        storageState: GUEST_STATE,
-      });
-      const page = await context.newPage();
-      await openRegister(page);
-      await fillRegisterForm(page, { ...shared, username });
-      await page.getByRole("button", { name: "Create account" }).click();
-      return { page, context };
-    };
-    for (let count = 1; count <= 5; count += 1) {
-      const { page, context } = await attempt(`${shared.username}_${String(count)}`);
-      // The first creates the account and goes to the Diary; the rest are the generic conflict.
-      if (count === 1) await expect(page).toHaveURL(/\/diary\//u);
-      else await expect(formAlert(page)).toHaveText(register.errors.conflict);
-      await context.close();
-    }
-    const { page, context } = await attempt(`${shared.username}_6`);
-    await expect(formAlert(page)).toHaveText(register.errors.rateLimited);
-    await expect(formAlert(page)).toHaveCount(1);
-    const create = page.getByRole("button", { name: "Create account" });
-    await expect(create).toBeEnabled();
-    await expect(create).not.toHaveAttribute("aria-disabled", "true");
-    await expect(create).toBeFocused();
-    await expect(page.getByLabel("Email")).toHaveValue(shared.email);
-    await expect(page.getByLabel("Password", { exact: true })).toHaveValue(shared.password);
-    await expect(page).toHaveURL(/\/register$/u);
-    await context.close();
   });
 });

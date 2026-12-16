@@ -8,6 +8,9 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { describedByOf } from "./described-by";
 
+/** The `autocomplete` value of the log-in password input; the log-in form reads it back to find the input. */
+export const CURRENT_PASSWORD = "current-password";
+
 interface PasswordFieldProps<TValues extends FieldValues> {
   readonly control: Control<TValues>;
   readonly name: FieldPath<TValues>;
@@ -15,7 +18,7 @@ interface PasswordFieldProps<TValues extends FieldValues> {
   /** The name of the show/hide button; it never changes, `aria-pressed` carries the state. */
   readonly showLabel: string;
   /** `new-password` when choosing one (sign-up), `current-password` when typing it (log-in). */
-  readonly autoComplete: "new-password" | "current-password";
+  readonly autoComplete: "new-password" | typeof CURRENT_PASSWORD;
   /** The rule shown under the field; absent on the log-in form. */
   readonly hint?: string;
   /**
@@ -31,6 +34,26 @@ interface PasswordFieldProps<TValues extends FieldValues> {
    * input is natively `disabled`, keeps its value, and points at the alert.
    */
   readonly lockedBy?: string | undefined;
+  /**
+   * A number the form raises after every server refusal (UX 4.7.3): each change puts a shown
+   * password back to hidden. The value stays and nothing is announced.
+   */
+  readonly hideSignal?: number;
+}
+
+/**
+ * Whether the password is shown. It goes back to hidden when `hideSignal` changes and when the
+ * field becomes locked (UX 4.7.2, 4.7.3), by adjusting the state while rendering, so no frame ever
+ * shows the value of a disabled field and no effect is needed.
+ */
+function useVisibility(hideSignal: number | undefined, locked: boolean) {
+  const [visible, setVisible] = useState(false);
+  const [seen, setSeen] = useState({ hideSignal, locked });
+  if (seen.hideSignal !== hideSignal || seen.locked !== locked) {
+    setSeen({ hideSignal, locked });
+    if (visible) setVisible(false);
+  }
+  return [visible && !locked, setVisible] as const;
 }
 
 /**
@@ -49,8 +72,10 @@ export function PasswordField<TValues extends FieldValues>({
   renderStrength,
   announceError,
   lockedBy,
+  hideSignal,
 }: PasswordFieldProps<TValues>) {
-  const [visible, setVisible] = useState(false);
+  const locked = lockedBy !== undefined;
+  const [visible, setVisible] = useVisibility(hideSignal, locked);
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -75,7 +100,7 @@ export function PasswordField<TValues extends FieldValues>({
                 id={inputId}
                 type={visible ? "text" : "password"}
                 autoComplete={autoComplete}
-                disabled={lockedBy !== undefined}
+                disabled={locked}
                 aria-invalid={fieldState.invalid}
                 aria-describedby={describedBy}
               />
@@ -85,6 +110,7 @@ export function PasswordField<TValues extends FieldValues>({
                 className="min-w-(--tap) px-0"
                 aria-label={showLabel}
                 aria-pressed={visible}
+                disabled={locked}
                 onClick={() => {
                   setVisible((current) => !current);
                 }}

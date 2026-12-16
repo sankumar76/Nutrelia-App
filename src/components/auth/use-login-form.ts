@@ -9,13 +9,14 @@ import {
   type RefObject,
   type SubmitEvent,
 } from "react";
-import { useForm, type UseFormSetFocus } from "react-hook-form";
+import { useForm, type UseFormReturn, type UseFormSetFocus } from "react-hook-form";
 import { loginAction } from "@/actions/auth";
 import type { LoginFormValues } from "@/lib/contracts/login";
 import { isLoginErrorKey, LOGIN_FIELDS } from "@/lib/contracts/login-fields";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { isSummaryVisible, outcomeOf, settle, type Summary } from "./auth-outcome";
 import type { LoginFormLabels } from "./login-labels";
+import { CURRENT_PASSWORD } from "./password-field";
 import {
   showOutcome,
   summaryItemsFor,
@@ -50,7 +51,7 @@ function focusAtSubmit(refs: AuthFormRefs): FocusAtSubmit {
   const active = document.activeElement;
   if (active === null) return "other";
   if (active === refs.submit.current) return "submit";
-  return active.getAttribute("autocomplete") === "current-password" ? "password" : "other";
+  return active.getAttribute("autocomplete") === CURRENT_PASSWORD ? "password" : "other";
 }
 
 /**
@@ -73,6 +74,34 @@ function useFocusAfterLock(
     if (at.current === "submit") submit.current?.focus();
     if (at.current === "password") setFocus("identifier");
   }, [locked, submitting, submit, at, setFocus]);
+}
+
+/** The `onValid` of the submit: sends the values to the action and puts its answer on the form. */
+function loginAttemptHandler(
+  form: UseFormReturn<LoginFormValues>,
+  next: string | undefined,
+  setSummary: (summary: Summary | null) => void,
+  setLeaving: (leaving: boolean) => void,
+): (values: LoginFormValues) => Promise<void> {
+  return async (values) => {
+    setSummary(null);
+    const settled = await settle(loginAction(next === undefined ? values : { ...values, next }));
+    const outcome = outcomeOf(settled, LOGIN_FIELDS, "UNAUTHENTICATED");
+    if (outcome.kind === "credentials") {
+      form.setValue("password", "");
+      form.setFocus("password");
+    }
+    showOutcome(outcome, {
+      setFieldError: (field, message) => {
+        form.setError(field, { type: "server", message });
+      },
+      focusField: form.setFocus,
+      showSummary: setSummary,
+      leave: () => {
+        setLeaving(true);
+      },
+    });
+  };
 }
 
 /**
@@ -106,25 +135,7 @@ export function useLoginForm(
   useFocusAfterRefusal(locked ? null : summary, isSubmitting, refs);
   useFocusAfterLock(locked, isSubmitting, refs, submittedFrom, form.setFocus);
 
-  const onValid = async (values: LoginFormValues): Promise<void> => {
-    setSummary(null);
-    const settled = await settle(loginAction(next === undefined ? values : { ...values, next }));
-    const outcome = outcomeOf(settled, LOGIN_FIELDS, "UNAUTHENTICATED");
-    if (outcome.kind === "credentials") {
-      form.setValue("password", "");
-      form.setFocus("password");
-    }
-    showOutcome(outcome, {
-      setFieldError: (field, message) => {
-        form.setError(field, { type: "server", message });
-      },
-      focusField: form.setFocus,
-      showSummary: setSummary,
-      leave: () => {
-        setLeaving(true);
-      },
-    });
-  };
+  const onValid = loginAttemptHandler(form, next, setSummary, setLeaving);
   const submit = form.handleSubmit(onValid, () => {
     setSummary("fields");
   });

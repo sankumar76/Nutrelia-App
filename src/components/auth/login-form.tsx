@@ -5,7 +5,7 @@ import { AuthErrorSummary } from "./auth-error-summary";
 import { AuthSubmitButton } from "./auth-submit-button";
 import { AuthTextField } from "./auth-text-field";
 import type { LoginFormLabels } from "./login-labels";
-import { PasswordField } from "./password-field";
+import { CURRENT_PASSWORD, PasswordField } from "./password-field";
 import { useLoginForm } from "./use-login-form";
 
 /**
@@ -51,7 +51,7 @@ export function LoginForm({
         name="password"
         label={labels.password.label}
         showLabel={labels.password.show}
-        autoComplete="current-password"
+        autoComplete={CURRENT_PASSWORD}
         announceError={announceError}
         lockedBy={form.lockId}
       />

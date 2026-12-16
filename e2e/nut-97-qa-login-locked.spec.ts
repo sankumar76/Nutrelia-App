@@ -76,16 +76,12 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
     await expect(logInButton(page)).toBeFocused();
   });
 
-  // DEF-031 / NUT-169: expected failure until fixed; remove `test.fail` in the fix commit.
+  // DEF-031 / NUT-169: fixed, the expected-failure marker is removed.
   test("AC1-14 (QLT-05) the Show password button is disabled while locked, and a shown password is hidden again", async ({
     page,
     browser,
     baseURL,
   }) => {
-    test.fail(
-      true,
-      "DEF-031 / NUT-169: Show password is not disabled by the lock and a shown password is not hidden again",
-    );
     const user = await newUser(browser, baseURL);
     await failFiveTimes(page, user.username);
     await fillLoginForm(page, user.username, WRONG);
@@ -97,13 +93,12 @@ test.describe("AC-1 focus and controls when the lock arrives (UX 4.7.2, ruled in
     await expect(showButton(page)).toBeDisabled();
   });
 
-  // DEF-031 / NUT-169: expected failure until fixed; remove `test.fail` in the fix commit.
+  // DEF-031 / NUT-169: fixed, the expected-failure marker is removed.
   test("AC19-04 keyboard in the locked state: the disabled password input is skipped, the aria-disabled button is reachable, nothing traps focus", async ({
     page,
     browser,
     baseURL,
   }) => {
-    test.fail(true, "DEF-031 / NUT-169: Tab stops on Show password while the form is locked");
     const user = await newUser(browser, baseURL);
     await failFiveTimes(page, user.username);
     await fillLoginForm(page, user.username, WRONG);
