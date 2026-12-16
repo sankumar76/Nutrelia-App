@@ -6,7 +6,7 @@
 | Build / commit | first pass at `7e3fd16`, re-verified at `453ed91` (round 1 fix pass, developer's CI 49753638879 green) on `feat/NUT-115-field-text-16px` (PR #117); QA adds tests and docs on top, no production code touched. The developer split the field-text e2e into `e2e/nut-115-field-text.spec.ts` (per width, AC-1 to AC-7), `e2e/nut-115-field-text-landscape.spec.ts` (AC-11, AC-12) and the helper `e2e/support/field-text.ts` |
 | Environment | Windows 11 worktree `wt-s2-dev6`, Node, 1 vitest worker; **no build, no browser, no e2e run by QA in this pass** (build-lock-3 stale, memory-limited) |
 | Date | 2026-12-16 |
-| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass, and the nut-115 specs pass on Chromium, Firefox and WebKit (stage 2, 119 passed, 4 skipped by design, 0 failed); WebKit for the affected specs, the full unit regression and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. DEF-035 and DEF-036 (test defects) are fixed in `453ed91` and closed after static re-verification; the engine runs will confirm them |
+| **Recommendation** | **ACCEPT**, with three carried-forward items that automation cannot close (below). Every AC that can be verified without a real iPhone or NUT-107 passes: 25 QA tests, 11 mutants and 5 pin mutations red, the nut-115 specs on Chromium, Firefox and WebKit, the 17 affected e2e files on Firefox (451 passed) and WebKit (541 passed), the full unit regression (164 files, 4414 passed), 0 failures. No open Sev-1 or Sev-2 defect (none found; DEF-035 and DEF-036 were test defects, fixed in `453ed91` and closed). **Carried forward, not passed:** AC-8 (real iPhone, owner Santhosh, NUT-148 script below); AC-5 "All fields are required." line and AC-10 half B (after NUT-107, combined run); AC-4 is a pattern check only (no Select or Textarea exists yet) |
 | Design | `docs/07-qa/NUT-115-test-cases.md` v0.2 on `qa/NUT-115-NUT-107-test-design` (2da0648), automated as far as a lock-free pass allows |
 
 ## Summary
@@ -58,7 +58,9 @@ Reviewed the diff and then broke the stylesheet on purpose in the worktree (rest
 | Lint on the two new files | `npx eslint <files>`, `npx prettier --check` | 2 files | clean | 0 | n/a | |
 | Type check | `npx tsc --noEmit` (after adding the new files) | project | exit 0 | | | |
 | CI (developer, not re-run by QA) | run 49745081137 | 4,384 unit, 629 e2e per Chromium shard | green | 0 | | |
-| Full regression, Firefox, WebKit | not run | | | | | **pending locked run** |
+| Affected e2e, Firefox (17 files) | `E2E_ALL_BROWSERS=true npx playwright test <17 files> --project=firefox --retries=0 --workers=1` | 452 | 451 | 0 | 1 (nut-14 AC4-03, by design) | 42.6 min |
+| Affected e2e, WebKit (17 files) | same, `--project=webkit`, through `locked3.sh`, 07:35 to 08:19 | 544 | 541 | 0 | 3 (see stage 4) | 37.6 min |
+| Full unit regression | `npx vitest run --maxWorkers=1`, through `locked3.sh` | 4415 | 4414 | 0 | 1 todo | 892 s, 164 files |
 
 ## QA tests added (committed with this report)
 - `tests/acceptance/nut-115/field-text-cascade.test.ts`: QA's independent oracle (its own px figures, not read from the code under test) evaluates the media queries in source order for 40+ windows, works out the field box from the `field-text` utility, and is run on 11 mutants of the stylesheet (16 px at every width, switch at 767 and 769, touch block first, no pointer condition, `max-height` 600 and 400, padding not reduced, `--tap` changed in landscape, line height 1.25, padding 12 px); each mutant is red. Plus AC-7, AC-9, AC-10 half A scans, each with a self-test.
@@ -88,6 +90,15 @@ Command (through `locked3.sh`, 05:27 to 06:10, 42.6 min): `E2E_ALL_BROWSERS=true
 - The nut-14 AC2-03 pin (the one changed on purpose, with the exclusion list of DEF-036) passed on Firefox, together with the NUT-16 four-width, axe, keyboard and WCAG 2.2 suites and the Register and Log in specs.
 - **WebKit, 17 affected files, stopped early on a coordinator pause (2026-12-16 07:01):** 41 of 544 planned tests had run (a11y and the start of keyboard): 41 passed, 0 failed. I stopped only my own Playwright runner tree (checked by parent chain and the wt-s2-dev6 path) with `taskkill /T /F`; the `locked3.sh` wrapper exited by itself, the lock directory is gone, my ticket is gone, nothing listens on port 3100, and no process of mine remains. The partial run is NOT evidence of the rest. Still to run when the go is given: the 17 files on WebKit, and the full unit regression (`npx vitest run --maxWorkers=1`). WebKit already passed the three nut-115 specs in stage 2.
 
+## Locked runs, stage 4 (2026-12-16, `2263806` docs on built `453ed91`): WebKit complete and unit regression
+The product code did not change after the build; the only later source change is my own test file `tests/acceptance/nut-115/field-text-cascade.test.ts`.
+- **WebKit, the 17 affected files, `--retries=0 --workers=1`:** 541 passed, 3 skipped, 0 failed (37.6 min, exit 0). The earlier partial run (41 of 544, stopped on a coordinator pause) is superseded by this full rerun.
+- **The 3 skips are all existing, in-code skips:** nut-14 AC4-03 sensitivity case (skipped unless the scheme is dark); nut-17 register a11y and nut-18 login a11y tab-order cases (`test.skip(browserName === "webkit", "WebKit does not Tab to links by default")`). Those two spec files are unchanged by NUT-115. No NUT-115 or AC-11 case was skipped.
+- **One cross in the list reporter** (nut-15 AC10-04, the DEF-012 `test.fail` waiver) is expected and counted as passed, as on Firefox.
+- **All three engines now cover the 17 affected files** (Chromium in the developer's CI, Firefox and WebKit by QA).
+- **Full unit regression:** 164 test files, 4414 passed, 1 todo, 0 failed, 892 s. `tests/acceptance/nut-149/ac2-sessions.test.ts` passed in this run, so no separate rerun was needed (it had failed only under load earlier, and passed alone 8 of 8).
+- Servers and browsers were stopped after each stage; the lock directory was released by the wrapper; no process of mine remains and nothing listens on port 3100.
+
 ## Non-Functional Checks
 | Check | Method | Result |
 |-------|--------|--------|
@@ -110,14 +121,13 @@ No product defect found so far.
 
 **QLT-10 (quality r2, owner QA), fixed.** The AC-10 half A scan in `tests/acceptance/nut-115/field-text-cascade.test.ts` now finds every `e2e/nut-115-*.spec.ts` by name (so the landscape spec and any later split are covered), lists `e2e/support/field-text.ts` explicitly, and asserts that the landscape spec, the QA spec and the helper are in the scanned set. The all-engine command below includes the landscape spec.
 
-## Pending (needs the locked runs, not started)
-1. `npm run build` (hold build-lock-3), then `npx playwright test` per engine, `--retries=0`, with the private database (`nutrelia_e2e_nut115`).
-2. Firefox and WebKit: nut-115 specs and the QA registry spec are DONE (stage 2). Still to run: the affected specs (stage 3, below).
-3. axe light and dark, 200 % / 320 px reflow on three engines (NUT-147), NUT-16 four-width suites, full regression.
-4. Human: AC-8 (portrait and landscape, NUT-148); Santhosh: A-PO-115.
-5. After NUT-107 lands: AC-5 line, AC-10 half B, CMB-01..06.
+## Pending (carried forward after ACCEPT)
+1. Human: AC-8, real iPhone, portrait and landscape, plus the Android-tablet keyboard step (Santhosh, NUT-148 review package; script below). Never a pass from automation.
+2. After NUT-107 lands: AC-5 "All fields are required." line, AC-10 half B, CMB-01..06 (combined run).
+3. AC-4 stays a pattern check until a Select or Textarea exists; the shared `Input` owns the class and the scan in `tests/acceptance/nut-115` fails if another raw control appears.
+4. Developer: add the Android-tablet keyboard step (AC-8 step 8) to the PR #117 T5 list and the review package.
 
-## Ready for locked runs: exact commands (not started; waiting for the go and the lock)
+## Locked run commands (all run; kept for reference)
 Run from `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-s2-dev6`, holding the build lock, one at a time. Private database: set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the local compose URL with database name `nutrelia_e2e_nut115`.
 1. `npm run build`
 2. NUT-115 specs, all engines, no retries, 1 worker: `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-field-text.spec.ts e2e/nut-115-field-text-landscape.spec.ts e2e/nut-115-qa-field-text.spec.ts --retries=0 --workers=1` (add `--reporter=list`; copy every `engine-limit` skip reason into the report)
