@@ -121,3 +121,16 @@ AC-1 to AC-5 verdicts stand: the migration, the non-owner rehearsal, the stored-
 Note: my 582 s run of the nut-149 folder overlapped the orchestrator's G5 suite on the same machine and the same Docker database, so it added load to it. Timeouts the G5 log shows while the two overlapped (nut-12 `ac1-migrations` AC1-11 and `ac3-ac4-vercel-build` AC3-04, 60 s each) are load symptoms until a quiet rerun says otherwise.
 
 **Regression figures (orchestrator's G5 run on `e786450`, `g5-102r2-test.log`, which I did not repeat):** 148 files, 3421 tests: 3418 passed, 1 todo, **2 failed**, 1491 s. Both failures were 60 s timeouts while my nut-149 run shared the machine and the Docker database: `nut-12/ac1-migrations` AC1-11 (two concurrent deploys) and `nut-12/ac3-ac4-vercel-build` AC3-04. QA reran those two files alone afterwards (`--maxWorkers=1`, 425 s because the machine was still busy): **2 files, 60 of 60 passed**. CI on the same head passed the full suite (run 49663919219). The two timeouts are therefore load-induced, not caused by the change; they show that these two files are close to their 60 s limit on a loaded machine. No defect filed; worth a note to reviewer-performance for the next CI-budget review.
+
+## 12. Correction after merge (2026-12-15)
+**CI on the QA heads was not reported completely.** Section 10 and section 11 cite green runs only. The run on my commit `80c88b0` (docs and oracle additions only, branch `feat/NUT-149-db-timezone-utc`) was **red**: [49673126172](https://github.com/sankumar76/Nutrelia-App/actions/runs/49673126172), job `quality`, `tests/integration/age-gate.test.ts` AC-5 "a direct auth.api.signUpEmail call without the registration context writes 0 rows" counted 11 users and profiles where it expected 10 (line 285). That is an unrelated, intermittent test flake (DEF-034, Jira NUT-210, GitHub #114): the AC-6 lock test never awaited its adult `registerUser`, which committed after the lock was released. The branch head after it, `2353fbe`, was green ([49674992070](https://github.com/sankumar76/Nutrelia-App/actions/runs/49674992070)), as was master after the squash merge `6f273c4` ([49684899837](https://github.com/sankumar76/Nutrelia-App/actions/runs/49684899837)). The NUT-149 verdict is unchanged (ACCEPT). From now on QA cites CI on its own final head (D-024 (7)).
+
+| Head | CI run | Result |
+|------|--------|--------|
+| `99fd933` (developer) | 49633356675 | success |
+| `0645404` (QA tests) | 49653704723 | success |
+| `6f147bc` (QA report) | 49656440621 | success |
+| `e786450` (developer, round 2) | 49663919219 | success |
+| `80c88b0` (QA round 2) | 49673126172 | **failure**, DEF-034 flake |
+| `2353fbe` (QA final) | 49674992070 | success |
+| `6f273c4` (master, squash) | 49684899837 | success |
