@@ -67,6 +67,10 @@
 ## 9. Version Control
 
 - Branch: `feat/<story-id>-short-name`, `fix/<defect-id>-short-name`.
+- Test-only branch: `test/<story-id>-short-name`, with `test(scope): … [<story-id>]` commits, for a PR that changes
+  only `tests/**` or `e2e/**` (no `src/`, `package.json` or lockfile change). Anything else uses `feat/` or `fix/`
+  (D-051; architecture §10 v1.0.23).
+- In `jira+github` mode `<story-id>` and `<defect-id>` are the Jira keys (`CLAUDE.md` §7.3).
 - Commits: Conventional Commits (`feat(auth): add token refresh [STORY-02.04]`).
 - One logical change per commit; no generated artefacts or secrets committed.
 
