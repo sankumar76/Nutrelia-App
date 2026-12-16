@@ -1,0 +1,102 @@
+# Test Report — NUT-115 / STORY-01.10: Form field text is 16 px below 768 px (Q29 = A)
+
+| Field | Value |
+|-------|-------|
+| Tester | qa-engineer |
+| Build / commit | `7e3fd16` on `feat/NUT-115-field-text-16px` (PR #117); QA adds tests and docs on top, no production code touched |
+| Environment | Windows 11 worktree `wt-s2-dev6`, Node, 1 vitest worker; **no build, no browser, no e2e run by QA in this pass** (build-lock-3 stale, memory-limited) |
+| Date | 2026-12-16 |
+| **Recommendation** | **INTERIM, no verdict.** All static and unit checks pass; Firefox, WebKit, axe, reflow and the AC-8 / NUT-107-dependent items are still open (section "Pending"). No open Sev-1 or Sev-2 defect. Two test defects open (Sev-3, Sev-4) |
+| Design | `docs/07-qa/NUT-115-test-cases.md` v0.2 on `qa/NUT-115-NUT-107-test-design` (2da0648), automated as far as a lock-free pass allows |
+
+## Summary
+The change is one token (`--fs-input`), one shared utility (`field-text`) and one edit to the shared `Input`; `AuthTextField` and `PasswordField` inherit it and no auth file is touched. Read against the ACs and run through QA's own independent oracle, the stylesheet gives 16 px / 44 px below 768 px, 14 px / 40 px from 768 px and 16 px / 40 px (44 px at 667 x 375) on a short touch screen, and the invalid state never outgrows the box at 16 px. The three changed pins still fail for every other element (mutation-proved below). Chromium e2e evidence is the developer's CI run 49745081137, which QA has not re-run.
+
+## AC Verification Matrix
+Legend: **PASS(static)** = verified by QA by code reading plus QA's own vitest, no browser. **PASS(CI-Chromium)** = developer's CI evidence (run 49745081137, 33 nut-115 specs), accepted but not re-run by QA. **PENDING** = needs the locked run.
+
+| AC | What QA verified | Test IDs | Result now | Still needed |
+|----|------------------|----------|------------|--------------|
+| AC-1 16 px at 360, 390, 767 | CSS cascade oracle (width 320..767, 640) gives 16 px, line 24 px, box 44; dev spec covers both forms, focused / filled / invalid / revealed states, gallery | `tests/acceptance/nut-115/field-text-cascade.test.ts` (AC-1/2 group); dev `nut-115-field-text.spec.ts`; QA `nut-115-qa-field-text.spec.ts` (registry, unrun) | PASS(static) + PASS(CI-Chromium) | Firefox, WebKit: dev spec and QA registry spec |
+| AC-2 14 px at 768, 1280; 767/768 only switch | Oracle sweeps 700..800 one px at a time and 768/820/1024/1280/1920: exactly one switch at 768, px query (same as `--tap`), no rem or `md:` query | cascade test sweep; `field-text-nut-115.test.ts`; dev spec 700..800 sweep | PASS(static) + PASS(CI-Chromium) | Firefox, WebKit |
+| AC-3 placeholder | Dev spec injects a placeholder, guards `:placeholder-shown`, reads `::placeholder` in Chromium and the input size elsewhere. No placeholder exists in `src` (OQ-3), so no standing instance | dev spec AC-3 | PASS(CI-Chromium) | Firefox, WebKit (own-size proxy) |
+| AC-4 Select / native select | **Pattern only.** No Select, Textarea or Command exists. `field-components.test.ts` (dormant scan for the six future files, with self-test) and `input.test.tsx` pass | 2 vitest files | PATTERN VERIFIED, instance pending | First real instance (AC4-03/04) |
+| AC-5 labels 14, hints 12, errors 12 | Dev spec at 360, 767, 768, 1280 on both forms; QA gallery check in landscape. Reviewed that no `text-*` alias changed (`--text-base`/`--text-sm` still `var(--fs-body)`, mutation P5) | dev spec AC-5; `field-text-nut-115.test.ts` | PASS(CI-Chromium) for labels, hints, errors | "All fields are required." line: **pending combined run after NUT-107** |
+| AC-6 box height, no clipping, no shift | Geometry oracle: content (line + 2 x padding + border) fits the box in every context, valid and invalid; the one overshoot is the invalid state at 14 px, 41 px in a 40 px box, which is identical on the merge-base (21 + 16 + 4, `text-sm` line height 1.5, `py-2`) so it is pre-existing (OQ-7 / F-2, Sev-4 observation). Dev spec asserts heights, `scrollHeight <= clientHeight` and zero layout shift incl. `hadRecentInput` (Chromium) | cascade test geometry; dev spec AC-6 | PASS(static) + PASS(CI-Chromium) | Firefox, WebKit (date field clipping is the likely engine difference); descender screenshot review (AC6-08) |
+| AC-7 zoom stays possible | `src/` has no `maximumScale`, `minimumScale`, `userScalable` in any spelling; viewport export is `device-width`, `initialScale: 1`; dev spec asserts the rendered meta (Chromium only, tactic 2) and 640 / 320 px reflow with 16 px fields | cascade test AC-7 group (3 tests, with self-test); dev spec AC-7 | PASS(static) + PASS(CI-Chromium) | 200 % and 320 px on Firefox and WebKit (NUT-147) |
+| AC-8 real iPhone, portrait and landscape | Not testable by Playwright | none | **PENDING HUMAN CHECK, owner Santhosh, Sprint 2 customer review. Never PASS from automation** (D-039 (2), C69) | Device script in `NUT-115-test-cases.md` section 8; NUT-148 (T5) still open |
+| AC-9 one source, `--fs-input` only | No `text-sm`/`text-base`/`text-[..]`/`fontSize` on any field element in `src` (dev scan, with self-test); QA: the only raw `<input` in `src` is `src/components/ui/input.tsx`, none outside `ui/`; `Input` keeps `field-text`, `min-h-(--tap)`, `aria-invalid:border-2`; landscape condition spelled once | `field-text-nut-115.test.ts`; cascade test AC-9 group; `input.test.tsx` | PASS | none |
+| AC-10 half A | `git diff` of the branch touches no `src/components/auth/**`, no `en.json`, no `routes.ts`, no required-fields spec. NUT-115 test files contain no `aria-required` or all-required-line assertion (scan, comments excluded, with self-test) | cascade test AC-10 group (5 tests) | **PASS (half A)** | Half B (`aria-required="true"`, line present, not live): **pending combined run after NUT-107** |
+| AC-11 (A-PO-115) 16 px in landscape touch | Oracle: 844 x 390, 932 x 430 -> 16 px, box 40, content 34 (invalid 36); 667 x 375 -> 16 px, box 44; height boundary 499, 500 -> 16 px, 501, 520, 768 -> 14 px; touch block after the width block, no `--tap` change; padding reduced to 4 px under the condition | cascade test AC-11 rows and mutants M11-M14; dev spec touch cases | PASS(static) + PASS(CI-Chromium, `isMobile`) | Firefox cannot emulate `isMobile`; WebKit unknown. **DEF-035**: the dev spec passes those cases without measuring. QA spec reports them skipped |
+| AC-12 (A-PO-115) tablets and desktops 14 px | Oracle: 1024 x 768 touch, 768 x 1024, 1280 x 800, 1280 x 400, 1280 x 300, 900 x 500 mouse -> 14 px, box 40 | cascade test AC-12 rows, mutant M12; dev spec | PASS(static) + PASS(CI-Chromium) | Firefox, WebKit |
+| Also: axe, focus ring, contrast, NUT-16 four-width suites | Not run by QA | none | **PENDING** | NUT-147 and NF1-01..06 in the locked run |
+
+## Changed pins: none weakened
+Reviewed the diff and then broke the stylesheet on purpose in the worktree (restored afterwards, `git status` clean for `globals.css`), running `tokens-ac1.test.ts`, `field-text-nut-115.test.ts` and `nut-14/ac1-tokens.test.ts`:
+
+| Mutation of `src/app/globals.css` | Result |
+|-----------------------------------|--------|
+| P1 `--tap: 44px` added to the touch block | 3 tests fail (nut-14 AC1-03 media pin, dev touch-block test, token oracle) |
+| P2 another token (`--radius`) added to the touch block | same 3 fail |
+| P3 touch condition `max-height: 600px` | 6 fail |
+| P4 `--fs-input: 16px` at 768 px | 2 fail |
+| P5 `--text-base` remapped to `--fs-input` | 1 fails (alias guard) |
+
+- `tokens-ac1.test.ts`: the extra allowed paths are listed **per token** (`--fs-input` only); every other token is still `:root` / `.dark` only. Not weakened.
+- `nut-14/ac1-tokens.test.ts` AC1-03: the generic allowed-path set gained the touch path, but the next test pins the exact list of `:root` overrides in media queries (`toEqual` of both blocks and their declarations), so any extra token fails (P1, P2). Not weakened.
+- `token-oracle.ts`, `ux-tokens.ts`: `--fs-input` added; `--field-py` is **not** in the oracle (reviewer STD-04); it is covered by `field-text-nut-115.test.ts` (value `var(--s2)`, `var(--s1)` in the touch block).
+- `e2e/nut-14-qa-tokens-theme.spec.ts` AC2-03 (not run by QA): the exception is real (a filled input must be exactly the field size of its width, weight 400, and the test fails if the gallery has no filled input) and every other element keeps the 12/14/18/24 rule. One narrowing: the allow-list of input types, **DEF-036** (Sev-4).
+- `e2e/nut-17-register.spec.ts`: title made explicit (desktop width), assertion unchanged.
+- Other size pins (`nut-15 AC10-07`, `nut-14-design-tokens` type scale) read elements with their own text node; inputs have none, so they are unaffected.
+
+## Automated Test Results (QA, this pass)
+| Suite | Command | Total | Passed | Failed | Skipped | Duration |
+|-------|---------|-------|--------|--------|---------|----------|
+| Targeted: design, nut-14 acceptance, ui components | `npx vitest run tests/design tests/acceptance/nut-14 src/components/ui --maxWorkers=1` | 278 (21 files) | 278 | 0 | 0 | 256 s |
+| New QA test (24 tests: cascade oracle, 11 mutants, AC-7, AC-9, AC-10 half A) | `npx vitest run tests/acceptance/nut-115 --maxWorkers=1` | 24 | 24 | 0 | 0 | 2 s |
+| Lint on the two new files | `npx eslint <files>`, `npx prettier --check` | 2 files | clean | 0 | n/a | |
+| Type check | `npx tsc --noEmit` (after adding the new files) | project | exit 0 | | | |
+| CI (developer, not re-run by QA) | run 49745081137 | 4,384 unit, 629 e2e per Chromium shard | green | 0 | | |
+| Full regression, Firefox, WebKit | not run | | | | | **pending locked run** |
+
+## QA tests added (committed with this report)
+- `tests/acceptance/nut-115/field-text-cascade.test.ts`: QA's independent oracle (its own px figures, not read from the code under test) evaluates the media queries in source order for 40+ windows, works out the field box from the `field-text` utility, and is run on 11 mutants of the stylesheet (16 px at every width, switch at 767 and 769, touch block first, no pointer condition, `max-height` 600 and 400, padding not reduced, `--tap` changed in landscape, line height 1.25, padding 12 px); each mutant is red. Plus AC-7, AC-9, AC-10 half A scans, each with a self-test.
+- `e2e/nut-115-qa-field-text.spec.ts` (**written, linted and type-checked, not yet run**): registry-driven size and box check of every typed-text control on every route at 360, 767, 768, 1280, with a deny-list selector (R-3); gallery default / invalid / disabled in 844 x 390 touch with box 40 px and label / hint / error sizes (AC11-05, AC11-08); gallery boxes by width; a per-engine emulation guard test that reports "skipped" (never passed) when no coarse pointer can be produced.
+
+## Non-Functional Checks
+| Check | Method | Result |
+|-------|--------|--------|
+| Performance | reviewer-performance PRF-02: new spec about 32 s worker time, CSS delta about 120 B gzip | accepted, not re-measured |
+| Security smoke | `Input` changes only `className`; viewport unchanged; no secrets (reviewer-security SEC-01..04); QA scan finds no zoom blocker in `src` | no finding |
+| Accessibility (axe light and dark, focus ring, contrast, NUT-16 suites, 1.4.4 / 1.4.10 on 3 engines) | Chromium axe is in the dev spec (CI green); nothing run by QA | **PENDING** (NUT-147) |
+
+## Exploratory Testing
+Not started (needs a browser). Charters EXP-1..6 in the test design stay planned. Static observations only: (1) 14 px invalid field is 41 px in a 40 px box, pre-existing; (2) `field-text` carries `padding-block` and a caller `py-*` class would compete with it (no caller does today); (3) `--field-py` and the reduced landscape padding are not in UX section 7 (STD-04, ux-expert follow-up, not QA's).
+
+## Defects
+| ID | Title | Severity | Status | Linked AC | Tracking |
+|----|-------|----------|--------|-----------|----------|
+| DEF-035 | AC-11 touch cases return early and show as passed when the engine cannot emulate a coarse pointer (QLT-01) | Sev-3 (test) | New | AC-11 | Jira NUT-212, GitHub #121 |
+| DEF-036 | nut-14 AC2-03 pin skips input types outside an allow-list (QLT-02) | Sev-4 (test) | New | C62 | Jira NUT-213, GitHub #122 |
+
+No product defect found so far. Neither defect blocks by itself (Sev-3 and Sev-4), but DEF-035 must be fixed before the Firefox and WebKit run is read, otherwise "pass" would overstate AC-11 on those engines. For the all-engine run QA reads every AC-11 result with its `engine-limit` annotation and counts a no-measure case as **not verified**.
+
+## Pending (needs the locked runs, not started)
+1. `npm run build` (hold build-lock-3), then `npx playwright test` per engine, `--retries=0`, with the private database (`nutrelia_e2e_nut115`).
+2. Firefox and WebKit: nut-115 spec, QA registry spec, and the affected specs (below). AC-11 evidence labelled per engine.
+3. axe light and dark, 200 % / 320 px reflow on three engines (NUT-147), NUT-16 four-width suites, full regression.
+4. Human: AC-8 (portrait and landscape, NUT-148); Santhosh: A-PO-115.
+5. After NUT-107 lands: AC-5 line, AC-10 half B, CMB-01..06.
+
+## Ready for locked runs: exact commands (not started; waiting for the go and the lock)
+Run from `C:/Users/sanku/Documents/Nutrelia App-worktrees/wt-s2-dev6`, holding the build lock, one at a time. Private database: set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the local compose URL with database name `nutrelia_e2e_nut115`.
+1. `npm run build`
+2. NUT-115 specs, all engines, no retries, 1 worker: `E2E_ALL_BROWSERS=true npx playwright test e2e/nut-115-field-text.spec.ts e2e/nut-115-qa-field-text.spec.ts --retries=0 --workers=1`
+3. Affected specs (pins, field-size readers, four-width suites, a11y), same flags: `e2e/nut-14-qa-tokens-theme.spec.ts e2e/nut-14-design-tokens.spec.ts e2e/nut-14-qa-components.spec.ts e2e/nut-15-qa-no-sideways-scroll.spec.ts e2e/nut-15-qa-shell-layout.spec.ts e2e/nut-16-qa-matrix.spec.ts e2e/nut-16-qa-axe.spec.ts e2e/nut-16-qa-keyboard.spec.ts e2e/nut-16-qa-wcag22.spec.ts e2e/nut-16-qa-explore.spec.ts e2e/nut-17-register.spec.ts e2e/nut-17-register-a11y.spec.ts e2e/nut-18-login.spec.ts e2e/nut-18-login-a11y.spec.ts e2e/viewport-matrix.spec.ts e2e/a11y.spec.ts e2e/keyboard.spec.ts`
+4. Full regression: `npm test`, `npm run lint`, `npx tsc --noEmit`, then `E2E_ALL_BROWSERS=true npx playwright test --retries=0 --workers=2` (re-run failures at `--workers=1` before classifying).
+
+## Residual Risks / Notes
+- AC-11 / AC-12 rest on assumption A-PO-115 (Santhosh not yet confirmed). If declined, AC-11 / AC-12 and the landscape half of AC-8 drop, and the touch block in `globals.css` and its pins go with them.
+- Firefox cannot emulate a coarse pointer, so AC-11 on Firefox can be evidenced only by the width rule (667 x 375) and the static oracle.
+- Soft keyboard on an Android tablet may cross 500 px height and flip 14 to 16 px while typing (PRF-01, R-15): observation for the manual landscape step, not asserted.
+- DEF numbers: next free is DEF-037.
