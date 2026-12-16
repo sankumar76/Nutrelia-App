@@ -175,6 +175,10 @@ for (const form of FORMS) {
           await field.focus();
           await expectFacts(field, expected, `${label} focused @${String(width)}`);
         }
+        // Leaving a field validates it (an empty one turns invalid, 2 px border), so the filled
+        // state is measured on a clean page.
+        await page.reload();
+        await waitForAppReady(page);
         for (const label of form.labels) {
           const value = TYPED[label];
           if (value !== undefined) await control(page, label).fill(value);
@@ -261,46 +265,55 @@ for (const form of FORMS) {
       }
     });
 
-    test("AC-6: focusing and typing moves nothing and adds no layout shift", async ({
+    test("AC-6: focusing a field and typing in it moves nothing and adds no layout shift", async ({
       page,
       browserName,
     }) => {
+      // One field per page load: leaving a field validates it, and an error message that opens
+      // under it is meant to move what follows. That is validation, not the field's size.
       for (const width of [360, 1280]) {
-        await open(page, form.path, width);
-        if (browserName === "chromium") {
-          // Every entry counts, including those a key press excuses from the CLS score.
-          await page.evaluate(() => {
-            const seen: number[] = [];
-            Reflect.set(window, "__shifts", seen);
-            new PerformanceObserver((list) => {
-              for (const entry of list.getEntries()) {
-                seen.push(Number(Reflect.get(entry, "value")));
-              }
-            }).observe({ type: "layout-shift", buffered: false });
-          });
-        }
-        const snapshot = () =>
-          page.evaluate(() => ({
-            page: document.documentElement.scrollHeight,
-            boxes: [...document.querySelectorAll("form *")].map((element) => {
-              const { x, y, width: w, height } = element.getBoundingClientRect();
-              return [x, y, w, height].join(",");
-            }),
-          }));
-        const before = await snapshot();
         for (const label of form.labels) {
+          await open(page, form.path, width);
+          if (browserName === "chromium") {
+            // Every entry counts, including those a key press excuses from the CLS score.
+            await page.evaluate(() => {
+              const seen: number[] = [];
+              Reflect.set(window, "__shifts", seen);
+              new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                  seen.push(Number(Reflect.get(entry, "value")));
+                }
+              }).observe({ type: "layout-shift", buffered: false });
+            });
+          }
+          const snapshot = () =>
+            page.evaluate(() => ({
+              page: document.documentElement.scrollHeight,
+              boxes: [...document.querySelectorAll("form *")].map((element) => {
+                const { x, y, width: w, height } = element.getBoundingClientRect();
+                return [x, y, w, height].join(",");
+              }),
+            }));
+          const where = `${label} @${String(width)}`;
+          const before = await snapshot();
           const field = control(page, label);
           await field.focus();
+          expect(await snapshot(), `geometry after focus, ${where}`).toEqual(before);
           // The password field is only focused: typing in it opens the strength meter, which is
-          // meant to change the form's height and is not what this case measures.
+          // meant to change the form's height and is not what this case measures. A date field
+          // takes its value in segments, not as typed characters.
           const typeable = ![register.fields.dateOfBirth.label, "Password"].includes(label);
-          if (typeable) await field.pressSequentially("qa115qa115qa115qa115qa115qa115");
-          await field.blur();
-        }
-        expect(await snapshot(), `geometry @${String(width)}`).toEqual(before);
-        if (browserName === "chromium") {
-          const shifts = await page.evaluate(() => Reflect.get(window, "__shifts") as number[]);
-          expect(shifts.reduce((sum, value) => sum + value, 0)).toBe(0);
+          if (typeable) {
+            await field.pressSequentially("qa115qa115qa115qa115qa115qa115");
+            expect(await snapshot(), `geometry after typing, ${where}`).toEqual(before);
+          }
+          if (browserName === "chromium") {
+            const shifts = await page.evaluate(() => Reflect.get(window, "__shifts") as number[]);
+            expect(
+              shifts.reduce((sum, value) => sum + value, 0),
+              `layout shift, ${where}`,
+            ).toBe(0);
+          }
         }
       }
     });
