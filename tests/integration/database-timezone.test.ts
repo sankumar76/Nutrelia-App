@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Prisma } from "../../src/generated/prisma/client";
-import { TEST_AUTH_SECRET } from "../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 import {
   connect,
   createDatabase,
@@ -79,6 +79,7 @@ describe("STORY-01.12 database sessions are UTC (migrated database)", () => {
     vi.stubEnv("DATABASE_URL", database.url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+    vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
     const { getDb } = await import("../../src/server/db");
     return getDb();
   }
