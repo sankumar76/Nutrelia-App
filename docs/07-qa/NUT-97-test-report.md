@@ -112,3 +112,21 @@ Counts: Sev-1 0, Sev-2 1, Sev-3 2, Sev-4 0. Files in `docs/07-qa/defects/DEF-030
 - **Checks only Santhosh can do on the Vercel preview** (design section 8): preview `x-forwarded-for` handling and the shared `missing-client-ip` key, the hosted 30-per-day cap with the real proxy, and the cookie/redirect behaviour behind Vercel Authentication. Not run (no access).
 - **Environment note:** a leftover untracked file `tests/integration/qa-probe.test.ts` (my own scratch probe) remains in the detached worktree `wt-s2-qa97`; my attempts to delete it were denied by the permission system, so it was left in place and is **not** committed (explicit `git add` paths only).
 - AC1-13 (b) wording in the design is corrected in section 2.
+
+---
+
+## Round 2 (interim, paused before completion)
+
+Status: PAUSED by the orchestrator at the user's request. No recommendation is given yet; the verdict is still the round 1 REJECT until the remaining checks below are run.
+Branch head tested: 075bebe (developer round 1 fixes plus master 98a79b4). QA head: 2a15b28 (adds one QLT-04 case).
+
+Verified on 075bebe (Vitest, one worker, real database):
+- Review of the developer's changes to three QA pins: AC12-05 and AC12-08 (source-scans) follow the renamed code (`isHostedEnv`, `recordAndCount`) and still assert that the hosted decision depends on APP_ENV only and that exactly one reservation insert exists, for the GLOBAL key; AC18-05 uses an 8-character cycling secret instead of a repeated single character (SEC-02), and the 31/32/33 boundary is unchanged. Intent preserved, not weakened.
+- No `it.fails` / `test.fail` markers remain in `tests/integration/qa-nut-97-*` or `e2e/nut-97-qa-*`.
+- Seven QA files (acceptance nut-97 plus login, signup, hosted, concurrency integration): 7 files, 239 tests, 239 pass, 229.6 s. This includes DEF-030 (AC4-06) and DEF-032 (QLT-03 case) now passing as normal tests, so both are verified fixed.
+- Added a QLT-04 case: every APP_ENV value is classified, and only local and ci are not hosted (39/39 pass in the env file).
+
+Not yet done:
+- DEF-031 Playwright cases (AC1-14, AC19-04, AC15-04) and the full e2e on three engines (needs a fresh build at the new head; the build was queued and cancelled on pause).
+- Full unit regression with one worker (started, stopped on pause; one NUT-12 AC1-11 timeout seen under machine load, as in round 1).
+- Delta check of the developer's round 2 fix pass (items 21 to 26), CI run on the final QA head, AC-20 / mergeability confirmation, report finalisation, closing NUT-168/169/170 and #107/#108/#109.
