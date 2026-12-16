@@ -131,3 +131,6 @@ None new. T-2 (test quality, no ticket): `c73-boot` encodes v1.0.20 for `instrum
 
 ### 8. Permission denials
 None in round 2. (Round 1: one compound shell command denied, not retried.)
+
+### 9. Final-head CI (added 2026-12-16, master N1)
+The "final-head line below" promised in section 5 was missing. PR #110 final head `8ca1193`: CI run 49710150398, conclusion success (4,365 passed, 1 skipped, 1 todo; squash-merged as `3def068`). The T-2 follow-up this report names ("`c73-boot` encodes v1.0.20 for `instrumentation-node.ts`") is closed by NUT-211 (C82), PR #120: see `docs/07-qa/NUT-211-test-report.md`, AC-8.
