@@ -63,6 +63,28 @@ export const COMPLIANT_CALL = COMPLIANT.source.slice(COMPLIANT.source.indexOf("i
 /** `getEnv` as architecture section 8 T4 (v1.0.21) binds it: a static named import from the env module. */
 export const GET_ENV_IMPORT = 'import { getEnv } from "@/server/config/env";';
 
+/** The one dynamic import that reaches the init file (T4 boot-order fixtures). */
+export const INIT_IMPORT = 'await import("./sentry.server.config");';
+
+/** The early-return runtime guard, in the spelling of the real `src/instrumentation.ts` (shape (b)). */
+export const EARLY_RETURN_GUARD = 'if (process.env["NEXT_RUNTIME"] !== "nodejs") return;';
+
+/** `src/instrumentation.ts` with `header`, then `register()` whose body is `body` (one statement per entry). */
+export function registerFixture(header: string, body: ReadonlyArray<string>): Repository {
+  return addFiles(
+    makeFile(
+      INSTRUMENTATION_PATH,
+      `${header}\nexport async function register() {\n  ${body.join("\n  ")}\n}\n`,
+    ),
+  );
+}
+
+/** The 1-based line of the first line of `path` in `fixture` that contains `needle` (0 when none does). */
+export function lineOfText(fixture: Repository, path: string, needle: string): number {
+  const source = fixture.files.find((entry) => entry.path === path)?.source ?? "";
+  return source.split("\n").findIndex((line) => line.includes(needle)) + 1;
+}
+
 /** A boot module source with `getEnv` bound the way the contract requires (v1.0.21, QLT-R2-02). */
 export function withGetEnv(source: string): string {
   return `${GET_ENV_IMPORT}\n${source}`;

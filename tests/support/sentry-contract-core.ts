@@ -28,6 +28,30 @@ export interface Repository {
 export const CONTRACT = 'architecture section 8 "Sentry contract"';
 /** Where the boot-order rules are written; the messages of the v1.0.21 rules name it (NUT-211 AC-10). */
 export const T4_V1021 = "architecture section 8 T4 (v1.0.21)";
+/** The rules added in v1.0.23 (C83): the exactly-`const` destructuring and the `process` binding rule. */
+export const T4_V1023 = "architecture section 8 T4 (v1.0.23)";
+
+/**
+ * Why a T4 boot-order check failed. Every such message starts its detail with one of these labels, so a
+ * test asserts the reason a case fails for and not only that it fails (C83 (3), NUT-214 AC-3).
+ * PROCESS, GUARD, MISSING and UNBOUND are the labels of architecture section 8 T4 (v1.0.23); the rest name
+ * the older boot-reference checks (v1.0.20).
+ */
+export const REASON = {
+  process: "PROCESS",
+  guard: "GUARD",
+  missing: "MISSING",
+  unbound: "UNBOUND",
+  static: "STATIC",
+  placement: "PLACEMENT",
+  notBoot: "NOT_BOOT",
+} as const;
+export type Reason = (typeof REASON)[keyof typeof REASON];
+
+/** `detail` with its reason label in front. */
+export function withReason(reason: Reason, detail: string): string {
+  return `${reason}: ${detail}`;
+}
 
 export const RULE = {
   version: "T2 (S1 version)",

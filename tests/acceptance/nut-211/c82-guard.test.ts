@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { REASON } from "../../support/sentry-contract-core";
 import {
   ENV_IMPORT,
   IMPORT,
@@ -174,7 +175,7 @@ describe("NUT-211 AC-2: guard shapes that fail closed, naming file and line", ()
     ],
     ["no guard at all", `  ${ENV}\n  ${IMPORT}`],
   ])("fails %s", (_title, body) => {
-    expectFailsClosed(boot(body));
+    expectFailsClosed(boot(body), REASON.guard);
   });
 });
 
@@ -217,31 +218,46 @@ describe("NUT-211 AC-3: the real src/instrumentation.ts", () => {
     [
       "the early return is removed",
       () => mutate('if (process.env["NEXT_RUNTIME"] !== "nodejs") return;', "void 0;"),
+      REASON.guard,
     ],
     [
       "the early return compares with edge",
       () => mutate('!== "nodejs") return;', '!== "edge") return;'),
+      REASON.guard,
     ],
-    ["getEnv() is no longer called in the try", () => mutate("getEnv();\n", "void 0;\n")],
-    ["the catch no longer exits (R3d, swallowed)", () => mutate("process.exit(1);", "void 0;")],
+    [
+      "getEnv() is no longer called in the try",
+      () => mutate("getEnv();\n", "void 0;\n"),
+      REASON.missing,
+    ],
+    [
+      "the catch no longer exits (R3d, swallowed)",
+      () => mutate("process.exit(1);", "void 0;"),
+      REASON.missing,
+    ],
     [
       "getEnv is bound from another module",
       () => mutate('"@/server/config/env"', '"@/server/config/other"'),
+      REASON.unbound,
     ],
-  ])("fails when %s", (_title, makeSource) => {
-    expectFailsClosed(withInstrumentation(realWithImport(makeSource())));
+  ])("fails when %s", (_title, makeSource, reason) => {
+    expectFailsClosed(withInstrumentation(realWithImport(makeSource())), reason);
   });
 
   it("fails when the import is added before the try statement", () => {
     const marker = "  try {";
     expect(REAL).toContain(marker);
-    expectFailsClosed(withInstrumentation(REAL.replace(marker, `${ADDED}${marker}`)));
+    expectFailsClosed(
+      withInstrumentation(REAL.replace(marker, `${ADDED}${marker}`)),
+      REASON.missing,
+    );
   });
 
   it("fails when the import is added inside the catch clause", () => {
     // The catch rule is older (v1.0.20 SEC-03), so its message does not cite v1.0.21.
     expectFailsOnOldRule(
       withInstrumentation(mutate("process.exit(1);", `${IMPORT}\n    process.exit(1);`)),
+      REASON.placement,
     );
   });
 
@@ -283,12 +299,12 @@ describe("NUT-211 error guessing: other spellings of the boot function and the g
   });
 
   it("fails a register arrow function with no guard", () => {
-    expectFailsClosed(withInstrumentation(arrow(`  ${ENV}\n  ${IMPORT}`)));
+    expectFailsClosed(withInstrumentation(arrow(`  ${ENV}\n  ${IMPORT}`)), REASON.guard);
   });
 
   it("fails an expression-bodied arrow register that imports directly", () => {
     const source = `${ENV_IMPORT}\nexport const register = async () => import("./sentry.server.config");\n`;
-    expectFailsClosed(withInstrumentation(source));
+    expectFailsClosed(withInstrumentation(source), REASON.guard);
   });
 
   it("reports the same line for a source with CRLF line endings", () => {
@@ -300,6 +316,6 @@ describe("NUT-211 error guessing: other spellings of the boot function and the g
       ),
     );
     expect(crlf.line).toBe(lf.line);
-    expectFailsClosed(crlf);
+    expectFailsClosed(crlf, REASON.missing);
   });
 });
