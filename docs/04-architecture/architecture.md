@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.23 (2026-12-16: C83 rules from the NUT-211 story gate (D-047; PR #120 merged as `70ccc8f`; `docs/06-reviews/NUT-211/`). **C83 (2), SEC-02 = QLT-02:** new §8 T4 rule "`process` is the Node.js global": the boot module fails T4 if it declares or binds the name `process` anywhere in the file, at any scope (variable, parameter, catch variable, function, class, import, destructuring, enum, namespace, or an assignment that rebinds the name), with the must-fail shapes listed. **C83 (1), SEC-01 = QLT-01:** a destructured `getEnv` must be a plain `const`; `let`, `var`, `using`, `await using` and a destructuring assignment fail. **QLT-05:** the "if between" reading is confirmed: the guard's own `if` counts, so `getEnv()` comes after the guard. **N3:** the §10 tests tree lists `sentry-boot.ts`, `sentry-boot-guard.ts`, `sentry-boot-env.ts`, `sentry-contract-{boot,guard,env}.test.ts` and `tests/acceptance/nut-211/`. Test-only PRs use `test/<JIRA-KEY>-<slug>` (§10); coding-standards §9 needs the line (§16). No FR, NFR target, scope or date change) |
-| Previous | 1.0.22 (2026-12-15: NUT-97 round 1 fix pass (PR #100, 4edf0c7): new log event `auth.throttle.fault`, emitted instead of `auth.throttle.failed` when the throttle fails because of a JavaScript fault in our own code (`RangeError`, `TypeError`, `ReferenceError`, `SyntaxError`) rather than a store error. Same fields (`key_type` when known, request ID once STORY-01.08 adds it), no error object or message, same fail-closed outcome: it fits NFR-04 and NFR-13. New §9.3 "Auth log events" catalogue (§8 "Throttle failure is fail closed", §16). No FR, NFR target, scope or date change) |
+| Version | 1.0.24 (2026-12-17: documentation items routed from the NUT-214 reviews (PR #127, C83 tripwire; `docs/06-reviews/NUT-214/consolidated.md`, "Routed elsewhere"). **STD-01:** §8 T4 lists seven reason labels: PROCESS, GUARD, MISSING and UNBOUND for the v1.0.21 and v1.0.23 rules, and STATIC, PLACEMENT and NOT_BOOT for the older boot-reference checks (v1.0.20); every T4 boot-order must-fail case asserts one. **QLT-03:** the `process` rule applies to a boot module that reaches the init file; a boot module that does not is clean, because T4 has nothing to protect there. **Quality residuals:** `Object.defineProperty`, `Object.assign` and `Reflect.set` on `globalThis` with `"process"` stay outside the rule (known residual), with rationale; the C54 (b) S6 case catches them under the SEC-02 condition. **SEC-01 (text only):** the `globalThis.process = …` shapes are matched through parentheses, `as` and `satisfies` casts, `!` and `globalThis` / `global` chains (the NUT-214 fix pass builds it). **SEC-02:** new C54 (b) S6 condition for NUT-116 T7: stub `process.exit` before importing `src/instrumentation.ts`, then assert the live `globalThis.process.exit` is still that stub, was called with `1`, and no Sentry client exists. Optional hardening ruled: member writes rooted at `process` are allowed, not required; `"no-eval": "error"` is adopted and lands with NUT-116. **STD-02:** §10 lists `sentry-boot-names.ts`, `sentry-boot-process.ts`, `sentry-contract-const.test.ts`, `sentry-contract-process.test.ts` and `tests/acceptance/nut-214/`; the support count is fourteen. No FR, NFR target, scope or date change) |
+| Previous | 1.0.23 (2026-12-16: C83 rules from the NUT-211 story gate (D-047; PR #120 merged as `70ccc8f`; `docs/06-reviews/NUT-211/`). **C83 (2), SEC-02 = QLT-02:** new §8 T4 rule "`process` is the Node.js global": the boot module fails T4 if it declares or binds the name `process` anywhere in the file, at any scope (variable, parameter, catch variable, function, class, import, destructuring, enum, namespace, or an assignment that rebinds the name), with the must-fail shapes listed. **C83 (1), SEC-01 = QLT-01:** a destructured `getEnv` must be a plain `const`; `let`, `var`, `using`, `await using` and a destructuring assignment fail. **QLT-05:** the "if between" reading is confirmed: the guard's own `if` counts, so `getEnv()` comes after the guard. **N3:** the §10 tests tree lists `sentry-boot.ts`, `sentry-boot-guard.ts`, `sentry-boot-env.ts`, `sentry-contract-{boot,guard,env}.test.ts` and `tests/acceptance/nut-211/`. Test-only PRs use `test/<JIRA-KEY>-<slug>` (§10); coding-standards §9 needs the line (§16). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.22 (2026-12-15: NUT-97 round 1 fix pass (PR #100, 4edf0c7): new log event `auth.throttle.fault`, emitted instead of `auth.throttle.failed` when the throttle fails because of a JavaScript fault in our own code (`RangeError`, `TypeError`, `ReferenceError`, `SyntaxError`) rather than a store error. Same fields (`key_type` when known, request ID once STORY-01.08 adds it), no error object or message, same fail-closed outcome: it fits NFR-04 and NFR-13. New §9.3 "Auth log events" catalogue (§8 "Throttle failure is fail closed", §16). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.21 (2026-12-15: T4 boot-order rulings from PR #110 round 2 (`docs/06-reviews/NUT-19-c73/quality-r2.md`, `security-r2.md`). **QLT-R2-01:** the runtime guard may be the early return that `src/instrumentation.ts` uses today (`if (process.env["NEXT_RUNTIME"] !== "nodejs") return;`) as well as an `=== "nodejs"` then-branch; both spellings of the member access are accepted, every other shape (comma guard, `!== "edge"`, a guard that does not return) fails. **QLT-R2-02 = SEC-R2-01:** the `getEnv()` check is a statement of its own in a block that encloses the import, earlier in that block, with no function, condition or loop between; inside a `try` only if the catch cannot fall through (ends in `throw` or `process.exit(…)`); `getEnv` must be bound from `@/server/config/env`. **SEC-R2-02:** `src/instrumentation-node.ts` is not a boot module until the PR that creates it adds the same checks. **SEC-R2-04:** `node_modules` is excluded at any depth; the other names stay root-only. All may land in C54 (c), green before NUT-116 T6. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.20 (2026-12-15: Sentry contract rulings from the PR #110 (C73) review, `docs/06-reviews/NUT-19-c73/`. **(1) T4 exclusion list (QLT-01 = SEC-02 Major, DEF-033 / NUT-198, PRF-01):** co-located `*.test.ts(x)` files are **not** excluded: no `.test.` filter of any kind, so a module named or placed like a test is scanned as app code (fail closed, master's preferred fix); a test that must touch `init` or the init file lives under `tests/`. `.git`, `out`, `playwright-report`, `test-results`, `.lighthouseci`, `lhci-reports` and `.vercel` join the never-entered list as exact top-level folders. **(2) SEC-03:** yes, T4 now requires the one reference to the init file to be a dynamic `import()` in the boot function, after the Node.js runtime guard and after the `getEnv()` check, never a static import. **(3) SEC-04:** yes, S3 is an allow-list of top-level `init` keys (`dsn`, `dataCollection`, `beforeSend`, `spotlight`, `debug`, and optionally `environment`, `release`); T5 refuses any other key, so `transport`, `tunnel`, `integrations` and `beforeSendTransaction` fail. **(4) STD-C73-11:** the §10 tests tree lists the nine Sentry support files and the six tripwire config tests. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.19 (2026-12-15: two NUT-118 (STORY-02.04) rulings, checked in the Better Auth 1.7.30 source (`api/routes/password.mjs`, `utils/password.mjs`, `db/internal-adapter.mjs`, `db/verification-token-storage.mjs`) and its current docs (Context7). **Reset link:** the token travels in the URL **fragment**, as for verification. It holds no personal data, but it is a bearer credential: whoever reads it within 30 minutes can take over the account. The library's own link puts it in a path and then a `?token=` query, both of which reach Vercel's request logs; our `sendResetPassword` builds `/reset-password#token=…` and the page posts the token in a Server Action body. The mail is sent through `after()` (the library docs say not to await it). **`revokeSessionsOnPasswordReset: true`:** available in 1.7.30 and run in the same transaction as the token consume and the password write; no auto sign-in after a reset. It needs the emailed token, so it adds no unauthenticated way to sign a victim out; the `RESET_REQUEST` throttle, the D-040 residual and HS-6 are unchanged, and a reset does not clear `auth_attempt` rows. New §8 "Password reset link and session revocation"; §6, §16. No FR, NFR target, scope or date change) |
@@ -36,6 +37,8 @@
 
 Gate condition C83 (NUT-211 story gate, D-047) is answered in §8 T4 for its architecture part: (1) "The destructuring
 is a plain `const`" and (2) "`process` is the Node.js global" (v1.0.23); the tests tree (N3) is in §10.
+The NUT-214 review items (v1.0.24) are answered in §8 T4 (reason labels, the `process` rule's scope and residuals),
+§8 "C54 (b) runtime proof" (the SEC-02 condition for NUT-116 T7) and §10 (the new tripwire files).
 GitHub #88 PRF-02 (CI time budget, RISK-014) is answered in §9.2 "CI time budget"; the enabler it needs is specified there.
 Gate conditions C55 and C56 (NUT-19 story gate, D-033) are answered in §6 "Refusal reason" (C55), §8 "Sign-up and
 sign-in surface" rule 2, §5.1 rule 2 and §10 (C56).
@@ -1189,21 +1192,54 @@ T8, and the C54 (b) runtime test proves it.
       - **enum or namespace:** `enum process {}`, `namespace process {}`;
       - **assignment that rebinds the name:** `process = …;`, `({ process } = …);`, `[process] = …;`, and
         `globalThis.process = …;` or `globalThis["process"] = …;` (Node.js lets a module overwrite the global, so
-        these change what `process` means for the guard and the catch).
+        these change what `process` means for the guard and the catch). **(v1.0.24, NUT-214 SEC-01 = QLT-01)** The
+        object of that member write is matched after looking through parentheses, `as` and `satisfies` casts and
+        `!`, and it may be `globalThis`, `global` or a chain of them. So `global.process = …`,
+        `(globalThis as unknown as { process: unknown }).process = …`, `(globalThis).process = …`,
+        `globalThis!.process = …` and `globalThis.globalThis.process = …` also fail with PROCESS. An alias
+        (`const g = globalThis; g.process = …`) and a computed key stay in the residual below.
 
       A type-only `type process = …` or `interface process {}` binds no value and is not required to fail (failing it
       is allowed). A binding named `globalThis` is not part of the rule: the guard and the catch never read through it.
       The check runs **first**, before the guard-shape and `getEnv()` checks, so every case above fails with its own
       reason: the message says that `process` must be the Node.js global, names the file and line, and points to this
-      rule. Each must-fail case asserts that reason (label PROCESS, beside C83 (3)'s GUARD, MISSING and UNBOUND).
+      rule. Each must-fail case asserts that reason (label PROCESS, beside C83 (3)'s GUARD, MISSING and UNBOUND; the
+      full list of seven is under "Reason labels" below, v1.0.24).
       Required pass case: the real `src/instrumentation.ts`, which only reads `process.env["NEXT_RUNTIME"]` and calls
       `process.exit(1)`, with the init-file import added after its `try` statement. The rule applies to every boot
       module, so it covers `src/instrumentation-node.ts` from the PR that adds it to the set (SEC-R2-02).
+      **Scope (v1.0.24, NUT-214 QLT-03):** the check runs for a boot module **that reaches the init file** (at least one
+      reference to `src/sentry.server.config.ts`). A boot module with no such reference is clean under this rule, so
+      `const process = {}; export async function register() {}` passes: the guard and the catch then protect nothing,
+      and T4's other checks decide what happens to the file. NUT-116 must not read the rule as unconditional on the
+      file. Once NUT-116 adds the import, the rule applies in full. A computed `import()` specifier is not a reference
+      the scan can see, so it also skips this check; that is the SEC-03 residual below.
       **Not covered (known residual, not part of C83):** writes to members of the real global (`process.exit = …`,
       `process.env.NEXT_RUNTIME = …`, `Object.defineProperty(process, …)`) or to it from another module before boot.
       They change the whole server, not a name in the boot module, are plain in review, and the C54 (b) S6 run-time
-      case fails if the environment check no longer stops the import. A computed `import()` specifier stays the
-      separate known residual SEC-03.
+      case fails if the environment check no longer stops the import (it holds only with the v1.0.24 SEC-02
+      condition in "C54 (b) runtime proof" below). A computed `import()` specifier stays the separate known residual
+      SEC-03.
+      **(v1.0.24, NUT-214 quality residuals) Calls that replace the global are outside the rule too:**
+      `Object.defineProperty(globalThis, "process", …)`, `Object.assign(globalThis, { process })` and
+      `Reflect.set(globalThis, "process", …)`, and their relatives (`Object.defineProperties`,
+      `Reflect.defineProperty`). The rule is not extended to them, because a syntactic list of call forms cannot be
+      complete: the callee can be aliased (`const O = Object`), the key computed or built from a string, and the
+      target aliased, so a longer list would only look complete. Each form is a deliberate one-line write that four
+      reviewers read, and it replaces `process` for the whole server. The run-time backstop catches all of them: the
+      SEC-02 condition reads the live `globalThis.process.exit` after `register()`, and a replaced global does not
+      hold the test's stub. A developer may add the three literal call forms as extra must-fail cases (reason
+      PROCESS) if cheap; that is allowed, not required.
+      **Optional hardening (v1.0.24, NUT-214 SEC-02 ruling):** (a) failing T4 on any write rooted at `process` in a
+      boot module (`process.exit = …`, `process.env.X = …`, `Object.defineProperty(process, …)`, `delete
+      process.x`) is **allowed, not required**. The SEC-02 identity check already catches a replaced `exit`, a write
+      to `process.env.NEXT_RUNTIME` only matters on Edge, where nothing is imported, and an alias
+      (`const e = process.env`) escapes any file-local scan. If built, its cases use reason PROCESS. (b)
+      **`"no-eval": "error"` is adopted** in `eslint.config.mjs` (core ESLint rule, default options), for all of
+      `src/`: `eval` is the one dynamic-code path that `@typescript-eslint/no-implied-eval` (in `strictTypeChecked`,
+      which already covers `new Function(…)` and string timers) does not cover. `src/` has no `eval` today (checked on
+      `master` 2026-12-17), so it costs no change. It lands with NUT-116, in the PR that activates T1, or earlier in any
+      chore that touches the lint config.
     - **Where the v1.0.21 rules land.** All of them may be built in PR #110 or carried to C54 (c). C54 (c) must be green
       before NUT-116 T6 adds `@sentry/*`. They are dormant until then, and the guard-shape rule fails closed.
       **(v1.0.23)** The C83 rules (the exactly-`const` destructuring, the `process` rule, and C83 (3): the "R3e local
@@ -1211,6 +1247,19 @@ T8, and the C54 (b) runtime test proves it.
       text is on `master` before that PR merges (D-046 (4), D-047 (1)), and the PR merges before NUT-116 starts T6 and
       before any PR that adds `@sentry/*`, creates `src/sentry.server.config.ts` or `src/instrumentation-node.ts`, or
       imports the init file (C54 (c)); hard limit G8.
+    - **Reason labels (v1.0.24, NUT-214 STD-01, QLT-02).** Every T4 boot-order message starts its detail with one of
+      **seven** labels, and every T4 boot-order must-fail case asserts its label, not only that it fails:
+      PROCESS ("`process` is the Node.js global", v1.0.23), GUARD (runtime guard shapes, v1.0.21), MISSING (no
+      `getEnv()` statement that always runs before the import, including a `try` whose `catch` can fall through,
+      v1.0.21) and UNBOUND (`getEnv` not bound from `@/server/config/env`, or not by a plain `const`, v1.0.21 and
+      v1.0.23), plus three for the older boot-reference checks (v1.0.20, SEC-03):
+      STATIC (the boot module reaches the init file by a static import, re-export or `require`), PLACEMENT (the dynamic
+      `import()` is outside a function, in a `catch`, or in a function other than `register`) and NOT_BOOT (a module
+      that is not a boot module reaches the init file, including `src/instrumentation-node.ts` before it joins the
+      set). The three extra labels are intended; a later tripwire change keeps or renames them only with an amendment
+      here. The labels live in `REASON` in `tests/support/sentry-contract-core.ts`, and the assertion helper takes the
+      label as a required field. Checks outside the T4 boot order (T1 to T3, T5 to T8, and T4's single-init and
+      direct-call checks) need no label.
     - no file outside `src/` imports `@sentry/`;
     - the `init` binding (a named import, or `<namespace>.init`) appears only as the direct callee of that one call.
       Parentheses and `!` around the callee are looked through. Any other reference fails, naming the file and line:
@@ -1250,6 +1299,21 @@ T8, and the C54 (b) runtime test proves it.
   nothing. With only `SENTRY_SPOTLIGHT` set and the env check bypassed (direct `init`), `spotlight: false` holds: no
   Spotlight integration is installed and the port receives nothing. The env-schema unit tests (STORY-01.08) cover each
   S6 name, an empty value, a lower-case name and `SENTRY_DSN` alone being accepted.
+  - **Condition for NUT-116 T7 (v1.0.24, NUT-214 SEC-02; binding, quoted in the NUT-116 Dev Context).** The S6 case
+    must not be blinded by a `process` patch in the boot module. A module-level `process.exit = () => undefined` runs
+    at import; if the test installed its own stub afterwards, the stub would silently replace the patch and the case
+    would still pass. So, in the S6 case:
+    1. install the `process.exit` stub (a spy that does not exit the Vitest worker) **before** the test imports
+       `src/instrumentation.ts`, the boot module, by a fresh dynamic `import()` after `vi.resetModules()`. Keep a
+       reference to the real `globalThis.process` and to the stub;
+    2. call the real `register()` and let it refuse the environment;
+    3. assert that the **live** `globalThis.process.exit` (read at assertion time, not through a reference taken
+       before the import) is still the same stub function (identity, `toBe`), so neither `process.exit` nor the
+       `process` global was replaced; that the stub was called with exactly `1`; and that no Sentry client exists;
+    4. restore the real `process` and `process.exit` in a `finally` or `afterEach`, even when an assertion fails.
+
+    The same applies to `src/instrumentation-node.ts` once it joins the boot-module set (drive `register()`, which
+    reaches it). T8's presence check is unchanged; reviewer-security checks the four steps in the NUT-116 review.
 
 **Cookie inventory (v1.0.6, NUT-15 OQ-10; input to STORY-13.01 privacy page, NFR-04, NFR-14).** v1.0 sets first-party
 cookies only: no analytics, advertising or third-party cookies.
@@ -2334,32 +2398,38 @@ tests/                       tests that have no single source file to sit next t
   integration/               real Postgres (setup.ts refuses non-local hosts)
   acceptance/<story-key>/    QA acceptance tests per story (qa-engineer); for the Sentry tripwire: nut-19/ (C73 cases,
                              c73-*.test.ts and c73-fixtures.ts) and (v1.0.23, N3) nut-211/ (C82 cases:
-                             c82-boot-modules.test.ts, c82-getenv.test.ts, c82-guard.test.ts, c82-fixtures.ts)
+                             c82-boot-modules.test.ts, c82-getenv.test.ts, c82-guard.test.ts, c82-fixtures.ts) and
+                             (v1.0.24, NUT-214 STD-02) nut-214/ (C83 QA cases: c83-qa.test.ts)
   config/                    assertions on repository config (workflows, compose, package.json); the Sentry tripwire
                              tests (v1.0.20, STD-C73-11): age-gate-redaction.test.ts, sentry-contract.test.ts,
                              sentry-contract-init.test.ts, sentry-contract-names.test.ts,
                              sentry-contract-options.test.ts, sentry-snapshot.test.ts; and (v1.0.23, N3; C82, PR #120)
                              sentry-contract-boot.test.ts (T4 boot module and dynamic import; also holds the T5/T7
                              escaped-specifier cases, STD-C82-04, #119), sentry-contract-guard.test.ts (T4 runtime
-                             guard shapes) and sentry-contract-env.test.ts (T4 `getEnv()` check and binding; the C83
-                             `const` and `process` cases go here or in a new file listed in this tree)
+                             guard shapes) and sentry-contract-env.test.ts (T4 `getEnv()` check and binding); and
+                             (v1.0.24, NUT-214 STD-02; C83, PR #127) sentry-contract-const.test.ts (T4 "The
+                             destructuring is a plain `const`", UNBOUND) and sentry-contract-process.test.ts (T4
+                             "`process` is the Node.js global", PROCESS)
   scripts/                   unit tests for scripts/** (Vitest `include` covers src and tests only)
   design/                    token, contrast and hex-scan checks for globals.css (NUT-14)
   lint/                      ESLint rule probes and guards
   support/                   shared test helpers (no tests): files.ts, seed-scan.ts, intl.ts (en.json translator
                              for unit tests), render.tsx (renders async Server Components in Vitest),
                              auth-secret.ts (labelled test-only Vitest signing key, NUT-17),
-                             the Sentry tripwire, twelve files (NUT-19 C54 (a) and C73, NUT-211 C82; v1.0.17
-                             STD-R2-07, v1.0.20 STD-C73-11, v1.0.23 N3; a third directory walker next to
-                             `filesUnder` makes `filesUnder` take a skip set): sentry-contract.ts (entry point, T1
-                             to T8 over a repository snapshot, pure),
-                             sentry-contract-core.ts (snapshot type, rule labels, message format),
+                             the Sentry tripwire, fourteen files (NUT-19 C54 (a) and C73, NUT-211 C82, NUT-214 C83;
+                             v1.0.17 STD-R2-07, v1.0.20 STD-C73-11, v1.0.23 N3, v1.0.24 STD-02; a third directory
+                             walker next to `filesUnder` makes `filesUnder` take a skip set): sentry-contract.ts
+                             (entry point, T1 to T8 over a repository snapshot, pure),
+                             sentry-contract-core.ts (snapshot type, rule labels, the seven T4 reason labels
+                             `REASON` (§8 T4 "Reason labels"), message format),
                              sentry-contract-init.ts (T4 to T6: where `init` is, how it is reached, its argument),
                              sentry-contract-names.ts (T7: forbidden names, import allow-list),
                              (v1.0.23, N3) sentry-boot.ts (T4: only the boot module reaches the init file, by a
                              dynamic `import()` in `register()`; C73), sentry-boot-guard.ts (T4 runtime guard shapes;
                              C82) and sentry-boot-env.ts (T4 `getEnv()` check, catch rule and binding; C82; the C83
-                             `const` rule and `process` rule land here or beside it),
+                             `const` rule), (v1.0.24, STD-02; C83) sentry-boot-names.ts (shared `declares()` and
+                             `isAssignedTo()`: where a name is declared or rebound) and sentry-boot-process.ts (T4
+                             "`process` is the Node.js global", run first for a boot module that reaches the init file),
                              sentry-init.ts (finds `init` calls and indirect uses in a syntax tree),
                              sentry-source.ts (TypeScript-AST helpers), sentry-snapshot.ts (reads the repository from
                              disk with the §8 T4 exclusions as named constants), sentry-fixtures.ts (fixture
@@ -2755,6 +2825,20 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.24 (2026-12-17; Jira NUT-214, NUT-116, NUT-1; PR #127; `docs/06-reviews/NUT-214/consolidated.md`).**
+  - **orchestrator (docs sync):** sync this file to `master` with the ledger docs PR. Not blocking #127: the routed
+    items are documentation, and the PR's code already follows them (seven labels, PROCESS scope).
+  - **developer (NUT-214 fix pass, #127):** fix-list item 1 (SEC-01) matches the v1.0.24 text in §8 T4 "assignment
+    that rebinds the name"; item 2 (QLT-02) makes the two NOT_BOOT cases assert their label (§8 T4 "Reason labels").
+    The three `Object.*` / `Reflect.set` call forms on `globalThis` are allowed, not required.
+  - **scrum-master (NUT-116 Dev Context; quote):** "§8 C54 (b) (v1.0.24, SEC-02): in the S6 case, install the
+    `process.exit` stub before importing `src/instrumentation.ts`; after `register()`, assert the live
+    `globalThis.process.exit` is still that stub (identity), was called with `1`, and no Sentry client exists;
+    restore `process` afterwards. §8 T4 (v1.0.24): the `process` rule applies once the boot module imports the init
+    file; add `"no-eval": "error"` to `eslint.config.mjs`."
+  - **reviewer-security (NUT-116 review):** check the four SEC-02 steps and the `no-eval` rule.
+  - **qa-engineer (NUT-214 re-verify):** no new test is required by v1.0.24; the SEC-01 fixtures in the fix list are
+    the test ideas for DEF-037.
 - **v1.0.23 (2026-12-16; Jira NUT-211, NUT-1; D-047, C83, gate-log N3; `docs/06-reviews/NUT-211/`).**
   - **orchestrator (docs sync, before the C83 PR merges):** sync this file to `master` with a docs-only PR (D-046 (4),
     D-047 (1)). The C83 PR's T4 messages may cite "architecture section 8 T4 (v1.0.23)".
