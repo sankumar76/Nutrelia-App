@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { sentryContractProblems, type Repository } from "./sentry-contract";
-import { INSTRUMENTATION_FILE, RULE, type Reason } from "./sentry-contract-core";
+import { INSTRUMENTATION_FILE, REASON, RULE, type Reason } from "./sentry-contract-core";
 
 // Assertions shared by the Sentry contract tripwire tests.
 
@@ -10,10 +10,23 @@ function escapeRegExp(text: string): string {
   return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
-/** Asserts that `rule` reports a problem in `file`: failing for some other reason is not enough. */
+const REASON_LABELS = Object.values(REASON).join("|");
+
+/**
+ * Asserts that `rule` reports a problem in `file`: failing for some other reason is not enough. It is for
+ * the rules that carry no reason label. A T4 boot-order problem (one that carries a label) is refused, so a
+ * case cannot assert only "T4 + file" for it: use `expectBootProblem` (C83 (3), NUT-214 AC-3, QLT-02).
+ */
 export function expectProblem(fixture: Repository, rule: string, file: string): void {
   const pattern = new RegExp(`^${rule} \\(.*\\) ${escapeRegExp(file)}(:\\d+)?: `);
-  expect(sentryContractProblems(fixture)).toContainEqual(expect.stringMatching(pattern));
+  const labelled = new RegExp(`${pattern.source}(${REASON_LABELS}): `);
+  const matches = sentryContractProblems(fixture).filter((problem) => pattern.test(problem));
+  expect(matches).not.toEqual([]);
+  if (matches.every((problem) => labelled.test(problem))) {
+    throw new Error(
+      `${rule} problem in ${file} carries a boot-order reason: assert it with expectBootProblem or BootCase`,
+    );
+  }
 }
 
 /**

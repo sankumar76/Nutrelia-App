@@ -158,7 +158,11 @@ function isPlainConst(list: ts.VariableDeclarationList): boolean {
   return (list.flags & ts.NodeFlags.Const) !== 0 && (list.flags & others) === 0;
 }
 
-/** `const { getEnv } = await import("@/server/config/env")`: reaches calls after it in the same or an inner block. */
+/**
+ * `const { getEnv } = await import("@/server/config/env")`: reaches calls after it in the same or an inner block.
+ * Complexity over 10 is deliberate (STD-06): the shape is a flat fail-closed allow-list, one `||` clause per
+ * requirement, so a dropped requirement shows in review as a missing line; splitting it would hide the list.
+ */
 function destructuring(element: ts.BindingElement): Reach | undefined {
   const pattern = element.parent;
   const declaration = pattern.parent;

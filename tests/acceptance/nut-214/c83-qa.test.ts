@@ -264,15 +264,14 @@ describe("AC-2 no binding named process: further declaration kinds fail with PRO
 
 describe("AC-2 writes to the global through a wrapped globalThis (DEF-037)", () => {
   // Architecture section 8 T4 (v1.0.23) lists `globalThis.process = ...` as a must-fail shape. These spellings
-  // only wrap globalThis in a cast, a non-null assertion or `satisfies`, so they are the same write, and the
-  // tripwire reports nothing today. `it.fails` keeps the suite green while DEF-037 is open and turns red the
-  // moment the rule catches them, which tells the developer to remove `.fails`.
+  // only wrap globalThis in a cast, a non-null assertion or `satisfies`, so they are the same write. The
+  // rule did not catch them (DEF-037); v1.0.24 looks through those wrappers, so they now fail with PROCESS.
   const wrapped: ReadonlyArray<[string, string]> = [
     ["a cast of globalThis", "(globalThis as never as { process: unknown }).process = {};"],
     ["a non-null globalThis", "globalThis!.process = {} as never;"],
     ["a satisfies-wrapped globalThis", "(globalThis satisfies object).process = {};"],
   ];
-  it.fails.each(wrapped)("fails %s with PROCESS", (_title, statement) => {
+  it.each(wrapped)("fails %s with PROCESS", (_title, statement) => {
     expect(labels(beside("", statement))).toEqual(["PROCESS"]);
   });
 

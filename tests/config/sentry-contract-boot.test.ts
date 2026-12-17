@@ -173,16 +173,6 @@ describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {
       "T5",
     ],
     [
-      "an escaped alias import of the init file",
-      escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";'),
-      "T4",
-    ],
-    [
-      "an escaped relative import of the init file",
-      escaped("src/lib/x.ts", 'import "../sentry\\x2eserver.config";'),
-      "T4",
-    ],
-    [
       "a require of a forbidden member behind an escape",
       escaped("src/lib/x.ts", 'export const { setUser } = require("\\u0040sentry/nextjs");'),
       "T7",
@@ -191,6 +181,22 @@ describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {
       "an escaped import outside src/",
       escaped("scripts/x.ts", 'import { captureException } from "\\u0040sentry/nextjs";'),
       "T4",
+    ],
+  ]);
+
+  // A non-boot module that reaches the init file through an escaped specifier: NOT_BOOT (C83 (3), DEF-038).
+  expectEveryBootCaseToFail([
+    [
+      "an escaped alias import of the init file",
+      escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";'),
+      REASON.notBoot,
+      "src/lib/x.ts",
+    ],
+    [
+      "an escaped relative import of the init file",
+      escaped("src/lib/x.ts", 'import "../sentry\\x2eserver.config";'),
+      REASON.notBoot,
+      "src/lib/x.ts",
     ],
   ]);
 

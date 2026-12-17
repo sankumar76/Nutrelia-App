@@ -83,8 +83,9 @@ export function importerProblems(scanned: ReadonlyArray<ScannedFile>): string[] 
     const path = entry.file.path;
     const references = referencesTo(path, entry.modules, INIT_FILE);
     const isBootModule = BOOT_MODULES.includes(path);
-    const shadowed = isBootModule && references.length > 0 ? processProblems(path, entry.tree) : [];
-    if (shadowed.length > 0) return shadowed;
+    const bindingProblems =
+      isBootModule && references.length > 0 ? processProblems(path, entry.tree) : [];
+    if (bindingProblems.length > 0) return bindingProblems;
     return references.flatMap((reference) => {
       const line = lineOf(entry.tree, reference.node);
       const reason = isBootModule ? badReference(reference) : notBootModule(path);

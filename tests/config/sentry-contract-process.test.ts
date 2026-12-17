@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readText } from "../support/files";
 import { sentryContractProblems } from "../support/sentry-contract";
 import {
   expectBootProblem,
@@ -9,10 +8,14 @@ import {
 } from "../support/sentry-assertions";
 import { REASON } from "../support/sentry-contract-core";
 import {
+  EARLY_RETURN_GUARD,
   GET_ENV_IMPORT,
+  INIT_IMPORT,
   INSTRUMENTATION_PATH,
   addFiles,
+  lineOfText,
   makeFile,
+  registerFixture,
 } from "../support/sentry-fixtures";
 
 // Rule T4 of the C54 (a) tripwire, "`process` is the Node.js global" (architecture section 8 "Sentry
@@ -21,23 +24,13 @@ import {
 // because the guard and the catch's `process.exit(...)` prove nothing about a name that is not the global.
 // Every binding below sits beside a valid boot function, so PROCESS is the only possible reason.
 
-const IMPORT = 'await import("./sentry.server.config");';
-const BOOT = [
-  'if (process.env["NEXT_RUNTIME"] !== "nodejs") return;',
-  "getEnv();",
-  IMPORT,
-] as const;
+const BOOT = [EARLY_RETURN_GUARD, "getEnv();", INIT_IMPORT] as const;
 
 /** `src/instrumentation.ts` with `module` before a valid `register()` and `inside` as its first statements. */
 const boot =
   (module: string, inside = "") =>
   () =>
-    addFiles(
-      makeFile(
-        INSTRUMENTATION_PATH,
-        `${GET_ENV_IMPORT}\n${module}\nexport async function register() {\n  ${inside}\n  ${BOOT.join("\n  ")}\n}\n`,
-      ),
-    );
+    registerFixture(`${GET_ENV_IMPORT}\n${module}`, [inside, ...BOOT]);
 
 /** One case at module level and one inside `register()`, for a statement that is legal in both places. */
 function both(title: string, statement: string): BootCase[] {
@@ -58,12 +51,9 @@ const NO_OP_EXIT = "{ env: globalThis.process.env, exit: () => undefined }";
 
 describe("T4 a boot module that does not bind process passes (C83 (2), AC-2)", () => {
   it("accepts the real src/instrumentation.ts with the import added after its try statement", () => {
-    const real = readFileSync(
-      fileURLToPath(new URL("../../src/instrumentation.ts", import.meta.url)),
-      "utf8",
-    ).replaceAll("\r\n", "\n");
+    const real = readText("src/instrumentation.ts").replaceAll("\r\n", "\n");
     const end = real.lastIndexOf("}");
-    const copy = `${real.slice(0, end)}  ${IMPORT}\n${real.slice(end)}`;
+    const copy = `${real.slice(0, end)}  ${INIT_IMPORT}\n${real.slice(end)}`;
     expect(copy).toContain("process.exit(1);");
     expect(sentryContractProblems(addFiles(makeFile(INSTRUMENTATION_PATH, copy)))).toEqual([]);
   });
@@ -145,13 +135,36 @@ describe("T4 a binding named process fails with PROCESS (C83 (2), AC-2)", () => 
     ...both("a globalThis.process assignment", "globalThis.process = {} as never;"),
     ...both('a globalThis["process"] assignment', 'globalThis["process"] = {} as never;'),
     ...both("a global.process assignment", "global.process = {} as never;"),
+    // globalThis seen through parentheses, casts, `!` and chains (v1.0.24, SEC-01 = QLT-01).
+    ...both(
+      "a cast globalThis.process assignment",
+      "(globalThis as unknown as { process: unknown }).process = {};",
+    ),
+    ...both("a parenthesised globalThis.process assignment", "(globalThis).process = {} as never;"),
+    ...both("a non-null globalThis.process assignment", "globalThis!.process = {} as never;"),
+    ...both(
+      "a globalThis.globalThis.process assignment",
+      "globalThis.globalThis.process = {} as never;",
+    ),
+    ...both(
+      "a satisfies globalThis.process assignment",
+      "(globalThis satisfies object).process = {};",
+    ),
+    ...both("a global.globalThis.process assignment", "global.globalThis.process = {} as never;"),
+    ...both(
+      "an angle-bracket cast globalThis.process assignment",
+      "(<{ process: unknown }>globalThis).process = {};",
+    ),
+    ...both(
+      'a cast globalThis["process"] assignment',
+      '(globalThis as unknown as { process: unknown })["process"] = {};',
+    ),
   ];
   expectEveryBootCaseToFail(cases);
 
   it("names the file and the line of the binding and cites v1.0.23", () => {
     const fixture = boot("", "const process = {};")();
-    const source = fixture.files.find((entry) => entry.path === INSTRUMENTATION_PATH)?.source ?? "";
-    const line = source.split("\n").findIndex((text) => text.includes("const process")) + 1;
+    const line = lineOfText(fixture, INSTRUMENTATION_PATH, "const process");
     expectBootProblem(fixture, REASON.process, INSTRUMENTATION_PATH, line);
     expect(sentryContractProblems(fixture)).toContainEqual(
       expect.stringContaining("architecture section 8 T4 (v1.0.23)"),
@@ -167,7 +180,7 @@ describe("T4 a binding named process fails with PROCESS (C83 (2), AC-2)", () => 
     const fixture = addFiles(
       makeFile(
         INSTRUMENTATION_PATH,
-        `const process = {};\nexport async function register() {\n  if (process.env.NEXT_RUNTIME !== "edge") return;\n  ${IMPORT}\n}\n`,
+        `const process = {};\nexport async function register() {\n  if (process.env.NEXT_RUNTIME !== "edge") return;\n  ${INIT_IMPORT}\n}\n`,
       ),
     );
     const found = sentryContractProblems(fixture);

@@ -8,7 +8,6 @@ import { COMPLIANT_INIT, INSTRUMENTATION_PATH, file, repo } from "../nut-19/c73-
 // issue and from architecture section 8 T4 / section 16 v1.0.21, not from the developer's tests.
 // Everything is synthetic: no DSN, key or personal data.
 
-export { REASON };
 export const R = "process.env.NEXT_RUNTIME";
 export const IMPORT = 'await import("./sentry.server.config");';
 export const ENV_IMPORT = 'import { getEnv } from "@/server/config/env";';

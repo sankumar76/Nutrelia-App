@@ -1,10 +1,16 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readText } from "../support/files";
 import { sentryContractProblems } from "../support/sentry-contract";
 import { expectEveryBootCaseToFail, type BootCase } from "../support/sentry-assertions";
 import { REASON } from "../support/sentry-contract-core";
-import { INSTRUMENTATION_PATH, addFiles, makeFile, withGetEnv } from "../support/sentry-fixtures";
+import {
+  INIT_IMPORT,
+  INSTRUMENTATION_PATH,
+  addFiles,
+  lineOfText,
+  makeFile,
+  withGetEnv,
+} from "../support/sentry-fixtures";
 
 // Rule T4 of the C54 (a) tripwire, the runtime guard (architecture section 8 "Sentry contract" T4,
 // "Runtime guard shapes", v1.0.21, QLT-R2-01; NUT-211 AC-1 to AC-3, AC-10). The boot function may
@@ -12,7 +18,6 @@ import { INSTRUMENTATION_PATH, addFiles, makeFile, withGetEnv } from "../support
 // `if (R !== "nodejs") return;` directly in its body. R is `process.env.NEXT_RUNTIME` or
 // `process.env["NEXT_RUNTIME"]` and nothing else. Every other shape fails closed.
 
-const IMPORT = 'await import("./sentry.server.config");';
 const NODE_ENV = "process.env.NEXT_RUNTIME";
 const NODE_ENV_INDEXED = 'process.env["NEXT_RUNTIME"]';
 
@@ -24,11 +29,11 @@ const register = (...lines: string[]) =>
   `export async function register() {\n${lines.map((line) => `  ${line}`).join("\n")}\n}`;
 
 /** Shape (b): the early return, then the environment check and the import. */
-const early = (guard: string) => register(guard, "getEnv();", IMPORT);
+const early = (guard: string) => register(guard, "getEnv();", INIT_IMPORT);
 
 /** Shape (a): the guard's then-branch holds the environment check and the import. */
 const branch = (condition: string) =>
-  register(`if (${condition}) {`, "  getEnv();", `  ${IMPORT}`, "}");
+  register(`if (${condition}) {`, "  getEnv();", `  ${INIT_IMPORT}`, "}");
 
 const problemsOf = (build: () => ReturnType<typeof addFiles>) => sentryContractProblems(build());
 
@@ -49,21 +54,18 @@ describe("T4 runtime guard shapes that pass (QLT-R2-01)", () => {
     ["(b) a block holding only the return", early(`if (${NODE_ENV} !== "nodejs") { return; }`)],
     [
       "(b) another statement before the guard",
-      register("warm();", `if (${NODE_ENV} !== "nodejs") return;`, "getEnv();", IMPORT),
+      register("warm();", `if (${NODE_ENV} !== "nodejs") return;`, "getEnv();", INIT_IMPORT),
     ],
   ])("accepts %s", (_title, source) => {
     expect(problemsOf(boot(source))).toEqual([]);
   });
 
   it("accepts the real src/instrumentation.ts with the import added after its try statement (AC-3)", () => {
-    const real = readFileSync(
-      fileURLToPath(new URL("../../src/instrumentation.ts", import.meta.url)),
-      "utf8",
-    );
+    const real = readText("src/instrumentation.ts");
     // The import goes before the closing brace of register(), that is, after the try statement.
     const end = real.lastIndexOf("}");
-    const copy = `${real.slice(0, end)}  ${IMPORT}\n${real.slice(end)}`;
-    expect(copy).toContain(`}\n  ${IMPORT}\n}`);
+    const copy = `${real.slice(0, end)}  ${INIT_IMPORT}\n${real.slice(end)}`;
+    expect(copy).toContain(`}\n  ${INIT_IMPORT}\n}`);
     expect(copy).not.toBe(real);
     expect(problemsOf(() => addFiles(makeFile(INSTRUMENTATION_PATH, copy)))).toEqual([]);
   });
@@ -124,7 +126,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
     ],
     [
       "a guard in a nested block",
-      boot(register(`{`, `  if (${NODE_ENV} !== "nodejs") return;`, "}", "getEnv();", IMPORT)),
+      boot(register(`{`, `  if (${NODE_ENV} !== "nodejs") return;`, "}", "getEnv();", INIT_IMPORT)),
       REASON.guard,
     ],
     [
@@ -134,7 +136,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           "if (ready) {",
           `  if (${NODE_ENV} !== "nodejs") return;`,
           "  getEnv();",
-          `  ${IMPORT}`,
+          `  ${INIT_IMPORT}`,
           "}",
         ),
       ),
@@ -142,7 +144,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
     ],
     [
       "a guard that comes after the import",
-      boot(register("getEnv();", IMPORT, `if (${NODE_ENV} !== "nodejs") return;`)),
+      boot(register("getEnv();", INIT_IMPORT, `if (${NODE_ENV} !== "nodejs") return;`)),
       REASON.guard,
     ],
     [
@@ -152,7 +154,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           `const runtime = ${NODE_ENV};`,
           'if (runtime !== "nodejs") return;',
           "getEnv();",
-          IMPORT,
+          INIT_IMPORT,
         ),
       ),
       REASON.guard,
@@ -164,7 +166,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           `const runtime = ${NODE_ENV};`,
           'if (runtime === "nodejs") {',
           "  getEnv();",
-          `  ${IMPORT}`,
+          `  ${INIT_IMPORT}`,
           "}",
         ),
       ),
@@ -177,7 +179,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           "const { NEXT_RUNTIME } = process.env;",
           'if (NEXT_RUNTIME !== "nodejs") return;',
           "getEnv();",
-          IMPORT,
+          INIT_IMPORT,
         ),
       ),
       REASON.guard,
@@ -189,7 +191,7 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
           "const { NEXT_RUNTIME } = process.env;",
           'if (NEXT_RUNTIME === "nodejs") {',
           "  getEnv();",
-          `  ${IMPORT}`,
+          `  ${INIT_IMPORT}`,
           "}",
         ),
       ),
@@ -226,12 +228,9 @@ describe("T4 runtime guard shapes that fail (QLT-R2-01)", () => {
 
 describe("T4 runtime guard failures name the file, the line and the contract (AC-10)", () => {
   it("names src/instrumentation.ts, the line of the import and section 8 T4 (v1.0.21)", () => {
-    const source = register("getEnv();", "", `if (${NODE_ENV} !== "edge") return;`, IMPORT);
+    const source = register("getEnv();", "", `if (${NODE_ENV} !== "edge") return;`, INIT_IMPORT);
     // Line 1 is the getEnv import, then register(), getEnv(); the import is the fifth statement line.
-    const importLine =
-      withGetEnv(source)
-        .split("\n")
-        .findIndex((line) => line.includes("await import")) + 1;
+    const importLine = lineOfText(boot(source)(), INSTRUMENTATION_PATH, "await import");
     expect(problemsOf(boot(source))).toContainEqual(
       expect.stringMatching(
         new RegExp(

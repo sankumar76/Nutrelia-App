@@ -4,7 +4,11 @@ import ts from "typescript";
 // the `getEnv()` check, "getEnv is bound from @/server/config/env", and v1.0.23 "`process` is the
 // Node.js global"). Shared by sentry-boot-env.ts and sentry-boot-process.ts. Test-only code.
 
-/** True when `identifier` is the name that a declaration of any kind introduces (not a property or a use). */
+/**
+ * True when `identifier` is the name that a declaration of any kind introduces (not a property or a use).
+ * Complexity over 10 is deliberate (STD-06): the allow-list is one flat `||` clause per declaration kind, so a
+ * dropped kind shows in review as a missing line; splitting it would hide the list.
+ */
 export function declares(identifier: ts.Identifier): boolean {
   const parent = identifier.parent;
   return (
@@ -24,6 +28,18 @@ export function declares(identifier: ts.Identifier): boolean {
     parent.name === identifier
   );
 }
+
+/** Syntax that only wraps or collects a written name: a write to the inner node is a write to the whole. */
+const PASS_THROUGH: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.ParenthesizedExpression,
+  ts.SyntaxKind.NonNullExpression,
+  ts.SyntaxKind.AsExpression,
+  ts.SyntaxKind.SatisfiesExpression,
+  ts.SyntaxKind.ArrayLiteralExpression,
+  ts.SyntaxKind.ObjectLiteralExpression,
+  ts.SyntaxKind.SpreadElement,
+  ts.SyntaxKind.SpreadAssignment,
+]);
 
 const ASSIGNMENTS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.EqualsToken,
@@ -48,14 +64,7 @@ const ASSIGNMENTS: ReadonlySet<ts.SyntaxKind> = new Set([
 function writtenThrough(node: ts.Node): ts.Node | undefined {
   const parent = node.parent;
   const passesThrough =
-    ts.isParenthesizedExpression(parent) ||
-    ts.isNonNullExpression(parent) ||
-    ts.isAsExpression(parent) ||
-    ts.isSatisfiesExpression(parent) ||
-    ts.isArrayLiteralExpression(parent) ||
-    ts.isObjectLiteralExpression(parent) ||
-    ts.isSpreadElement(parent) ||
-    ts.isSpreadAssignment(parent) ||
+    PASS_THROUGH.has(parent.kind) ||
     (ts.isShorthandPropertyAssignment(parent) && parent.name === node) ||
     (ts.isPropertyAssignment(parent) && parent.initializer === node);
   return passesThrough ? parent : undefined;
@@ -67,7 +76,8 @@ function writtenThrough(node: ts.Node): ts.Node | undefined {
  * (`({ x } = y)`, `[x] = y`, `[x = 1] = y`), the target of `for (x of y)` or of `x++`.
  */
 export function isAssignedTo(node: ts.Node): boolean {
-  for (let current: ts.Node | undefined = node; current !== undefined;) {
+  let current: ts.Node | undefined = node;
+  while (current !== undefined) {
     const parent: ts.Node = current.parent;
     if (ts.isBinaryExpression(parent) && parent.left === current) {
       return ASSIGNMENTS.has(parent.operatorToken.kind);

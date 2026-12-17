@@ -1,4 +1,5 @@
 import { describe, it } from "vitest";
+import { REASON } from "../../support/sentry-contract-core";
 import {
   ENV_IMPORT,
   IMPORT,
@@ -7,7 +8,6 @@ import {
   expectFailsClosed,
   expectPasses,
   inNode,
-  REASON,
 } from "./c82-fixtures";
 
 // NUT-211 AC-4, AC-5, AC-6 (QLT-R2-02 = SEC-R2-01): the getEnv() statement rule of architecture section 8

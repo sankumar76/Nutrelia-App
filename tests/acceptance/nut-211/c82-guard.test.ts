@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { REASON } from "../../support/sentry-contract-core";
 import {
   ENV_IMPORT,
   IMPORT,
@@ -12,7 +13,6 @@ import {
   expectPasses,
   inNode,
   problems,
-  REASON,
   withInstrumentation,
 } from "./c82-fixtures";
 

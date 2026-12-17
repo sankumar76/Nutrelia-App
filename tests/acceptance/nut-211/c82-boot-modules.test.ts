@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { REASON } from "../../support/sentry-contract-core";
 import { COMPLIANT_INIT, INSTRUMENTATION, file, repo } from "../nut-19/c73-fixtures";
 import {
   ENV_IMPORT,
   IMPORT,
   NODE_PATH,
   R,
-  REASON,
   lineOfImport,
   problems,
   withInstrumentation,
