@@ -1846,3 +1846,68 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks:** RISK-001 re-assessed against Thu 4 Mar (buffer to Mon 8 Mar; 0.9 per day gives about Tue 16 Mar): stays P5 × I4 = 20 🔴 until the Wed 23 Dec re-forecast holds the new date (D-053 rule), then 16 🔴. RISK-023 mitigation and lower-P condition rewritten (D-054 lever gone); stays 16 🔴. RISK-014 reassessed, unchanged 3 🟢. RISK-018 note, unchanged 9 🟡. RISK-008 unchanged (9 🟡; STORY-13.03 now in S3, still due Tue 5 Jan). No new risk.
 **Follow-ups for other roles:** product-manager: done (release plan v0.8, PRD v0.12, `8f9ebd0`). Business-analyst: the brief's release date. Scrum-master: Wed 23 Dec re-forecast against the new date and against 19 Feb; no CI chore story in the S3 plan; STORY-13.03 first slot Fri 1 Jan (D-053 (5)); S9 size with the product-owner. Orchestrator: tell QA that D-022 (1) local three-engine runs stay the evidence; check that the `project-state.md` Summary rows (updated in `462dc23`) match D-055.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — STORY-02.05 · NUT-97 login lockout and sign-up throttle · PR #100 — 2026-12-21
+
+- **Decision:** **CONDITIONAL GO**, attempt 1. Merge after merge steps M1–M5. Conditions C87–C89 are new; C70 is settled here, except (c).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** there is a developer rebuttal (PRF-03), a carried security item (SEC-05, C70), and the C48 lift ruling (AC-20) belongs to master.
+- **Brief:** orchestrator, 2026-12-21. **QA result:** NUT-97 comment 15521 (ACCEPT).
+- **Artefacts evaluated:**
+  - [PR #100](https://github.com/sankumar76/Nutrelia-App/pull/100) at head `fffc625`, MERGEABLE. The reviews cover code up to `ab95635` (quality r3, performance r3). `git diff --stat ab95635 fffc625` touches only `e2e/nut-97-qa-login-locked.spec.ts` (QA: the QLT-12/QLT-16 focus assertions and the WebKit link-Tab rule for AC19-04) and the QA report. `52cdd01..fffc625` is the QA report only.
+  - The branch lacks four `master` commits since `3def068`. `git diff 3def068 origin/master -- src e2e package.json package-lock.json playwright.config.ts .github prisma` is empty; the rest is Vitest-only Sentry tripwire tests (#120) and docs. PR CI runs on the merge ref, so the `quality` job covers them.
+  - Reviews in `docs/06-reviews/NUT-97/`: standards, standards-r2; quality, -r2, -r3; performance, -r2, -r3; security, -r2; consolidated.md.
+  - QA: `docs/07-qa/NUT-97-test-report.md` at `fffc625` (rounds 1 and 2).
+  - The PR's out-of-`src` files (`.github/workflows/ci.yml`, `nfr.yml`, `.gitleaksignore`, `README.md`, `playwright.config.ts`, `.env.example`, QA docs) are all within the story's Create/Modify list or QA artefacts. No `docs/project-state.md` and no `docs/00-governance/**`.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | standards AWC → r2 AWC (Minor 4, Info 4); quality RC (Major QLT-01) → r2 AWC → r3 AWC (Info 2); performance RC (Major PRF-01, PRF-02) → r2 RC (PRF-02 reopened) → r3 **APPROVE**; security AWC → r2 AWC (Info 3) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All count tables show 0 Blocker and 0 Critical |
+| G6-3 | Majors fixed or accepted | | ✅ | QLT-01 = DEF-030 fixed (quality r2, QA AC4-06 without marker). PRF-01 met by merge order (#98 on `master`). PRF-02 fixed in `7d553f2`, measured at 0.1–3 ms against 94–332 ms and pinned by a SQL assertion (performance r3). No Major open |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-12 `use-login-form.ts:50-55`; PRF-02 `auth-attempt-repository.ts:44-47`; SEC-09 `env-schema.ts:19`; STD-19 `rate-limit.test.ts` |
+| G6-5 | Reviewed code = merged code | | ✅ | No `src`, `prisma`, config or workflow change after `ab95635`. The only later code is a QA e2e spec (focus assertions, WebKit Tab rule), which adds assertions and loosens none (QA report round 2) |
+| G6-6 | Minor findings | | ✅ / ⚠️ | Fixed: STD-17 (split or §1 justification), STD-18 (architecture v1.0.22), STD-19 (split, byte-identical), STD-20 / SEC-09 (doc comment, fail closed), QLT-12, SEC-11. **QLT-13 QA half deferred** → #137 (C87). PRF-03 rebuttal accepted (D-056 (4)) |
+| G7-1 | Every AC has a result with evidence | ✱ | ✅ | 20 of 20 pass (report round 2, AC matrix). AC-1, AC-15 and AC-19 pass without markers on 3 engines. AC-20 met: NUT-149 (6f273c4) and #95 are on `master`, and the PR is MERGEABLE |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-030 (Sev-2), DEF-031 and DEF-032 (Sev-3) fixed and verified. Jira NUT-168/169/170 and GitHub #107/#108/#109 are CLOSED. No open defect of any severity |
+| G7-3 | Regression recorded and green | ✱ | ✅ | D-022 (1), full default suite: **Firefox 1,094 passed / 190 skipped / 0 failed; WebKit 1,063 / 221 / 0** at `52cdd01` (code = `fffc625`). Chromium: CI 49823983772 on `52cdd01` green. Unit: 4,776 passed, 0 failed (`cee6011`, same `src`). **CI on `fffc625`** (run 50776476164, pull_request): see the CI line below |
+| G7-4 | Exploratory notes | | ✅ | Charters E1–E4 (report §7) found DEF-030..032. No new charter in round 2: only the fixes changed, and they are covered by targeted cases on 3 engines |
+| G7-5 | Accessibility (UI) | | ✅ | AC-19: axe wcag2a/aa/21/22 on the locked and refused states at 320–1440 px, light and dark; keyboard and Tab order (AC19-04) on 3 engines; reduced motion |
+| G7-6 | Non-functional | | ✅ | Zero Argon2 on every refusal; no PII in rows or logs; fail closed (X-04); `/api/auth/*` 404 (X-10); PRF-02 bounded. No latency target exists (PRF-08, product-manager) |
+| X-1 | Rulings applied | | ✅ | D-039 (1) 20-AC cap, no new behaviour; D-040 / OQ-ARCH-15 order shipped as written (AC5-06 tagged `FLIPS-IN-NUT-118`); D-022 (1) full suite on 3 engines; D-023 / D-024 (7) runs cited with heads; D-052 pattern ("affected specs" not used); C67 and QLT-15 owner checks (2026-12-16) |
+| X-2 | `.env.example` | | ⚠️ | Not read by any agent (deny rule on `.env*`, STD-14). Covered as at the NUT-18 gate: security round-1 secret scan of the added lines and Gitleaks green on the head. No condition (D-056 (6)) |
+
+**CI at decision time:** run 50776476164, event pull_request, headSha `fffc625`: `security` SUCCESS, `quality` SUCCESS (this includes the merge-ref Sentry tripwire tests from `master`); `e2e (chromium 1/2)` and `e2e (chromium 2/2)` both **SUCCESS** (run completed 2026-12-21 about 10:16 UTC; conclusion success, checked by master with `gh run view`). **M1 is met for `fffc625`**; if the head moves, re-check. PR `mergeStateStatus` UNSTABLE only while jobs run.
+
+**Rulings (D-056)**
+1. **C48 / HS-5 lifts at the merge** (AC-20). The lift takes effect when M4 is green. NUT-17 SEC-01 and NUT-18 SEC-01 then close, and RISK-021 closes.
+2. **HS-6 continues** for login and reset request (C70 (a)), **and now names sign-up** (SEC-05): the `EMAIL` / `USERNAME` 60-min refusal and the `GLOBAL` 24-h cap are in its trigger and its re-review scope. RISK-022 carries them.
+3. **PRF-03 rebuttal accepted.** AC-17 "purge on write" stays. Any change goes with the PRF-04 trigger at the HS-6 re-review.
+4. **C70 (b) is met:** security-r2 cites RISK-022 / D-040 and raises no new finding, and QA keeps AC6-07 record-only. **C70 (c)** (an HS-6 line in the Sprint 2 review package) stays with the product-owner; its wording now includes sign-up.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C87 | qa-engineer | `tests/integration/qa-nut-97-login-throttle.test.ts:385-393` (AC4-06), X-04 cases; #137 | Count `auth.throttle.fault` as well as `auth.throttle.failed` (QLT-13, QA half). Info items are listed in #137 | First PR that next edits the NUT-97 QA files (expected: NUT-118); at the latest the NUT-118 story gate |
+| C88 | solution-architect | `architecture.md` §15 residual row and the HS-6 wording; §16 | Add the sign-up items of D-056 (3) next to RISK-022 (SEC-05; the round-1 request is still open). Also SEC-09: when `production` joins `APP_ENVS`, put `origins.ts` and `email-policy.ts` on the same exhaustive map (HS-4 lift checklist) | Next architecture touch; at the latest before the Sprint 2 review package is issued |
+| C89 | product-owner | NUT-97 (Jira comment); consistency-report | Record AC-20 concurrence with the C48 lift and with HS-6 continuing (now including sign-up). The C70 (c) package line names login, reset request and sign-up | Before the Sprint 2 review package is issued (NUT-148) |
+| C48 / HS-5 | Santhosh; orchestrator | `docs/project-state.md` | **Lifts** when M4 is green (D-056 (1)). The perimeter rule continues under HS-6 for every deployment that runs login, reset request or sign-up. The `PREVIEW_DEMO_PASSWORD` rule (C48 (4)) stays a standing instruction while public demo IDs exist | At M4 |
+| C70 | master; product-owner | This record; Sprint 2 review package | (a) and (b) **met** here; (c) open with the product-owner (see C89) | Sprint 2 review package |
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** at the moment of merge, CI on the exact head `fffc625` is green in all four jobs (`security`, `quality`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`), checked with `gh run view` / `gh pr checks 100`. If any job is red, do not merge; a failure caused by this diff goes back to the developer and then to master. If the head moves, `git diff fffc625 <head> -- src prisma .github package.json package-lock.json playwright.config.ts e2e tests` must be empty and CI must be green on the new head; otherwise come back to master.
+- **M2:** the orchestrator posts the consolidated PR comment (`PR_REVIEW_STYLE = summary`) and sets `review:{standards,quality,performance,security}-approved`, `gate:g6-pass` and `gate:g7-pass`.
+- **M3:** squash title `feat(auth): login lockout and sign-up throttle, AUTH-06 [NUT-97]` (STD-13: no WIP subject). The body names D-056, the C48 / HS-5 lift at M4, HS-6 including sign-up, C87–C89, #137, and DEF-030/031/032 (closed).
+- **M4:** watch the first `master` push run (all browsers, RISK-018). Green: C48 lifts (D-056 (1)) and RISK-021 closes. Red after its retry for a reason in this diff: Sev-2 against NUT-97, fixed forward before any other story merges (D-022, D-023), and C48 stays open until green.
+- **M5:** QA moves NUT-97 to Done. Update the board row and the conditions register (C48 lifted at M4; C70 (a)(b) met; C87–C89 open). NUT-98 and NUT-116 may then merge `origin/master` (never rebase).
+
+**Accepted as Info, no action:** STD-13, STD-15, STD-16, STD-21..24, QLT-10, QLT-11, QLT-14, QLT-16 (done by QA in `dd329e7`), QLT-17, PRF-06..09, PRF-11, SEC-06..08, SEC-10 (#137 lists the ones with a trigger).
+**Risks registered:** none new. RISK-022 extended to the sign-up items (D-056 (3)); score unchanged. RISK-021 closes at M4. RISK-018 applies to M4.
+**Decisions recorded:** D-056.
+
+**Rationale:**
+- Every mandatory item is met on first-hand evidence. Four approvals, every Major fixed and measured, 20 of 20 ACs, three defects fixed and closed, and the full suite green on all three engines at the code head.
+- CI on the exact head `fffc625` finished green in all four jobs before this decision (M1 met at decision time).
+- The security residuals (RISK-022 and the sign-up variant) are availability-only and accepted behind the perimeter. HS-6 is the control that keeps them acceptable, so its wording is made complete before the C48 lift removes the older control.
