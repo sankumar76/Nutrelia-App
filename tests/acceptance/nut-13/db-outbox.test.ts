@@ -9,7 +9,11 @@ import {
   snapshotDatabase,
   type TestDatabase,
 } from "../../integration/setup";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../support/auth-secret";
 import { createScratchProject } from "../nut-12/helpers";
 import { ADDR, BODY, KEY, SUBJECT, captureLogs, type LogCapture } from "./capture";
 
@@ -58,6 +62,8 @@ describe("NUT-13 QA on PostgreSQL", () => {
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
+    // Required on the preview (NUT-98 AC-6); a labelled test constant, never a real key.
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
     for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
     return {
       repository: await import("../../../src/server/repositories/email-outbox"),
@@ -542,8 +548,13 @@ describe("NUT-13 QA on PostgreSQL", () => {
       expect((await database.db.emailOutbox.findMany()).map((r) => r.subject)).toEqual(["fresh"]);
     });
 
-    // DEF-015 (fixed in round 2): the cutoff used to be sent as a zone-less value, so the delete followed
-    // the session time zone. It is now an explicit UTC instant, so the deleted set is exact in every zone.
+    // DEF-015 contract change (NUT-98 AC-7, docs/07-qa/NUT-98-test-cases.md section 6). The delete used
+    // to bind an explicit UTC string (round 2), so the deleted set was exact in every session zone and
+    // this check ran in four zones. It now binds a Date through the query builder (C42, D-025 (2)
+    // exception (d) lapsed), which PostgreSQL reads in the session zone: the set is exact because every
+    // session is UTC (C41, NUT-149), which tests/integration/database-timezone.test.ts and
+    // tests/config/session-zone-guard.test.ts guard. The three non-UTC cases are retired with this
+    // record, not skipped; the same boundary rows run under the enforced default below.
     const zoneCheck = async (zone: string): Promise<void> => {
       // The session zone is set through the connection URL (startup option), for the test client and the app alike.
       const zonedUrl = `${database.url}?options=${encodeURIComponent(`-c TimeZone=${zone}`)}`;
@@ -581,12 +592,6 @@ describe("NUT-13 QA on PostgreSQL", () => {
       }
     };
     it("AC8-08 database time zone UTC: the deleted set is exact", () => zoneCheck("UTC"));
-    it("AC8-08 database time zone Asia/Kolkata (DEF-015 fixed): the deleted set is exact", () =>
-      zoneCheck("Asia/Kolkata"));
-    it("AC8-08 database time zone America/Los_Angeles (DEF-015 fixed): the deleted set is exact", () =>
-      zoneCheck("America/Los_Angeles"));
-    it("AC8-08 database time zone Pacific/Kiritimati (UTC+14, DEF-015 fixed): the deleted set is exact", () =>
-      zoneCheck("Pacific/Kiritimati"));
 
     it("AC8-11 an invalid `now` is rejected and deletes nothing; year 9999 deletes every older row with the exact count", async () => {
       const { repository } = await load();

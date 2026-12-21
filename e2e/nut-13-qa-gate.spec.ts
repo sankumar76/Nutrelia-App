@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { createConnection } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
 import { waitForAppReady } from "./support/app-ready";
+import { devPagesHeaders } from "./support/dev-pages-key";
 import { bootUntilExit, type RunningServer, type ServerEnv } from "./support/next-server";
 import { FAKE_KEY, FROM, createScratch, freePort, type Scratch } from "./support/qa-nut13";
 
@@ -280,16 +281,24 @@ for (const [name, env] of OPEN) {
     request,
   }) => {
     const server = await scratch.server(env);
+    // A preview server answers /dev/* only with the developer pages key (NUT-98 AC-6), which the
+    // helper filled in; the assertions below are the original ones.
+    const auth = env["APP_ENV"] === "preview" ? devPagesHeaders() : {};
+    await page.context().setExtraHTTPHeaders(auth);
     try {
       const response = await page.goto(`${server.baseURL}/dev/outbox`);
       expect(response?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Test mailbox");
       await expect(page.getByText(SENTINEL_ROW)).toBeVisible();
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-      expect((await request.get(`${server.baseURL}/dev/components`)).status()).toBe(200);
+      expect(
+        (await request.get(`${server.baseURL}/dev/components`, { headers: auth })).status(),
+      ).toBe(200);
       if (env["EMAIL_TRANSPORT"] === "resend") {
         // SEC: the key and the sender never reach the browser.
-        const html = await (await request.get(`${server.baseURL}/dev/outbox`)).text();
+        const html = await (
+          await request.get(`${server.baseURL}/dev/outbox`, { headers: auth })
+        ).text();
         expect(html).not.toContain(FAKE_KEY);
         expect(html).not.toContain("noreply@example.test");
       }
