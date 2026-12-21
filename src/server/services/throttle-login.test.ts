@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_ENVS, isHostedEnv, type AppEnv } from "@/server/config/env-schema";
+import { APP_ENVS, isHostedEnv } from "@/server/config/env-schema";
 import { logError } from "@/server/log/log-event";
 import { accountKey, hashKey, ipKey } from "@/server/rate-limit/keys";
 import { resetStore, store } from "../../../tests/support/auth-attempt-store";
@@ -179,7 +179,7 @@ describe("throttleLogin (NUT-97 AC-1 to AC-8)", () => {
     }
     expect(APP_ENVS.filter((appEnv) => !isHostedEnv(appEnv))).toEqual(["local", "ci"]);
     // Fails closed (SEC-09): a value outside the map is treated as hosted, never as relaxed.
-    expect(isHostedEnv("staging" as AppEnv)).toBe(true);
+    expect(isHostedEnv("staging")).toBe(true);
   });
 
   it("falls into one shared IP key without an address on the preview (AC-13)", async () => {
