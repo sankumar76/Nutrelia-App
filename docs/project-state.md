@@ -263,6 +263,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | NUT-107 (+NUT-108) story gate CONDITIONAL GO (D-061, master 94e0370). M1: CI 50836998694 green on be35c7c. M2: labels and consolidated comment applied. M3: squash-merged as 4f0e9bd. C60 and C84 closed; new C96 and C97; C57 amended; RISK-024 raised. M4: master push run 50839382749 is running. | NUT-107 |
 | 2026-12-21 | qa-engineer | NUT-107 QA ACCEPT at 79c3a05 (report and specs in be35c7c). Chromium CI 1329/11/0; Firefox 1235/196/0; WebKit 1204/227/0, all with 0 failed. C60 and C84 met; 0 defects; mutation testing not run (permission denied). Jira 15569. Story gate requested from master (Jira 15570); CI on be35c7c running. | NUT-107 |
 | 2026-12-21 | orchestrator | User items relayed: .env.example SEC-05 line and DEV_PAGES_KEY= added by the user, so the NUT-98 developer commits that file by path. C67 holds (DEV_PAGES_KEY set in Vercel Preview). The user deletes the 3 merged remote branches and handles wt-s2-dev3, wt-s2-dev6 and wt-s2-qa97; wt-s2-qa97 is no longer used. NUT-98 254-char cap added (841e014). NUT-107 WebKit QA run in progress. | NUT-98 |
 | 2026-12-21 | orchestrator | NUT-107 round 2 re-reviews: standards AWC (28538b8), quality APPROVE (c7e086d), performance APPROVE (8ab7c16); consolidated round 2 (56e82ca); 0 B/C/M open. QA Firefox full suite at 79c3a05 running. LOW-MEMORY WARN 08:27 (3.5–4.7 GB): slow-down passed to QA, NUT-116 and NUT-98 developers (1 worker, 1 waiter, no new agents). | NUT-107 |
