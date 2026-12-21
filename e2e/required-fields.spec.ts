@@ -112,6 +112,92 @@ test.describe("R-1 the check can fail (negative)", () => {
     ]);
   });
 
+  // QLT-18: Playwright counts a 1 x 1 px `sr-only` box as visible, so the line check must reject
+  // text only a screen reader gets. Each style is applied to the line itself, or to an ancestor.
+  const SR_ONLY =
+    "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";
+  const NOT_READABLE: ReadonlyArray<{
+    name: string;
+    line?: string;
+    wrapper?: string;
+    problem: RegExp;
+  }> = [
+    { name: "the canonical sr-only box", line: SR_ONLY, problem: /box of 1 px or less/ },
+    {
+      name: "sr-only with clip-path instead of clip",
+      line: "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)",
+      problem: /box of 1 px or less/,
+    },
+    {
+      name: "a 1 x 1 px box",
+      line: "width:1px;height:1px;overflow:hidden",
+      problem: /box of 1 px or less/,
+    },
+    {
+      name: "a 200 x 1 px box",
+      line: "width:200px;height:1px;overflow:hidden",
+      problem: /box of 1 px or less/,
+    },
+    {
+      name: "a 1 x 20 px box",
+      line: "width:1px;height:20px;overflow:hidden",
+      problem: /box of 1 px or less/,
+    },
+    {
+      name: "a normal box clipped with clip",
+      line: "position:absolute;width:200px;height:20px;clip:rect(0,0,0,0)",
+      problem: /is clipped \(clip or clip-path\)/,
+    },
+    {
+      name: "a normal box clipped with clip-path",
+      line: "width:200px;height:20px;clip-path:inset(50%)",
+      problem: /is clipped \(clip or clip-path\)/,
+    },
+    {
+      name: "a normal box inside a 1 px high ancestor that clips",
+      wrapper: "height:1px;overflow:hidden",
+      problem: /is clipped by an ancestor/,
+    },
+    {
+      name: "a box scaled to zero",
+      line: "transform:scale(0)",
+      problem: /is not visible|box of 1 px or less/,
+    },
+    {
+      name: "a font size of zero",
+      line: "font-size:0",
+      problem: /is not visible|box of 1 px or less/,
+    },
+  ];
+
+  for (const fixture of NOT_READABLE) {
+    test(`a screen-reader-only line is reported: ${fixture.name}`, async ({ page }) => {
+      const line = `<p style="${fixture.line ?? ""}">${ALL_REQUIRED_LINE}</p>`;
+      const shown =
+        fixture.wrapper === undefined ? line : `<div style="${fixture.wrapper}">${line}</div>`;
+      await page.setContent(
+        `<form>${shown}<label>Name<input aria-required="true" /></label></form>`,
+      );
+      const problems = await allRequiredLineProblems(page, row);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatch(fixture.problem);
+      await expect(expectAllRequiredLine(page, row)).rejects.toThrow(/all-required line/);
+    });
+  }
+
+  test("a normal line passes the readability check, also when it wraps in a narrow column", async ({
+    page,
+  }) => {
+    await page.setContent(
+      `<form><p style="font-size:14px">${ALL_REQUIRED_LINE}</p><label>Name<input aria-required="true" /></label></form>`,
+    );
+    expect(await allRequiredLineProblems(page, row)).toEqual([]);
+    await page.setContent(
+      `<form><div style="width:100px"><p style="font-size:14px">${ALL_REQUIRED_LINE}</p></div><label>Name<input aria-required="true" /></label></form>`,
+    );
+    expect(await allRequiredLineProblems(page, row)).toEqual([]);
+  });
+
   test("a form that follows the convention passes both checks", async ({ page }) => {
     await page.setContent(`<form>
       <p>${ALL_REQUIRED_LINE}</p>

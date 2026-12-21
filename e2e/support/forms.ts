@@ -49,6 +49,35 @@ export async function allRequiredLineProblems(page: Page, route: RouteEntry): Pr
   if (!(await line.isVisible())) return [`"${ALL_REQUIRED_LINE}" is not visible`];
   return line.evaluate((element) => {
     const problems: string[] = [];
+    // Playwright's `isVisible()` counts any non-empty box, so a screen-reader-only line (`sr-only`:
+    // a 1 x 1 px, clipped box) passes it (QLT-18). The rule needs text a sighted user can read:
+    // a box wider and higher than 1 px that no clip of its own or of an ancestor hides.
+    const ownBox = element.getBoundingClientRect();
+    if (ownBox.width <= 1 || ownBox.height <= 1) {
+      problems.push("has a box of 1 px or less (screen-reader-only text)");
+    } else {
+      for (let node: Element | null = element; node !== null; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.clipPath !== "none" || style.getPropertyValue("clip") !== "auto") {
+          problems.push("is clipped (clip or clip-path)");
+          break;
+        }
+        const clipsChildren = [style.overflowX, style.overflowY].some(
+          (value) => value !== "visible",
+        );
+        if (node !== element && clipsChildren) {
+          const frame = node.getBoundingClientRect();
+          const shownWidth =
+            Math.min(ownBox.right, frame.right) - Math.max(ownBox.left, frame.left);
+          const shownHeight =
+            Math.min(ownBox.bottom, frame.bottom) - Math.max(ownBox.top, frame.top);
+          if (shownWidth < ownBox.width - 1 || shownHeight < ownBox.height - 1) {
+            problems.push("is clipped by an ancestor");
+            break;
+          }
+        }
+      }
+    }
     if (element.closest('[aria-live], [role="alert"], [role="status"]') !== null) {
       problems.push("sits inside a live region or alert");
     }
