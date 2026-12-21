@@ -265,6 +265,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | product-owner | NUT-116 rulings (Jira 15605). AC-2 option (a): route, durationMs and user ID deferred to the new NUT-220 (STORY-01.08c), plus a runtime key filter (QLT-04). AC-6 reworded, pending the architect. AC-1: the health route and the 4 email adapter lines are in scope for NUT-116. Master to record the AC-2 scope reduction. | NUT-116 |
 | 2026-12-21 | reviewer-performance | NUT-116: APPROVE WITH COMMENTS (c88e29f; PRF-01 Minor cold start of about +0.2–0.7 s, estimate; client bundle unchanged, /register 202,992 B; no Sentry in static chunks). QA started on AC verification and specs; 3-engine runs held for the fix head. | NUT-116 |
 | 2026-12-21 | reviewer-quality | NUT-116: REQUEST CHANGES (fdbe2dd; 3 Critical, 2 Major, 3 Minor). QLT-01: the health route and email adapters log without requestId. QLT-02: AC-2 fields missing (#141). QLT-03: AC-6 cannot hold under T5 (#140). QLT-04: the logger allow-list is compile-time only. QLT-05: the envelope test hides the production setup with a release. PO asked to rule on AC-1, AC-2 and AC-6; architect on #140. | NUT-116 |
 | 2026-12-21 | reviewer-security | NUT-116: APPROVE WITH COMMENTS (03668cd; 0 B/C/M, 4 Minor). SEC-01: transaction holds the raw path. SEC-02: release-health envelopes skip the scrubber (#140). SEC-03: x-vercel-id trust. SEC-04: the source-scan skip is too wide. npm audit 0; signatures verified. Architect asked for rulings on #140, SEC-01..03 and STD-04. | NUT-116 |
