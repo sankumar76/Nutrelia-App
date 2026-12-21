@@ -36,3 +36,27 @@
 - standards: STD-01, STD-02, STD-05
 
 Squash title (proposed): `feat(email): preview outbox hardening and /dev pages gate [NUT-98]`
+
+## Round 2 (fix delta 92bc4ab..e453c9f, plus QA test-only f5cf36b)
+
+| Reviewer | Verdict | Open B/C/M | New Minor | Report |
+|---|---|---|---|---|
+| performance | APPROVE WITH COMMENTS (PRF-01 and PRF-03 fixed) | 0 | 0 | performance-r2.md (3cb3c0e) |
+| security | APPROVE (SEC-01 and SEC-02 fixed; 400k-path differential fuzz shows no bypass) | 0 | 0 | security-r2.md (f1dfe37) |
+| quality | APPROVE WITH COMMENTS (QLT-01..06 fixed; f5cf36b weakens no scan) | 0 | 1 (QLT-11) | quality-r2.md (554a551) |
+| standards | APPROVE WITH COMMENTS (STD-02, STD-05, STD-09 fixed; STD-01 split judged acceptable) | 0 | 2 (STD-12, STD-13) | standards-r2.md (8d995b2) |
+
+### Open Minor findings: proposed as follow-ups, to keep the 3-engine evidence on f5cf36b valid
+
+| ID | Where | Owner | Note |
+|---|---|---|---|
+| QLT-11 | `env-schema.ts:111-116` | developer | The Vercel-hosted rule is skipped when another variable is missing. It still fails closed. Move the check into `parseEnv`. |
+| STD-08 | gate file header | developer | Add the "why no `server-only`" sentence. |
+| STD-12 | README | developer | `APP_ENV` must be `preview` on Vercel; a key under 43 characters counts as unset. |
+| STD-13 | architecture source tree | solution-architect | Add `dev-pages-config.ts`. |
+| STD-01 (split) | sender `console.error` line | master ruling | Fixed text is specified in architecture §line ~1832. Suggested condition: move all five lines to `logError` in one follow-up. |
+| STD-04 | test file length | #139 | Add `tests/scripts/vercel-build.test.ts` (407 lines). |
+
+Info (optional): PRF-02, PRF-05 (cap of 64 segments), QLT-12 (AC wording for the link), QLT-13 (`vercel env pull` on a developer machine), STD-14..17, SEC-03..05.
+
+**Still not reviewed by any agent:** `.env.example` (3e107df). The permission rule blocks it; the user has been asked to confirm it holds no real value.
