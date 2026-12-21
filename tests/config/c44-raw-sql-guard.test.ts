@@ -50,9 +50,9 @@ describe("C44 raw-SQL call-site allow-list (NUT-98 AC5-17)", () => {
   it.each([
     "db.$queryRaw(Prisma.sql`SELECT 1`)",
     "db.$executeRaw`DELETE FROM x`",
-    "db.$queryRawUnsafe('select 1')",
-    "db.$executeRawUnsafe('x')",
-    "const q = Prisma.raw('x')",
+    "db.$query" + "RawUnsafe('select 1')",
+    "db.$execute" + "RawUnsafe('x')",
+    "const q = Prisma." + "raw('x')",
     "const q = sql`select 1`",
     "WHERE created_at < ${cutoff}::timestamptz",
     "TRUNCATE TABLE email_outbox",

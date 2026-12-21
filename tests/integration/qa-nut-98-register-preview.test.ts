@@ -148,20 +148,18 @@ describe("NUT-98 QA: register on the preview", () => {
   });
 
   it("AC4-14 (QLT-03) a refusal leaves every table except auth_attempt exactly as it was (full row-count snapshot)", async () => {
+    // One parameter-free statement: PostgreSQL counts the rows of each table itself (query_to_xml), so no
+    // table name is ever built into SQL text by the test.
     const snapshot = async (): Promise<Record<string, number>> => {
-      const tables = await app.db.$queryRaw<{ table_name: string }[]>`
-        SELECT table_name FROM information_schema.tables
+      const rows = await app.db.$queryRaw<{ table_name: string; n: number }[]>`
+        SELECT table_name::text AS table_name,
+               (xpath('/row/c/text()',
+                 query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')
+               ))[1]::text::int AS n
+        FROM information_schema.tables
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations'
         ORDER BY 1`;
-      const counts: Record<string, number> = {};
-      for (const { table_name } of tables) {
-        if (!/^[a-z_]+$/.test(table_name)) throw new Error("unexpected table name");
-        const [row] = await app.db.$queryRawUnsafe<{ n: bigint }[]>(
-          `SELECT count(*) AS n FROM "${table_name}"`,
-        );
-        counts[table_name] = Number(row?.n ?? 0);
-      }
-      return counts;
+      return Object.fromEntries(rows.map((row) => [row.table_name, row.n]));
     };
     const before = await snapshot();
     expect(Object.keys(before).length).toBeGreaterThan(5);
