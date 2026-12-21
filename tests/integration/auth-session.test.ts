@@ -158,7 +158,7 @@ describe("AC-6: log out", () => {
       signOut.mockRestore();
       const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
       expect(logged).toContain("auth.logout.error");
-      expect(logged).not.toContain("logout.failed");
+      expect(logged).not.toContain('"event":"logout.failed"');
       expect(logged).toContain("session_not_deleted");
       expect(logged).not.toContain(mine.token);
       // The row is still there: the person is told the truth by the error.

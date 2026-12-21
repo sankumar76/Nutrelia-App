@@ -108,6 +108,26 @@ The Prisma CLI gives a new connection 5 seconds. If a build fails on a database 
 `connect_timeout=15` to `DATABASE_URL_UNPOOLED` in the Vercel project (for example `...?sslmode=require&connect_timeout=15`)
 and redeploy.
 
+## Error tracking (Sentry) and request IDs
+
+The server reports errors to Sentry (`@sentry/nextjs`, Node.js runtime only; architecture section 8 "Sentry contract").
+The one `init` is `src/sentry.server.config.ts`; it sends no personal data, and `src/server/log/sentry-scrub.ts` rebuilds every
+event from an allow-list (free text becomes `REDACTED`).
+
+- `SENTRY_DSN` is the only Sentry setting. It is optional and must be an `https` URL. With no DSN there is no `init`, nothing is
+  sent, and the app serves normally (local, CI and tests have none). Set it by hand in the Vercel Preview environment; never
+  commit a real one.
+- Every other variable that starts with `SENTRY_` or `NEXT_PUBLIC_SENTRY_` (any case, even an empty one, for example
+  `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_SPOTLIGHT`) is **refused**: `npm run vercel-build` fails and the
+  server does not boot, with an error that names the variable and never its value. Do not install Vercel's Sentry
+  integration, because it adds such variables. The refusal is how the environment is kept from widening what is sent.
+- Every response carries an `x-request-id` header, and every log line written while serving it carries the same `requestId`. The
+  app **always generates** the ID (`crypto.randomUUID()`): a `x-request-id` or `x-vercel-id` sent by a client is never
+  trusted or echoed. The ID is never shown on a page.
+- Server log lines are one JSON object each (`src/server/log/log-event.ts`) with fixed fields only: `code`, `reason`, `status`,
+  `key_type` and the request ID. Event names come from `AUTH_EVENTS` and `OPS_EVENTS` (`src/server/log/`), which match the
+  catalogue in architecture section 9.3.
+
 ## Commands (the quality loop)
 
 | Command                  | What it does                                                                                                                                          |
