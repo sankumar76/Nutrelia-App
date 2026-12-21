@@ -1,7 +1,12 @@
 import { z } from "../../lib/zod-config.ts";
-import { MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
+import { isHostedEnv, isVercelDeployment, MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
 
-export { devPagesGateConfig, isHostedEnv, MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
+export {
+  devPagesGateConfig,
+  isHostedEnv,
+  isVercelDeployment,
+  MIN_DEV_PAGES_KEY_LENGTH,
+} from "./dev-pages-config.ts";
 
 // Pure and free of `server-only`, so `scripts/vercel-build.ts` can validate the same contract the
 // runtime does (architecture section 9.2, rule 2). Everything that reads `process.env` lives in
@@ -38,6 +43,9 @@ function isStrongSecret(value: string): boolean {
 
 /** The rule a refinement of the base object reports, so the error can say which two names clash. */
 const KEY_SEPARATION_RULE = "key-separation";
+
+/** The rule reported for a Vercel deployment whose `APP_ENV` is not hosted (NUT-98 SEC-02). */
+const VERCEL_HOSTED_RULE = "vercel-hosted";
 
 /**
  * Longest `EMAIL_FROM` value: the 254-character address limit of RFC 5321 plus room for a display
@@ -90,11 +98,22 @@ const envSchema = z
     DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH).optional(),
     // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
     // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
+    /**
+     * Set by Vercel itself. Not enumerated: `scripts/vercel-build.ts` already polices their values, and
+     * this file only reads them to tell a deployment from a developer machine (`isVercelDeployment`).
+     */
+    VERCEL: z.string().optional(),
+    VERCEL_ENV: z.string().optional(),
     VERCEL_URL: z.string().optional(),
     VERCEL_BRANCH_URL: z.string().optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   })
   .superRefine((env, context) => {
+    // A Vercel deployment is reachable by other people, so `local` and `ci` (which relax the throttle
+    // and leave `/dev/*` open without a key) are refused there. Names only, never a value (SEC-02).
+    if (isVercelDeployment(env) && !isHostedEnv(env.APP_ENV)) {
+      context.addIssue({ code: "custom", path: ["APP_ENV"], params: { rule: VERCEL_HOSTED_RULE } });
+    }
     if (env.RATE_LIMIT_HMAC_SECRET !== env.BETTER_AUTH_SECRET) return;
     // One issue per variable, so both names are reported; no value is ever part of the issue.
     for (const name of ["BETTER_AUTH_SECRET", "RATE_LIMIT_HMAC_SECRET"]) {
@@ -169,13 +188,11 @@ function issueNames(error: z.ZodError): string[] {
   return error.issues.map((issue) => String(issue.path[0] ?? "(root)"));
 }
 
-/** True when the base check failed because the two secrets are equal. */
-function isKeySeparationClash(base: ReturnType<typeof envSchema.safeParse>): boolean {
+/** True when the base check failed on the refinement named `rule`. */
+function failedRule(base: ReturnType<typeof envSchema.safeParse>, rule: string): boolean {
   return (
     !base.success &&
-    base.error.issues.some(
-      (issue) => issue.code === "custom" && issue.params?.["rule"] === KEY_SEPARATION_RULE,
-    )
+    base.error.issues.some((issue) => issue.code === "custom" && issue.params?.["rule"] === rule)
   );
 }
 
@@ -215,13 +232,17 @@ export function parseEnv(source: EnvSource): Env {
   ) {
     const names = invalidNames(base, resend, preview);
     const missing = names.filter((name) => cleaned[name] === undefined);
-    throw new EnvValidationError(
-      names,
-      missing,
-      isKeySeparationClash(base)
+    const notes = [
+      ...(failedRule(base, KEY_SEPARATION_RULE)
         ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."]
-        : [],
-    );
+        : []),
+      ...(failedRule(base, VERCEL_HOSTED_RULE)
+        ? [
+            "APP_ENV must be a hosted environment on a Vercel deployment (see VERCEL and VERCEL_ENV).",
+          ]
+        : []),
+    ];
+    throw new EnvValidationError(names, missing, notes);
   }
 
   const { EMAIL_TRANSPORT, ...rest } = base.data;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { TEST_DEV_PAGES_KEY } from "../../../tests/support/auth-secret";
-import { MIN_DEV_PAGES_KEY_LENGTH } from "../config/dev-pages-config";
+import { devPagesGateConfig, MIN_DEV_PAGES_KEY_LENGTH } from "../config/dev-pages-config";
 import { decideDevPagesAccess, DEV_PAGES_CHALLENGE, isDevPagesPath } from "./dev-pages-gate";
 
 // NUT-98 AC-6 (C46): the pure half of the `/dev/*` key gate. The request-level behaviour (status,
@@ -291,6 +291,16 @@ describe("decideDevPagesAccess (AC-6)", () => {
         "refused",
       );
     });
+  });
+
+  it("SEC-02 a Vercel deployment with APP_ENV=local and no key stays shut through the gate config", () => {
+    const settings = devPagesGateConfig({ APP_ENV: "local", VERCEL: "1", VERCEL_ENV: "preview" });
+    expect(decide("/dev/outbox", null, settings)).toBe("refused");
+    expect(decide("/dev/outbox", basic("x", KEY), settings)).toBe("refused");
+    // On a developer machine (no VERCEL, or vercel dev) an unset key still leaves the gate off.
+    expect(decide("/dev/outbox", null, devPagesGateConfig({ APP_ENV: "local" }))).toBe("allowed");
+    const dev = devPagesGateConfig({ APP_ENV: "local", VERCEL: "1", VERCEL_ENV: "development" });
+    expect(decide("/dev/outbox", null, dev)).toBe("allowed");
   });
 
   it("a key set on a non-hosted environment is enforced like anywhere else", () => {

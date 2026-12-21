@@ -247,6 +247,21 @@ describe("runVercelBuild: order, guards, fail-fast (AC-3, AC-4)", () => {
     },
   );
 
+  // NUT-98 SEC-02: a Vercel deployment is hosted whatever APP_ENV says.
+  it.each(["ci", "local"])(
+    "SEC-02 a Vercel build with APP_ENV=%s stops before any step and names the variables only",
+    (appEnv) => {
+      const { calls, execute, log, messages } = recorder();
+      const env = { ...validEnv, VERCEL: "1", VERCEL_ENV: "preview", APP_ENV: appEnv };
+      expect(runVercelBuild(env, execute, log)).toBe(1);
+      expect(calls).toEqual([]);
+      const text = messages.join("\n");
+      expect(text).toContain("APP_ENV (invalid)");
+      expect(text).toContain("VERCEL");
+      expect(text).toContain("VERCEL_ENV");
+    },
+  );
+
   it("a malformed database URL fails before any step and its value never reaches the log", () => {
     const { calls, execute, log, messages } = recorder();
     const env = { ...validEnv, DATABASE_URL_UNPOOLED: `mysql://user:${SENTINEL}@host/db` };

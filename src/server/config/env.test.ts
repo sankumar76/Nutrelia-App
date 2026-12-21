@@ -5,7 +5,7 @@ import {
   TEST_RATE_LIMIT_SECRET,
 } from "../../../tests/support/auth-secret";
 import { EnvValidationError, parseEnv } from "./env";
-import { devPagesGateConfig } from "./env-schema";
+import { devPagesGateConfig, isVercelDeployment } from "./env-schema";
 
 const databaseUrls = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
@@ -416,5 +416,78 @@ describe("devPagesGateConfig (NUT-98 AC-6)", () => {
       key: "",
       hosted: false,
     });
+  });
+});
+
+// NUT-98 SEC-02 (architecture section 8 "Hosted signal"): a Vercel deployment is hosted whatever
+// APP_ENV says, in the schema (build and boot) and in the gate (runtime).
+describe("isVercelDeployment (SEC-02)", () => {
+  it.each([
+    [{}, false],
+    [{ VERCEL: "" }, false],
+    [{ VERCEL: "  " }, false],
+    [{ VERCEL_ENV: "preview" }, false],
+    [{ VERCEL: "1" }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "" }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "  " }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "preview" }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "production" }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "PREVIEW" }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "staging" }, true],
+    [{ VERCEL: " 1 ", VERCEL_ENV: "preview" }, true],
+    [{ VERCEL: "true", VERCEL_ENV: "preview" }, true],
+    [{ VERCEL: "1", VERCEL_ENV: "development" }, false],
+    [{ VERCEL: "1", VERCEL_ENV: " Development " }, false],
+  ])("SEC-02 %j gives %s", (source, expected) => {
+    expect(isVercelDeployment(source)).toBe(expected);
+  });
+});
+
+describe("a Vercel deployment must be hosted (SEC-02)", () => {
+  const onVercel = { VERCEL: "1", VERCEL_ENV: "preview" } as const;
+
+  it.each(["local", "ci"])(
+    "SEC-02 refuses APP_ENV=%s on a deployment, naming variables only",
+    (appEnv) => {
+      const error = failureOf({ ...valid, ...onVercel, APP_ENV: appEnv });
+      expect(error.variables).toEqual(["APP_ENV"]);
+      expect(error.message).toContain("APP_ENV (invalid)");
+      expect(error.message).toContain("VERCEL and VERCEL_ENV");
+      expect(error.message).not.toContain(appEnv === "ci" ? "preview" : "local");
+    },
+  );
+
+  it("SEC-02 accepts APP_ENV=local with VERCEL_ENV=development (vercel dev, vercel env pull)", () => {
+    expect(
+      parseEnv({ ...valid, VERCEL: "1", VERCEL_ENV: "development", APP_ENV: "local" }).APP_ENV,
+    ).toBe("local");
+  });
+
+  it("SEC-02 accepts APP_ENV=preview on a deployment when the key is set", () => {
+    expect(
+      parseEnv({ ...valid, ...onVercel, APP_ENV: "preview", DEV_PAGES_KEY: TEST_DEV_PAGES_KEY })
+        .APP_ENV,
+    ).toBe("preview");
+  });
+
+  it("SEC-02 still needs the key on the preview deployment", () => {
+    expect(failureOf({ ...valid, ...onVercel, APP_ENV: "preview" }).variables).toEqual([
+      "DEV_PAGES_KEY",
+    ]);
+  });
+
+  it("SEC-02 a developer machine without VERCEL is unaffected", () => {
+    expect(parseEnv({ ...valid, APP_ENV: "ci" }).APP_ENV).toBe("ci");
+  });
+
+  it.each([
+    [{ APP_ENV: "local", VERCEL: "1", VERCEL_ENV: "preview" }, true],
+    [{ APP_ENV: "ci", VERCEL: "1" }, true],
+    [{ APP_ENV: "local", VERCEL: "1", VERCEL_ENV: "development" }, false],
+    [{ APP_ENV: "local" }, false],
+    [{ APP_ENV: "preview" }, true],
+    [{}, true],
+  ])("SEC-02 the gate config for %j is hosted=%s", (source, hosted) => {
+    expect(devPagesGateConfig(source).hosted).toBe(hosted);
   });
 });

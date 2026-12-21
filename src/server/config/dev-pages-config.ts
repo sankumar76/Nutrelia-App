@@ -31,9 +31,25 @@ export function isHostedEnv(appEnv: string | undefined): boolean {
   return !relaxed;
 }
 
+/** Trimmed and lower-cased, as in `scripts/vercel-build.ts` (a local copy: `src/` never imports from `scripts/`). */
+function normalise(value: string | undefined): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
+/**
+ * True for a Vercel deployment, whatever `APP_ENV` says (NUT-98 SEC-02, architecture section 8 "Hosted
+ * signal"): `VERCEL` is set and `VERCEL_ENV` is not `development`. An unset, empty or unknown
+ * `VERCEL_ENV` counts as a deployment, which fails closed; `development` is left out because
+ * `vercel dev` and `vercel env pull` set it on a developer's machine. Pure: it reads only `source`.
+ */
+export function isVercelDeployment(source: Readonly<Record<string, string | undefined>>): boolean {
+  return normalise(source["VERCEL"]) !== "" && normalise(source["VERCEL_ENV"]) !== "development";
+}
+
 /**
  * What the gate needs, read leniently from a raw source: the key as set and whether the environment
- * is hosted. It does not validate (the server refuses to boot on an invalid environment,
+ * is hosted: by `APP_ENV`, or because this is a Vercel deployment (SEC-02), so a wrong `APP_ENV` cannot
+ * open the pages. It does not validate (the server refuses to boot on an invalid environment,
  * `instrumentation.ts`), so a request does not parse the whole schema, and it fails closed: an unknown
  * or unset `APP_ENV` is hosted (C46). The proxy passes `process.env` here, so `APP_ENV` is read
  * through the env files only.
@@ -42,5 +58,8 @@ export function devPagesGateConfig(source: Readonly<Record<string, string | unde
   readonly key: string | undefined;
   readonly hosted: boolean;
 } {
-  return { key: source["DEV_PAGES_KEY"], hosted: isHostedEnv(source["APP_ENV"]) };
+  return {
+    key: source["DEV_PAGES_KEY"],
+    hosted: isHostedEnv(source["APP_ENV"]) || isVercelDeployment(source),
+  };
 }
