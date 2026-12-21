@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../tests/support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 
 // NUT-116 AC-6 (architecture section 8, S6): the boot check refuses every SENTRY_* name except
 // SENTRY_DSN, before any Sentry file could be imported (none exists yet in this commit).
@@ -12,7 +12,7 @@ class ExitCalled extends Error {}
 
 async function loadRegister(): Promise<() => Promise<void>> {
   vi.resetModules();
-  const { register } = await import("./instrumentation");
+  const { register } = await import("../../src/instrumentation");
   return register;
 }
 

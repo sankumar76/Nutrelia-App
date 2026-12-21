@@ -52,7 +52,10 @@ describe("AC7-08 no hidden shortcut and no drag rail (UX 0.9 OQ-7)", () => {
 describe("AC8-03 the banner is decided at run time on the server", () => {
   it("has no NEXT_PUBLIC_ variable and reads APP_ENV only through env.ts", () => {
     for (const file of productCode) {
-      expect(code(file), file).not.toMatch(/NEXT_PUBLIC_/);
+      // The Sentry env check names the `NEXT_PUBLIC_SENTRY_` prefix only to refuse it (S6, NUT-116).
+      if (file !== "src/server/config/sentry-env.ts") {
+        expect(code(file), file).not.toMatch(/NEXT_PUBLIC_/);
+      }
       if (file !== "src/server/config/env.ts" && file !== "src/server/config/env-schema.ts") {
         expect(code(file), file).not.toMatch(/process\.env\.APP_ENV|process\.env\[["']APP_ENV/);
       }

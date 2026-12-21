@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("proxy: request ID (AC-1)", () => {
-  it.each(["/", "/diary/2026-11-18", "/dev/components", "/api/live", "/qa-missing"])(
+  it.each(["/", "/diary/2026-11-18", "/dev/fail", "/api/live", "/qa-missing"])(
     "gives %s a well-formed ID on the response and the forwarded request",
     (path) => {
       const response = proxy(request(path));

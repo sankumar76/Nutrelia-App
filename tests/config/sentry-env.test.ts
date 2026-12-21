@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../../tests/support/auth-secret";
-import { EnvValidationError, parseEnv } from "./env";
-import { forbiddenSentryVariables, SENTRY_DSN_NAME } from "./sentry-env";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
+import { EnvValidationError, parseEnv } from "../../src/server/config/env";
+import { forbiddenSentryVariables, SENTRY_DSN_NAME } from "../../src/server/config/sentry-env";
 
 // NUT-116 AC-6 (architecture section 8, S6): the environment cannot widen the Sentry contract.
 
