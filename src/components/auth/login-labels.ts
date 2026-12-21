@@ -8,6 +8,8 @@ import type { LoginErrorKey } from "@/lib/contracts/login";
 export interface LoginFormLabels {
   readonly identifier: { readonly label: string };
   readonly password: { readonly label: string; readonly show: string };
+  /** "All fields are required." (UX 4.5 R-1), shown once above the first field. */
+  readonly allRequired: string;
   readonly submit: string;
   readonly submitting: string;
   readonly summaryTitle: string;

@@ -88,16 +88,6 @@ export const ROUTES: readonly RouteEntry[] = [
   { name: "More", path: "/more", auth: true, mainTabOrder: ["Log out"] },
 ];
 
-/**
- * The forms with the ruled R-1 gap (UX spec 4.5, condition C58): Register and Log in do not yet
- * expose `aria-required="true"` (NUT-108) or show the "All fields are required." line (NUT-107,
- * STORY-02.12; hard limit G8). Only these paths are waived in e2e/required-fields.spec.ts. Remove a
- * path when its form is fixed (the spec fails the run until you do). Never add one: every other form
- * follows R-1 from the start. A Vitest test pins the two sets.
- */
-export const R1_ARIA_GAP_PATHS: ReadonlySet<string> = new Set(["/register", "/login"]);
-export const R1_LINE_GAP_PATHS: ReadonlySet<string> = new Set(["/register", "/login"]);
-
 type RouteRule = (route: RouteEntry) => string[];
 
 const nameProblems: RouteRule = (route) =>

@@ -24,6 +24,12 @@ interface AuthTextFieldProps<TValues extends FieldValues> {
    * message, and shows no error text of its own, so a screen reader reads the sentence once (AC-8).
    */
   readonly blockedBy?: string | undefined;
+  /**
+   * Whether the input is required: it then carries `aria-required="true"` (UX 4.5 R-1). Never the
+   * native `required`, because the forms are `noValidate` and the 4.4 messages are the only
+   * validation UI. Every field of the auth forms is required, hence the default.
+   */
+  readonly required?: boolean;
 }
 
 /**
@@ -40,6 +46,7 @@ export function AuthTextField<TValues extends FieldValues>({
   autoComplete,
   announceError,
   blockedBy,
+  required = true,
 }: AuthTextFieldProps<TValues>) {
   const inputId = useId();
   const hintId = useId();
@@ -64,6 +71,7 @@ export function AuthTextField<TValues extends FieldValues>({
               id={inputId}
               type={type}
               autoComplete={autoComplete}
+              aria-required={required ? true : undefined}
               aria-invalid={fieldState.invalid}
               aria-describedby={describedBy}
             />
