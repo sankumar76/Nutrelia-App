@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { AllFieldsRequired } from "./all-fields-required";
 import { AuthErrorSummary } from "./auth-error-summary";
 import { AuthSubmitButton } from "./auth-submit-button";
 import { AuthTextField } from "./auth-text-field";
@@ -37,6 +38,8 @@ export function LoginForm({
           id={form.lockId}
         />
       ) : null}
+
+      <AllFieldsRequired>{labels.allRequired}</AllFieldsRequired>
 
       <AuthTextField
         control={form.control}
