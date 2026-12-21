@@ -84,6 +84,7 @@
         "underAge": "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.",
         "validation": "Check the fields below and try again.",
         "conflict": "We could not create your account. Check your details and try again.",
+        "rateLimited": "Too many sign-up attempts for now. We have not created an account. Please wait a while and try again.",
         "internal": "Something went wrong on our side. Please try again in a moment."
       }
     },
@@ -111,6 +112,7 @@
         "passwordRequired": "Enter your password.",
         "validation": "Check the fields below and try again.",
         "invalidCredentials": "That ID or password is not right. Check both and try again.",
+        "rateLimited": "Too many tries. For your safety, log in is paused for 15 minutes.",
         "internal": "Something went wrong on our side. Please try again in a moment."
       }
     }

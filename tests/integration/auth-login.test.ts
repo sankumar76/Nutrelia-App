@@ -59,7 +59,10 @@ afterAll(async () => {
   await harness.stop();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  // Each test starts with an empty throttle (NUT-97): these cases fail log-ins for the same few
+  // accounts far past the limit of five in 15 minutes; the limit itself is tested in rate-limit.test.ts.
+  await database.db.authAttempt.deleteMany();
   for (const method of ["log", "info", "warn", "error"] as const) {
     vi.spyOn(console, method).mockImplementation(() => undefined);
   }

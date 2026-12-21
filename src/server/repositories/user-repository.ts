@@ -13,6 +13,22 @@ export async function usernameExists(username: string): Promise<boolean> {
   return row !== null;
 }
 
+/**
+ * The id of the account an identifier belongs to, or `undefined`: ONE read on the unique index of
+ * `username` or `email`, the same statement for known and unknown identifiers (NUT-97 AC-3, AC-4).
+ * It never hashes anything. The caller passes the lower-case form for a well-formed identifier.
+ */
+export async function findAccountId(
+  path: "email" | "username",
+  value: string,
+): Promise<string | undefined> {
+  const row = await getDb().appUser.findUnique({
+    where: path === "email" ? { email: value } : { username: value },
+    select: { id: true },
+  });
+  return row?.id;
+}
+
 /** Whether an email already has an account. `email` is stored lower-case. */
 export async function emailExists(email: string): Promise<boolean> {
   const row = await getDb().appUser.findUnique({

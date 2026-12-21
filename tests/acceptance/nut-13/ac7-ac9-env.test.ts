@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { runVercelBuild, type BuildLog, type BuildStep } from "../../../scripts/vercel-build";
 import { EnvValidationError, parseEnv } from "../../../src/server/config/env-schema";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import { readText } from "../../support/files";
 
 // NUT-13 QA acceptance for AC-7 (boot validation by transport) and AC-9 (APP_ENV refusal),
@@ -12,6 +12,7 @@ const DB = {
   DATABASE_URL_UNPOOLED: "postgresql://u:p@localhost:5432/db",
   // Required since STORY-02.01; the NUT-13 cases are about the other variables.
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
 };
 const KEY = ["FAKE", "KEY", "NOT", "REAL", "0000"].join("_");
 const FROM = "Nutrelia <noreply@example.test>";

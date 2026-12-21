@@ -5,24 +5,27 @@ import messages from "@/messages/en.json";
 // and the redirect on success. The service is stubbed here; the real one runs in
 // tests/integration/auth-register.test.ts.
 
-const { redirect, registerUser, loginUser, logoutUser } = vi.hoisted(() => ({
+const { redirect, registerUser, loginUser, logoutUser, readClientIp } = vi.hoisted(() => ({
   redirect: vi.fn((): never => {
     throw new Error("NEXT_REDIRECT");
   }),
   registerUser: vi.fn(),
   loginUser: vi.fn(),
   logoutUser: vi.fn(),
+  readClientIp: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next-intl/server", async () =>
   (await import("../../tests/support/intl")).intlServerMock(),
 );
+vi.mock("@/server/rate-limit/request-ip", () => ({ readClientIp }));
 vi.mock("@/server/services/auth-service", () => ({ registerUser }));
 vi.mock("@/server/services/login-service", () => ({ loginUser, logoutUser }));
 
 const { registerAction, loginAction, logoutAction } = await import("./auth");
 const errors = messages.Auth.register.errors;
+const CLIENT = { clientIp: "203.0.113.5" };
 
 // Synthetic dates only. The server clock is faked: 06:00 UTC on 18 Dec 2026 is 11:30 IST the same day.
 const NOW = "2026-12-18T06:00:00.000Z";
@@ -41,6 +44,8 @@ beforeEach(() => {
   registerUser.mockReset();
   loginUser.mockReset();
   logoutUser.mockReset();
+  readClientIp.mockReset();
+  readClientIp.mockResolvedValue(CLIENT.clientIp);
 });
 
 afterEach(() => {
@@ -52,7 +57,7 @@ describe("registerAction", () => {
     registerUser.mockResolvedValue({ ok: true });
     await expect(registerAction(VALID)).rejects.toThrow("NEXT_REDIRECT");
     expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
-    expect(registerUser).toHaveBeenCalledExactlyOnceWith(VALID, TODAY);
+    expect(registerUser).toHaveBeenCalledExactlyOnceWith(VALID, TODAY, CLIENT);
   });
 
   it("hands the service only the four known fields and the server's date, whatever else was sent (AC-7)", async () => {
@@ -60,7 +65,7 @@ describe("registerAction", () => {
     await expect(
       registerAction({ ...VALID, role: "ADMIN", emailVerified: true, status: "DEACTIVATED" }),
     ).rejects.toThrow("NEXT_REDIRECT");
-    expect(registerUser).toHaveBeenCalledExactlyOnceWith(VALID, TODAY);
+    expect(registerUser).toHaveBeenCalledExactlyOnceWith(VALID, TODAY, CLIENT);
   });
 
   it("answers invalid input with VALIDATION 400 and the text of each field's first message (AC-7)", async () => {
@@ -153,6 +158,43 @@ describe("registerAction", () => {
 
 // NUT-19: the 18+ gate at the action (AC-2 to AC-7). The block is decided before the schema, before
 // any lookup and before the service; the service is stubbed, so "not called" proves no write.
+describe("registerAction: the sign-up throttle (NUT-97 AC-9, AC-15, AC-18 d)", () => {
+  it("answers a refused sign-up with RATE_LIMITED, the final text and the fixed retryAfter 3600", async () => {
+    registerUser.mockResolvedValue({ ok: false, failure: "rate_limited" });
+    const result = await registerAction(VALID);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "RATE_LIMITED", message: errors.rateLimited, retryAfter: 3600 },
+    });
+    expect(errors.rateLimited).toBe(
+      "Too many sign-up attempts for now. We have not created an account. Please wait a while and try again.",
+    );
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("carries no field error, no email and no User ID in the refusal (AC-15)", async () => {
+    registerUser.mockResolvedValue({ ok: false, failure: "rate_limited" });
+    const result = await registerAction(VALID);
+    expect(result.ok ? {} : result.error).not.toHaveProperty("fieldErrors");
+    for (const secret of [VALID.email, VALID.username, VALID.password]) {
+      expect(JSON.stringify(result)).not.toContain(secret);
+    }
+  });
+
+  it("does not read the client address or call the service for input that fails validation (AC-14)", async () => {
+    await registerAction({ ...VALID, email: "nope" });
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
+  it("no other result carries a retryAfter (AC-18 d)", async () => {
+    for (const failure of ["password_common", "username_taken", "account_conflict", "internal"]) {
+      registerUser.mockResolvedValue({ ok: false, failure });
+      const result = await registerAction(VALID);
+      expect(result.ok ? {} : result.error).not.toHaveProperty("retryAfter");
+    }
+  });
+});
+
 describe("registerAction: the 18+ gate (NUT-19)", () => {
   const block = errors.underAge;
   const blocked = {
@@ -270,6 +312,7 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
     expect(registerUser).toHaveBeenCalledExactlyOnceWith(
       { ...VALID, dateOfBirth: "2008-12-18" },
       "2026-12-18",
+      CLIENT,
     );
     vi.setSystemTime(new Date("2026-12-17T18:29:00.000Z"));
     registerUser.mockClear();
@@ -296,7 +339,7 @@ describe("loginAction", () => {
     loginUser.mockResolvedValue({ ok: true });
     await expect(loginAction(LOGIN)).rejects.toThrow("NEXT_REDIRECT");
     expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary/2026-11-18");
-    expect(loginUser).toHaveBeenCalledExactlyOnceWith(LOGIN);
+    expect(loginUser).toHaveBeenCalledExactlyOnceWith(LOGIN, CLIENT);
   });
 
   it("trims the identifier and never the password (AC-1)", async () => {
@@ -304,10 +347,10 @@ describe("loginAction", () => {
     await expect(
       loginAction({ identifier: "  sankumar ", password: " Tr0ub4dor " }),
     ).rejects.toThrow("NEXT_REDIRECT");
-    expect(loginUser).toHaveBeenCalledExactlyOnceWith({
-      identifier: "sankumar",
-      password: " Tr0ub4dor ",
-    });
+    expect(loginUser).toHaveBeenCalledExactlyOnceWith(
+      { identifier: "sankumar", password: " Tr0ub4dor " },
+      CLIENT,
+    );
   });
 
   it("follows a same-site next path (AC-1)", async () => {
@@ -372,6 +415,28 @@ describe("loginAction", () => {
     );
     if (!result.ok) expect(result.error).not.toHaveProperty("fieldErrors");
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("a throttled attempt is RATE_LIMITED with the lock text and the fixed retryAfter 900 (AC-1, AC-8)", async () => {
+    loginUser.mockResolvedValue({ ok: false, failure: "rate_limited" });
+    const result = await loginAction(LOGIN);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "RATE_LIMITED", message: loginErrors.rateLimited, retryAfter: 900 },
+    });
+    expect(loginErrors.rateLimited).toBe(
+      "Too many tries. For your safety, log in is paused for 15 minutes.",
+    );
+    expect(redirect).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain(LOGIN.identifier);
+  });
+
+  it("the other refusals carry no retryAfter (AC-18 d)", async () => {
+    for (const failure of ["invalid_credentials", "internal"]) {
+      loginUser.mockResolvedValue({ ok: false, failure });
+      const result = await loginAction(LOGIN);
+      expect(result.ok ? {} : result.error).not.toHaveProperty("retryAfter");
+    }
   });
 
   it("a real failure is INTERNAL with its own text and reveals nothing (AC-3)", async () => {

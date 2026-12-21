@@ -7,7 +7,8 @@ import type { Result, ResultError } from "@/lib/result";
 // credentials (log-in AC-3), UX 4.4 (500). The caller names its own fields.
 
 /** What the error summary is saying: a list of field messages, or one form-level message. */
-export type Summary = "fields" | "conflict" | "underage" | "credentials" | "internal";
+export type Summary =
+  "fields" | "conflict" | "underage" | "credentials" | "rateLimited" | "internal";
 
 /** One call of the action, settled: its `Result`, or what it threw (a network failure, a redirect). */
 export type Settled = { readonly result: Result<unknown> } | { readonly thrown: unknown };
@@ -32,6 +33,8 @@ export type Outcome<Field extends string> =
   | { readonly kind: "underage" }
   /** The log-in refusal: one message for every wrong ID, wrong password and malformed value. */
   | { readonly kind: "credentials" }
+  /** The throttle refused the attempt (AUTH-06): one message, the same for every key that tripped. */
+  | { readonly kind: "rateLimited" }
   | { readonly kind: "internal" };
 
 /** Awaits the action and keeps what it threw: a rejection must not escape the submit handler. */
@@ -81,6 +84,9 @@ function refusalOutcome<Field extends string>(
   underAge: string | undefined,
 ): Outcome<Field> {
   if (error.code === "CONFLICT") return { kind: "conflict" };
+  // Only our own result counts: a 429 from anywhere else never reaches here as a `Result`, it is a
+  // thrown error and shows the server-failure text (UX 4.7.2).
+  if (error.code === "RATE_LIMITED") return { kind: "rateLimited" };
   if (error.code === credentialsCode) return { kind: "credentials" };
   if (error.code !== "VALIDATION" || error.fieldErrors === undefined) return { kind: "internal" };
   if (underAge !== undefined && error.fieldErrors["dateOfBirth"]?.[0] === underAge) {
@@ -115,11 +121,15 @@ export function isSummaryVisible(summary: Summary | null, itemCount: number): bo
   return summary !== "fields" || itemCount > 0;
 }
 
-/** Where focus goes after a refusal (UX 4.4); `null` means leave it where it is. */
+/**
+ * Where focus goes after a refusal (UX 4.4); `null` means leave it where it is. The log-in form
+ * handles its own locked state (UX 4.7.2) and does not ask for a target then.
+ */
 export type FocusTarget = "summary" | "submit" | null;
 
 /**
- * A conflict or the 18+ block moves focus to the summary and a server failure to the submit button. Both wait until
+ * A conflict or the 18+ block moves focus to the summary; a server failure and a sign-up refusal by
+ * the throttle move it to the submit button (UX 4.7.2). All wait until
  * submitting has ended: the button is disabled while sending (a disabled button cannot take focus,
  * QLT-02), and `isSubmitting` turns true before `summary` is cleared, so on a retry the old
  * summary must not take focus back while the new request runs (QLT-11).
@@ -127,5 +137,5 @@ export type FocusTarget = "summary" | "submit" | null;
 export function focusTargetFor(summary: Summary | null, submitting: boolean): FocusTarget {
   if (submitting) return null;
   if (summary === "conflict" || summary === "underage") return "summary";
-  return summary === "internal" ? "submit" : null;
+  return summary === "internal" || summary === "rateLimited" ? "submit" : null;
 }

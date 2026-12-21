@@ -16,6 +16,19 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 /** Field name to the message keys explaining what is wrong with that field. */
 export type FieldErrors = Readonly<Record<string, readonly string[]>>;
 
+/**
+ * The optional parts of a failed result (architecture section 6, "Setting the optional fields"):
+ * one object, so a new part never adds a positional parameter. `reason` joins in C57 (NUT-119);
+ * `requestId` is added at the action boundary, never by a service.
+ */
+export interface ErrorDetails {
+  readonly fieldErrors?: FieldErrors;
+  /** Whole seconds until the caller may retry; set with `RATE_LIMITED` only. */
+  readonly retryAfter?: number;
+  /** Request ID to quote to support; set with `INTERNAL`. */
+  readonly requestId?: string;
+}
+
 const HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
   VALIDATION: 400,
   UNAUTHENTICATED: 401,
@@ -40,12 +53,16 @@ export function httpStatusFor(code: ErrorCode): number {
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly fieldErrors: FieldErrors | undefined;
+  readonly retryAfter: number | undefined;
+  readonly requestId: string | undefined;
 
-  constructor(code: ErrorCode, message: string, fieldErrors?: FieldErrors) {
+  constructor(code: ErrorCode, message: string, details: ErrorDetails = {}) {
     super(message);
     this.name = "AppError";
     this.code = code;
-    this.fieldErrors = fieldErrors;
+    this.fieldErrors = details.fieldErrors;
+    this.retryAfter = details.retryAfter;
+    this.requestId = details.requestId;
   }
 }
 

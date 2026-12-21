@@ -191,7 +191,8 @@ describe("AC-2: a User ID is taken whatever its case", () => {
   });
 
   it("gives one account and clean refusals when case variants arrive together", async () => {
-    const variants = Array.from({ length: 10 }, (_, index) =>
+    // Five, not ten: the sign-up throttle (NUT-97) answers a sixth attempt on one User ID within the hour.
+    const variants = Array.from({ length: 5 }, (_, index) =>
       "RaceName"
         .split("")
         .map((letter, position) =>

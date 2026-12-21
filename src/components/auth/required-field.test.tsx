@@ -32,7 +32,7 @@ function TextHarness({
   );
 }
 
-function PasswordHarness({ required }: RequiredProp) {
+function PasswordHarness({ required, lockedBy }: RequiredProp & { readonly lockedBy?: string }) {
   const { control } = useForm<Values>({ defaultValues: { field: "" } });
   return (
     <PasswordField
@@ -43,6 +43,7 @@ function PasswordHarness({ required }: RequiredProp) {
       autoComplete="current-password"
       announceError
       {...(required === undefined ? undefined : { required })}
+      {...(lockedBy === undefined ? undefined : { lockedBy })}
     />
   );
 }
@@ -111,6 +112,13 @@ describe("PasswordField required convention (AC-1, AC-2)", () => {
       expect(button).toContain('aria-label="Show password"');
       expect(button).not.toMatch(/aria-required|\srequired(=|\s|>)/i);
     }
+  });
+
+  it("keeps aria-required on the natively disabled input while the log-in is locked", () => {
+    const html = renderToStaticMarkup(<PasswordHarness lockedBy="lock-alert" />);
+    expect(inputOf(html)).toMatch(/\sdisabled(=|\s|>)/);
+    expect(inputOf(html)).toContain('aria-required="true"');
+    expect(/<button[^>]*>/.exec(html)?.[0]).not.toContain("aria-required");
   });
 
   it("exactly one element in the field carries aria-required", () => {

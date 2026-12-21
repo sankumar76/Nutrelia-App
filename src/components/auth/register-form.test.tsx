@@ -45,6 +45,7 @@ const labels: RegisterFormLabels = {
   },
   underAge: t.errors.underAge,
   validation: t.errors.validation,
+  rateLimited: t.errors.rateLimited,
   conflict: t.errors.conflict,
   internal: t.errors.internal,
 };

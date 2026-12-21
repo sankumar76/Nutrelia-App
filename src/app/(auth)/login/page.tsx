@@ -36,6 +36,7 @@ async function loadLabels(): Promise<LoginFormLabels> {
     summaryTitle: t("summaryTitle"),
     errors,
     invalidCredentials: t("errors.invalidCredentials"),
+    rateLimited: t("errors.rateLimited"),
     internal: t("errors.internal"),
   };
 }
@@ -43,8 +44,8 @@ async function loadLabels(): Promise<LoginFormLabels> {
 /**
  * SCR-04 Log in (AUTH-10, AUTH-11). A signed-in visitor is sent on before any form renders: to the
  * safe `next` if there is one, else to the Diary (UX section 4.4). A cookie whose session no longer
- * exists counts as signed out and sees the form. There is no "Keep me signed in", no locked state
- * and no "Forgot password" link yet (AUTH-07, AUTH-06, AUTH-04).
+ * exists counts as signed out and sees the form. There is no "Keep me signed in" and no "Forgot
+ * password" link yet (AUTH-07, AUTH-04); the locked state (AUTH-06) is in the form.
  */
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next: rawNext } = await searchParams;
