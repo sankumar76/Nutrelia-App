@@ -195,6 +195,28 @@ describe("isSyntheticRecipient (AC-1)", () => {
     expect(isSyntheticRecipient(`complained+${"x".repeat(54)}@resend.dev`)).toBe(false);
   });
 
+  describe("the 254-character address limit (architecture 'Sink label rule', PO ruling 15534)", () => {
+    // 64-character local part + "@" + a domain of 63-character labels ending in example.com.
+    const ofLength = (total: number): string => {
+      const filler = total - (64 + 1 + 63 + 1 + 63 + 1 + "example.com".length + 1);
+      return `${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(filler)}.example.com`;
+    };
+
+    it("AC-1 accepts an address of exactly 254 characters and refuses 255", () => {
+      expect(ofLength(254)).toHaveLength(254);
+      expect(ofLength(255)).toHaveLength(255);
+      expect(isSyntheticRecipient(ofLength(254))).toBe(true);
+      expect(isSyntheticRecipient(ofLength(255))).toBe(false);
+    });
+
+    it("AC-1 applies the same cap to the sink check", () => {
+      // A sink address is at most 75 characters, so the cap cannot bind it; the long form is refused.
+      expect(isResendTestSink(`delivered+${"x".repeat(54)}@resend.dev`)).toBe(true);
+      expect(isResendTestSink(`delivered+${"x".repeat(300)}@resend.dev`)).toBe(false);
+      expect(isResendTestSink(ofLength(254))).toBe(false);
+    });
+  });
+
   it.each([undefined, null, 42, {}, [], Symbol("a"), true, () => "a@example.com"])(
     "AC-1 returns false for non-string input and never throws (%s)",
     (input) => {

@@ -51,6 +51,8 @@ const SINK_LOCAL_PATTERN =
   /^(?:delivered|bounced|complained|suppressed)(?:\+[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*)?$/;
 /** RFC 5321 section 4.5.3.1.1: the most characters a local part may hold. */
 const MAX_LOCAL_PART_LENGTH = 64;
+/** RFC 5321 section 4.5.3.1.3 (as corrected in errata): the most characters an address may hold. */
+const MAX_ADDRESS_LENGTH = 254;
 /**
  * Every character must be visible ASCII. This refuses whitespace and control characters (the
  * predicate does not trim), and it must run before the lower-casing because `toLowerCase` maps
@@ -70,7 +72,8 @@ function splitAddress(address: string): { local: string; domain: string } | unde
 
 /** The address as a lower-cased local part and a domain of valid labels, or `undefined`. */
 function parseAddress(input: unknown): { local: string; domain: string } | undefined {
-  if (typeof input !== "string" || !VISIBLE_ASCII.test(input)) return undefined;
+  if (typeof input !== "string" || input.length > MAX_ADDRESS_LENGTH) return undefined;
+  if (!VISIBLE_ASCII.test(input)) return undefined;
   const parts = splitAddress(input.toLowerCase());
   if (parts === undefined) return undefined;
   // A trailing dot, a leading dot or an empty label gives an empty string here: fail closed.
