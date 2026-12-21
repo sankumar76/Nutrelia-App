@@ -37,7 +37,8 @@ test.beforeAll(async () => {
   ]);
 });
 test.afterAll(async () => {
-  server.stop();
+  // On an engine the file skips, beforeAll never ran, so there is nothing to stop.
+  (server as VariantServer | undefined)?.stop();
   await clearOutbox();
 });
 
