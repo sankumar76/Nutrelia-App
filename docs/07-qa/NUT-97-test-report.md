@@ -115,9 +115,9 @@ Counts: Sev-1 0, Sev-2 1, Sev-3 2, Sev-4 0. Files in `docs/07-qa/defects/DEF-030
 
 ---
 
-## Round 2 (paused; results so far)
+## Round 2 (complete)
 
-Status: PAUSED by the orchestrator on the user's instruction before the last legs. Recommendation: **ACCEPT, conditional**. All 20 ACs and the three round 1 defects are verified on the engines run so far, but the full default-run e2e suite on Firefox and WebKit at the final head (D-022 (1)) has not been run yet. Master's G7 needs those two legs before ACCEPT stands.
+Status: COMPLETE. Recommendation: **ACCEPT**. All 20 ACs and the three round 1 defects are verified, and the full default-run e2e suite has now run on all three engines at the final head `52cdd01` (D-022 (1)): Chromium via CI, Firefox and WebKit locally, 0 failures on every engine. No open Sev-1 to Sev-4 defect.
 
 Heads: developer 075bebe (round 1 fixes), then 7d553f2 (fixes 21 to 25) merged with master 3def068 as ab95635. QA head cee6011 (adds test changes only; src, config and migrations equal ab95635).
 CI on my final head cee6011: run 49810469760, success (security, quality, e2e chromium 1/2 and 2/2). That run is the Chromium leg of the full suite. Earlier runs: 49741197491 on ab95635 and 49765857478 on dd329e7, both success.
@@ -163,14 +163,21 @@ AC-20 (NUT-149 migration present, no conflict): met. The profile migration (2026
 | Chromium | nut-97 specs (login-lockout, qa-login-locked, qa-signup-refused, qa-a11y, qa-direct-routes) | dd329e7 | 47 of 47 pass, 2.2 min |
 | Chromium | all default-run e2e files | cee6011 | CI run 49810469760, success |
 | Firefox | nut-97 specs | dd329e7 | 33 passed, 14 skipped (the designed Chromium-only database and HTTP checks), 0 failed, 6.5 min |
-| Firefox | all other default-run e2e files | - | NOT RUN at this head (round 1 full run was at src 502cd42: 1077 passed, 4 failed = 2 DEF-031 and 2 known DEF-023 timeouts) |
+| Firefox | **full default-run suite, all 1284 tests** (`E2E_ALL_BROWSERS=true`, `--project=firefox`) | 52cdd01 | **1094 passed, 190 skipped, 0 failed**, exit 0, 52.2 min (log `qa97-r4-e2e-firefox-full.log`). The `nut-14-design-tokens:352` gallery axe test that timed out in an aborted earlier attempt passed here; no rerun was needed |
 | WebKit | nut-97 specs | dd329e7 | 32 passed, 14 skipped, 1 failed: AC19-04 (test defect, see below), 4.4 min |
 | WebKit | nut-97-qa-login-locked after the test fix | cee6011 | 5 passed, 3 skipped, 1.2 min |
-| WebKit | all other default-run e2e files | - | NOT RUN at this head (round 1 full run was at src 502cd42: 1057 passed, 2 failed = DEF-031) |
+| WebKit | **full default-run suite, all 1284 tests** (`--project=webkit`) | 52cdd01 | **1063 passed, 221 skipped, 0 failed**, exit 0, 39.4 min (log `qa97-r4-e2e-webkit-full.log`) |
 
 WebKit AC19-04: first result was a failure. After Log in the second Tab on WebKit leaves the page (BODY), because WebKit does not Tab to links by default (the repository already skips for this reason in nut-15-app-shell-pages). It is a defect in my own test, not in the product: the round 1 expected-failure marker had hidden it. I changed the test (cee6011) to compare only the first stop on WebKit (the second Tab leaving the page is the no-trap proof) and kept both stops on Chromium and Firefox. Re-run alone on WebKit: pass.
 
-### Remaining before ACCEPT stands
+Notes on the full runs at `52cdd01` (source, config and migrations equal `cee6011`; the only commit since is this report):
 
-1. Full default-run e2e on Firefox and WebKit at the final head (D-022 (1)), one locked run per engine, 2 workers.
-2. Close NUT-168/169/170 and #107/#108/#109; post the Jira and PR comments (cite the CI run on the final head).
+- Chromium leg: GitHub Actions run 49823983772 on the PR head `52cdd01`: security, quality, e2e chromium 1/2 and 2/2, all pass.
+- Firefox and WebKit each show the same 6 cases marked with a cross by the list reporter. They are pre-existing `test.fail` expected-failure markers of other stories, counted as passed by Playwright and not NUT-97: `nut-14-qa-toast:336` (DEF-005), `nut-15-qa-no-sideways-scroll:77` (AC10-04), and `required-fields.spec.ts:38` and `:47` for Register and Log in (R-1). None of the NUT-97 markers remain; DEF-030/031/032 cases pass as normal tests.
+- Skips are the designed per-engine skips (Chromium-only database and HTTP checks, WebKit link-Tab cases).
+- An earlier Firefox attempt (`qa97-r3-e2e-firefox-full.log`) was stopped on purpose by the orchestrator at about test 170 of 1284 on a low-memory pause on 2026-12-17. It produced no summary and does not count; the run above is a complete rerun from scratch.
+- Machine: runs were one at a time under the team lock, 2 workers, retries 0, scratch database `nutrelia_e2e_nut97`, port 3197, APP_ENV `ci`.
+
+### Final verdict
+
+**ACCEPT.** 20 of 20 ACs pass; DEF-030, DEF-031 and DEF-032 fixed and verified (Jira NUT-168/169/170, GitHub #107/#108/#109 closed); unit regression 4776 passed, 0 failed (cee6011); full e2e Chromium (CI), Firefox 1094 passed / 0 failed and WebKit 1063 passed / 0 failed at `52cdd01`. Open defects: Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 0. Residual risks stay as in section 9 (Vercel preview checks only the delivery lead can run).
