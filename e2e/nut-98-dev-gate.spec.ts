@@ -23,8 +23,9 @@ test.beforeAll(async () => {
     DEV_PAGES_KEY: E2E_DEV_PAGES_KEY,
   });
 });
-test.afterAll(() => {
-  server.stop();
+test.afterAll(({ browserName }) => {
+  // Other engines skip the whole file, so beforeAll never started a server (DEF-041).
+  if (browserName === "chromium") server.stop();
 });
 
 // The paths the spec asks for: each route as listed, plus the spellings of the first one that the
