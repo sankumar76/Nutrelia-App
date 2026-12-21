@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../../tests/support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../../tests/support/auth-secret";
 import { EnvValidationError, parseEnv } from "./env";
 
 const databaseUrls = {
@@ -294,7 +298,9 @@ describe("APP_ENV is required whatever the transport (NUT-13 AC-9)", () => {
   );
 
   it.each(["local", "ci", "preview"])("AC-9 accepts APP_ENV %s", (value) => {
-    expect(parseEnv({ ...resend, APP_ENV: value }).APP_ENV).toBe(value);
+    expect(parseEnv({ ...resend, APP_ENV: value, DEV_PAGES_KEY: TEST_DEV_PAGES_KEY }).APP_ENV).toBe(
+      value,
+    );
   });
 
   it("AC-9 reports every fault at once, APP_ENV first, with no values", () => {
@@ -307,5 +313,65 @@ describe("APP_ENV is required whatever the transport (NUT-13 AC-9)", () => {
     });
     expect(error.variables).toEqual(["APP_ENV", "RESEND_API_KEY", "EMAIL_FROM"]);
     expect(error.message).not.toContain("SENTINEL");
+  });
+});
+
+// NUT-98 AC-6 (C46): the key that opens /dev/* on a hosted environment. The gate itself is tested
+// in src/lib/dev-pages-gate.test.ts and the e2e specs; this is the schema half.
+describe("DEV_PAGES_KEY (NUT-98 AC-6)", () => {
+  const preview = { ...valid, APP_ENV: "preview" };
+
+  it("AC-6 is required on the preview and the error names the variable only", () => {
+    const error = failureOf(preview);
+    expect(error.variables).toEqual(["DEV_PAGES_KEY"]);
+    expect(error.message).toContain("DEV_PAGES_KEY (missing)");
+  });
+
+  it.each(["", "   ", "\t\n"])(
+    "AC-6 counts a blank key (%j) as missing on the preview",
+    (blank) => {
+      const error = failureOf({ ...preview, DEV_PAGES_KEY: blank });
+      expect(error.message).toContain("DEV_PAGES_KEY (missing)");
+    },
+  );
+
+  it.each(["local", "ci"])("AC-6 is optional on %s, and absent stays absent", (appEnv) => {
+    const env = parseEnv({ ...valid, APP_ENV: appEnv });
+    expect(env.DEV_PAGES_KEY).toBeUndefined();
+    expect(Object.hasOwn(env, "DEV_PAGES_KEY")).toBe(false);
+  });
+
+  it.each([
+    ["42 characters", "k".repeat(42), false],
+    ["43 characters", "k".repeat(43), true],
+    ["44 characters", "k".repeat(44), true],
+    ["10,000 characters", "k".repeat(10_000), true],
+  ])("AC-6 on the preview a key of %s is valid=%s", (_label, key, valid43) => {
+    if (valid43) {
+      expect(parseEnv({ ...preview, DEV_PAGES_KEY: key }).DEV_PAGES_KEY).toBe(key);
+    } else {
+      expect(failureOf({ ...preview, DEV_PAGES_KEY: key }).message).toContain(
+        "DEV_PAGES_KEY (invalid)",
+      );
+    }
+  });
+
+  it.each(["local", "ci"])("AC-6 a key that is set on %s follows the same minimum", (appEnv) => {
+    expect(failureOf({ ...valid, APP_ENV: appEnv, DEV_PAGES_KEY: "short" }).message).toContain(
+      "DEV_PAGES_KEY (invalid)",
+    );
+    expect(
+      parseEnv({ ...valid, APP_ENV: appEnv, DEV_PAGES_KEY: TEST_DEV_PAGES_KEY }),
+    ).toMatchObject({
+      DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
+    });
+  });
+
+  it("AC-6 never prints the key, valid or not, in an error", () => {
+    const sentinel = "SENTINEL_DEV_KEY_7f3a";
+    const error = failureOf({ ...preview, DEV_PAGES_KEY: sentinel });
+    expect(error.message).not.toContain(sentinel);
+    const other = failureOf({ ...preview, DEV_PAGES_KEY: TEST_DEV_PAGES_KEY, DATABASE_URL: "x" });
+    expect(other.message).not.toContain(TEST_DEV_PAGES_KEY);
   });
 });

@@ -18,11 +18,12 @@ const HOSTED: Readonly<Record<AppEnv, boolean>> = { local: false, ci: false, pre
 
 /**
  * True for an environment other people can reach; see `HOSTED`. It fails closed: a value that is not
- * in the map (a new environment added without being classified, or a cast) counts as hosted, so the
- * throttle keeps its strict rules (NUT-97 SEC-09).
+ * in the map (a new environment added without being classified, a cast, or an unset variable) counts
+ * as hosted, so the throttle keeps its strict rules (NUT-97 SEC-09) and the `/dev/*` gate stays shut
+ * (C46). It takes the raw string, because `src/proxy.ts` reads `process.env` without parsing it.
  */
-export function isHostedEnv(appEnv: AppEnv): boolean {
-  const relaxed = Object.hasOwn(HOSTED, appEnv) && !HOSTED[appEnv];
+export function isHostedEnv(appEnv: string | undefined): boolean {
+  const relaxed = Object.entries(HOSTED).some(([name, hosted]) => name === appEnv && !hosted);
   return !relaxed;
 }
 
@@ -53,6 +54,13 @@ function isStrongSecret(value: string): boolean {
 
 /** The rule a refinement of the base object reports, so the error can say which two names clash. */
 const KEY_SEPARATION_RULE = "key-separation";
+
+/**
+ * Shortest `DEV_PAGES_KEY`: 43 characters, the length of 32 random bytes in base64 (C46,
+ * architecture section 8 "Developer pages"; generate with `openssl rand -base64 32`). The schema
+ * checks the length only, not the entropy.
+ */
+export const MIN_DEV_PAGES_KEY_LENGTH = 43;
 
 /**
  * Longest `EMAIL_FROM` value: the 254-character address limit of RFC 5321 plus room for a display
@@ -99,11 +107,21 @@ const envSchema = z
     RATE_LIMIT_HMAC_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH).refine(isStrongSecret),
     // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
     // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
+    /**
+     * The HTTP Basic password for every `/dev/*` route (C46). Required when `APP_ENV=preview` (see the
+     * refinement below), optional on `local` and `ci`, where an unset key leaves the gate off. Never
+     * logged, printed or echoed in an error.
+     */
+    DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH).optional(),
     VERCEL_URL: z.string().optional(),
     VERCEL_BRANCH_URL: z.string().optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   })
   .superRefine((env, context) => {
+    // The preview is reachable by other people: without the key `/dev/*` would be open (C46).
+    if (env.APP_ENV === "preview" && env.DEV_PAGES_KEY === undefined) {
+      context.addIssue({ code: "custom", path: ["DEV_PAGES_KEY"] });
+    }
     if (env.RATE_LIMIT_HMAC_SECRET !== env.BETTER_AUTH_SECRET) return;
     // One issue per variable, so both names are reported; no value is ever part of the issue.
     for (const name of ["BETTER_AUTH_SECRET", "RATE_LIMIT_HMAC_SECRET"]) {
@@ -122,7 +140,10 @@ const resendSchema = z.object({
 });
 
 /** Variables whose blank value (spaces only) is reported as missing, like an empty one. */
-const BLANK_IS_MISSING: ReadonlySet<string> = new Set(Object.keys(resendSchema.shape));
+const BLANK_IS_MISSING: ReadonlySet<string> = new Set([
+  ...Object.keys(resendSchema.shape),
+  "DEV_PAGES_KEY",
+]);
 
 type BaseEnv = z.infer<typeof envSchema>;
 
