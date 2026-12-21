@@ -1,5 +1,7 @@
 import "server-only";
 import { ok } from "@/lib/result";
+import { logError, logWarn } from "@/server/log/log-event";
+import { OPS_EVENTS } from "@/server/log/ops-events";
 import { sendFailed, type EmailSender, type OutboxStore, type SendResult } from "./email-sender";
 
 /** Test transport: writes one outbox row and sends nothing (AC-1). */
@@ -10,8 +12,8 @@ export function createOutboxAdapter(store: OutboxStore): EmailSender {
         await store.add(message);
         return ok(null);
       } catch {
-        // The cause can carry the address or a connection string: log a static line only.
-        console.error("email: outbox write failed");
+        // The cause can carry the address or a connection string: log a fixed event name only.
+        logError(OPS_EVENTS.EMAIL_OUTBOX_WRITE_FAILED);
         return sendFailed();
       }
     },
@@ -30,7 +32,7 @@ export function withOutboxCopy(transport: EmailSender, store: OutboxStore): Emai
       try {
         await store.add(message);
       } catch {
-        console.error("email: preview outbox copy failed");
+        logWarn(OPS_EVENTS.EMAIL_OUTBOX_COPY_FAILED);
       }
       return result;
     },

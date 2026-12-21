@@ -37,6 +37,3 @@ export const AUTH_EVENTS = {
   /** warn, no fields: a request has no `IP` key (the emission is built by NUT-118). */
   THROTTLE_IP_FALLBACK: "auth.throttle.ip_fallback",
 } as const;
-
-/** One of the auth event names. */
-export type AuthEvent = (typeof AUTH_EVENTS)[keyof typeof AUTH_EVENTS];

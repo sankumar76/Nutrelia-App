@@ -21,15 +21,32 @@ export interface LogFields {
 }
 
 /**
- * One single-line JSON object. While a request is being served (`withRequestContext`) the line
- * also carries its `requestId` (NFR-13). The ID is added last, so no caller field can replace it.
+ * The names `line` copies from the caller's fields. The compiler checks `LogFields` only on fresh
+ * object literals, so a variable, a spread (`{ code, ...error.meta }`) or a cast could carry an
+ * unlisted key; copying by name is the run-time filter (NUT-116 AC-2, QLT-04).
+ */
+const LOG_FIELD_NAMES = [
+  "code",
+  "reason",
+  "status",
+  "key_type",
+] as const satisfies readonly (keyof LogFields)[];
+
+/**
+ * One single-line JSON object built from the known field names only, so a smuggled key (an email,
+ * a forged `event`, `level` or `requestId`) is dropped. While a request is being served
+ * (`withRequestContext`) the line also carries its `requestId` (NFR-13), added last.
  */
 function line(level: string, event: string, fields: LogFields): string {
+  const kept: Record<string, unknown> = {};
+  for (const name of LOG_FIELD_NAMES) {
+    if (fields[name] !== undefined) kept[name] = fields[name];
+  }
   const requestId = currentRequestId();
   return JSON.stringify({
     level,
     event,
-    ...fields,
+    ...kept,
     ...(requestId === undefined ? {} : { requestId }),
   });
 }

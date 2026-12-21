@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { runWithRequestId } from "@/server/log/request-context";
 import type { EmailMessage } from "./email-sender";
 import { createResendAdapter, type ResendClient } from "./resend-adapter";
 
@@ -327,5 +328,49 @@ describe("Resend adapter failures (AC-6)", () => {
     const adapter = create({ apiKey: "k", from: FROM });
     expect((await adapter.send(message)).ok).toBe(false);
     expect((await adapter.send(message)).ok).toBe(true);
+  });
+});
+
+// NUT-116 AC-1 (b): the adapter logs through the structured logger, so each line is one JSON object
+// with a fixed event name, the provider's HTTP status only, and inside a request the request ID.
+describe("Resend adapter log lines (AC-1 (b))", () => {
+  const REQUEST_ID = "forwarded-request-0001";
+  const lineFor = (fields: Record<string, unknown>) =>
+    JSON.stringify({ level: "error", ...fields, requestId: REQUEST_ID });
+
+  it("a provider rejection is one JSON line with the event, the status and the request ID", async () => {
+    await runWithRequestId(REQUEST_ID, () =>
+      sender(stubClient(() => Promise.resolve(apiError(500)))).send(message),
+    );
+    expect(consoleError.mock.calls).toEqual([
+      [lineFor({ event: "email.provider.rejected", status: 500 })],
+    ]);
+  });
+
+  it("a 429 keeps its status in the line", async () => {
+    await runWithRequestId(REQUEST_ID, () =>
+      sender(stubClient(() => Promise.resolve(apiError(429, { "retry-after": "5" })))).send(
+        message,
+      ),
+    );
+    expect(consoleError.mock.calls).toEqual([
+      [lineFor({ event: "email.provider.rejected", status: 429 })],
+    ]);
+  });
+
+  it("a rejection with no HTTP status writes no status field", async () => {
+    await runWithRequestId(REQUEST_ID, () =>
+      sender(stubClient(() => Promise.resolve(apiError(null)))).send(message),
+    );
+    expect(consoleError.mock.calls).toEqual([[lineFor({ event: "email.provider.rejected" })]]);
+  });
+
+  it("a thrown error is one JSON line with the fixed event and none of the cause", async () => {
+    const cause = new Error(`${message.to} ${SENTINEL_KEY}`);
+    await runWithRequestId(REQUEST_ID, () =>
+      sender(stubClient(() => Promise.reject(cause))).send(message),
+    );
+    expect(consoleError.mock.calls).toEqual([[lineFor({ event: "email.provider.failed" })]]);
+    expect(loggedText()).not.toMatch(/SENTINEL|example\.test/);
   });
 });

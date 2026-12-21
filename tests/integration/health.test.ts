@@ -3,6 +3,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
+// The route runs inside `withRequestContext` (NUT-116 AC-1 (a)), which reads the ID the proxy
+// forwarded; a direct call has no request, so the headers are supplied here.
+vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ "x-request-id": "forwarded-request-0001" })),
+}));
+
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
 const BODY_OK = { status: "ok", db: "ok" };
 const BODY_DOWN = { status: "error", db: "down" };
@@ -84,10 +90,18 @@ describe("AC-6: GET /api/health", () => {
     ]) {
       expect(everything).not.toContain(leak);
     }
-    // The log line is fixed text plus a coarse reason: no URL, host, password or error detail.
+    // One JSON line: a fixed event, a coarse reason and the request ID; no URL, host, password or
+    // error detail (NUT-116 AC-1 (a)).
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(SENTINEL);
     expect(vi.mocked(console.error).mock.calls).toEqual([
-      ["health: database check failed (unreachable)"],
+      [
+        JSON.stringify({
+          level: "error",
+          event: "health.db.failed",
+          reason: "unreachable",
+          requestId: "forwarded-request-0001",
+        }),
+      ],
     ]);
   });
 
@@ -114,7 +128,14 @@ describe("AC-6: GET /api/health", () => {
     expect(text).not.toContain(SENTINEL);
     // The reason says what kind of failure it was, without a code, class or the password.
     expect(vi.mocked(console.error).mock.calls).toEqual([
-      ["health: database check failed (authentication)"],
+      [
+        JSON.stringify({
+          level: "error",
+          event: "health.db.failed",
+          reason: "authentication",
+          requestId: "forwarded-request-0001",
+        }),
+      ],
     ]);
   });
 });

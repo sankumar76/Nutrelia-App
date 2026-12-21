@@ -1,4 +1,7 @@
 import { isDatabaseUp } from "@/server/health";
+import { logError } from "@/server/log/log-event";
+import { OPS_EVENTS } from "@/server/log/ops-events";
+import { withRequestContext } from "@/server/log/with-request-context";
 
 // Always evaluated per request: a build-time "ok" would hide an outage from a monitor.
 export const dynamic = "force-dynamic";
@@ -10,12 +13,15 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
  * It is for people, QA, CI and incident checks, and must never be polled or scheduled (use the
  * database-free `/api/live` for monitors). The body carries no data, version or error text.
  */
-export async function GET(): Promise<Response> {
-  const result = await isDatabaseUp();
-  if (result.up) {
-    return Response.json({ status: "ok", db: "ok" }, { headers: NO_STORE });
-  }
-  // Fixed text plus an allow-listed reason (see isDatabaseUp); never the error message.
-  console.error(`health: database check failed (${result.reason})`);
-  return Response.json({ status: "error", db: "down" }, { status: 503, headers: NO_STORE });
+export function GET(): Promise<Response> {
+  // Inside the request carrier, so the 503 line carries this request's ID (NUT-116 AC-1 (a)).
+  return withRequestContext(async () => {
+    const result = await isDatabaseUp();
+    if (result.up) {
+      return Response.json({ status: "ok", db: "ok" }, { headers: NO_STORE });
+    }
+    // A fixed event name and an allow-listed reason (see isDatabaseUp); never the error message.
+    logError(OPS_EVENTS.HEALTH_DB_FAILED, { reason: result.reason });
+    return Response.json({ status: "error", db: "down" }, { status: 503, headers: NO_STORE });
+  });
 }

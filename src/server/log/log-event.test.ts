@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { logError, logInfo, logWarn, type LogFields } from "./log-event";
+import { runWithRequestId } from "./request-context";
 
 // NUT-116 AC-2 (T1): the logger's field set is closed. A field that is not on the allow-list does not
 // compile (the `@ts-expect-error` lines are checked by `tsc --noEmit`, so a field added to
@@ -59,8 +60,18 @@ describe("the closed field set (AC-2)", () => {
     logError("test.pii", { error: new Error("boom") });
     // @ts-expect-error the request ID comes from the carrier, so no caller can set or forge it
     logError("test.forged", { requestId: "forged-request-id" });
-    // At run time the calls still write a line each; only the compiler refuses them.
+    // At run time each call still writes a line, and the line holds none of the refused values.
     expect(lines).toHaveLength(9);
+    for (const forbidden of [
+      "user@example.test",
+      "Placeholder Name",
+      "2000-01-01",
+      "placeholder",
+      "boom",
+    ]) {
+      expect(lines.join("\n")).not.toContain(forbidden);
+    }
+    expect(lines.join("\n")).not.toContain("forged-request-id");
   });
 
   it("writes one JSON object per line even when a reason holds a line break", () => {
@@ -68,5 +79,61 @@ describe("the closed field set (AC-2)", () => {
     logError("test.newline", { reason: "first\nsecond" });
     expect(lines[0]).not.toContain("\n");
     expect(JSON.parse(lines[0] ?? "")).toMatchObject({ reason: "first\nsecond" });
+  });
+
+  // QLT-04: the compiler checks fresh object literals only, so the filter is also at run time. Each
+  // shape below compiles, or is a cast, and reaches `line()` with a key that is not on the list.
+  describe("run-time filter (AC-2)", () => {
+    const smuggled = { email: "user@example.test", name: "Placeholder Name", body: "{}" };
+
+    it("drops unlisted keys that arrive through a variable", () => {
+      const lines = captured();
+      const fields = { code: "X", ...smuggled };
+      logError("test.e", fields);
+      expect(JSON.parse(lines[0] ?? "")).toEqual({ level: "error", event: "test.e", code: "X" });
+    });
+
+    it("drops unlisted keys that arrive through a spread, as in { code, ...error.meta }", () => {
+      const lines = captured();
+      const meta: Record<string, unknown> = { target: ["email"], email: "user@example.test" };
+      logWarn("test.e", { code: "P2002", ...meta });
+      expect(JSON.parse(lines[0] ?? "")).toEqual({ level: "warn", event: "test.e", code: "P2002" });
+    });
+
+    it("cannot be made to overwrite the event, the level or the request ID", () => {
+      const lines = captured();
+      const forged = {
+        code: "X",
+        email: "user@example.test",
+        event: "forged",
+        level: "info",
+        requestId: "forged-request-id",
+      } as unknown as LogFields;
+      logError("test.e", forged);
+      logInfo("test.e", forged);
+      expect(JSON.parse(lines[0] ?? "")).toEqual({ level: "error", event: "test.e", code: "X" });
+      expect(JSON.parse(lines[1] ?? "")).toEqual({ level: "info", event: "test.e", code: "X" });
+    });
+
+    it("keeps every listed field, and drops undefined ones", () => {
+      const lines = captured();
+      logError("test.e", { ...ALLOWED });
+      logError("test.e", { code: "X" });
+      expect(JSON.parse(lines[0] ?? "")).toEqual({ level: "error", event: "test.e", ...ALLOWED });
+      expect(lines[1]).toBe('{"level":"error","event":"test.e","code":"X"}');
+    });
+
+    it("puts the real request ID, never a forged one, on a line written inside a request", () => {
+      const lines = captured();
+      const forged = { requestId: "forged-request-id" } as unknown as LogFields;
+      runWithRequestId("real-request-0001", () => {
+        logError("test.e", forged);
+      });
+      expect(JSON.parse(lines[0] ?? "")).toEqual({
+        level: "error",
+        event: "test.e",
+        requestId: "real-request-0001",
+      });
+    });
   });
 });
