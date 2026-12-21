@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { sentryContractProblems } from "../support/sentry-contract";
-import { expectEveryCaseToFail, expectProblem } from "../support/sentry-assertions";
+import {
+  expectBootProblem,
+  expectEveryBootCaseToFail,
+  expectEveryCaseToFail,
+  expectProblem,
+} from "../support/sentry-assertions";
+import { REASON } from "../support/sentry-contract-core";
 import { INSTRUMENTATION_SOURCE, addFiles, makeFile, withGetEnv } from "../support/sentry-fixtures";
 
 // Rule T4 of the C54 (a) tripwire, how the init file is reached (architecture section 8 "Sentry
@@ -19,56 +25,68 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
     `export async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n${inner}\n  }\n}`;
   const IMPORT = '    await import("./sentry.server.config");';
 
-  expectEveryCaseToFail([
+  expectEveryBootCaseToFail([
     [
       "a static import",
       boot('import "./sentry.server.config";\nexport async function register() {}'),
-      "T4",
+      REASON.static,
     ],
     [
       "a static named import",
       boot('import * as config from "./sentry.server.config";\nexport const c = config;'),
-      "T4",
+      REASON.static,
     ],
-    ["a require inside register", boot(REGISTER('    require("./sentry.server.config");')), "T4"],
-    ["a dynamic import at module level", boot('await import("./sentry.server.config");'), "T4"],
-    ["a dynamic import before getEnv()", boot(REGISTER(`${IMPORT}\n    getEnv();`)), "T4"],
-    ["a dynamic import with no getEnv() at all", boot(REGISTER(IMPORT)), "T4"],
+    [
+      "a require inside register",
+      boot(REGISTER('    require("./sentry.server.config");')),
+      REASON.static,
+    ],
+    [
+      "a dynamic import at module level",
+      boot('await import("./sentry.server.config");'),
+      REASON.placement,
+    ],
+    [
+      "a dynamic import before getEnv()",
+      boot(REGISTER(`${IMPORT}\n    getEnv();`)),
+      REASON.missing,
+    ],
+    ["a dynamic import with no getEnv() at all", boot(REGISTER(IMPORT)), REASON.missing],
     [
       "a dynamic import outside the nodejs branch",
       boot(`export async function register() {\n  getEnv();\n${IMPORT}\n}`),
-      "T4",
+      REASON.guard,
     ],
     [
       "a dynamic import in the else branch of the guard",
       boot(
         `export async function register() {\n  getEnv();\n  if (process.env.NEXT_RUNTIME === "nodejs") {} else {\n${IMPORT}\n  }\n}`,
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "a dynamic import under a guard for another runtime",
       boot(
         `export async function register() {\n  getEnv();\n  if (process.env.NEXT_RUNTIME === "edge") {\n${IMPORT}\n  }\n}`,
       ),
-      "T4",
+      REASON.guard,
     ],
     [
       "a dynamic import in a catch clause",
       boot(REGISTER(`    getEnv();\n    try { getEnv(); } catch {\n  ${IMPORT}\n    }`)),
-      "T4",
+      REASON.placement,
     ],
     [
       "getEnv() only inside a catch clause",
       boot(REGISTER(`    try { throw 1; } catch { getEnv(); }\n${IMPORT}`)),
-      "T4",
+      REASON.missing,
     ],
     [
       "a dynamic import in a function that is not register",
       boot(
         `export async function start() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n    getEnv();\n${IMPORT}\n  }\n}`,
       ),
-      "T4",
+      REASON.placement,
     ],
     [
       // v1.0.21 (SEC-R2-02): instrumentation-node.ts is not a boot module until the PR that creates it,
@@ -82,7 +100,7 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
             withGetEnv(`export async function boot() {\n  getEnv();\n${IMPORT}\n}`),
           ),
         ),
-      "T4",
+      REASON.notBoot,
       "src/instrumentation-node.ts",
     ],
   ]);
@@ -91,7 +109,7 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
     const problems = sentryContractProblems(boot('\nimport "./sentry.server.config";')());
     expect(problems).toContainEqual(
       expect.stringMatching(
-        /^T4 .*src\/instrumentation\.ts:3: a static import, re-export or require runs init at module load/,
+        /^T4 .*src\/instrumentation\.ts:3: STATIC: a static import, re-export or require runs init at module load/,
       ),
     );
   });
@@ -110,7 +128,7 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
   // reference to the init file from it fails closed, however well formed.
   const NODE = "src/instrumentation-node.ts";
   const NOT_BOOT =
-    /src\/instrumentation-node\.ts:\d+: .*is not a boot module .*section 8 T4 \(v1\.0\.21\)/;
+    /src\/instrumentation-node\.ts:\d+: NOT_BOOT: .*is not a boot module .*section 8 T4 \(v1\.0\.21\)/;
 
   it("fails the node-only module as the only importer: it is a non-boot module (v1.0.21 SEC-R2-02)", () => {
     const node = makeFile(
@@ -125,7 +143,7 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
 
   it("fails a static import in the node-only module as a non-boot module", () => {
     const node = makeFile(NODE, 'import "./sentry.server.config";');
-    expectProblem(addFiles(node), "T4", NODE);
+    expectBootProblem(addFiles(node), REASON.notBoot, NODE);
     expect(sentryContractProblems(addFiles(node))).toContainEqual(expect.stringMatching(NOT_BOOT));
   });
 });
@@ -156,16 +174,6 @@ describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {
       "T5",
     ],
     [
-      "an escaped alias import of the init file",
-      escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";'),
-      "T4",
-    ],
-    [
-      "an escaped relative import of the init file",
-      escaped("src/lib/x.ts", 'import "../sentry\\x2eserver.config";'),
-      "T4",
-    ],
-    [
       "a require of a forbidden member behind an escape",
       escaped("src/lib/x.ts", 'export const { setUser } = require("\\u0040sentry/nextjs");'),
       "T7",
@@ -176,6 +184,38 @@ describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {
       "T4",
     ],
   ]);
+
+  // A non-boot module that reaches the init file through an escaped specifier: NOT_BOOT (C83 (3), DEF-038).
+  expectEveryBootCaseToFail([
+    [
+      "an escaped alias import of the init file",
+      escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";'),
+      REASON.notBoot,
+      "src/lib/x.ts",
+    ],
+    [
+      "an escaped relative import of the init file",
+      escaped("src/lib/x.ts", 'import "../sentry\\x2eserver.config";'),
+      REASON.notBoot,
+      "src/lib/x.ts",
+    ],
+  ]);
+
+  // The guard of expectProblem (QLT-02): a T4 boot-order problem needs its reason asserted (QLT-R2-02).
+  it("refuses a reason-less T4 assert of a boot-order problem", () => {
+    const fixture = escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";')();
+    expect(() => {
+      expectProblem(fixture, "T4", "src/lib/x.ts");
+    }).toThrow(/expectBootProblem/);
+  });
+
+  it("accepts a reason-less T4 assert of an unlabelled T4 problem", () => {
+    const fixture = escaped(
+      "src/lib/other.ts",
+      `import { init } from "@sentry/nextjs";\n${BARE}`,
+    )();
+    expectProblem(fixture, "T4", "src/lib/other.ts");
+  });
 
   it("leaves a file with an unrelated escape alone", () => {
     const clean = makeFile("src/lib/regex.ts", "export const digits = /\\d+/;");
