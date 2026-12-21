@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { bootUntilExit } from "./support/next-server";
 import { startLoggedServer, qaPort, type LoggedServer } from "./support/nut-116-qa-server";
@@ -12,7 +13,8 @@ test.skip(({ browserName }) => browserName !== "chromium");
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 test.use({ storageState: GUEST_STATE });
 
-const SENTINEL = "SENTINEL_SECRET_7f3a9c";
+// Built at run time so no credential-looking literal sits in the repository.
+const SENTINEL = `qa116-sentinel-${randomBytes(6).toString("hex")}`;
 const SYNTHETIC_DSN = `https://publickey@o0.ingest.example.test/1`;
 const WELL_FORMED = /^[A-Za-z0-9:_-]{8,128}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -169,8 +171,8 @@ test.describe("QA-E5 AC-1 (R4): x-vercel-id is never an input, not even with VER
 });
 
 test.describe("QA-E6 AC-1, AC-2, NFR-04: a database that is down (spawned): the INTERNAL path and its log lines", () => {
-  const DB_SECRET = "qa116-db-secret-0001";
-  const DEAD_URL = `postgresql://qa116user:${DB_SECRET}@127.0.0.1:55999/qa116none`;
+  const DB_PROBE = `qa116-probe-${randomBytes(6).toString("hex")}`;
+  const DEAD_URL = `postgresql://qa116user:${DB_PROBE}@127.0.0.1:55999/qa116none`;
   let server: LoggedServer;
 
   test.beforeAll(async () => {
@@ -194,7 +196,7 @@ test.describe("QA-E6 AC-1, AC-2, NFR-04: a database that is down (spawned): the 
       if ("requestId" in line) expect(line["requestId"]).toMatch(WELL_FORMED);
     }
     const all = server.output().join("\n");
-    expect(all).not.toContain(DB_SECRET);
+    expect(all).not.toContain(DB_PROBE);
     expect(all).not.toContain("127.0.0.1:55999");
   }
 
