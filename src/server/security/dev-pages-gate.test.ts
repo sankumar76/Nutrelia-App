@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEST_DEV_PAGES_KEY } from "../../tests/support/auth-secret";
+import { TEST_DEV_PAGES_KEY } from "../../../tests/support/auth-secret";
 import { decideDevPagesAccess, DEV_PAGES_CHALLENGE, isDevPagesPath } from "./dev-pages-gate";
 
 // NUT-98 AC-6 (C46): the pure half of the `/dev/*` key gate. The request-level behaviour (status,

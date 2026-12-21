@@ -27,6 +27,20 @@ export function isHostedEnv(appEnv: string | undefined): boolean {
   return !relaxed;
 }
 
+/**
+ * What the `/dev/*` gate in `src/proxy.ts` needs, read leniently from a raw source: the key as set
+ * and whether the environment is hosted. It does not validate (the server refuses to boot on an
+ * invalid environment, `instrumentation.ts`), so every request does not parse the whole schema, and
+ * it fails closed: an unknown or unset `APP_ENV` is hosted (C46). The proxy passes `process.env`
+ * here, so `APP_ENV` is read through this file only.
+ */
+export function devPagesGateConfig(source: Readonly<Record<string, string | undefined>>): {
+  readonly key: string | undefined;
+  readonly hosted: boolean;
+} {
+  return { key: source["DEV_PAGES_KEY"], hosted: isHostedEnv(source["APP_ENV"]) };
+}
+
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
 /**

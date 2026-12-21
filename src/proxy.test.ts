@@ -79,7 +79,7 @@ describe("proxy: prefetch headers cannot skip the check (SEC-08)", () => {
 });
 
 // NUT-98 AC-6 (C46): the /dev/* gate sits first in proxy(). The decision table is in
-// src/lib/dev-pages-gate.test.ts; this proves the wiring, the 401 shape and that nothing else moves.
+// src/server/security/dev-pages-gate.test.ts; this proves the wiring, the 401 shape and that nothing else moves.
 describe("proxy: the /dev key gate (NUT-98 AC-6)", () => {
   const basic = (password: string): Record<string, string> => ({
     authorization: `Basic ${Buffer.from(`any-user:${password}`).toString("base64")}`,

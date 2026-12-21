@@ -5,6 +5,7 @@ import {
   TEST_RATE_LIMIT_SECRET,
 } from "../../../tests/support/auth-secret";
 import { EnvValidationError, parseEnv } from "./env";
+import { devPagesGateConfig } from "./env-schema";
 
 const databaseUrls = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
@@ -317,7 +318,7 @@ describe("APP_ENV is required whatever the transport (NUT-13 AC-9)", () => {
 });
 
 // NUT-98 AC-6 (C46): the key that opens /dev/* on a hosted environment. The gate itself is tested
-// in src/lib/dev-pages-gate.test.ts and the e2e specs; this is the schema half.
+// in src/server/security/dev-pages-gate.test.ts and the e2e specs; this is the schema half.
 describe("DEV_PAGES_KEY (NUT-98 AC-6)", () => {
   const preview = { ...valid, APP_ENV: "preview" };
 
@@ -373,5 +374,29 @@ describe("DEV_PAGES_KEY (NUT-98 AC-6)", () => {
     expect(error.message).not.toContain(sentinel);
     const other = failureOf({ ...preview, DEV_PAGES_KEY: TEST_DEV_PAGES_KEY, DATABASE_URL: "x" });
     expect(other.message).not.toContain(TEST_DEV_PAGES_KEY);
+  });
+});
+
+describe("devPagesGateConfig (NUT-98 AC-6)", () => {
+  it.each([
+    ["local", false],
+    ["ci", false],
+    ["preview", true],
+    ["staging", true],
+    ["", true],
+    [undefined, true],
+  ])("AC-6 APP_ENV %j gives hosted=%s and hands the key through unchanged", (appEnv, hosted) => {
+    expect(devPagesGateConfig({ APP_ENV: appEnv, DEV_PAGES_KEY: TEST_DEV_PAGES_KEY })).toEqual({
+      key: TEST_DEV_PAGES_KEY,
+      hosted,
+    });
+  });
+
+  it("AC-6 reads leniently: a missing or blank key is returned as set, never thrown on", () => {
+    expect(devPagesGateConfig({ APP_ENV: "preview" })).toEqual({ key: undefined, hosted: true });
+    expect(devPagesGateConfig({ APP_ENV: "ci", DEV_PAGES_KEY: "" })).toEqual({
+      key: "",
+      hosted: false,
+    });
   });
 });

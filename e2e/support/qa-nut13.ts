@@ -72,7 +72,7 @@ export async function createScratch(): Promise<Scratch> {
       await db.$executeRaw(
         Prisma.sql`INSERT INTO email_outbox (to_address, subject, body_text, created_at)
                    SELECT 'bulk@example.test', 'm' || g, 'body ' || g,
-                          timestamptz '2026-01-01 00:00:00+00' + g * interval '1 second'
+                          now() - interval '1 day' + g * interval '1 second'
                    FROM generate_series(1, ${count}) g`,
       );
     },

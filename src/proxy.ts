@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { decideDevPagesAccess, DEV_PAGES_CHALLENGE } from "@/lib/dev-pages-gate";
+import { decideDevPagesAccess, DEV_PAGES_CHALLENGE } from "@/server/security/dev-pages-gate";
 import { hasMalformedPercentEncoding } from "@/lib/request-path";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
 import { PATHNAME_HEADER } from "@/lib/safe-next";
-import { isHostedEnv } from "@/server/config/env-schema";
+import { devPagesGateConfig } from "@/server/config/env-schema";
 
 /** A path no route matches: a rewrite to it answers the same 404 page as any unknown URL. */
 export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";
@@ -20,8 +20,8 @@ export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";
  *
  * It also guards every `/dev/*` route with the `DEV_PAGES_KEY` gate (C46, architecture section 8
  * "Developer pages"), first of all, so an unauthorised request never reaches a page, a rewrite or the
- * database. It reads the two variables from `process.env` directly: the environment was validated at
- * boot (`instrumentation.ts`), and parsing it here would make every request depend on it.
+ * database. It reads the two variables leniently through `devPagesGateConfig`: the environment was
+ * validated at boot (`instrumentation.ts`), and parsing it here would make every request depend on it.
  */
 export function proxy(request: NextRequest): NextResponse {
   const nonce = createNonce();
@@ -41,8 +41,7 @@ export function proxy(request: NextRequest): NextResponse {
   const access = decideDevPagesAccess({
     pathname: request.nextUrl.pathname,
     authorization: request.headers.get("authorization"),
-    key: process.env["DEV_PAGES_KEY"],
-    hosted: isHostedEnv(process.env["APP_ENV"]),
+    ...devPagesGateConfig(process.env),
   });
   if (access === "refused") return devPagesChallenge(csp);
 

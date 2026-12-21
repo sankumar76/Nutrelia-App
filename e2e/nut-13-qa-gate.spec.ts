@@ -4,6 +4,7 @@ import { createConnection } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
 import { waitForAppReady } from "./support/app-ready";
 import { devPagesHeaders } from "./support/dev-pages-key";
+import { recentUtc, shownUtc } from "./support/outbox-db";
 import { bootUntilExit, type RunningServer, type ServerEnv } from "./support/next-server";
 import { FAKE_KEY, FROM, createScratch, freePort, type Scratch } from "./support/qa-nut13";
 
@@ -312,12 +313,14 @@ test("AC4-14 the displayed time is the same instant text under TZ=UTC and TZ=Asi
   page,
 }) => {
   await scratch.clear();
+  // Dated relative to now: the mailbox lists only the last 7 days (NUT-98 AC-3).
+  const zoneAt = recentUtc(1, 23, 30);
   await scratch.seed([
     {
       to: "tz@example.test",
       subject: "Zone",
       text: "b",
-      createdAt: new Date("2026-12-03T23:30:00Z"),
+      createdAt: zoneAt,
     },
   ]);
   const texts: string[] = [];
@@ -337,7 +340,7 @@ test("AC4-14 the displayed time is the same instant text under TZ=UTC and TZ=Asi
     }
   }
   expect(new Set(texts).size).toBe(1);
-  expect(texts[0]).toBe("3 Dec 2026, 23:30 UTC");
+  expect(texts[0]).toBe(shownUtc(zoneAt));
   expect(texts[0]).not.toContain("Invalid");
   expect(problems).toEqual([]);
 });

@@ -326,7 +326,10 @@ describe("NUT-13 QA on PostgreSQL", () => {
         RESEND_API_KEY: KEY,
         EMAIL_FROM: "Nutrelia <noreply@example.test>",
       });
-      const result = await email.getEmailSender().send(MESSAGE);
+      // NUT-98 AC-2: on the preview Resend is called only for a provider test sink.
+      const result = await email
+        .getEmailSender()
+        .send({ ...MESSAGE, to: "delivered+qa-failing@resend.dev" });
       vi.doUnmock("resend");
       expect(result.ok).toBe(false);
       expect(await rowCount()).toBe(1);
@@ -349,13 +352,15 @@ describe("NUT-13 QA on PostgreSQL", () => {
     });
   });
 
+  // NUT-98 AC-3 contract change: the list shows only rows from the last 7 days on every environment, so
+  // the bulk rows are dated from one day ago (they used to sit at 2026-01-01, which is now purged).
   describe("AC4-10 / AC4-22 the list query with 10,000 rows", () => {
     it.each([0, 1, 99, 100, 101])(
       "returns min(%i, 100) rows, newest first, the 100 newest",
       async (n) => {
         const { outbox } = await load();
         await database.db.$executeRaw(
-          Prisma.sql`INSERT INTO email_outbox (to_address, subject, body_text, created_at) SELECT 'a@example.test', 'm' || g, 'b', timestamptz '2026-01-01 00:00:00+00' + g * interval '1 minute' FROM generate_series(1, ${n}) g`,
+          Prisma.sql`INSERT INTO email_outbox (to_address, subject, body_text, created_at) SELECT 'a@example.test', 'm' || g, 'b', now() - interval '1 day' + g * interval '1 minute' FROM generate_series(1, ${n}) g`,
         );
         const rows = await outbox.listOutboxMessages();
         expect(rows).toHaveLength(Math.min(n, 100));
@@ -370,7 +375,7 @@ describe("NUT-13 QA on PostgreSQL", () => {
     it("10,000 rows: 100 returned fast, index scan with a limit and no Sort node", async () => {
       const { outbox } = await load();
       await database.db.$executeRaw(
-        Prisma.sql`INSERT INTO email_outbox (to_address, subject, body_text, created_at) SELECT 'a@example.test', 'm' || g, repeat('x', 200), timestamptz '2026-01-01 00:00:00+00' + g * interval '1 second' FROM generate_series(1, 10000) g`,
+        Prisma.sql`INSERT INTO email_outbox (to_address, subject, body_text, created_at) SELECT 'a@example.test', 'm' || g, repeat('x', 200), now() - interval '1 day' + g * interval '1 second' FROM generate_series(1, 10000) g`,
       );
       await database.db.$executeRaw(Prisma.sql`ANALYZE email_outbox`);
       const timings: number[] = [];

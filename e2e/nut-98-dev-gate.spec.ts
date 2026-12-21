@@ -5,7 +5,7 @@ import { startVariantServer, variantPort, type VariantServer } from "./support/v
 
 // NUT-98 AC-6 (C46): the DEV_PAGES_KEY gate on every /dev/* route, on the real wire. A `ci` server
 // started with a throwaway key; request-only, so it runs once on Chromium (architecture 9.2 tactic 2).
-// The decision table and the bypass spellings are unit-tested in src/lib/dev-pages-gate.test.ts and
+// The decision table and the bypass spellings are unit-tested in src/server/security/dev-pages-gate.test.ts and
 // src/proxy.test.ts; the route list is guarded by tests/config/dev-routes-guard.test.ts.
 
 test.skip(({ browserName }) => browserName !== "chromium", "request-only: run once");
