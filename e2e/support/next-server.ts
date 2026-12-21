@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { E2E_AUTH_SECRET } from "../../playwright.config";
+import { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET } from "../../playwright.config";
 import { LOCAL_DATABASE_URL } from "./local-database";
 
 // Extra `next start` processes for specs that need an environment other than the one in
@@ -33,6 +33,7 @@ export function serverEnv(overrides: ServerEnv): NodeJS.ProcessEnv {
     // Required since STORY-02.01: a server without it refuses to boot. A spec that tests that
     // refusal passes `BETTER_AUTH_SECRET: undefined` (which removes it, below).
     BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
+    RATE_LIMIT_HMAC_SECRET: process.env["RATE_LIMIT_HMAC_SECRET"] ?? E2E_RATE_LIMIT_SECRET,
   };
   for (const [name, value] of Object.entries(overrides)) {
     // An override of `undefined` removes the variable altogether.

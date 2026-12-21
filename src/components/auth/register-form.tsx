@@ -62,8 +62,8 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         blockedBy={form.summary === "underage" ? form.summaryId : undefined}
       />
       <PasswordField
-        // A new key after each 18+ block puts show/hide back to hidden (AC-8).
-        key={form.blocks}
+        // Every server refusal puts show/hide back to hidden (AC-8, UX 4.7.3).
+        hideSignal={form.refusals}
         control={form.control}
         name="password"
         label={labels.password.label}

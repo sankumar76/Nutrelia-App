@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { clearLoginAttemptsOf } from "./support/db";
 import { waitForAppReady } from "./support/app-ready";
 import {
   GUEST_STATE,
@@ -28,6 +29,12 @@ let user: Credentials;
 test.beforeAll(async ({ browser, baseURL }) => {
   user = { ...uniqueCredentials("Login"), password: STRONG_PASSWORD };
   await registerElsewhere(browser, baseURL, user);
+});
+
+// Each test starts with a clean log-in throttle for this user (NUT-97): this file fails many log-ins
+// on one account, far past the limit of five in 15 minutes.
+test.beforeEach(async () => {
+  await clearLoginAttemptsOf(user.username);
 });
 
 test.describe("AC-1 log in by User ID or email, in any case", () => {

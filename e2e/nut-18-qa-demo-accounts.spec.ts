@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 const DEMO_VAR = ["PREVIEW", "DEMO", "PASSWORD"].join("_"); // assembled: see the NUT-17 scan
 import { expect, test } from "@playwright/test";
 import { ROOT } from "../tests/support/files";
+import { clearLoginAttemptsOf } from "./support/db";
 import { GUEST_STATE, fillLoginForm, openLogin } from "./support/auth";
 import { LOCAL_DATABASE_URL } from "./support/local-database";
 import { sideMenu } from "./support/shell";
@@ -58,6 +59,8 @@ for (const [name, identifier, shown] of [
 }
 
 test("a wrong demo password fails with the one answer", async ({ page }) => {
+  // One failed log-in per run on a shared demo account: start from a clean throttle (NUT-97).
+  await clearLoginAttemptsOf("demo_one");
   await openLogin(page);
   await fillLoginForm(page, "demo_one", `${password}x`);
   await page.getByRole("button", { name: "Log in" }).click();

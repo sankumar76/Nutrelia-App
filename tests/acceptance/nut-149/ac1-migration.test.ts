@@ -11,7 +11,7 @@ import {
   runPrisma,
   snapshotDatabase,
 } from "../../integration/setup";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import {
   assertEnforced,
   createDatabaseNamed,
@@ -348,6 +348,7 @@ describe("AC-1 a role that does not own the database fails closed (A-ARCH-14), t
       DATABASE_URL: "postgresql://user:password@host-pooler.example.test/app",
       DATABASE_URL_UNPOOLED: "postgresql://user:password@host.example.test/app",
       BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+      RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
     } as const;
     // Only the migrate step really runs (as the non-owner against the throwaway database); the later steps
     // are recorded, so a chain that did not stop would show them in `calls`.

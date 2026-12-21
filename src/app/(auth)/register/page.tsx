@@ -60,6 +60,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     underAge: t("errors.underAge"),
     validation: t("errors.validation"),
     conflict: t("errors.conflict"),
+    rateLimited: t("errors.rateLimited"),
     internal: t("errors.internal"),
   };
 }
