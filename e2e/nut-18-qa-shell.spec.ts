@@ -1,6 +1,7 @@
 import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { clearLoginAttemptsOf } from "./support/db";
 import { waitForAppReady } from "./support/app-ready";
 import {
   GUEST_STATE,
@@ -30,6 +31,12 @@ test.beforeAll(async ({ browser, baseURL }) => {
   } finally {
     await context.close();
   }
+});
+
+// Each test starts with a clean log-in throttle for this user (NUT-97): this file fails many log-ins
+// on one account, far past the limit of five in 15 minutes.
+test.beforeEach(async () => {
+  await clearLoginAttemptsOf(user.username);
 });
 
 async function signIn(page: Page, size: { width: number; height: number }): Promise<void> {

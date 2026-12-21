@@ -29,5 +29,7 @@ export interface RegisterFormLabels {
   readonly underAge: string;
   readonly validation: string;
   readonly conflict: string;
+  /** The sign-up throttle refused the attempt (NUT-97); nothing was created. */
+  readonly rateLimited: string;
   readonly internal: string;
 }

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { E2E_AUTH_SECRET, LOCAL_DATABASE_URL } from "../playwright.config";
+import { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET, LOCAL_DATABASE_URL } from "../playwright.config";
 import { settleAfterLoad } from "./support/app-ready";
 import { addPreviewSession } from "./support/auth";
 import { DIARY_PATH } from "./routes";
@@ -42,6 +42,7 @@ test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
         DATABASE_URL,
         DATABASE_URL_UNPOOLED: process.env["DATABASE_URL_UNPOOLED"] ?? DATABASE_URL,
         BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
+        RATE_LIMIT_HMAC_SECRET: process.env["RATE_LIMIT_HMAC_SECRET"] ?? E2E_RATE_LIMIT_SECRET,
       },
       stdio: "ignore",
     });

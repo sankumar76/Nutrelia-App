@@ -48,8 +48,9 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
   });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [leaving, setLeaving] = useState(false);
-  // Each 18+ block shows the password hidden again (UX 4.4); the value itself is kept.
-  const [blocks, setBlocks] = useState(0);
+  // Raised after every server refusal: a shown password is hidden again, the value is kept
+  // (UX 4.4 for the 18+ block, UX 4.7.3 for every other refusal, QLT-06).
+  const [refusals, setRefusals] = useState(0);
   const summaryId = useId();
   const { isSubmitting, errors } = form.formState;
   useFocusAfterRefusal(summary, isSubmitting, refs);
@@ -62,8 +63,8 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
       undefined,
       labels.underAge,
     );
+    if (outcome.kind !== "navigating") setRefusals((count) => count + 1);
     if (outcome.kind === "underage") {
-      setBlocks((count) => count + 1);
       // Marks the date field invalid for assistive technology; the sentence itself is only in the summary.
       form.setError("dateOfBirth", { type: "block" });
     }
@@ -97,7 +98,7 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
     summary,
     items,
     summaryId,
-    blocks,
+    refusals,
     summaryVisible: isSummaryVisible(summary, items.length),
     busy: isSubmitting || leaving,
     onSubmit: (event: SubmitEvent<HTMLFormElement>): void => {

@@ -31,7 +31,9 @@ describe("errors (AC-5)", () => {
   });
 
   it("carries code, message and field errors on AppError", () => {
-    const error = new AppError("VALIDATION", "Invalid input", { email: ["required"] });
+    const error = new AppError("VALIDATION", "Invalid input", {
+      fieldErrors: { email: ["required"] },
+    });
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("AppError");
     expect(error.code).toBe("VALIDATION");
@@ -39,8 +41,17 @@ describe("errors (AC-5)", () => {
     expect(error.fieldErrors).toEqual({ email: ["required"] });
   });
 
-  it("leaves fieldErrors undefined when none are given", () => {
-    expect(new AppError("INTERNAL", "Something went wrong").fieldErrors).toBeUndefined();
+  it("leaves every optional detail undefined when none is given", () => {
+    const error = new AppError("INTERNAL", "Something went wrong");
+    expect(error.fieldErrors).toBeUndefined();
+    expect(error.retryAfter).toBeUndefined();
+    expect(error.requestId).toBeUndefined();
+  });
+
+  it("exposes retryAfter and requestId (NUT-97 AC-18 c)", () => {
+    const error = new AppError("RATE_LIMITED", "Wait", { retryAfter: 900, requestId: "req-1" });
+    expect(error.retryAfter).toBe(900);
+    expect(error.requestId).toBe("req-1");
   });
 
   it("recognises AppError instances only", () => {

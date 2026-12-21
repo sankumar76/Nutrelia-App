@@ -5,7 +5,13 @@ import type { RegisterInput } from "@/lib/contracts/auth";
 import { getAuth } from "@/server/auth/auth";
 import { isCommonPassword } from "@/server/auth/common-passwords";
 import { runAsAdultRegistration } from "@/server/auth/registration";
-import { logError } from "@/server/log/log-event";
+import { logError, logWarn } from "@/server/log/log-event";
+import {
+  NO_CLIENT_ADDRESS,
+  ThrottleUnavailableError,
+  throttleSignup,
+  type ClientAddress,
+} from "@/server/services/throttle";
 import { emailExists, usernameExists } from "@/server/repositories/user-repository";
 
 /**
@@ -13,12 +19,18 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
  * - `underage`: the date of birth makes the person under 18 (the block message, nothing stored);
  * - `password_common`: the password is on the list (a field error);
  * - `username_taken`: the User ID is in use (a field error, by design);
+ * - `rate_limited`: the sign-up throttle refused the attempt (NUT-97), before any lookup or hash;
  * - `account_conflict`: the email already has an account, or the library refused for a reason that
  *   belongs to no field. One answer for all of them, so the response never says that an email exists;
  * - `internal`: a real failure (database down, the list file missing, a bug). Reveals nothing.
  */
 export type RegisterFailure =
-  "underage" | "password_common" | "username_taken" | "account_conflict" | "internal";
+  | "underage"
+  | "password_common"
+  | "username_taken"
+  | "account_conflict"
+  | "rate_limited"
+  | "internal";
 
 export type RegisterOutcome =
   { readonly ok: true } | { readonly ok: false; readonly failure: RegisterFailure };
@@ -28,6 +40,7 @@ const REFUSED: Readonly<Record<RegisterFailure, RegisterOutcome>> = {
   password_common: { ok: false, failure: "password_common" },
   username_taken: { ok: false, failure: "username_taken" },
   account_conflict: { ok: false, failure: "account_conflict" },
+  rate_limited: { ok: false, failure: "rate_limited" },
   internal: { ok: false, failure: "internal" },
 };
 
@@ -76,15 +89,51 @@ async function classifyFailure(error: unknown, input: RegisterInput): Promise<Re
 /**
  * Creates an account and signs the person in (AC-1). Better Auth sets the session cookie through
  * `nextCookies()`, so this must run inside a Server Action. The input already passed
- * `registerSchema`; this adds the checks that need the server: the common-password list and the
- * User ID lookup. The body is built field by field, so no privileged field can ride along (AC-7).
+ * `registerSchema`; this adds the checks that need the server: the throttle, the common-password
+ * list and the User ID lookup. The body is built field by field, so no privileged field can ride
+ * along (AC-7).
  *
- * The age check comes first, before any lookup or write (NUT-19 AC-6), with the `today` the action
- * read once for this request. The account and its `profile` row are then created inside a
- * registration context, which is what lets the database hooks write them (AC-1, AC-5).
+ * Order (architecture section 8, NUT-97 AC-14): the age check (NUT-19 AC-6, with the `today` the
+ * action read once for this request), the throttle, then the common-password check, the User ID
+ * lookup and Better Auth (Argon2id). The throttle runs before every lookup and before the hash; a
+ * refused attempt makes none of them. If the throttle itself cannot work, the attempt is refused as
+ * `internal` (fail closed). The throttle row is settled once the outcome is known, so the hosted
+ * daily cap counts only a created user.
  */
-export async function registerUser(input: RegisterInput, today: string): Promise<RegisterOutcome> {
+export async function registerUser(
+  input: RegisterInput,
+  today: string,
+  client: ClientAddress = NO_CLIENT_ADDRESS,
+): Promise<RegisterOutcome> {
   if (!isAdult(input.dateOfBirth, today)) return REFUSED.underage;
+  let decision: Awaited<ReturnType<typeof throttleSignup>>;
+  try {
+    decision = await throttleSignup({
+      clientIp: client.clientIp,
+      email: input.email,
+      username: input.username,
+    });
+  } catch (error) {
+    // The throttle logged `auth.throttle.failed` already; anything else is logged here.
+    if (!(error instanceof ThrottleUnavailableError))
+      logError("register.failed", { reason: "unexpected" });
+    return REFUSED.internal;
+  }
+  if (!decision.allowed) {
+    logWarn("auth.signup.throttled", { key_type: decision.keyType });
+    return REFUSED.rate_limited;
+  }
+  let created = false;
+  try {
+    const outcome = await createAccount(input, today);
+    created = outcome.ok;
+    return outcome;
+  } finally {
+    await decision.settle(created);
+  }
+}
+
+async function createAccount(input: RegisterInput, today: string): Promise<RegisterOutcome> {
   try {
     // Fails closed: when the list cannot be read, nobody registers (architecture section 8, rule 5).
     if (await isCommonPassword(input.password)) return REFUSED.password_common;

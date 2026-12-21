@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { E2E_AUTH_SECRET } from "../playwright.config";
+import { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET } from "../playwright.config";
 import { Prisma } from "../src/generated/prisma/client";
 import {
   ROOT,
@@ -173,6 +173,7 @@ async function startApp(databaseUrl: string): Promise<App> {
         DATABASE_URL: databaseUrl,
         DATABASE_URL_UNPOOLED: databaseUrl,
         BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
+        RATE_LIMIT_HMAC_SECRET: process.env["RATE_LIMIT_HMAC_SECRET"] ?? E2E_RATE_LIMIT_SECRET,
         PORT: String(port),
       },
     },

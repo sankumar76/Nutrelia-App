@@ -7,7 +7,7 @@ import {
   createMigratedDatabase,
   type TestDatabase,
 } from "../../integration/setup";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import {
   assertEnforced,
   createRole,
@@ -54,6 +54,7 @@ describe("AC-2 effective zone on a migrated database", () => {
     vi.stubEnv("DATABASE_URL", database.url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+    vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
     const { getDb } = await import("../../../src/server/db");
     return getDb();
   }
