@@ -1911,3 +1911,24 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - Every mandatory item is met on first-hand evidence. Four approvals, every Major fixed and measured, 20 of 20 ACs, three defects fixed and closed, and the full suite green on all three engines at the code head.
 - CI on the exact head `fffc625` finished green in all four jobs before this decision (M1 met at decision time).
 - The security residuals (RISK-022 and the sign-up variant) are availability-only and accepted behind the perimeter. HS-6 is the control that keeps them acceptable, so its wording is made complete before the C48 lift removes the older control.
+
+---
+
+## Governance record (no gate) — NUT-97 SEC-12 enumeration oracle after the merge — 2026-12-21
+
+- **Recorded by:** master, on the orchestrator's brief and reviewer-security's delta ruling (`docs/06-reviews/NUT-97/security-r3-enumeration.md`, f8b919f; NUT-97 15532). **Decision:** D-057. The NUT-97 story gate (D-056, CONDITIONAL GO) is **not reopened**: SEC-12 is Minor, the code meets AC-3, and every AC passes.
+- **Ruling:** SEC-12 is **accepted with an expiry**. It becomes Major and blocks at the earlier of any HS-6 trigger and the G8 decision. No revert and no fix-forward in NUT-97; the fix is designed into C72. D-040 (1)(c) and the RISK-022 text are corrected ("no existence oracle" holds per spelling only).
+- **NUT-97 to Done:** yes, at M5, once M4 (master push run 50778758886 on `08eb44b`, in progress at decision time) is green. If M4 is red, D-056 M4 applies.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C90 | qa-engineer | Integration test, real Postgres (with the NUT-97 QA files) | T-ENUM-2 as a **characterisation test of the accepted residual**: 3 + 3 alternating attempts via `e` and `u` from 2 IPs, against an unrelated pair; it asserts today's differing 6th answers and is tagged `FLIPS-WITH-SEC-12` (as AC5-06 is tagged for NUT-118). A later fix must change it on purpose. A test-only PR (`test/NUT-97-…`, D-051) gets the normal reviews and QA | Before the NUT-118 story gate (NUT-118 changes the login order); may ride in the NUT-118 PR |
+| C91 | solution-architect | `architecture.md` §8 "Login throttle order", threat row B1, §15, §16 | Design SEC-12 into C72: a visible per-spelling key, a silent per-account key (unknown-identifier answer, one hash, no verify), a decoy row for equal work, and the rule that no per-account key across IPs ever answers `RATE_LIMITED`. Name T-ENUM-1..6 as the proving tests | With C72 (b): before the Sprint 3 plan is Ready |
+| C92 | product-owner (scrum-master for the story) | NUT-97 AC-3 (record), consistency-report, the C72 backlog item | Choose the remedy for AC-3 (silent cap keeps "5 per account"; option (a) doubles it and needs a decision-log entry). Put the SEC-12 fix in the v1.0 backlog before G8 with T-ENUM-1..6 as ACs. Report any capacity effect to the scrum-master's re-forecast | Remedy and backlog entry with C72 (b), before the Sprint 3 plan is Ready. Re-check at the NUT-117 story gate |
+| C93 | ux-expert | ux-spec SCR-04 | Copy for the silent-cap case (the right password answered as "not right" while an attack holds the cap), for example a pointer to "Reset my password" (STORY-02.04) | Before the SEC-12 fix story is Ready |
+| C94 | reviewer-security (+ master) | NUT-117 security review | Re-rate SEC-12 when NUT-117 merges, because the sign-up email oracle closes then. Expiry unchanged unless master re-rules | NUT-117 story gate |
+| C72 (a) | reviewer-security + master | HS-6 re-review list | SEC-12 added: open SEC-12 at an HS-6 trigger is a Major that blocks the trigger | At any HS-6 trigger; hard limit G8 |
+
+**Risks:** RISK-022 text corrected (existence oracle per spelling only) and SEC-12 recorded with its expiry; score unchanged (P2 × I3 = 6 🟢). The confidentiality part is small: it confirms a guessed pair, and no outsider can reach it today. No new risk.
+**Follow-ups for other roles:** the orchestrator routes C90–C94 and keeps M4/M5 as in D-056. The scrum-master counts the C92 story in the next re-forecast. A date effect goes to Santhosh (D-055 (4)).
