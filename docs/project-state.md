@@ -265,6 +265,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | housekeeper | 9b90662: wt-s2-dev2 deregistered, but a partial folder is left after `git worktree remove` was denied or timed out; local branch feat/NUT-107 deleted with -d; DB nutrelia_e2e_qa107 dropped; orphaned WebKitNetworkProcess PID 26740 stopped (no /F). rp15.js not deleted (the script cannot target one file; --apply would remove the lock folders). Needs a person: the wt-s2-dev2 folder, remote branch feat/NUT-107, a protect list in the script. housekeeper · deleted 0 · pushed 0 · issues 3 | NUT-107 |
 | 2026-12-21 | orchestrator | SLOW-DOWN LIFTED by the coordinator (about 5.5 GB; at most 4 agents, 1 locked run at a time, e2e at 1 worker). NUT-98 locked loop queued behind the NUT-116 chain. Housekeeper started (wt-s2-dev2 removal, DB nutrelia_e2e_qa107, stray WebKit process, rp15.js through the script). | NUT-1 |
 | 2026-12-21 | qa-engineer | NUT-107 Done (Jira 15573); NUT-108 was already Done; C84 note on NUT-115 (15574). Resume point (15) written. | NUT-107 |
 | 2026-12-21 | orchestrator | NUT-107 M4: master push run 50839382749 on 4f0e9bd green in all 11 jobs. M5 handed to QA (Done for NUT-107 and NUT-108; C84 note on NUT-115). | NUT-107 |
