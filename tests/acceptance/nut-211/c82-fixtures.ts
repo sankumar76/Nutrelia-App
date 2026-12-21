@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { sentryContractProblems, type Repository } from "../../support/sentry-contract";
-import { REASON, type Reason } from "../../support/sentry-contract-core";
+import type { Reason } from "../../support/sentry-contract-core";
 import { COMPLIANT_INIT, INSTRUMENTATION_PATH, file, repo } from "../nut-19/c73-fixtures";
 
 // QA fixtures for NUT-211 (C82): the Sentry tripwire v1.0.21 boot-order rules (architecture section 8 T4).
