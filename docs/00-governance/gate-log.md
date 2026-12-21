@@ -1828,3 +1828,21 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - The code is small, well reviewed and well tested. Four approvals, 0 B/C/M, an independent oracle with mutants, and AC-11 measured on all engines.
 - The gap is evidence, not quality: 42 of 62 files were never run on Firefox or WebKit, contrary to a binding rule.
 - The conversion closes the gap with one QA run and needs no new review round or master call. That is the proportionate path that keeps the regression bar where D-022 put it.
+
+---
+
+## Governance record (no gate) — Sprint 2 midpoint re-plan and Santhosh's decision on it — 2026-12-21
+
+- **Recorded by:** master. **Decisions:** D-053 and D-054 (master, 2026-12-21, commit `349ee6b`, NUT-1 15514), and D-055 (Santhosh's answer to D-053). This record covers all three; D-053 and D-054 had no gate-log record yet. **Decided by:** Santhosh (delivery lead and sponsor), relayed by the coordinator through the orchestrator on 2026-12-21. Master did not receive the answer first-hand. These are not gate decisions; master records and does not decide scope or date.
+- **Santhosh's decision (D-055):** option A only. G8-ready moves from Fri 19 Feb to **about Thu 4 Mar 2027, with the buffer to Mon 8 Mar** (measured 1.0 stories per calendar day; release plan v0.8 and PRD v0.12, `8f9ebd0`). Full scope stays (D-021, D-049 (1)). Master's recommendation (C1 with A) was not taken: CI e2e is not three-engine evidence, local locked runs stay the evidence under D-022 (1), **D-054 is withdrawn** (kept in the log, marked), and no CI-evidence chore story goes into Sprint 3. More memory (C2) is with Santhosh separately.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C8 (recurring re-forecast, D-049 (3)) | scrum-master; master | `sprint-02-plan.md`, `c8-reforecast.md` | Midpoint (Mon 21 Dec) projected about Thu 4 Mar against Fri 19 Feb: trigger met, escalated (D-053) and decided (D-055). **Trigger re-based: a projection later than Thu 4 Mar at the measured rate, or a buffer to Mon 8 Mar under 3 days.** If the Wed 23 Dec re-forecast shows 19 Feb holding at the measured rate with its 3-day buffer, the team tells Santhosh; moving the date back is his decision | Recurring: Wed 23 Dec, then every sprint end (Sat 2 Jan, Tue 12 Jan, Fri 22 Jan, Mon 1 Feb, Thu 11 Feb, Sun 21 Feb; release plan v0.8 §4). A trigger hit is re-escalated at once |
+| C8 (STORY-13.03 slot, D-050) | scrum-master; product-owner | S3 plan | Moves from S4 to S3, first slot Fri 1 Jan (release plan v0.8). **Accepted, D-055 (6)(a):** sprint number only | On `master` by Tue 5 Jan. A miss: master escalates the H6a/H6c dates at once (fallback proposal H6a Wed 13 Jan, H6c 19/20 Jan) |
+| S9 size | scrum-master; product-owner | S9 plan | S9 holds 11.5 stories, above the 10-story sprint size (D-055 (6)(e)) | Resolve before S9 planning (Mon 22 Feb); no scope change |
+| D-054 follow-ups | scrum-master; solution-architect | S3 plan; architecture test strategy | Chore story for the `ci.yml` `e2e-all` trigger and the test-strategy note | **Cancelled** 2026-12-21 (D-055). Not to be raised again without a new Santhosh decision |
+
+**Risks:** RISK-001 re-assessed against Thu 4 Mar (buffer to Mon 8 Mar; 0.9 per day gives about Tue 16 Mar): stays P5 × I4 = 20 🔴 until the Wed 23 Dec re-forecast holds the new date (D-053 rule), then 16 🔴. RISK-023 mitigation and lower-P condition rewritten (D-054 lever gone); stays 16 🔴. RISK-014 reassessed, unchanged 3 🟢. RISK-018 note, unchanged 9 🟡. RISK-008 unchanged (9 🟡; STORY-13.03 now in S3, still due Tue 5 Jan). No new risk.
+**Follow-ups for other roles:** product-manager: done (release plan v0.8, PRD v0.12, `8f9ebd0`). Business-analyst: the brief's release date. Scrum-master: Wed 23 Dec re-forecast against the new date and against 19 Feb; no CI chore story in the S3 plan; STORY-13.03 first slot Fri 1 Jan (D-053 (5)); S9 size with the product-owner. Orchestrator: tell QA that D-022 (1) local three-engine runs stay the evidence; check that the `project-state.md` Summary rows (updated in `462dc23`) match D-055.
