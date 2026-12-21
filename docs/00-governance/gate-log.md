@@ -2064,3 +2064,99 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Accepted as Info, no action:** PRF-05, STD-06 (NUT-118), STD-07, QLT-04 (done by QA on 3 engines), QLT-05 (QA asserted the line colour in both themes), QLT-06, SEC-01..03. **For other roles (no condition):** O-2 hiding tricks outside AC-7 (reviewer-quality, optional hardening); O-4 = QLT-19 on #88 (developer, first server-action form); O-6 no First Load column in Next 16 (solution-architect: a script that fails over budget would make the figure a gate, with RISK-024); O-7 stray `WebKitNetworkProcess.exe` and the `nutrelia_e2e_qa107` database (housekeeper).
 **Risks registered:** RISK-024 (new, 9 🟡).
 **Decisions recorded:** D-061.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-98 · STORY-02.11 preview outbox hardening and `/dev` pages gate (C45, C42, C46, D-030) · PR #138 — 2026-12-21
+
+- **Decision:** **CONDITIONAL GO**, attempt 1. Two pre-merge steps: P1 (the human confirms `.env.example`) and P2 (NUT-223 on `master`, then CI green on the final head). Then M1–M5. New conditions C98 and C99.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human input pending:** P1 (Santhosh).
+- **Why master and not auto-pass (lean §3.6):** the STD-01 split ruling, deferred Minors, two Sev-3 defects, an AC amendment, WebKit misses in the full run, a file no agent may read, and a project-wide CI blocker.
+- **Artefacts evaluated:**
+  - [PR #138](https://github.com/sankumar76/Nutrelia-App/pull/138) at head `c5c5c67`, MERGEABLE (UNSTABLE: CI security fails `npm audit`).
+  - Merge base `4f0e9bd` = `origin/master` (NUT-107 in, through `de4926e`). `master` has not moved since.
+  - `git diff e453c9f c5c5c67 -- src` is empty. After `b8dba23`, the only non-docs change is the DEF-041 `afterAll` guard (`e2e/nut-98-dev-gate.spec.ts`, 3 lines; master read it: it only skips `server.stop()` where the file is skipped).
+  - Reviews in `docs/06-reviews/NUT-98/` (consolidated rounds 1–2, `6c6eba4`).
+  - QA report at `c5c5c67`; Jira 15618; PO ruling 15608; architect ruling 15591.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | security APPROVE (r2, `f1dfe37`); performance AWC (r2, `3cb3c0e`); quality AWC (r2, `554a551`); standards AWC (r2, `8d995b2`) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All r2 count tables 0 / 0 / 0 (B/C/M) |
+| G6-3 | Majors fixed or accepted | | ✅ | PRF-01 (Major) fixed. Bounded path walk, about 115 ms → about 47 µs; a 400,000-path differential fuzz found no bypass (security r2) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. PRF-01 `dev-pages-gate.ts:34-60`; QLT-11 `env-schema.ts:111-116`; STD-01 `create-email-sender.ts:24` |
+| G6-5 | Reviewed code = merged code | | ✅ | `src` is identical from the r2 heads (`e453c9f` security and performance, `f5cf36b` quality and standards) to `c5c5c67`. Later commits are tests and docs only |
+| G6-6 | Minors | | ✅ with deferrals | Fixed: SEC-01, SEC-02, QLT-01..06, STD-02, STD-03 (architecture v1.0.26), STD-05, STD-09. STD-01 split accepted (ruling 1). Deferred: STD-04 → #139; QLT-11, STD-08, STD-12, STD-13 and the STD-01 follow-up → #145 (C98) |
+| G7-1 | Every AC verified | ✱ | ✅ with one human item | AC-1..AC-7 PASS against QA's own oracle: a 24,000-address differential, 106 gate cases, 290 new QA tests. AC-4 is verified against the PO's amended text (ruling 3). The `.env.example` lines in AC-5/AC-6 (blank `DEV_PAGES_KEY=`, SEC-05 comment) are unverifiable by agents (permission rule, not worked around) → **P1** |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-040 (Sev-3, NUT-221, #143) closed as works as designed, AC amended. DEF-041 (Sev-3 test, NUT-222, #144) fixed at `b8eff11` and verified. DEF-023 (Sev-4, pre-existing) stays open |
+| G7-3 | Regression recorded and green | ✱ | ✅ under D-035 (2) | Vitest full, locked at `f5cf36b`: 6,015 passed, 0 failed. Chromium: CI green on `b8eff11` (50890574023) and `b8dba23`. Firefox full at `b8dba23`: 1,246 / 223 / **1**, the 1 being DEF-041, fixed and re-verified. WebKit full at `b8dba23`: 1,213 / 255 / **2**, both DEF-023 family (ruling 2). Results-complete, 1,470 of 1,470 (D-058 (1)) |
+| G7-4 | Exploratory | | ✅ | Charters E1 (partly), E2, E3, E4. No defect beyond DEF-040/041 |
+| G7-5 | Accessibility | | ✅ | Refusal state: axe WCAG 2.2 AA clean, light and dark, on 3 engines; 320 px reflow; focus on Email; one alert. No human screen-reader pass (as for every story so far: human checks before G8) |
+| X-1 | Security tooling on the head | | ⚠️ | CI 50913578154 on `c5c5c67`: Gitleaks **success**, `npm audit` **failure** (GHSA-f763-mv98-7rv9, `mysql2` via Prisma, project-wide, DEF-042 / NUT-223), so Semgrep was skipped. Semgrep passed on `b8eff11` with the same `src` → P2 |
+| X-2 | Rulings applied | | ✅ | D-022 (1); D-035 (2) (DEF-023 family); D-043 (3) (denials not worked around); D-052 (3) (CI counts as the Chromium leg); D-058 (1); D-060 (3) |
+
+**Rulings (D-062)**
+1. **STD-01 split: accepted.** The purge failure uses `logError("email_outbox_purge_failed")`. The sender refusal keeps `console.error("email: preview recipient refused")`, because architecture §8 "Preview outbox" fixes that text, and standards §3 (follow the architecture) is the specific rule over the general §4 logging rule. The line has fixed text with no PII. Moving one line alone would make the module less uniform, since four older `console.error` lines are in the adapters. → **C98**: the architect rewrites §8 as a structured event, and the developer moves all five lines in one follow-up (#145).
+2. **The two WebKit misses do not block (D-035 (2), DEF-023 family).**
+   - Neither is in a NUT-98 spec. Both ran with `APP_ENV=ci`, where the gate is open and the proxy adds about 1 µs (PRF-02).
+   - AC3-12 passed 3/3 when run alone. AC9-03 passed 2/3, with passes at about 27 s against a 30 s timeout, which is the DEF-023 timing margin.
+   - Both specs were green on Linux WebKit in the `master` push run 50839382749 on `4f0e9bd`, this PR's merge base.
+   - M4 watches them. If either fails in the first `master` push run after this merge, QA raises a Sev-2 against NUT-98, and it is fixed forward before the next merge.
+3. **AC-4 amendment (PO, Jira 15608; DEF-040 / QLT-12): recorded and accepted.**
+   - The need behind "links to the field" is met: focus moves to Email, `aria-invalid` and `aria-describedby` are set, and the message is announced once.
+   - Adding in-page links would change the shared summary on log-in, register and NUT-120. That is a UX decision, not a NUT-98 change.
+   - The spec conflict (ux-spec 4.7.1, and 4.9 "each linking to its checkbox" for NUT-120) must be ruled before NUT-120 is Ready → **C99**.
+4. **Deferred Minors keep the three-engine evidence valid.**
+   - QLT-11, STD-08, STD-12 and STD-13 go to #145 (C98). STD-04, plus `tests/scripts/vercel-build.test.ts`, goes to #139.
+   - None weakens a control: QLT-11 still refuses the build, and the others are comments and docs.
+   - STD-08 and STD-12 may ride with the P2 master-merge push if that diff is README and comment lines only.
+5. **D-025 (2) is closed.**
+   - The outbox retention `DELETE` is back in the query builder: `getDb().emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })`, at `src/server/repositories/email-outbox.ts:75` on the PR head.
+   - The C44 allow-list is now exactly `src/server/health.ts` and `prisma/seed/preview.ts`, and QA's guard pins it.
+   - Coding standards §10 never received a clause (d), so the standards file needs no change. The (d) text proposed in D-025 (2) is withdrawn (architect, 15591; architecture v1.0.26 §5.3 point 5). This takes effect when the PR merges.
+6. **Conditions at merge.**
+   - C45 (synthetic-only on the preview, both transports, check at write time) and C42 (SEC-03 purge on write; SEC-05 line in the README, and in `.env.example` per P1; SEC-04 via C46) are met in code and **close at the squash merge**. That unblocks STORY-02.03's gate.
+   - C46: the code is met at merge. It stays **Open until the gate code is synced to the preview** (Santhosh), at the latest Wed 13 Jan (HS-3).
+   - C59 (a)–(c) stay open until the sync. C47 is ticked by Santhosh before that sync (recurring). C67 is already met (2026-12-16).
+   - Tech-debt #61 (NUT-13 SEC-03/04/05): the orchestrator closes the items this merge delivers.
+7. **The `npm audit` failure is not caused by NUT-98, and it still blocks the merge.**
+   - The PR adds no dependency (`git diff` of the manifests is empty).
+   - The advisory is project-wide, so every head is red until NUT-223 (DEF-042) lands on `master`.
+   - No audit waiver is given. The merge waits for P2.
+
+**Pre-merge steps**
+- **P1 (Santhosh; the orchestrator chases):** confirm in Jira NUT-98 that the committed `.env.example` (`3e107df`) holds no real value, that `DEV_PAGES_KEY=` is blank or an obvious placeholder, and that the SEC-05 comment names `RESEND_DEBUG` and `RESEND_BASE_URL`.
+  - If a real value is present: rotate that secret in Vercel first, then fix the file in this PR (a docs-only change). Any history rewrite of the public repository is the human's decision.
+  - Gitleaks passed on `c5c5c67`; that is tool evidence, not a substitute for P1.
+- **P2:** NUT-223 merged to `master` through its own gate; then `master` merged into this branch; then CI green on the exact final head in all 4 jobs (`quality`, `security` including `npm audit` and Semgrep, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`).
+  - If `master` gained only NUT-223 (dependency, lockfile and the code NUT-223 itself needed) plus docs, CI on the new head is sufficient.
+  - If `master` gained anything else in `src`, `e2e` or config (another story merged first), come back to master for an overlap ruling (D-058 (5)).
+  - The PR's own `src` must stay unchanged, apart from STD-08 comment lines (ruling 4).
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** P1 recorded and P2 green on the exact final head at the moment of merge (D-060 (3)).
+- **M2:** the consolidated PR comment, plus the labels `review:{standards,quality,performance,security}-approved`, `gate:g6-pass` and `gate:g7-pass`.
+- **M3:** squash title `feat(email): preview outbox hardening and /dev pages gate [NUT-98] (#138)`. The body names:
+  - D-062;
+  - C45 and C42 closed; C46 and C59 open until the sync;
+  - C98 (#145) and C99;
+  - #139;
+  - DEF-040/041 closed;
+  - D-025 (2) closed;
+  - P1's answer.
+- **M4:** watch the first `master` push run on all browsers, in particular Linux WebKit nut-14 AC3-12 and nut-15 AC9-03 (ruling 2), and the `/dev` gate specs.
+- **M5:** QA moves NUT-98 to Done. Conditions register: C45 and C42 closed, C46 code met, C98 and C99 added. Remind Santhosh of the preview sync items: C47 tick, C59, browser prompt on `/dev/outbox`, `name@gmail.com` refused and `name@example.com` accepted, `EMAIL_TRANSPORT` stays `outbox`.
+
+**New conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C98 | solution-architect (architecture §8 sentence, §10 tree STD-13) → developer | [#145](https://github.com/sankumar76/Nutrelia-App/issues/145) | STD-01: all five email-module `console.error` lines move to `logError` events, with the architecture text first. QLT-11: the Vercel-hosted rule moves into `parseEnv`, with a test. STD-08: one header sentence. STD-12: two README sentences. STD-13: tree entry | STD-08, STD-12, STD-13 before G8. STD-01 and QLT-11 before G8, or with the next story that changes `src/server/email` or `env-schema.ts`, whichever is first |
+| C99 | ux-expert; scrum-master (NUT-120 AC wording) | ux-spec 4.7.1 "Place" and 4.9; NUT-120 | Align 4.7.1 with the amended NUT-98 AC-4. Rule whether the shared error summary gains in-page links (which would change log-in, register and NUT-120) or 4.9 drops "each linking to its checkbox" | Before NUT-120 is Ready |
+
+**Accepted as Info, no action:** PRF-02, PRF-05, QLT-07..10, QLT-12 (→ C99), QLT-13, STD-06, STD-07, STD-10 (→ P1), STD-14..17, SEC-03..05.
+**For other roles (no condition):**
+- housekeeper: database `nutrelia_e2e_qa98`.
+- qa-engineer: the AC9-03 timing margin belongs to DEF-023 (#75).
+
+**Risks registered:** none new. RISK-018 applies (M4); RISK-023 applies (P2 adds a dependency to the merge chain).
+**Decisions recorded:** D-062.
