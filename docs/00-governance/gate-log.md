@@ -1932,3 +1932,49 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks:** RISK-022 text corrected (existence oracle per spelling only) and SEC-12 recorded with its expiry; score unchanged (P2 × I3 = 6 🟢). The confidentiality part is small: it confirms a guessed pair, and no outsider can reach it today. No new risk.
 **Follow-ups for other roles:** the orchestrator routes C90–C94 and keeps M4/M5 as in D-056. The scrum-master counts the C92 story in the next re-forecast. A date effect goes to Santhosh (D-055 (4)).
+
+---
+
+## Story gate conversion (D-052) — STORY-01.10 · NUT-115 field text 16 px · PR #117 — 2026-12-21
+
+- **Decision:** **CONDITIONAL GO** (conversion of attempt 1, D-052 E1–E6), **plus pre-merge step P1** (D-058 (5)). Conditions C69 (amended), C84, C85 and C86 apply as recorded on 2026-12-16.
+- **Decided by:** master, called because of two deviations: the WebKit run had no exit code, and `master` gained UI code. **Human override:** none.
+- **Head:** `7067ebd` (QA report only after `cfba968`). PR MERGEABLE. The E1 diff `453ed91..7067ebd` over `src .github package.json package-lock.json playwright.config.ts e2e` is empty (`tests/` holds only QA's QLT-10 oracle change, read at the 2026-12-16 gate).
+
+| # | Exit criterion | Result | Evidence |
+|---|----------------|--------|----------|
+| E1 | CI green on the exact head; E1 diff empty | ✅ diff / ⏳ CI | Diff empty (master). CI 50785207028 on `7067ebd`: `security` SUCCESS, `quality` in progress at decision time → merge step M1 |
+| E2 | 42 files, Firefox and WebKit, 0 failed | ✅ | Firefox 683: 518 passed, 165 skipped, 0 failed (`fa6c582`, source = `453ed91`). WebKit 683: 489 passed, 194 skipped, 0 failed, no timeouts. The runner hung on shutdown after the last result, with no exit code; accepted under D-058 (1) (count = Firefox count, no failed line, disclosed) |
+| E3 | Failures classified | ✅ n/a | No failure, so not triggered |
+| E4 | Report updated | ✅ | Per-engine table (62 files), "Locked run commands" heading corrected, accessibility row with evidence, DEF-035 confirmed on 3 engines, CI cited (run 49824038186 on `3e0e04a`) |
+| E5 | No product, e2e or config change | ✅ | `git diff --stat cfba968 7067ebd`: only `docs/07-qa/NUT-115-test-report.md` |
+| E6 | PR body | ✅ | AC-11 and AC-12 "A-PO-115, confirmed"; D-048 cited; Android-tablet step 11 and the recording line present |
+| W | Waivers | ✅ | 5 existing `test.fail` per engine: DEF-005 (toast AC3-14); R-1 × 4 (C58, removed by NUT-107, not yet on `master`). Files unchanged in this PR |
+| D | `master` drift since D-052 | ⚠️ → P1 | `08eb44b` (NUT-97): auth forms, `password-field.tsx`, `en.json`, 15 e2e specs. No file overlap, but the shared `Input` / `field-text` renders inside them; never run together on Firefox or WebKit |
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **P1 (qa-engineer, before M1):** D-058 (5). Build the PR head merged with the current `origin/master` (record both SHAs). Run the 19 files on Firefox and WebKit with `--retries=0`: the 3 `nut-115-*` specs, `nut-17-register.spec.ts`, and the 15 specs from `git show --name-only 08eb44b -- 'e2e/*.spec.ts'`. Pass: 0 failed (DEF-023 rule D-052 (3); completeness rule D-058 (1)). Record the result in the report and on NUT-115, as a docs-only commit. If `master` moves again in `src`, `e2e` or config before the merge, re-run P1 or come back to master.
+- **M1:** CI green on the exact final head in all four jobs (`quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`). The E1 diff stays empty.
+- **M2–M5:** as recorded on 2026-12-16. Squash title `feat(ui): form field text 16 px below 768 px and on short touch screens [NUT-115]`. M4: watch the first `master` push run (all browsers), and in particular the Linux WebKit date-input cases and the NUT-97 locked-state specs. M5: update the conditions register (C69 amended, C84–C86 open).
+
+**Risks registered:** none new. RISK-018 applies (P1 and M4).
+
+---
+
+## Governance record (no gate) — D-056 / D-057 conditions met, C72 (b) confirmed — 2026-12-21
+
+- **Recorded by:** master, on the orchestrator's brief. **Decision:** D-059. Evidence read first-hand: architecture v1.0.25 (`37ef570`), ux-spec 0.9.13 (`7dac518`), NUT-97 comments 15536, 15539, 15540, 15544, 15545, and NUT-219.
+
+**Condition updates**
+| # | Owner agent | Change | Status |
+|---|-------------|--------|--------|
+| C88 | solution-architect | HS-6 trigger and re-review read "login, reset request **or sign-up**". There is a §15 sign-up griefing row, and §9.5 has an "HS-4 lift checklist" with the exhaustive environment map (SEC-09) | **Met** (`37ef570`) |
+| C89 | product-owner | AC-20 concurrence AGREED (NUT-97 15536). The package HS-6 line will name sign-up and carry the SEC-12 expiry (C70 (c)) | **Met**. C70 (c) is checked when the Sprint 2 package is written |
+| C91 | solution-architect | §8 "Login lockout redesign (C72 with SEC-12)": visible per-spelling `IDENTIFIER` key, silent per-account cap, decoy `account-absent` row, the binding rule (no account-derived key answers `RATE_LIMITED`), T-ENUM-1..6; B1, §15, §16 updated; "no existence oracle" corrected per spelling | **Met** (`37ef570`) |
+| C92 | product-owner | AC-3 remedy is the silent cap, and the bound stays 5 per account per 15 min. NUT-219 (STORY-02.13) is in the v1.0 backlog with T-ENUM-1..6 and the D-057 expiry. The NUT-117 re-check stays with C94 | **Closed** (NUT-97 15544, 15545; D-059 (3)) |
+| C93 | ux-expert | ux-spec 4.7.4: the silent cap shows the existing wrong-credentials string, no hint of any kind, and the static "Forgot your password?" link only. The 4.7.2 "per account" sentence is flagged for correction in NUT-219 (AC-9) | **Met** (`7dac518`) |
+| C72 (b) | product-owner | No pair key in v1.0 unless the HS-6 re-review asks for one; if built, it is silent | **Decided and confirmed** (D-059 (1)) |
+| C95 | reviewer-security + master | Pre-review of the planned production lift under the HS-6 scope (login, reset request, sign-up, SEC-12 / NUT-219 status, pair-key need), so any required build is known before G8 | **New. Due: S7 end, Thu 11 Feb 2027** |
+| C90, C94 | qa-engineer; reviewer-security | Unchanged | Open (NUT-118 gate; NUT-117 gate) |
+
+**Risks:** RISK-022 note (C72 (b) confirmed, C95 added); score unchanged. RISK-001 note: NUT-219 is new v1.0 load, counted at the Wed 23 Dec re-forecast; score unchanged until that re-forecast.
