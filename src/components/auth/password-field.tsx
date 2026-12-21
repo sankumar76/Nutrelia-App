@@ -26,6 +26,8 @@ interface PasswordFieldProps<TValues extends FieldValues> {
   readonly renderStrength?: (password: string) => ReactNode;
   /** `false` while the error summary shows the messages, so a screen reader hears each only once. */
   readonly announceError: boolean;
+  /** `aria-required="true"` on the input, never on the show/hide button (UX 4.5 R-1). */
+  readonly required?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export function PasswordField<TValues extends FieldValues>({
   hint,
   renderStrength,
   announceError,
+  required = true,
 }: PasswordFieldProps<TValues>) {
   const [visible, setVisible] = useState(false);
   const inputId = useId();
@@ -68,6 +71,7 @@ export function PasswordField<TValues extends FieldValues>({
                 id={inputId}
                 type={visible ? "text" : "password"}
                 autoComplete={autoComplete}
+                aria-required={required ? true : undefined}
                 aria-invalid={fieldState.invalid}
                 aria-describedby={describedBy}
               />
