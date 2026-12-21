@@ -58,6 +58,18 @@ const years = (n: number): string => {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear() - n, 0, 1)).toISOString().slice(0, 10);
 };
+/** Row counts of every table a sign-up or an email could write, except the throttle's own rows. */
+async function written() {
+  const [users, sessions, accounts, verifications, profiles, outbox] = await Promise.all([
+    app.db.appUser.count(),
+    app.db.authSession.count(),
+    app.db.authAccount.count(),
+    app.db.authVerification.count(),
+    app.db.profile.count(),
+    app.db.emailOutbox.count(),
+  ]);
+  return { users, sessions, accounts, verifications, profiles, outbox };
+}
 const emailRows = () => app.db.authAttempt.findMany({ where: { keyType: "EMAIL" } });
 const failed = (called: Called) => {
   if ("redirect" in called) throw new Error("expected a refusal, got a redirect");
@@ -86,11 +98,12 @@ afterEach(() => {
 
 describe("NUT-98 AC-4 the preview sign-up address check", () => {
   it("AC-4 a real-looking address is refused with one message on Email; nothing is saved and no hash is made", async () => {
-    const users = await app.db.appUser.count();
+    const before = await written();
     const error = failed(await app.register(person(REAL_LOOKING), fresh()));
     expect(error.code).toBe("VALIDATION");
     expect(error.fieldErrors).toEqual({ email: [COPY.previewEmail] });
-    expect(await app.db.appUser.count()).toBe(users);
+    // No user, session, account, verification, profile (date of birth, consent) or outbox row.
+    expect(await written()).toEqual(before);
     expect(argonOps()).toBe(0);
     expect(logs.raw.join("\n")).not.toContain(REAL_LOOKING);
   });
@@ -125,7 +138,9 @@ describe("NUT-98 AC-4 the preview sign-up address check", () => {
     expect(byType("USERNAME")).toHaveLength(1);
     expect(byType("IP")).toHaveLength(1);
     expect(byType("EMAIL")[0]?.success).toBe(false);
-    // The hosted cap holds only created users: the refusal settled false.
+    // The hosted cap reserved a slot for the attempt and released it: one GLOBAL row, settled false.
+    expect(byType("GLOBAL")).toHaveLength(1);
+    expect(byType("GLOBAL")[0]?.success).toBe(false);
     expect(await app.db.authAttempt.count({ where: { keyType: "GLOBAL", success: true } })).toBe(0);
   });
 

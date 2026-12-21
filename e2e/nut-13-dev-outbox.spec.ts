@@ -40,6 +40,8 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
   test("AC-4 lists newest first with to, subject, time and body, and says it is capped", async ({
     page,
   }) => {
+    // Computed once: seed and assertion must name the same day even if the run crosses 00:00 UTC.
+    const newest = recentUtc(1, 8);
     await seedOutbox([
       {
         to: "old@example.test",
@@ -51,7 +53,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
         to: "new@example.test",
         subject: "Newest",
         text: "three",
-        createdAt: recentUtc(1, 8),
+        createdAt: newest,
       },
       {
         to: "mid@example.test",
@@ -66,7 +68,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
     await expect(rows).toHaveCount(4);
     await expect(rows.nth(1)).toContainText("new@example.test");
     await expect(rows.nth(1)).toContainText("Newest");
-    await expect(rows.nth(1)).toContainText(shownUtc(recentUtc(1, 8)));
+    await expect(rows.nth(1)).toContainText(shownUtc(newest));
     await expect(rows.nth(2)).toContainText("Middle");
     await expect(rows.nth(3)).toContainText("Oldest");
     await expect(page.getByRole("columnheader")).toHaveText([

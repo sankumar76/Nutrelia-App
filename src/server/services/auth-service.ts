@@ -101,10 +101,10 @@ async function classifyFailure(error: unknown, input: RegisterInput): Promise<Re
  *
  * Order (architecture section 8, NUT-97 AC-14, NUT-98 AC-4): the age check (NUT-19 AC-6, with the
  * `today` the action read once for this request), the throttle, the preview address check, then the
- * common-password check, the User ID lookup and Better Auth (Argon2id). The throttle runs before every lookup and before the hash; a
- * refused attempt makes none of them. If the throttle itself cannot work, the attempt is refused as
- * `internal` (fail closed). The throttle row is settled once the outcome is known, so the hosted
- * daily cap counts only a created user.
+ * common-password check, the User ID lookup and Better Auth (Argon2id). The throttle runs before
+ * every lookup and before the hash; a refused attempt makes none of them. If the throttle itself
+ * cannot work, the attempt is refused as `internal` (fail closed). The throttle row is settled once
+ * the outcome is known, so the hosted daily cap counts only a created user.
  */
 export async function registerUser(
   input: RegisterInput,

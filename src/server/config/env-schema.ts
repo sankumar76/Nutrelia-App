@@ -1,4 +1,7 @@
 import { z } from "../../lib/zod-config.ts";
+import { MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
+
+export { devPagesGateConfig, isHostedEnv, MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
 
 // Pure and free of `server-only`, so `scripts/vercel-build.ts` can validate the same contract the
 // runtime does (architecture section 9.2, rule 2). Everything that reads `process.env` lives in
@@ -7,39 +10,6 @@ import { z } from "../../lib/zod-config.ts";
 export const APP_ENVS = ["local", "ci", "preview"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
-
-/**
- * Which environments are hosted, where other people can reach the app. One entry per environment,
- * so adding a value to `APP_ENVS` fails to compile until it is classified here. The throttle
- * relaxes its rules only where this says `false` (`local` and `ci`): a loopback or missing client
- * address is not keyed, and the hosted daily sign-up cap is off (NUT-97 QLT-04, SEC-01).
- */
-const HOSTED: Readonly<Record<AppEnv, boolean>> = { local: false, ci: false, preview: true };
-
-/**
- * True for an environment other people can reach; see `HOSTED`. It fails closed: a value that is not
- * in the map (a new environment added without being classified, a cast, or an unset variable) counts
- * as hosted, so the throttle keeps its strict rules (NUT-97 SEC-09) and the `/dev/*` gate stays shut
- * (C46). It takes the raw string, because `src/proxy.ts` reads `process.env` without parsing it.
- */
-export function isHostedEnv(appEnv: string | undefined): boolean {
-  const relaxed = Object.entries(HOSTED).some(([name, hosted]) => name === appEnv && !hosted);
-  return !relaxed;
-}
-
-/**
- * What the `/dev/*` gate in `src/proxy.ts` needs, read leniently from a raw source: the key as set
- * and whether the environment is hosted. It does not validate (the server refuses to boot on an
- * invalid environment, `instrumentation.ts`), so every request does not parse the whole schema, and
- * it fails closed: an unknown or unset `APP_ENV` is hosted (C46). The proxy passes `process.env`
- * here, so `APP_ENV` is read through this file only.
- */
-export function devPagesGateConfig(source: Readonly<Record<string, string | undefined>>): {
-  readonly key: string | undefined;
-  readonly hosted: boolean;
-} {
-  return { key: source["DEV_PAGES_KEY"], hosted: isHostedEnv(source["APP_ENV"]) };
-}
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
@@ -68,13 +38,6 @@ function isStrongSecret(value: string): boolean {
 
 /** The rule a refinement of the base object reports, so the error can say which two names clash. */
 const KEY_SEPARATION_RULE = "key-separation";
-
-/**
- * Shortest `DEV_PAGES_KEY`: 43 characters, the length of 32 random bytes in base64 (C46,
- * architecture section 8 "Developer pages"; generate with `openssl rand -base64 32`). The schema
- * checks the length only, not the entropy.
- */
-export const MIN_DEV_PAGES_KEY_LENGTH = 43;
 
 /**
  * Longest `EMAIL_FROM` value: the 254-character address limit of RFC 5321 plus room for a display
@@ -119,23 +82,19 @@ const envSchema = z
      * hard-coded secret. Never logged or printed; never equal to `BETTER_AUTH_SECRET` (key separation).
      */
     RATE_LIMIT_HMAC_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH).refine(isStrongSecret),
-    // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
-    // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
     /**
-     * The HTTP Basic password for every `/dev/*` route (C46). Required when `APP_ENV=preview` (see the
-     * refinement below), optional on `local` and `ci`, where an unset key leaves the gate off. Never
-     * logged, printed or echoed in an error.
+     * The HTTP Basic password for every `/dev/*` route (C46). Optional here: it is required on the
+     * preview by `previewSchema` below, and an unset key on `local` and `ci` leaves the gate off. At
+     * least 43 characters when set. Never logged, printed or echoed in an error.
      */
     DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH).optional(),
+    // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
+    // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
     VERCEL_URL: z.string().optional(),
     VERCEL_BRANCH_URL: z.string().optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   })
   .superRefine((env, context) => {
-    // The preview is reachable by other people: without the key `/dev/*` would be open (C46).
-    if (env.APP_ENV === "preview" && env.DEV_PAGES_KEY === undefined) {
-      context.addIssue({ code: "custom", path: ["DEV_PAGES_KEY"] });
-    }
     if (env.RATE_LIMIT_HMAC_SECRET !== env.BETTER_AUTH_SECRET) return;
     // One issue per variable, so both names are reported; no value is ever part of the issue.
     for (const name of ["BETTER_AUTH_SECRET", "RATE_LIMIT_HMAC_SECRET"]) {
@@ -152,6 +111,13 @@ const resendSchema = z.object({
   RESEND_API_KEY: z.string().trim().min(1),
   EMAIL_FROM: senderAddress,
 });
+
+/**
+ * Required only when `APP_ENV=preview`, which other people can reach: without the key `/dev/*` would
+ * be open (C46). A separate check, like the Resend settings, so a missing key is reported together with
+ * any other missing variable (NUT-98 QLT-01); a refinement of the base object would be skipped then.
+ */
+const previewSchema = z.object({ DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH) });
 
 /** Variables whose blank value (spaces only) is reported as missing, like an empty one. */
 const BLANK_IS_MISSING: ReadonlySet<string> = new Set([
@@ -213,12 +179,13 @@ function isKeySeparationClash(base: ReturnType<typeof envSchema.safeParse>): boo
   );
 }
 
-/** The variables behind every issue of the base check and, when it ran, the sender check. */
+/** The variables behind every issue of the base check and, when they ran, the sender and preview checks. */
 function invalidNames(
   base: ReturnType<typeof envSchema.safeParse>,
   resend: ReturnType<typeof resendSchema.safeParse> | undefined,
+  preview: ReturnType<typeof previewSchema.safeParse> | undefined,
 ): string[] {
-  const issues = [base, resend].flatMap((result) =>
+  const issues = [base, resend, preview].flatMap((result) =>
     result === undefined || result.success ? [] : issueNames(result.error),
   );
   return [...new Set(issues)];
@@ -238,8 +205,15 @@ export function parseEnv(source: EnvSource): Env {
   const resend =
     cleaned["EMAIL_TRANSPORT"] === "resend" ? resendSchema.safeParse(cleaned) : undefined;
 
-  if (!base.success || (resend !== undefined && !resend.success)) {
-    const names = invalidNames(base, resend);
+  // The preview needs the `/dev/*` key (C46).
+  const preview = cleaned["APP_ENV"] === "preview" ? previewSchema.safeParse(cleaned) : undefined;
+
+  if (
+    !base.success ||
+    (resend !== undefined && !resend.success) ||
+    (preview !== undefined && !preview.success)
+  ) {
+    const names = invalidNames(base, resend, preview);
     const missing = names.filter((name) => cleaned[name] === undefined);
     throw new EnvValidationError(
       names,

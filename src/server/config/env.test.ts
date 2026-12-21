@@ -74,7 +74,9 @@ describe("env (AC-6)", () => {
       const without = Object.fromEntries(
         Object.entries(valid).filter(([name]) => name !== "RATE_LIMIT_HMAC_SECRET"),
       );
-      const error = failureOf({ ...without, APP_ENV: appEnv });
+      // The preview also needs its `/dev/*` key (NUT-98); give it one so only the secret is missing.
+      const extra = appEnv === "preview" ? { DEV_PAGES_KEY: TEST_DEV_PAGES_KEY } : {};
+      const error = failureOf({ ...without, ...extra, APP_ENV: appEnv });
       expect(error.variables).toEqual(["RATE_LIMIT_HMAC_SECRET"]);
       expect(error.message).toContain("RATE_LIMIT_HMAC_SECRET (missing)");
     },
@@ -326,6 +328,22 @@ describe("DEV_PAGES_KEY (NUT-98 AC-6)", () => {
     const error = failureOf(preview);
     expect(error.variables).toEqual(["DEV_PAGES_KEY"]);
     expect(error.message).toContain("DEV_PAGES_KEY (missing)");
+  });
+
+  it("QLT-01 a missing key is reported together with another missing variable, not hidden by it", () => {
+    const without = Object.fromEntries(
+      Object.entries(preview).filter(([name]) => name !== "RATE_LIMIT_HMAC_SECRET"),
+    );
+    const error = failureOf(without);
+    expect([...error.variables].sort()).toEqual(["DEV_PAGES_KEY", "RATE_LIMIT_HMAC_SECRET"]);
+    expect(error.message).toContain("DEV_PAGES_KEY (missing)");
+    expect(error.message).toContain("RATE_LIMIT_HMAC_SECRET (missing)");
+  });
+
+  it("QLT-01 a key that is too short is reported once, as invalid, alongside another bad variable", () => {
+    const error = failureOf({ ...preview, DEV_PAGES_KEY: "short", DATABASE_URL: "not-a-url" });
+    expect([...error.variables].sort()).toEqual(["DATABASE_URL", "DEV_PAGES_KEY"]);
+    expect(error.message).toContain("DEV_PAGES_KEY (invalid)");
   });
 
   it.each(["", "   ", "\t\n"])(

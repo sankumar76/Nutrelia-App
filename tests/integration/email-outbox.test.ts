@@ -344,7 +344,7 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       expect(await outbox.listOutboxMessages(now)).toEqual([]);
     });
 
-    it("AC-3 adds no raw SQL: the read is one query-builder select", async () => {
+    it("AC-3 lists a fresh synthetic row on the preview (raw SQL is guarded by the C44 source scan, not here)", async () => {
       const { outbox } = await load({ APP_ENV: "preview" });
       await insertTo("a@example.test", new Date(), "s");
       expect(await outbox.listOutboxMessages()).toHaveLength(1);
@@ -451,7 +451,9 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       const { email } = await load({ APP_ENV: "preview" });
       expect((await email.getEmailSender().send(message)).ok).toBe(true);
       expect(await count()).toBe(1);
-      expect(console.error).toHaveBeenCalledExactlyOnceWith("email: outbox purge failed");
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(
+        JSON.stringify({ level: "error", event: "email_outbox_purge_failed" }),
+      );
     });
 
     it("AC-5 runs no purge when the insert fails", async () => {

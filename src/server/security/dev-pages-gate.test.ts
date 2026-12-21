@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TEST_DEV_PAGES_KEY } from "../../../tests/support/auth-secret";
+import { MIN_DEV_PAGES_KEY_LENGTH } from "../config/dev-pages-config";
 import { decideDevPagesAccess, DEV_PAGES_CHALLENGE, isDevPagesPath } from "./dev-pages-gate";
 
 // NUT-98 AC-6 (C46): the pure half of the `/dev/*` key gate. The request-level behaviour (status,
@@ -77,6 +78,99 @@ describe("isDevPagesPath (AC-6)", () => {
         () => alphabet[next() % alphabet.length],
       ).join("");
       expect(() => isDevPagesPath(`/${path}`)).not.toThrow();
+    }
+  });
+});
+
+// NUT-98 PRF-01: the gate runs first on every request, so a hostile URL must cost about the same as a
+// normal one. The walk decodes raw segments one at a time and stops at the first name.
+describe("isDevPagesPath cost (PRF-01)", () => {
+  /** The first version of the gate, kept as the reference the walk must agree with. */
+  function referencePath(pathname: string): boolean {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(pathname);
+    } catch {
+      decoded = pathname
+        .split("/")
+        .map((segment) => {
+          try {
+            return decodeURIComponent(segment);
+          } catch {
+            return segment;
+          }
+        })
+        .join("/");
+    }
+    return (
+      decoded
+        .split(/[/\\]/)
+        .find((segment) => segment !== "")
+        ?.toLowerCase() === "dev"
+    );
+  }
+
+  it("decodes at most one segment, and throws at most once, for a path of 4,000 malformed segments", () => {
+    const spy = vi.spyOn(globalThis, "decodeURIComponent");
+    try {
+      expect(isDevPagesPath("/%".repeat(4_000))).toBe(false);
+      expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
+      spy.mockClear();
+      expect(isDevPagesPath(`/%${"/%".repeat(4_000)}`)).toBe(false);
+      expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
+      spy.mockClear();
+      // A dev path followed by garbage is decided at the first name too.
+      expect(isDevPagesPath(`/%64ev${"/%".repeat(4_000)}`)).toBe(true);
+      expect(spy.mock.calls.length).toBe(1);
+      spy.mockClear();
+      // Empty segments and encoded separators cost no decode of the rest.
+      expect(isDevPagesPath(`${"/".repeat(5_000)}dev`)).toBe(true);
+      expect(spy.mock.calls.length).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a long malformed path stays cheap: 200 calls on an 8 KB path in well under a second", () => {
+    const path = "/%".repeat(4_096);
+    const started = performance.now();
+    for (let run = 0; run < 200; run += 1) isDevPagesPath(path);
+    // The first version took about 115 ms per call here (200 calls: more than 20 s).
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it("agrees with the first version on every spelling in a generated corpus", () => {
+    let seed = 987_654;
+    const next = (): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return seed;
+    };
+    const alphabet = [
+      "%",
+      "%4",
+      "%zz",
+      "/",
+      "//",
+      "dev",
+      "DEV",
+      "D",
+      "e",
+      "v",
+      "%64",
+      "%64ev",
+      "%2F",
+      "%2f",
+      "%5C",
+      "\\",
+      "%E0%A4",
+      "%C3%A9",
+      "a",
+      ".",
+      "-",
+    ];
+    for (let run = 0; run < 20_000; run += 1) {
+      const path = `/${Array.from({ length: 1 + (next() % 8) }, () => alphabet[next() % alphabet.length]).join("")}`;
+      expect(isDevPagesPath(path), path).toBe(referencePath(path));
     }
   });
 });
@@ -164,6 +258,38 @@ describe("decideDevPagesAccess (AC-6)", () => {
         "refused",
       );
       expect(decide("/dev/outbox", basic("x", ""), { key: "  ", hosted: true })).toBe("refused");
+    });
+  });
+
+  describe("a key shorter than the schema minimum counts as unset (SEC-01)", () => {
+    const short = "k".repeat(MIN_DEV_PAGES_KEY_LENGTH - 1);
+
+    it("fails closed on a hosted environment, even when the password matches the short key", () => {
+      expect(decide("/dev/outbox", basic("x", short), { key: short, hosted: true })).toBe(
+        "refused",
+      );
+      expect(decide("/dev/outbox", null, { key: short, hosted: true })).toBe("refused");
+    });
+
+    it("leaves the gate off where nobody else can reach the app, like any unset key", () => {
+      expect(decide("/dev/outbox", null, { key: short, hosted: false })).toBe("allowed");
+    });
+
+    it("enforces a key of exactly the minimum length", () => {
+      const exact = "k".repeat(MIN_DEV_PAGES_KEY_LENGTH);
+      expect(decide("/dev/outbox", basic("x", exact), { key: exact, hosted: true })).toBe(
+        "allowed",
+      );
+      expect(decide("/dev/outbox", basic("x", short), { key: exact, hosted: true })).toBe(
+        "refused",
+      );
+    });
+
+    it("a key of only spaces is unset even at the minimum length", () => {
+      const spaces = " ".repeat(MIN_DEV_PAGES_KEY_LENGTH);
+      expect(decide("/dev/outbox", basic("x", spaces), { key: spaces, hosted: true })).toBe(
+        "refused",
+      );
     });
   });
 

@@ -3,7 +3,7 @@ import { decideDevPagesAccess, DEV_PAGES_CHALLENGE } from "@/server/security/dev
 import { hasMalformedPercentEncoding } from "@/lib/request-path";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
 import { PATHNAME_HEADER } from "@/lib/safe-next";
-import { devPagesGateConfig } from "@/server/config/env-schema";
+import { devPagesGateConfig } from "@/server/config/dev-pages-config";
 
 /** A path no route matches: a rewrite to it answers the same 404 page as any unknown URL. */
 export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
 import { waitForAppReady } from "./support/app-ready";
-import { GUEST_STATE, fillRegisterForm, uniqueCredentials } from "./support/auth";
+import { GUEST_STATE, fillRegisterForm, formAlert, uniqueCredentials } from "./support/auth";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 
 // NUT-98 AC-4 (D-030): on the preview build the register form refuses an address that is not a test
@@ -61,8 +61,12 @@ test("AC-4 a real-looking address is refused with the exact message on Email, de
       .map((id) => page.locator(`[id="${id}"]`).innerText()),
   );
   expect(texts.join(" ")).toContain(copy.previewEmail);
-  // The error summary lists it once.
-  await expect(page.getByText(copy.previewEmail, { exact: true })).not.toHaveCount(0);
+  // The error summary (role="alert") lists it exactly once, against the Email label. The shared summary
+  // names the field in text and moves focus to it (checked above); it has no anchor links.
+  const summary = formAlert(page);
+  await expect(summary).toHaveCount(1);
+  await expect(summary.locator("li")).toHaveCount(1);
+  await expect(summary.locator("li")).toHaveText(`Email: ${copy.previewEmail}`);
   // Not the age, throttle or conflict messages.
   for (const other of [copy.underAge, copy.rateLimited, copy.conflict]) {
     await expect(page.getByText(other, { exact: true })).toHaveCount(0);
