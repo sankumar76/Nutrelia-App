@@ -29,3 +29,15 @@ Squash title (STD): `feat(auth): required-field convention on Register and Log i
 
 ## Re-review after the fix pass
 reviewer-standards (STD-01..04) and reviewer-quality (QLT-01, QLT-02) check the delta. Performance confirms PRF-01 from the stated figures. Security needs no re-review unless `src/` changes beyond the rename.
+
+## Round 2 (fix head 79c3a05)
+
+| Reviewer | Verdict | Open B/C/M | Report |
+|---|---|---|---|
+| standards | APPROVE WITH COMMENTS (STD-01..04 fixed; STD-05 accepted; new STD-08 Info) | 0 | standards-r2.md (28538b8) |
+| quality | APPROVE (QLT-01..03 fixed; new QLT-07 Info; QLT-04 for QA) | 0 | quality-r2.md (c7e086d) |
+| performance | APPROVE (PRF-01 closed: /register 202,992 B, /login 202,037 B; PRF-05 Info) | 0 | performance-r2.md (8ab7c16) |
+| security | APPROVE (round 1; delta touches no security surface) | 0 | security.md (5b50419) |
+
+Developer evidence at 79c3a05: locked lint, tsc, `npm test` 192 files 5379 passed / 0 failed, build; own Chromium 28 passed; CI 50805521274 green.
+Optional follow-ups (Info, not blocking): QLT-07 / STD-08 pin the whole ruled `test.skip` statement in `routes.test.ts`. Note for C57: `/register` headroom is 1,808 B.
