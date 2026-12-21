@@ -100,6 +100,34 @@ describe("e2e/routes.ts (AC-6)", () => {
       expect("// KNOWN GAP").toMatch(WAIVER);
     });
 
+    // QLT-02: a waiver can also be a skip keyed on the path, a set under a new name, or a path filter
+    // in a helper. The spec and the helper work from the row's labels only, never from its path.
+    const PATH_FILTER = /\broute\.path\b|\bpath\s*(===|!==|==|!=)\s*["'`]\//;
+    const RULED_SKIP = "test.skip(route.allFieldsRequired !== true";
+
+    it("keeps one ruled skip in the R-1 spec, and no path filter in the spec or the helper", () => {
+      const spec = readText("e2e/required-fields.spec.ts");
+      expect(spec.match(/\btest\.skip\s*\(/g) ?? []).toHaveLength(1);
+      expect(spec).toContain(RULED_SKIP);
+      expect(spec).toContain('import { ROUTES, type RouteEntry } from "./routes";');
+      for (const [file, text] of [
+        ["e2e/required-fields.spec.ts", spec],
+        ["e2e/support/forms.ts", readText("e2e/support/forms.ts")],
+      ] as const) {
+        expect(text, file).not.toMatch(PATH_FILTER);
+      }
+    });
+
+    it("would catch a skip keyed on the path, a renamed set or a path filter in the helper", () => {
+      expect("test.skip(route.path === '/login', 'gap');").toMatch(PATH_FILTER);
+      expect("const GAPS = new Set(['/login']); test.skip(GAPS.has(route.path));").toMatch(
+        PATH_FILTER,
+      );
+      expect("if (route.path === '/login') return [];").toMatch(PATH_FILTER);
+      expect("if (path === '/login') return [];").toMatch(PATH_FILTER);
+      expect("test.skip(route.allFieldsRequired !== true, 'x');").not.toMatch(PATH_FILTER);
+    });
+
     it("keeps Register and Log in as rows that must meet the rule, every field required", () => {
       for (const path of ["/register", "/login"]) {
         const row = ROUTES.find((r) => r.path === path);

@@ -18,10 +18,23 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("documentTitle") };
 }
 
+/** The five strength-meter texts, each already "Strength: {level}" (the form has no i18n provider). */
+async function loadStrengthText(): Promise<RegisterFormLabels["strength"]["text"]> {
+  const t = await getTranslations("Auth.register");
+  const strengthText = (level: string) => t("strength.prefix", { level });
+  return {
+    empty: strengthText(t("strength.empty")),
+    weak: strengthText(t("strength.weak")),
+    fair: strengthText(t("strength.fair")),
+    good: strengthText(t("strength.good")),
+    strong: strengthText(t("strength.strong")),
+  };
+}
+
 /** Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07). */
 async function loadLabels(): Promise<RegisterFormLabels> {
   const t = await getTranslations("Auth.register");
-  const shared = await getTranslations("Auth");
+  const auth = await getTranslations("Auth");
   // Written out key by key, so a key added to the contract without a text fails to compile.
   const errors: RegisterFormLabels["errors"] = {
     usernameInvalid: t("errors.usernameInvalid"),
@@ -31,14 +44,6 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     passwordRules: t("errors.passwordRules"),
     passwordTooLong: t("errors.passwordTooLong"),
     passwordCommon: t("errors.passwordCommon"),
-  };
-  const strengthText = (level: string) => t("strength.prefix", { level });
-  const text: RegisterFormLabels["strength"]["text"] = {
-    empty: strengthText(t("strength.empty")),
-    weak: strengthText(t("strength.weak")),
-    fair: strengthText(t("strength.fair")),
-    good: strengthText(t("strength.good")),
-    strong: strengthText(t("strength.strong")),
   };
 
   return {
@@ -53,8 +58,8 @@ async function loadLabels(): Promise<RegisterFormLabels> {
       hint: t("fields.password.hint"),
       show: t("fields.password.show"),
     },
-    strength: { label: t("strength.label"), text },
-    allRequired: shared("allFieldsRequired"),
+    strength: { label: t("strength.label"), text: await loadStrengthText() },
+    allRequired: auth("allFieldsRequired"),
     submit: t("submit"),
     submitting: t("submitting"),
     summaryTitle: t("summaryTitle"),

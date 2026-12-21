@@ -19,14 +19,15 @@ const FORMS = [
 
 /** The form's direct children, reduced to what the order check needs. */
 async function childOrder(page: Page): Promise<string[]> {
-  return page.locator("form[novalidate]").evaluate((form) =>
-    [...form.children].map((child) => {
-      if (child.getAttribute("role") === "alert") return "summary";
-      if (child.tagName === "P" && child.textContent.trim() === "All fields are required.") {
-        return "line";
-      }
-      return child.querySelector("input") === null ? child.tagName.toLowerCase() : "field";
-    }),
+  // The callback runs in the browser, so the line text from en.json is passed in.
+  return page.locator("form[novalidate]").evaluate(
+    (form, line) =>
+      [...form.children].map((child) => {
+        if (child.getAttribute("role") === "alert") return "summary";
+        if (child.tagName === "P" && child.textContent.trim() === line) return "line";
+        return child.querySelector("input") === null ? child.tagName.toLowerCase() : "field";
+      }),
+    LINE,
   );
 }
 
