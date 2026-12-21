@@ -4,7 +4,9 @@ import { GET } from "./route";
 // NUT-116 AC-1 (a): `/api/health` runs inside `withRequestContext`, so its 503 line is one JSON line
 // with a fixed event name, an allow-listed reason and the request's `requestId`.
 
-const probe = vi.hoisted(() => ({ result: { up: false, reason: "unreachable" } }));
+const probe = vi.hoisted((): { result: { up: boolean; reason?: string } } => ({
+  result: { up: false, reason: "unreachable" },
+}));
 
 vi.mock("@/server/health", () => ({ isDatabaseUp: () => Promise.resolve(probe.result) }));
 vi.mock("next/headers", () => ({
