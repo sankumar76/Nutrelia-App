@@ -7,7 +7,7 @@ import type { SourceFile } from "./sentry-source";
 export const SERVER_CONFIG = "src/sentry.server.config.ts";
 export const INSTRUMENTATION_PATH = "src/instrumentation.ts";
 export const IMPORTS = [
-  'import { init, type ExhaustiveDataCollection } from "@sentry/nextjs";',
+  'import { httpIntegration, init, type ExhaustiveDataCollection } from "@sentry/nextjs";',
   'import { scrubSentryEvent } from "@/server/log/sentry-scrub";',
 ].join("\n");
 export const DATA_COLLECTION = `dataCollection: {
@@ -25,6 +25,13 @@ export const DATA_COLLECTION = `dataCollection: {
     frameContextLines: 5,
   } satisfies ExhaustiveDataCollection,`;
 export const BEFORE_SEND = "beforeSend: scrubSentryEvent,";
+/** S3 (v1.0.27): the `integrations` key, verbatim, that drops release-health sessions. */
+export const INTEGRATIONS = `integrations: (defaults) => [
+    ...defaults.filter(
+      (integration) => integration.name !== "ProcessSession" && integration.name !== "Http",
+    ),
+    httpIntegration({ disableIncomingRequestSpans: true, sessions: false }),
+  ],`;
 /** S6: the two options that an explicit `false` keeps from falling back to the environment. */
 export const SAFE_FLAGS = "spotlight: false,\n  debug: false,";
 /** The runtime proof T8 asks for: `registerAction`, a stub transport and the two S6 variables. */
@@ -51,8 +58,8 @@ export function makeInitFile(body: string, options: InitFileOptions = {}): Sourc
   return makeFile(path, `${imports}\n\ninit({ dsn: env.sentryDsn, ${body}\n  ${tail} });\n`);
 }
 
-/** The compliant `init` argument body (S3 block, S4 hook); the S6 flags follow it in `makeInitFile`. */
-export const COMPLIANT_BODY = `${DATA_COLLECTION}\n  ${BEFORE_SEND}`;
+/** The compliant `init` argument body (S3 block, S4 hook, S3 integrations); the S6 flags follow it in `makeInitFile`. */
+export const COMPLIANT_BODY = `${DATA_COLLECTION}\n  ${BEFORE_SEND}\n  ${INTEGRATIONS}`;
 
 /** The contract's `init`: the one call that every other fixture departs from. */
 export const COMPLIANT = makeInitFile(COMPLIANT_BODY);

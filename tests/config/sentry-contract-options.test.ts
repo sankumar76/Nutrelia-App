@@ -5,6 +5,7 @@ import {
   BEFORE_SEND,
   DATA_COLLECTION,
   IMPORTS,
+  INTEGRATIONS,
   SAFE_FLAGS,
   SERVER_CONFIG,
   addFiles,
@@ -19,7 +20,9 @@ import {
 describe("T5 dataCollection (S3): the contract's block, no spread, no cast", () => {
   const block = (from: string, to: string) => {
     expect(DATA_COLLECTION).toContain(from);
-    return repositoryWith(makeInitFile(`${DATA_COLLECTION.replace(from, to)}\n  ${BEFORE_SEND}`));
+    return repositoryWith(
+      makeInitFile(`${DATA_COLLECTION.replace(from, to)}\n  ${BEFORE_SEND}\n  ${INTEGRATIONS}`),
+    );
   };
   const differing: Array<[string, string, string]> = [
     ["userInfo: false", "userInfo: true", "userInfo"],
@@ -115,7 +118,7 @@ describe("T5 bypasses of the block", () => {
 });
 
 describe("T5 spotlight and debug (S6, v1.0.17): an explicit false beats the environment", () => {
-  const WITH = `${DATA_COLLECTION}\n  ${BEFORE_SEND}`;
+  const WITH = `${DATA_COLLECTION}\n  ${BEFORE_SEND}\n  ${INTEGRATIONS}`;
   const flags = (tail: string) => () => repositoryWith(makeInitFile(WITH, { tail }));
 
   expectEveryCaseToFail([
@@ -172,7 +175,9 @@ describe("T6 beforeSend (S4): scrubSentryEvent, from the allow-list module", () 
   const hook =
     (beforeSend: string, imports = IMPORTS, path = SERVER_CONFIG) =>
     () =>
-      repositoryWith(makeInitFile(`${DATA_COLLECTION}\n  ${beforeSend}`, { imports, path }));
+      repositoryWith(
+        makeInitFile(`${DATA_COLLECTION}\n  ${beforeSend}\n  ${INTEGRATIONS}`, { imports, path }),
+      );
 
   expectEveryCaseToFail([
     ["no beforeSend", hook(""), "T6"],
@@ -228,14 +233,13 @@ describe("T6 beforeSend (S4): scrubSentryEvent, from the allow-list module", () 
 });
 
 describe("T5 top-level keys (S3, SEC-04): an allow-list", () => {
-  const WITH = `${DATA_COLLECTION}\n  ${BEFORE_SEND}`;
+  const WITH = `${DATA_COLLECTION}\n  ${BEFORE_SEND}\n  ${INTEGRATIONS}`;
   const extra = (text: string) => () => repositoryWith(makeInitFile(`${WITH}\n  ${text}`));
 
   expectEveryCaseToFail([
     ["a custom transport", extra("transport: makeTransport,"), "T5"],
     ["a tunnel", extra('tunnel: "https://example.invalid/t",'), "T5"],
-    ["integrations", extra("integrations: [],"), "T5"],
-    ["a function for integrations", extra("integrations: (defaults) => defaults,"), "T5"],
+    ["a second integrations key", extra("integrations: [],"), "T5"],
     ["defaultIntegrations", extra("defaultIntegrations: false,"), "T5"],
     ["beforeSendTransaction", extra("beforeSendTransaction: keep,"), "T5"],
     ["beforeBreadcrumb", extra("beforeBreadcrumb: keep,"), "T5"],

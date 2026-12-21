@@ -30,6 +30,14 @@ import { descendants } from "../support/sentry-source";
 //     imported and must still be the live one afterwards). With the env check bypassed (direct
 //     `init`), `spotlight: false` and `debug: false` still hold.
 //  3. AC-6, negative path: without a DSN there is no `init` and the app serves normally.
+//  4. Release health (architecture S3, v1.0.27): a release is ALWAYS known here (`VERCEL_GIT_COMMIT_SHA`
+//     is stubbed before every init, as on Vercel), and no `session` or `sessions` item is sent; a control
+//     run of the same options without `integrations` shows the probe can see one.
+//
+// One file on purpose (coding standards section 1, STD-02): tripwire T8 requires this exact path to hold
+// `registerAction`, the stub transport and both S6 variables, and every case needs the one hoisted
+// `vi.mock` of `@sentry/nextjs` that records the project's options and envelopes. A split would copy that
+// harness into each file, or move it to a module that `vi.resetModules()` reloads (the SEC-02 step 1 reset).
 
 vi.mock("next/headers", () => nextHeadersModule());
 vi.mock("next/headers.js", () => nextHeadersModule());
@@ -104,9 +112,14 @@ const DROPPED_KEYS = [
   "vars",
   "server_name",
   "modules",
+  // v1.0.27 (SEC-01): the SDK names a request by its raw path, and our code sets no fingerprint.
+  "transaction",
+  "fingerprint",
 ];
 /** Envelope item types that would mean a span, transaction, log or metric left the process (S5). */
 const SPAN_LIKE_ITEMS = new Set(["transaction", "span", "log", "metric", "profile", "statsd"]);
+/** Release-health items (S3, v1.0.27): they never pass `beforeSend`, so none may be sent. */
+const SESSION_ITEMS = new Set(["session", "sessions"]);
 
 /** The runtimes that have a Sentry `init` and the init file of each. A second file fails until covered. */
 const COVERED_INITS: Readonly<Record<string, string>> = { "src/sentry.server.config.ts": "nodejs" };
@@ -174,16 +187,16 @@ afterAll(async () => {
 });
 
 /**
- * Variables the SDK reads to guess a release (`GITHUB_SHA` in CI, `VERCEL_GIT_COMMIT_SHA` on the host). With a
- * release known the SDK also sends release-health `session` envelopes (see the test at the end of AC-5), so the
- * AC-5 cases clear them and assert `event` items only, whatever machine runs them.
+ * A release is always known in the proof (architecture S3 / C54 (b), v1.0.27): one commit variable is
+ * stubbed before the init file is imported, as on Vercel, whatever other variable the machine sets. The
+ * AC-5 cases therefore run in the configuration the host has, not without a release.
  */
-const AMBIENT_RELEASE_VARIABLES = ["GITHUB_SHA", "VERCEL_GIT_COMMIT_SHA"] as const;
+const RELEASE = "0123456789abcdef0123456789abcdef01234567";
 
 beforeEach(() => {
   recorded.options.length = 0;
   recorded.envelopes.length = 0;
-  for (const name of AMBIENT_RELEASE_VARIABLES) vi.stubEnv(name, "");
+  vi.stubEnv("VERCEL_GIT_COMMIT_SHA", RELEASE);
 });
 
 afterEach(async () => {
@@ -267,12 +280,28 @@ async function reportFailure(error: unknown): Promise<void> {
   await Sentry.flush(5000);
 }
 
-/** The assertions every envelope of AC-5 must pass. */
+/** A `client_report` item may only say how many events were dropped and why (C54 (b), v1.0.27). */
+function expectOnlyDropCounts(envelope: unknown): void {
+  const [, items] = asArray(envelope);
+  for (const item of asArray(items)) {
+    const [itemHeaders, payload] = asArray(item);
+    if (asRecord(itemHeaders)["type"] !== "client_report") continue;
+    const report = asRecord(payload);
+    expect(Object.keys(report).sort()).toEqual(["discarded_events", "timestamp"]);
+    for (const entry of asArray(report["discarded_events"]).map(asRecord)) {
+      expect(Object.keys(entry).sort()).toEqual(["category", "quantity", "reason"]);
+    }
+  }
+}
+
+/**
+ * The assertions every envelope of AC-5 must pass: `expectedEvents` event envelopes, and every item an
+ * `event` or a `client_report` with only drop counts, never a `session` or `sessions` item.
+ */
 function expectCleanEnvelopes(expectedEvents: number): void {
   expect(eventPayloads()).toHaveLength(expectedEvents);
-  expect(recorded.envelopes.map(itemTypes), "item types of the recorded envelopes").toHaveLength(
-    expectedEvents,
-  );
+  const events = recorded.envelopes.filter((envelope) => itemTypes(envelope).includes("event"));
+  expect(events.map(itemTypes), "item types of the event envelopes").toHaveLength(expectedEvents);
   for (const envelope of recorded.envelopes) {
     const text = JSON.stringify(envelope);
     for (const placeholder of PLACEHOLDERS) expect(text).not.toContain(placeholder);
@@ -284,8 +313,10 @@ function expectCleanEnvelopes(expectedEvents: number): void {
     for (const key of DROPPED_KEYS) expect(keys, `key "${key}" in an envelope`).not.toContain(key);
     for (const type of itemTypes(envelope)) {
       expect(SPAN_LIKE_ITEMS.has(type), `an envelope item of type ${type}`).toBe(false);
-      expect(type).toBe("event");
+      expect(SESSION_ITEMS.has(type), `a release-health item of type ${type}`).toBe(false);
+      expect(["event", "client_report"]).toContain(type);
     }
+    expectOnlyDropCounts(envelope);
   }
 }
 
@@ -293,6 +324,8 @@ describe("AC-5: no personal data in a Sentry envelope (C54 (b))", () => {
   beforeEach(async () => {
     await loadInitFile();
     expect(recorded.options).toHaveLength(1);
+    // The cases below run with a release known, as on Vercel (a variable stubbed above, or another one the SDK reads).
+    expect(Sentry.getClient()?.getOptions().release, "the release the SDK found").toBeTruthy();
   });
 
   it("initialises with the project's real options: restrictive dataCollection, scrubbing hook, no sidecar", async () => {
@@ -408,47 +441,87 @@ describe("AC-5: no personal data in a Sentry envelope (C54 (b))", () => {
   });
 });
 
-describe("AC-5, release health: what the SDK adds when a release is known", () => {
-  const RELEASE = "0123456789abcdef0123456789abcdef01234567";
-  // Keys the SDK's session payload may hold (@sentry/core `SerializedSession`); `did` (user id) is not one.
-  const SESSION_KEYS = new Set([
-    "sid",
-    "init",
-    "started",
-    "timestamp",
-    "status",
-    "errors",
-    "duration",
-    "attrs",
-    "abnormal_mechanism",
-  ]);
-  const SESSION_ATTRS = new Set(["release", "environment"]);
+describe("AC-5, release health: no session or sessions item with a release known (S3, v1.0.27)", () => {
+  type InitOptions = NonNullable<Parameters<typeof SentryModule.init>[0]>;
 
-  it("with a release known the only extra envelopes are sessions that carry no personal data (finding for the architect)", async () => {
-    vi.stubEnv("GITHUB_SHA", RELEASE);
+  /** The project's real options, as the init file passes them. */
+  async function realOptions(): Promise<InitOptions> {
     await loadInitFile();
-    await reportFailure(new Error("DEV_FAIL_PROBE"));
+    const options = recorded.options[0];
+    if (options === undefined) throw new Error("the init file did not call init");
+    expect(Sentry.getClient()?.getOptions().release, "the release the SDK found").toBeTruthy();
+    return options;
+  }
 
-    const events = recorded.envelopes.filter((envelope) => itemTypes(envelope).includes("event"));
-    const others = recorded.envelopes.filter((envelope) => !itemTypes(envelope).includes("event"));
-    expect(events).toHaveLength(1);
-    expect(others.length, "release-health sessions the SDK sends").toBeGreaterThan(0);
+  /** The control: the same options without `integrations`, so the SDK keeps both session sources. */
+  async function controlOptions(): Promise<InitOptions> {
+    const options = { ...(await realOptions()) };
+    delete options.integrations;
+    await Sentry.close();
+    recorded.envelopes.length = 0;
+    Sentry.init(options);
+    return options;
+  }
 
-    for (const envelope of others) {
-      const types = itemTypes(envelope);
-      expect(types, "item types of a non-event envelope").toEqual(["session"]);
-      const text = JSON.stringify(envelope);
-      for (const placeholder of PLACEHOLDERS) expect(text).not.toContain(placeholder);
-      const [, items] = asArray(envelope);
-      const [, payload] = asArray(asArray(items)[0]);
-      // As sent: the SDK lists `did`, `ip_address` and `user_agent` with undefined values, which JSON drops.
-      const session = asRecord(JSON.parse(JSON.stringify(payload)));
-      for (const key of Object.keys(session))
-        expect(SESSION_KEYS, `session key "${key}"`).toContain(key);
-      for (const key of Object.keys(asRecord(session["attrs"]))) {
-        expect(SESSION_ATTRS, `session attrs key "${key}"`).toContain(key);
-      }
-    }
+  /** One request through a real `node:http` server created after `init`, then a flush (aggregates go out on flush). */
+  async function requestThroughHttpServer(): Promise<void> {
+    const server = createServer((_request, response) => {
+      response.end("ok");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    await (await fetch(`http://127.0.0.1:${String(port)}/`)).text();
+    await new Promise<void>((resolve) =>
+      server.close(() => {
+        resolve();
+      }),
+    );
+    await Sentry.flush(2000);
+  }
+
+  const itemTypesSent = () => recorded.envelopes.flatMap(itemTypes);
+
+  // The control's process session lives on the SDK's global isolation scope; left there, the next init
+  // (with the real options) would still report it. Each case ends it.
+  afterEach(() => {
+    Sentry.getIsolationScope().setSession();
+  });
+
+  it("(a) after one captured error and a flush there is an event and no session item", async () => {
+    await realOptions();
+    Sentry.captureException(new Error("DEV_FAIL_PROBE"));
+    await Sentry.flush(2000);
+    expect(itemTypesSent()).toContain("event");
+    expect(itemTypesSent()).not.toContain("session");
+    expect(itemTypesSent()).not.toContain("sessions");
+  });
+
+  it("(b) after one request through a real node:http server and a flush there is no sessions item", async () => {
+    await realOptions();
+    await requestThroughHttpServer();
+    expect(itemTypesSent()).not.toContain("session");
+    expect(itemTypesSent()).not.toContain("sessions");
+  });
+
+  it("control (a): the same options without integrations send a session item for one captured error", async () => {
+    await controlOptions();
+    Sentry.captureException(new Error("DEV_FAIL_PROBE"));
+    await Sentry.flush(2000);
+    expect(itemTypesSent()).toContain("session");
+  });
+
+  // C54 (b) fallback (architecture v1.0.27): the control for (b) cannot produce a `sessions` item inside the
+  // Vitest worker. The request-mode aggregates come from the SDK's HTTP server instrumentation, which is not
+  // hooked into `node:http` here, so the control sees the process `session` item and never a `sessions` one,
+  // and a probe that cannot fire proves nothing. So (b) is checked at its source: the process-session
+  // integration is gone, and the T5 shape (tests/config/sentry-contract-integrations.test.ts) pins
+  // `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`. The control shows the
+  // integration is there when `integrations` is absent, so this check can fail.
+  it("(b, fallback) ProcessSession is not installed, and it is installed in the control", async () => {
+    await realOptions();
+    expect(Sentry.getClient()?.getIntegrationByName("ProcessSession")).toBeUndefined();
+    await controlOptions();
+    expect(Sentry.getClient()?.getIntegrationByName("ProcessSession")).toBeDefined();
   });
 });
 
@@ -615,9 +688,32 @@ describe("AC-6, S6: the environment cannot widen the contract", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     expect(sidecarRequests).toBe(0);
-    expect(recorded.envelopes).toHaveLength(1);
+    expect(recorded.envelopes.map(itemTypes)).toEqual([["event"]]);
     expect(output.filter((line) => line.includes("Sentry Logger"))).toEqual([]);
     expect(JSON.stringify(recorded.envelopes)).not.toContain(sidecarUrl);
+  });
+
+  // S6 residual (architecture S6 "Options that beat the environment", v1.0.27, #140 item 2): tracing has no
+  // off switch, so the env check is its only control. This pins what a bypass would do. It is never deleted
+  // to make an SDK bump pass: if the SDK stops reading the variable, S6 is reviewed again.
+  it("records the S6 residual: a bypassed init with SENTRY_TRACES_SAMPLE_RATE=1 does send a transaction", async () => {
+    await loadInitFile();
+    const options = recorded.options[0];
+    if (options === undefined) throw new Error("the init file did not call init");
+    await Sentry.close();
+    recorded.envelopes.length = 0;
+
+    vi.stubEnv("SENTRY_TRACES_SAMPLE_RATE", "1");
+    Sentry.init(options);
+    Sentry.startSpan({ name: "S6_RESIDUAL_PROBE" }, () => undefined);
+    await Sentry.flush(2000);
+
+    // v11 sends a sampled root span as a `span` item (it was a `transaction` item before): either is tracing.
+    const types = recorded.envelopes.flatMap(itemTypes);
+    expect(
+      types.some((type) => SPAN_LIKE_ITEMS.has(type)),
+      `item types ${types.join(",")}`,
+    ).toBe(true);
   });
 });
 

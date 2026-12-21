@@ -1,4 +1,4 @@
-import { init, type ExhaustiveDataCollection } from "@sentry/nextjs";
+import { httpIntegration, init, type ExhaustiveDataCollection } from "@sentry/nextjs";
 import { getEnv } from "@/server/config/env";
 import { scrubSentryEvent } from "@/server/log/sentry-scrub";
 
@@ -36,5 +36,16 @@ if (SENTRY_DSN !== undefined) {
     // S6: an explicit `false` beats `SENTRY_SPOTLIGHT` and `SENTRY_DEBUG` (the env check refuses both).
     spotlight: false,
     debug: false,
+    // S3 (v1.0.27): no release-health sessions. With a release known (Vercel sets one, and the SDK reads
+    // it from about 40 commit variables), the default `ProcessSession` integration and the `sessions`
+    // option of `Http` send session items that never pass `beforeSend`. Both are removed; the
+    // replacement `Http` keeps the Next.js option and changes only `sessions`. The tripwire (T5) holds
+    // this exact shape.
+    integrations: (defaults) => [
+      ...defaults.filter(
+        (integration) => integration.name !== "ProcessSession" && integration.name !== "Http",
+      ),
+      httpIntegration({ disableIncomingRequestSpans: true, sessions: false }),
+    ],
   });
 }
