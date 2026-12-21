@@ -189,3 +189,49 @@ SCR-02 Register with consent and disclaimer (16 px fields on a phone), SCR-04 Lo
 - **NUT-215 (Q29 ellipsis, ux-spec 4.6.2, 1 point) is for Sprint 3.** It is not in this sprint and not in the 48 points; it enters the Sprint 3 plan.
 - **D-049 (C8 = Option B):** scope unchanged, G8-ready moves from Tue 19 Jan to **Fri 19 Feb 2027**. This plan's scope and capacity do not change. The Sprint 2 midpoint (Mon 21 Dec) and end (Wed 23 Dec) re-forecasts run against the new date; if either projects later than Fri 19 Feb, master re-escalates (D-021). See `docs/05-backlog/c8-reforecast.md`.
 - **D-048 (C80 closed):** NUT-115 AC-11, AC-12 and the landscape half of AC-8 are confirmed (no longer an assumption, no fallback). The PRF-01 Android-tablet keyboard step is added to the AC-8 script and T5 in the Jira description. NUT-115 stays at 2 points.
+
+## Midpoint re-forecast, Mon 21 Dec 2026 (scrum-master, D-050 (4), D-049 (3))
+
+Basis: Jira sprint 71 and the resume point of 21 Dec 03:05 (states as given by the orchestrator at 03:00). Nothing was built or run for this forecast. **Lock-time figures are my estimates**, not measurements: a full engine e2e run is about 50 min at 2 workers (given), about 80 min at 1 worker (ASSUMPTION), a full unit run about 45 min (given), a 42-file engine run at 1 worker about 30 min (ASSUMPTION). Time left: about 57 h to Wed 23 Dec 18:00 (Jira sprint end 12:30); realistic machine time for the single lock is 35 to 40 h, because of review waits and memory pauses.
+
+### Per story
+
+| Story | Pts | Forecast | Reason | Lock time still needed |
+|-------|-----|----------|--------|------------------------|
+| NUT-114, NUT-149, NUT-211 | 5 | **Done** | Merged | none |
+| NUT-97 (02.05) | 8 | **Likely Done Mon night / Tue AM** | QA conditional ACCEPT; only the full Firefox and WebKit runs, the story gate (D-013 / C48 exit) and the merge are left | about 2 to 2.5 h (two full engine runs) |
+| NUT-115 (01.10) | 2 | **Likely Done Tue 22** | Gate D-052 NO-GO with conversion; 42 files on two engines at 1 worker, then conditional GO | about 1 h |
+| NUT-214 (C83) | 2 | **Likely Done Tue 22** | QA ACCEPT, fix pass edited; locked lint, tsc, unit, re-reviews (standards, quality, security), QA re-verify. Master must also rule on DEF-037/038/039 (flaky, unrelated) at the gate | about 1.5 to 2 h |
+| NUT-116 (01.08a) | 3 | **At risk (about even)** | Blocked until NUT-97 and NUT-214 merge (about Tue midday); then T1/T3/T6/T7, G5, four reviews, QA is one full cycle, about 1.5 days | about 4 to 5 h (G5 unit and Chromium, QA three engines) |
+| NUT-107 + NUT-108 (02.12) | 2 | **At risk** | Ready, not started. Doable only if a developer slot starts it today. It is the C60 G8 blocker, so it should take the first free slot, ahead of NUT-98 | about 3 to 4 h |
+| NUT-98 (02.11) | 8 | **Moves to S3** | Cannot start before NUT-97 merges (same `registerAction`); a full cycle is about 8 h of lock plus review waits, so earliest merge is Thu 24 / Fri 25 Dec. It gates NUT-117 and C59 | about 8 h |
+| NUT-117 (02.03a) | 5 | **Moves to S3** | Needs NUT-98 merged first (HS-1) | about 5 h |
+| NUT-118 (02.04) | 4 | **Moves to S3** | Needs NUT-117; first item in the agreed cut order | about 4 h |
+| NUT-119 (02.07) | 5 | **Moves to S3** | Needs NUT-97 and NUT-107 merged, starts with the #83 refactor; no slot or lock time left after the items above | about 5 h |
+| NUT-120 (03.02) | 2 | **Moves to S3** | Follows NUT-119; second in the cut order | about 2 h |
+| NUT-153 (01.08b) | 2 | **Moves to S3** | Follows NUT-116; AC-9 to AC-11 would not fit | about 3 h |
+
+**Forecast result by Wed 23 Dec: 17 points / 6 of 14 items Done (the 5 already Done plus NUT-97, NUT-115, NUT-214); 22 points / 8 items if NUT-116 and NUT-107+108 also land. 26 to 31 points (6 to 8 items) move to Sprint 3.** The cut order in this plan covered only 8 points (NUT-118, NUT-120, NUT-153 AC-7/8); the real shortfall is three to four times larger. The sprint goal is **not met**: the throttles (NUT-97) land, but consent, health disclaimer, email verification and password reset do not. Total lock demand for everything still open is about 37 h against about 35 to 40 h of usable lock, with no slack for a re-run or a pause, and the NUT-97 -> NUT-98 -> NUT-117 -> NUT-118 chain needs one review-and-QA cycle each, so it cannot compress into two days.
+
+Measured pace: about 17 to 22 points in about 4 effective days (8 calendar days less about 4 lost) is 4.3 to 5.5 points per effective day, against 4.8 in Sprint 1. The second developer slot has not yet raised throughput; the single lock and the review and QA cycles bind, not coding.
+
+### Knock-on to Sprint 3 (24 to 31 Dec)
+- Sprint 3 as dated holds 10 stories in 8 days (1.25 per day) with no spare room. Carrying 6 to 8 items of S2 overflow means the overflow goes first (changes before new work, `agile-customer-review`) and the Sprint 3 slice (Diary, onboarding, first targets) starts about 5 working days late. The `release-plan.md` S4 to S9 dates shift by about the same amount unless the rate rises.
+- Order proposed for S3: NUT-107+108 (if not done), NUT-98, NUT-117, NUT-119, NUT-118, NUT-120, NUT-153, then the planned S3 items, with NUT-171 and NUT-215 behind them.
+- **D-050 (4) check, STORY-13.03 (backup enabler):** S4 is dated Fri 1 Jan and the story must be on `master` by Tue 5 Jan. With S3 full of overflow, S4 will start at the planned date only as a calendar label. **Status: at risk.** Mitigation: STORY-13.03 stays first in S4, is written and Ready during S3, and gets a developer slot on 1 Jan. If it cannot merge by Tue 5 Jan, H6a or H6c would move (a human date change): master escalates to Santhosh at once.
+
+### Is Fri 19 Feb 2027 still credible?
+Not safe; credible only on conditions. After S2, about 71.5 stories remain (77.5 less about 6 delivered from the S2 slice).
+| Rate from 24 Dec (stories per calendar day) | G8-ready date |
+|---|---|
+| 1.25 (plan) | about Thu 18 Feb, no buffer left (the 3-day buffer is used) |
+| 1.1 | about Thu 25 Feb |
+| 1.0 (Sprint 1 and Sprint 2 so far) | about Thu 4 Mar |
+It holds only if the team runs at least 1.25 stories per calendar day from 24 Dec with **no further pauses**; the 4 lost days are the one visible cause of this slip, but S1 also ran at 1.0 per effective day. At the measured rate the date is later than 19 Feb, so **the D-049 (3) escalation trigger is met on the evidence now**. I propose that master confirms it with the final numbers on Wed 23 Dec, and, if it still shows, re-escalates to Santhosh then as a date-or-scope question (D-021). Options held in reserve and not taken here: the ladder L1/L2 and Option C moves in `c8-reforecast.md` and `release-plan.md` section 4 (a Santhosh decision), or a date near Thu 4 Mar.
+
+### Decisions and questions for other roles (nothing changed in Jira)
+1. **product-owner (D-021):** ratify the S2 overflow beyond the logged cut order (NUT-98, 117, 119, 153 as well as 118 and 120) and re-word the S2 goal for the sprint review. NUT-98 and NUT-117 were "not cuttable" or goal-bearing, so this is a logged decision, not a silent drop.
+2. **master:** the D-049 (3) trigger; the NUT-214 gate view on DEF-037/038/039; the STORY-13.03 / H6a risk.
+3. **product-manager:** release-plan S3 to S9 re-dating once S2 closes; S3 ordering above.
+4. **solution-architect / master (question, not a claim):** the only structural way to raise the rate is less serialised machine time. Could the full three-engine e2e evidence come from the sharded CI runs (STORY-01.11) instead of the single local lock? I have not checked whether the test strategy allows it.
+5. **orchestrator:** start NUT-107+108 in the first free developer slot (C60 blocker); the Jira JQL `sprint = 71` does not list NUT-153 (and sub-task NUT-108), so check its sprint field; the C27, C34 and C35 developer/QA debt chores are not visible as done.
