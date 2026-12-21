@@ -1,5 +1,6 @@
 import ts from "typescript";
-import { T4_V1021 } from "./sentry-contract-core";
+import { declares, isAssignedTo } from "./sentry-boot-names";
+import { REASON, T4_V1021, T4_V1023, withReason } from "./sentry-contract-core";
 import { descendants, unwrap } from "./sentry-source";
 
 // Rule T4, the `getEnv()` check of the boot function (architecture section 8 "Sentry contract" T4,
@@ -12,7 +13,9 @@ import { descendants, unwrap } from "./sentry-source";
 //     through (its last statement is `throw ...;` or `process.exit(...);`, and it holds no `return`,
 //     `break` or `continue`) and a `finally` does not jump;
 //   - `getEnv` is bound from `@/server/config/env`: a static named import, or destructured from
-//     `await import("@/server/config/env")`. Any other binding named `getEnv` fails.
+//     `await import("@/server/config/env")`. Any other binding named `getEnv` fails;
+//   - (v1.0.23, C83 (1)) the destructuring is a plain `const`: `let`, `var`, `using` and `await using` fail,
+//     and so does any assignment to `getEnv` (`getEnv = ...`, `({ getEnv } = ...)`, `[getEnv] = ...`).
 // A `try` without a `catch` is not accepted: fail closed. Test-only code.
 
 const ENV_CHECK = "getEnv";
@@ -121,26 +124,6 @@ function guaranteedCheck(statement: ts.Statement): ts.Expression | undefined {
 
 type Reach = (call: ts.Node) => boolean;
 
-function declares(identifier: ts.Identifier): boolean {
-  const parent = identifier.parent;
-  return (
-    (ts.isFunctionDeclaration(parent) ||
-      ts.isFunctionExpression(parent) ||
-      ts.isClassDeclaration(parent) ||
-      ts.isClassExpression(parent) ||
-      ts.isVariableDeclaration(parent) ||
-      ts.isParameter(parent) ||
-      ts.isBindingElement(parent) ||
-      ts.isEnumDeclaration(parent) ||
-      ts.isModuleDeclaration(parent) ||
-      ts.isImportEqualsDeclaration(parent) ||
-      ts.isImportClause(parent) ||
-      ts.isNamespaceImport(parent) ||
-      ts.isImportSpecifier(parent)) &&
-    parent.name === identifier
-  );
-}
-
 function importsEnvModule(initializer: ts.Expression | undefined): boolean {
   const value = initializer === undefined ? undefined : unwrap(initializer);
   if (value === undefined || !ts.isAwaitExpression(value)) return false;
@@ -169,7 +152,17 @@ function namedImport(specifier: ts.ImportSpecifier): Reach | undefined {
     : undefined;
 }
 
-/** `const { getEnv } = await import("@/server/config/env")`: reaches calls after it in the same or an inner block. */
+/** True when the declaration list is exactly `const` (not `let`, `var`, `using` or `await using`; v1.0.23, C83 (1)). */
+function isPlainConst(list: ts.VariableDeclarationList): boolean {
+  const others = ts.NodeFlags.BlockScoped & ~ts.NodeFlags.Const;
+  return (list.flags & ts.NodeFlags.Const) !== 0 && (list.flags & others) === 0;
+}
+
+/**
+ * `const { getEnv } = await import("@/server/config/env")`: reaches calls after it in the same or an inner block.
+ * Complexity over 10 is deliberate (STD-06): the shape is a flat fail-closed allow-list, one `||` clause per
+ * requirement, so a dropped requirement shows in review as a missing line; splitting it would hide the list.
+ */
 function destructuring(element: ts.BindingElement): Reach | undefined {
   const pattern = element.parent;
   const declaration = pattern.parent;
@@ -179,6 +172,7 @@ function destructuring(element: ts.BindingElement): Reach | undefined {
     !ts.isObjectBindingPattern(pattern) ||
     !ts.isVariableDeclaration(declaration) ||
     !ts.isVariableDeclarationList(declaration.parent) ||
+    !isPlainConst(declaration.parent) ||
     !ts.isVariableStatement(statement) ||
     element.dotDotDotToken !== undefined ||
     element.initializer !== undefined ||
@@ -203,7 +197,10 @@ function allowedBinding(identifier: ts.Identifier): Reach | undefined {
 function isBoundFromEnvModule(call: ts.Node): boolean {
   const reaches: Reach[] = [];
   for (const node of descendants(call.getSourceFile())) {
-    if (!ts.isIdentifier(node) || node.text !== ENV_CHECK || !declares(node)) continue;
+    if (!ts.isIdentifier(node) || node.text !== ENV_CHECK) continue;
+    // An assignment to the name rebinds it, whatever it was declared with (v1.0.23, C83 (1)).
+    if (isAssignedTo(node)) return false;
+    if (!declares(node)) continue;
     const reach = allowedBinding(node);
     if (reach === undefined) return false;
     reaches.push(reach);
@@ -211,8 +208,14 @@ function isBoundFromEnvModule(call: ts.Node): boolean {
   return reaches.some((reach) => reach(call));
 }
 
-const MISSING = `the dynamic import() must come after a statement that always runs getEnv(): getEnv();, await getEnv(); or const x = getEnv(); in this block or an enclosing one, with no function, if, switch, conditional, &&, ||, ??, or loop between, and any try around it needs a catch that ends in throw or process.exit(...) (${T4_V1021}, The getEnv() check)`;
-const UNBOUND = `getEnv must be bound from ${ENV_MODULE}, by a named import or destructured from await import("${ENV_MODULE}"); a local function, parameter or any other binding named getEnv fails (${T4_V1021}, The getEnv() check)`;
+const MISSING = withReason(
+  REASON.missing,
+  `the dynamic import() must come after a statement that always runs getEnv(): getEnv();, await getEnv(); or const x = getEnv(); in this block or an enclosing one, with no function, if, switch, conditional, &&, ||, ??, or loop between, and any try around it needs a catch that ends in throw or process.exit(...) (${T4_V1021}, The getEnv() check)`,
+);
+const UNBOUND = withReason(
+  REASON.unbound,
+  `getEnv must be bound from ${ENV_MODULE}, by a named import or destructured with const from await import("${ENV_MODULE}"); a local function, parameter, let, var or any other binding named getEnv, and any assignment to it, fails (${T4_V1021}, The getEnv() check; the plain const rule is ${T4_V1023}, The destructuring is a plain const)`,
+);
 
 /**
  * Why the check that precedes `reference` (inside the boot function `fn`) is not acceptable; undefined

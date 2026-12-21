@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import config, { E2E_AUTH_SECRET } from "../playwright.config";
+import config, { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET } from "../playwright.config";
 import { GUEST_STATE, fillRegisterForm, openRegister, uniqueCredentials } from "./support/auth";
 import { variantPort } from "./support/variant-server";
 
@@ -136,6 +136,7 @@ test.describe("AC9-07 the server's own output never holds a credential", () => {
         decodeURIComponent(token).split(".")[0] ?? "?",
         token,
         E2E_AUTH_SECRET,
+        E2E_RATE_LIMIT_SECRET,
         "$argon2",
       ];
       for (const value of forbidden)

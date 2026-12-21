@@ -1,4 +1,5 @@
 import "server-only";
+import type { AuthAttemptKeyType } from "@/generated/prisma/enums";
 import { currentRequestId } from "./request-context";
 
 /**
@@ -12,6 +13,8 @@ export interface LogFields {
   /** One of a few fixed words describing the failure path. */
   readonly reason?: string;
   readonly status?: number;
+  /** Which throttle key tripped or failed (NUT-97): a fixed word, never the key's value or hash. */
+  readonly key_type?: AuthAttemptKeyType;
 }
 
 /**

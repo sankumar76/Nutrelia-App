@@ -1,4 +1,5 @@
 import { describe, it } from "vitest";
+import { REASON } from "../../support/sentry-contract-core";
 import {
   ENV_IMPORT,
   IMPORT,
@@ -225,7 +226,7 @@ describe.each(wrappers)(
         ["const x = ready() || getEnv();", "void x;", IMPORT],
       ],
     ])("fails %s", (_title, lines) => {
-      expectFailsClosed(boot(wrap(...lines)));
+      expectFailsClosed(boot(wrap(...lines)), REASON.missing);
     });
   },
 );
@@ -338,14 +339,14 @@ describe("NUT-211 AC-6: getEnv is bound from @/server/config/env", () => {
       "",
     ],
   ])("fails: %s", (_title, source, header) => {
-    expectFailsClosed(boot(source, header));
+    expectFailsClosed(boot(source, header), REASON.unbound);
   });
 
   it("R3e: fails a parameter named getEnv even beside the valid import", () => {
-    expectFailsClosed(boot(body, ENV_IMPORT, "register(getEnv: () => void)"));
+    expectFailsClosed(boot(body, ENV_IMPORT, "register(getEnv: () => void)"), REASON.unbound);
   });
 
   it("R3e: fails a parameter named getEnv with no import", () => {
-    expectFailsClosed(boot(body, "", "register(getEnv: () => void)"));
+    expectFailsClosed(boot(body, "", "register(getEnv: () => void)"), REASON.unbound);
   });
 });

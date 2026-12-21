@@ -1,4 +1,6 @@
-import type { AppError, ErrorCode, FieldErrors } from "./errors";
+import type { AppError, ErrorCode, ErrorDetails, FieldErrors } from "./errors";
+
+export type { ErrorDetails } from "./errors";
 
 export interface ResultError {
   readonly code: ErrorCode;
@@ -20,14 +22,27 @@ export function ok<T>(data: T): Result<T> {
   return { ok: true, data };
 }
 
-/** Builds a failed `Result` with an error code, a display message and optional field errors. */
-export function fail(code: ErrorCode, message: string, fieldErrors?: FieldErrors): Result<never> {
-  const error: ResultError =
-    fieldErrors === undefined ? { code, message } : { code, message, fieldErrors };
+/**
+ * Builds a failed `Result` with an error code, a display message and optional details. Only the
+ * details that are set are copied, so the serialised error holds no `undefined` keys.
+ */
+export function fail(code: ErrorCode, message: string, details: ErrorDetails = {}): Result<never> {
+  const { fieldErrors, retryAfter, requestId } = details;
+  const error: ResultError = {
+    code,
+    message,
+    ...(fieldErrors === undefined ? {} : { fieldErrors }),
+    ...(retryAfter === undefined ? {} : { retryAfter }),
+    ...(requestId === undefined ? {} : { requestId }),
+  };
   return { ok: false, error };
 }
 
-/** Converts a thrown typed error into a failed `Result`. */
+/** Converts a thrown typed error into a failed `Result`; its details pass through unchanged. */
 export function failFromError(error: AppError): Result<never> {
-  return fail(error.code, error.message, error.fieldErrors);
+  return fail(error.code, error.message, {
+    ...(error.fieldErrors === undefined ? {} : { fieldErrors: error.fieldErrors }),
+    ...(error.retryAfter === undefined ? {} : { retryAfter: error.retryAfter }),
+    ...(error.requestId === undefined ? {} : { requestId: error.requestId }),
+  });
 }

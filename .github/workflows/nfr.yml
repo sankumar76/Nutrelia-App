@@ -61,12 +61,15 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      # A throwaway signing key for this job only: made here, masked, gone with the runner.
-      - name: Generate a throwaway auth secret
+      # Throwaway keys for this job only (auth and throttle): made here, masked, gone with the runner.
+      - name: Generate throwaway auth and throttle secrets
         run: |
           secret=$(openssl rand -hex 32)
           echo "::add-mask::$secret"
           echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+          rate_limit_secret=$(openssl rand -hex 32)
+          echo "::add-mask::$rate_limit_secret"
+          echo "RATE_LIMIT_HMAC_SECRET=$rate_limit_secret" >> "$GITHUB_ENV"
       # The same chain as the CI e2e job and the preview: guard, environment check, migrate, seed, build.
       - name: Preview build chain (vercel-build)
         run: npm run vercel-build

@@ -22,6 +22,7 @@ const labels: LoginFormLabels = {
     passwordRequired: t.errors.passwordRequired,
   },
   invalidCredentials: t.errors.invalidCredentials,
+  rateLimited: t.errors.rateLimited,
   internal: t.errors.internal,
 };
 

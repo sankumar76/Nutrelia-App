@@ -5,7 +5,7 @@ import type * as LoginModule from "../../src/server/services/login-service";
 import { Prisma } from "../../src/generated/prisma/client";
 import { hashPassword } from "../../src/server/auth/argon2-core";
 import { seedDemoAccounts } from "../../prisma/seed/demo-accounts";
-import { TEST_AUTH_SECRET } from "../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 import { ROOT } from "../support/files";
 import {
   createDatabase,
@@ -200,8 +200,12 @@ describe("AC9-05 the migration on a database that already has users", () => {
         .$executeRaw`INSERT INTO auth_account (id, account_id, provider_id, user_id, password, updated_at)
         VALUES (${`acc_${id}`}, ${id}, 'credential', ${id}, ${hash}, now())`;
     }
-    for (const statement of statements(folders[profile] ?? ""))
-      await database.db.$executeRaw(Prisma.sql([statement]));
+    // The profile migration is the one under test; the migrations after it (NUT-97 adds auth_attempt,
+    // which the log-in throttle reads and writes) are applied too, as every real database has them.
+    for (const folder of folders.slice(profile)) {
+      for (const statement of statements(folder))
+        await database.db.$executeRaw(Prisma.sql([statement]));
+    }
 
     vi.resetModules();
     vi.stubEnv("APP_ENV", "ci");
@@ -209,6 +213,7 @@ describe("AC9-05 the migration on a database that already has users", () => {
     vi.stubEnv("DATABASE_URL", database.url);
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+    vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
     login = await import("../../src/server/services/login-service");
   });
   afterAll(async () => {

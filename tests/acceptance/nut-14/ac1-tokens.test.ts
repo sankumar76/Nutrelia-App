@@ -94,7 +94,12 @@ describe("AC-1: token inventory and values", () => {
 
 describe("AC-1: defined once", () => {
   it("AC1-03 every custom property is declared at most once in :root and once in .dark, nowhere else", () => {
-    const allowedPaths = new Set([":root", ".dark", "@media (min-width: 768px) > :root"]);
+    const allowedPaths = new Set([
+      ":root",
+      ".dark",
+      "@media (min-width: 768px) > :root",
+      "@media (pointer: coarse) and (max-height: 500px) > :root",
+    ]);
     const offenders: string[] = [];
     for (const [name, paths] of tokens.where) {
       // Tailwind @theme / @utility blocks hold aliases; their literal-valued entries are checked below.
@@ -127,14 +132,21 @@ describe("AC-1: defined once", () => {
     }
   });
 
-  it("AC1-03 the only :root override in a media query is --tap at 768 px", () => {
+  // D-038 / C62 (NUT-115): the old pin said "the only :root override in a media query is --tap at
+  // 768 px". It now names the two overrides that exist, field text (--fs-input and the padding that
+  // goes with it) and nothing else; any other token in a media query still fails here.
+  it("AC1-03 the only :root overrides in a media query are --tap and --fs-input at 768 px, and --fs-input with --field-py on a short touch screen", () => {
     const media = parseRules(css).filter((rule) =>
       rule.parents.some((parent) => parent.startsWith("@media")),
     );
     const tokenRules = media.filter((rule) => rule.selector === ":root");
-    expect(tokenRules).toHaveLength(1);
-    expect(tokenRules[0]?.parents).toEqual(["@media (min-width: 768px)"]);
-    expect(tokenRules[0]?.own.replaceAll(/\s+/g, "")).toBe("--tap:40px;");
+    expect(tokenRules.map((rule) => [rule.parents, rule.own.replaceAll(/\s+/g, "")])).toEqual([
+      [["@media (min-width: 768px)"], "--tap:40px;--fs-input:14px;"],
+      [
+        ["@media (pointer: coarse) and (max-height: 500px)"],
+        "--fs-input:16px;--field-py:var(--s1);",
+      ],
+    ]);
   });
 
   it("AC1-03 no prefers-color-scheme block exists (the theme is class based)", () => {
@@ -223,6 +235,7 @@ describe("AC-1: scale tokens and sources", () => {
       "--s7": "48px",
       "--s8": "64px",
       "--tap": "44px",
+      "--fs-input": "16px",
     };
     for (const [name, value] of Object.entries(expected))
       expect(tokens.light.get(name), name).toBe(value);

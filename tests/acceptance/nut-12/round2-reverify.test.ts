@@ -7,7 +7,7 @@ import {
   type BuildStep,
 } from "../../../scripts/vercel-build";
 import { assertLocalDatabase } from "../../integration/setup";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import { SENTINEL } from "./helpers";
 
 // Round-2 re-verification of the architecture v1.0.4 rulings and of DEF-003, with rows the
@@ -41,6 +41,7 @@ const VALID: Environment = {
   DATABASE_URL: "postgresql://u:p@localhost:5432/x",
   DATABASE_URL_UNPOOLED: "postgresql://u:p@localhost:5432/x",
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
 };
 
 describe("SEC-01: the VERCEL_TARGET_ENV and VERCEL=1 guard rows (decision table)", () => {
