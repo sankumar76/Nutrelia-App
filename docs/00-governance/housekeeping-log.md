@@ -147,3 +147,11 @@ Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
 - Kept: local branches feat/NUT-97-..., feat/NUT-115-..., test/NUT-214-... and their origin branches (script deletes only when GitHub copy is gone; `git branch -D` not permitted). wt-s2-qa97 kept: untracked `tests/integration/qa-probe.test.ts`. Remote merged branches to delete by hand: origin/feat/NUT-97-login-lockout-signup-throttle, origin/feat/NUT-115-field-text-16px, origin/test/NUT-214-c83-tripwire-v1023.
 - Not touched: wt-p1-nut115/.next (user to delete), nutrelia_e2e_* databases (psql unavailable here; not listed).
 - Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 2`.
+
+### 2026-12-21 - after NUT-107 merge (PR #136, 4f0e9bd)
+- Worktree wt-s2-dev2: was clean (tracked and untracked); `git worktree remove` (no force) deregistered it but the slow node_modules cleanup left a partial directory `wt-s2-dev2/` (node_modules, a stray PRD .docx, package files) for Santhosh to delete; `git worktree prune` run. Local branch feat/NUT-107-required-field-convention deleted with safe `git branch -d` (tip be35c7c still on origin; origin branch left for hand deletion).
+- Dropped private test DB nutrelia_e2e_qa107 on the local Docker `nutrelia-db` (127.0.0.1:55432), no active connections, no FORCE. Other nutrelia_e2e_* DBs left.
+- Stray WebKitNetworkProcess.exe PID 26740 (started 05:30): parent PID 4644 not running, no sibling WebKit/Playwright processes, so orphaned. Plain `taskkill` (no /F) ended it.
+- Clean step NOT applied: the script preview lists all 373 items under `.claude/tmp/`, including build.lock, build-lock-2, build-lock-3, build-lock-3-queue and locked3.sh, which must not be touched. So rp15.js was not deleted. Sync-only `--apply` not run (master is 26 behind with uncommitted changes; NUT-97 and NUT-115 branches kept per instruction).
+- wt-p1-nut115/.next: directory no longer exists; nothing to do.
+- Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 3`.
