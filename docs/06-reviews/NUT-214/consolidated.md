@@ -34,3 +34,16 @@ Constraints: tests only, nothing under `src/` or in `package.json`, every file u
 
 ## Re-review after the fix pass
 reviewer-security (SEC-01), reviewer-quality (QLT-01, QLT-02) and reviewer-standards (STD-03 to STD-08) check the fixes. QA re-verifies them and the regression. Performance needs no re-review.
+
+## Round 2 (head ca4937c) and round 3 (head 5a37e7c)
+
+| Reviewer | Round 2 | Round 3 | Open B/C/M | Report |
+|---|---|---|---|---|
+| standards | APPROVE WITH COMMENTS (STD-03 to STD-08 resolved; STD-09 open) | not needed (no new finding in its area) | 0 | standards-r2.md (dbd68c6) |
+| quality | APPROVE WITH COMMENTS (QLT-01, QLT-02 resolved; new QLT-R2-01, QLT-R2-02 Minor) | APPROVE (both resolved; Info QLT-R3-I1..I3, optional) | 0 | quality-r2.md (377abe3), quality-r3.md (a733122) |
+| performance | not needed | not needed | 0 | performance.md (f69fe30) |
+| security | APPROVE WITH COMMENTS (SEC-01 resolved; new SEC-R2-01 Minor) | APPROVE (SEC-R2-01 resolved; Info SEC-R3-01) | 0 | security-r2.md (33591c9), security-r3.md (7c5264b) |
+
+Fix pass 2 (5a37e7c, after merging master a11a93a): SEC-R2-01 (`TypeAssertionExpression` in PASS_THROUGH + must-fail cases), QLT-R2-02 (guard self-tests), QLT-R2-01 (PR description). Locked lint 0, tsc 0, `npm test` 186 files 5277 passed / 0 failed; CI 50779013586 green.
+
+Remaining at merge: STD-09, squash title `test(security): Sentry tripwire C83 rules, reasons asserted on every boot-order case [NUT-214] (#127)`.
