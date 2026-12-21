@@ -139,3 +139,11 @@ Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
 - Needs Santhosh: remove worktrees and local/remote branches of the four merged PRs above (`git worktree remove`, `git branch -D`, `git push origin --delete`; not permitted for this role). Finished scratch to remove by hand: `g5-95*`, `g5-98*`, `g5-102*`, `g5-115*`, `c73-sec-probe/`, `qa210-clone/`, `qa-nut19-c73/`, `dev5-*`, `robo-dev5.*`, `fnsize-c73.cjs`. Keep: `locked3.sh`, lock directories, `nut97-*`, `qa97-*`. `qa/NUT-114-test-design`, `qa/NUT-149-test-design`, `qa/NUT-115-NUT-107-test-design` and `qa/NUT-97-test-design` (wt-s2-qa1/qa3/qa4/qa2) hold test-design docs not on master; never delete without a decision. Stray empty `.claude/tmp-edit.js` in wt-s2-qa4 and `qa-probe.test.ts` in wt-s2-qa97 left for Santhosh.
 - Toolkit issue (fourth repeat): add `--keep <glob>`, `--older-than <days>` and a merged-worktree removal step to `scripts/housekeeping.sh`.
 - Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 2`.
+
+## 2026-12-21 - after merges NUT-97 (#100), NUT-214 (#127), NUT-115 (#117)
+- Merge check (GitHub): #100, #127, #117 MERGED; branch heads (fffc625, 3ef1cdb, d00b308) equal their origin heads; worktrees clean apart from ignored scratch.
+- Removed with `git worktree remove` (no force): wt-s2-dev1 fully; wt-s2-dev3 and wt-s2-dev6 deregistered, empty directories remain (node_modules cleanup slow, left for Santhosh).
+- Sync-only `--apply`: fast-forwarded feat/NUT-17-register (+4). Clean step NOT applied (same reason as the entry above: the script deletes all of `.claude/tmp/`, including protected lock files and in-use scratch; 360 items previewed). Preview delete count 360, deleted 0, pushed 0, issues 2.
+- Kept: local branches feat/NUT-97-..., feat/NUT-115-..., test/NUT-214-... and their origin branches (script deletes only when GitHub copy is gone; `git branch -D` not permitted). wt-s2-qa97 kept: untracked `tests/integration/qa-probe.test.ts`. Remote merged branches to delete by hand: origin/feat/NUT-97-login-lockout-signup-throttle, origin/feat/NUT-115-field-text-16px, origin/test/NUT-214-c83-tripwire-v1023.
+- Not touched: wt-p1-nut115/.next (user to delete), nutrelia_e2e_* databases (psql unavailable here; not listed).
+- Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 2`.
