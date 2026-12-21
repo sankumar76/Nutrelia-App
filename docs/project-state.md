@@ -17,10 +17,10 @@
 | Current phase      | **Sprint 2 ready to start** (G4 CONDITIONAL GO for wave 1, 2026-12-15, D-039); Sprint 1 customer-accepted (D-037) |
 | Last gate passed   | **Sprint 2 G4 — CONDITIONAL GO** (wave 1: NUT-114, NUT-97, NUT-98, NUT-107/108, NUT-115; master 2026-12-15, D-039, C63–C69). Before it: CR Sprint 1 APPROVED (D-037) |
 | Next gate          | Story gates of wave 1 (NUT-114 first). Preconditions: C63 + C66 before NUT-97 In Progress; C65 before NUT-98 In Progress; PR #95 (C54 (a)) before any S2 merge; C41 enabler (C64) before the NUT-97 gate. C8 resolved (D-049) |
-| Release target     | v1.0 G8-ready **Fri 19 Feb 2027** (D-049, Option B: full scope, D-011 stands; was Tue 19 Jan). Re-forecast at S2 midpoint Mon 21 Dec and S2 end Wed 23 Dec; release plan and PRD re-plan with product-manager |
+| Release target     | v1.0 G8-ready **about Thu 4 Mar 2027**, buffer to Mon 8 Mar (Santhosh 2026-12-21 on D-053: option A only, full scope, no CI-evidence change; was Fri 19 Feb, D-049). Release plan v0.8 (8f9ebd0): S3 24 Dec–2 Jan, S4 3–12 Jan, S5 13–22 Jan, S6 23 Jan–1 Feb, S7 2–11 Feb, S8 12–21 Feb, S9 22 Feb–4 Mar. Re-forecast Wed 23 Dec and at each sprint end |
 | Current sprint     | Sprint 2 active (Jira sprint 71, Wed 16 – Wed 23 Dec, 48 pts / 14 items, PO §8.17). Sprint 1 complete and customer-accepted 2026-12-15 (D-037) |
-| Overall health     | 🔴 Red — schedule: 19 Feb holds only at 1.25 stories/day (S1 measured 1.0); RISK-001 16 🔴 (D-049). Recurring low-memory pauses slow locked runs |
-| Last updated       | 2026-12-16 by orchestrator (resume after low-memory pause; D-048 C80 closed, D-049 C8 Option B recorded by master) |
+| Overall health     | 🔴 Red — schedule re-planned to ~4 Mar at the measured ~1.0 stories/day (0.9 would give ~16 Mar); RISK-001 🔴; RISK-023 low memory and single test lock 🔴 |
+| Last updated       | 2026-12-21 by orchestrator (resume 03:00; D-053 decision option A; release plan v0.8) |
 
 ## ▶ Resume point (updated 2026-12-21 03:05 — **RESUMED** on a dated coordinator RESUME of 21 Dec 03:00; current state in bullet (14), pause state in (13))
 
@@ -165,8 +165,8 @@
 | H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016); fork build after NUT-12 confirmed (Preview READY on `fa4ef99`, D-034); C23 narrowed to H-02..H-08 (D-037) |
 | H3 | Resend account + API key in Preview (guide Part 7) | 15 Dec | RISK-008 | **Done 2026-12-15** (Santhosh: `RESEND_API_KEY` and `EMAIL_FROM` in Vercel Preview; D-037). `EMAIL_TRANSPORT` stays `outbox` until C45 + C42 purge are on `master` and synced (C59 (a)) |
 | H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 | Open |
-| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target 15 Jan; before 19 Jan | RISK-012 | Open |
-| H6a | Backup role, `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`/`BACKUP_ENABLED` variables, `age` key pair (~20 min; architecture §9.7) | Wed 6 Jan (asked with the S3 review, 31 Dec, per release plan v0.7; STORY-13.03 on master by Tue 5 Jan, D-050) | RISK-008 | Open |
+| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target Fri 26 Feb (release plan v0.8) | RISK-012 | Open |
+| H6a | Backup role, `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`/`BACKUP_ENABLED` variables, `age` key pair (~20 min; architecture §9.7) | Wed 6 Jan (ask moved to the S2 review 23 Dec, by Thu 31 Dec at the latest, release plan v0.8; was: asked with the S3 review, 31 Dec, per release plan v0.7; STORY-13.03 on master by Tue 5 Jan, D-050) | RISK-008 | Open |
 | H6b | Sentry, uptime monitor, alert test | Wed 13 Jan | RISK-008, RISK-020 | Open. The monitor's automation bypass is created **only after C46 is on `master` and synced** (HS-3, D-026) |
 | H6c | Restore drill (one command, ~15 min) | Tue 12 / Wed 13 Jan (retry until 15 Jan) | RISK-008 | Open |
 
@@ -263,6 +263,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | Santhosh on D-053: option A only (G8-ready ~Thu 4 Mar, buffer to 8 Mar, full scope; D-054 CI evidence not taken up). SM CI chore cancelled before creation. PM release plan v0.8 + PRD v0.12 (8f9ebd0, NUT-1 15515); master recording. | NUT-1 |
 | 2026-12-21 | orchestrator | Midpoint re-forecast (SM, NUT-1 15511, b00c339): 6/14 Done by 23 Dec likely; 19 Feb not safe (~4 Mar). Master D-053 trigger met, options A/B/C to Santhosh via coordinator (15514); D-054 CI 3-engine evidence accepted after chore story (349ee6b; architect 15513). NUT-107 developer started (wt-s2-dev2, Jira 15512). | NUT-1 |
 | 2026-12-21 | orchestrator | Resumed 03:00 after the 17 Dec low-memory pause. Restarted NUT-97 QA, NUT-115 QA, NUT-214 developer; scrum-master re-forecast started. | NUT-1 15510 |
 | 2026-12-17 | orchestrator | NUT-214 QA ACCEPT (a9eba13, Jira 15463): AC-3 318/320 until DEF-038; full unit 4,841 passed / 1 failed (nut-12 AC3-04 60 s timeout under load, passes alone, DEF-039 = NUT-218/#135, Sev-4, unrelated; for master at story gate). Developer fix pass items 1–5 started (Jira 15464). | NUT-214, #127 |
