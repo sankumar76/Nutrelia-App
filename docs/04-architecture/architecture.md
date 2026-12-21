@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.25 (2026-12-21: three master conditions and one product-owner question. **C88 (D-056 (3), NUT-97 SEC-05 and SEC-09):** the HS-6 trigger and re-review scope now read "login, reset request **or sign-up**"; §15 gains the sign-up residual (the `EMAIL` / `USERNAME` 60-min refusal and the hosted `GLOBAL` 24-h cap of 30 valid sign-ups), accepted for v1.0 only behind Vercel Authentication, with RISK-022; new §9.5 "HS-4 lift checklist": when `production` joins `APP_ENVS`, `origins.ts` and `email-policy.ts` read the same exhaustive per-environment map as `isHostedEnv`, failing closed. **C91 (D-057 (5), SEC-12):** new §8 "Login lockout redesign (C72 with SEC-12)": the visible `RATE_LIMITED` lock is per spelling in one key space for known and unknown identifiers; the per-account cap stays 5 per 15 min but answers silently as an unknown identifier (one Argon2id `hash`, no verify, `UNAUTHENTICATED`), with a decoy row for equal database work; binding rule: no per-account key that spans IPs, and no key derived from the account read, ever answers `RATE_LIMITED`; T-ENUM-1..6 are the proof. Threat row B1, §8 rule 4, §15 and §16 OQ-ARCH-15 corrected ("no existence oracle" holds per spelling only; SEC-12 supersedes SEC-08). **OQ-C93-1 (ux-expert, ux-spec 0.9.13 4.7.4):** a completed password reset clears the silent per-account rows only, never the visible per-spelling rows; the ux-spec 4.7.2 reason "the lock is per account" is flagged for the fix story. **OQ-98-2 (NUT-98, product-owner comment 15534):** the `resend.dev` sink label alphabet and length are fixed in §8 C45, tighter than the product-owner's fail-closed minimum. **D-055:** §13 records that D-054 (CI-supplied Firefox and WebKit evidence) is withdrawn; local locked runs stay the three-engine evidence. No FR, NFR target, scope or date change) |
-| Previous | 1.0.24 (2026-12-17: documentation items routed from the NUT-214 reviews (PR #127, C83 tripwire; `docs/06-reviews/NUT-214/consolidated.md`, "Routed elsewhere"). **STD-01:** §8 T4 lists seven reason labels: PROCESS, GUARD, MISSING and UNBOUND for the v1.0.21 and v1.0.23 rules, and STATIC, PLACEMENT and NOT_BOOT for the older boot-reference checks (v1.0.20); every T4 boot-order must-fail case asserts one. **QLT-03:** the `process` rule applies to a boot module that reaches the init file; a boot module that does not is clean, because T4 has nothing to protect there. **Quality residuals:** `Object.defineProperty`, `Object.assign` and `Reflect.set` on `globalThis` with `"process"` stay outside the rule (known residual), with rationale; the C54 (b) S6 case catches them under the SEC-02 condition. **SEC-01 (text only):** the `globalThis.process = …` shapes are matched through parentheses, `as` and `satisfies` casts, `!` and `globalThis` / `global` chains (the NUT-214 fix pass builds it). **SEC-02:** new C54 (b) S6 condition for NUT-116 T7: stub `process.exit` before importing `src/instrumentation.ts`, then assert the live `globalThis.process.exit` is still that stub, was called with `1`, and no Sentry client exists. Optional hardening ruled: member writes rooted at `process` are allowed, not required; `"no-eval": "error"` is adopted and lands with NUT-116. **STD-02:** §10 lists `sentry-boot-names.ts`, `sentry-boot-process.ts`, `sentry-contract-const.test.ts`, `sentry-contract-process.test.ts` and `tests/acceptance/nut-214/`; the support count is fourteen. No FR, NFR target, scope or date change) |
+| Version | 1.0.26 (2026-12-21: three rulings from the NUT-98 round 1 reviews (PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`). **SEC-02 (security, Minor):** a Vercel deployment counts as hosted whatever `APP_ENV` says. New pure `isVercelDeployment(source)` in `env-schema.ts`: `VERCEL` non-empty after trim and lower-case, and `VERCEL_ENV` not `development`. The schema refuses `APP_ENV` `local` or `ci` on a Vercel deployment, so `vercel-build` and boot fail, naming the variables only. `devPagesGateConfig` treats such a deployment as hosted, so `/dev/*` stays shut even if validation never ran. `isHostedEnv(appEnv)` keeps its signature. Built in NUT-98's current fix pass (§8 "Developer pages", "Hosted signal"). **STD-03:** `src/server/security/` (`dev-pages-gate.ts`) is added to the §10 source tree and to the C15 row. **STD-09:** D-025 (2) exception (d) is **closed** by NUT-98: `deleteOutboxOlderThan` uses `emailOutbox.deleteMany` and the C44 guard allows raw SQL only in `src/server/health.ts` and `prisma/seed/preview.ts`. Coding standards §10 never carried a clause (d), so nothing is deleted there. The (d) text proposed in D-025 (2) is withdrawn (§5.3 point 5). No FR, NFR target, scope or date change) |
+| Previous | 1.0.25 (2026-12-21: three master conditions and one product-owner question. **C88 (D-056 (3), NUT-97 SEC-05 and SEC-09):** the HS-6 trigger and re-review scope now read "login, reset request **or sign-up**"; §15 gains the sign-up residual (the `EMAIL` / `USERNAME` 60-min refusal and the hosted `GLOBAL` 24-h cap of 30 valid sign-ups), accepted for v1.0 only behind Vercel Authentication, with RISK-022; new §9.5 "HS-4 lift checklist": when `production` joins `APP_ENVS`, `origins.ts` and `email-policy.ts` read the same exhaustive per-environment map as `isHostedEnv`, failing closed. **C91 (D-057 (5), SEC-12):** new §8 "Login lockout redesign (C72 with SEC-12)": the visible `RATE_LIMITED` lock is per spelling in one key space for known and unknown identifiers; the per-account cap stays 5 per 15 min but answers silently as an unknown identifier (one Argon2id `hash`, no verify, `UNAUTHENTICATED`), with a decoy row for equal database work; binding rule: no per-account key that spans IPs, and no key derived from the account read, ever answers `RATE_LIMITED`; T-ENUM-1..6 are the proof. Threat row B1, §8 rule 4, §15 and §16 OQ-ARCH-15 corrected ("no existence oracle" holds per spelling only; SEC-12 supersedes SEC-08). **OQ-C93-1 (ux-expert, ux-spec 0.9.13 4.7.4):** a completed password reset clears the silent per-account rows only, never the visible per-spelling rows; the ux-spec 4.7.2 reason "the lock is per account" is flagged for the fix story. **OQ-98-2 (NUT-98, product-owner comment 15534):** the `resend.dev` sink label alphabet and length are fixed in §8 C45, tighter than the product-owner's fail-closed minimum. **D-055:** §13 records that D-054 (CI-supplied Firefox and WebKit evidence) is withdrawn; local locked runs stay the three-engine evidence. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.24 (2026-12-17: documentation items routed from the NUT-214 reviews (PR #127, C83 tripwire; `docs/06-reviews/NUT-214/consolidated.md`, "Routed elsewhere"). **STD-01:** §8 T4 lists seven reason labels: PROCESS, GUARD, MISSING and UNBOUND for the v1.0.21 and v1.0.23 rules, and STATIC, PLACEMENT and NOT_BOOT for the older boot-reference checks (v1.0.20); every T4 boot-order must-fail case asserts one. **QLT-03:** the `process` rule applies to a boot module that reaches the init file; a boot module that does not is clean, because T4 has nothing to protect there. **Quality residuals:** `Object.defineProperty`, `Object.assign` and `Reflect.set` on `globalThis` with `"process"` stay outside the rule (known residual), with rationale; the C54 (b) S6 case catches them under the SEC-02 condition. **SEC-01 (text only):** the `globalThis.process = …` shapes are matched through parentheses, `as` and `satisfies` casts, `!` and `globalThis` / `global` chains (the NUT-214 fix pass builds it). **SEC-02:** new C54 (b) S6 condition for NUT-116 T7: stub `process.exit` before importing `src/instrumentation.ts`, then assert the live `globalThis.process.exit` is still that stub, was called with `1`, and no Sentry client exists. Optional hardening ruled: member writes rooted at `process` are allowed, not required; `"no-eval": "error"` is adopted and lands with NUT-116. **STD-02:** §10 lists `sentry-boot-names.ts`, `sentry-boot-process.ts`, `sentry-contract-const.test.ts`, `sentry-contract-process.test.ts` and `tests/acceptance/nut-214/`; the support count is fourteen. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.23 (2026-12-16: C83 rules from the NUT-211 story gate (D-047; PR #120 merged as `70ccc8f`; `docs/06-reviews/NUT-211/`). **C83 (2), SEC-02 = QLT-02:** new §8 T4 rule "`process` is the Node.js global": the boot module fails T4 if it declares or binds the name `process` anywhere in the file, at any scope (variable, parameter, catch variable, function, class, import, destructuring, enum, namespace, or an assignment that rebinds the name), with the must-fail shapes listed. **C83 (1), SEC-01 = QLT-01:** a destructured `getEnv` must be a plain `const`; `let`, `var`, `using`, `await using` and a destructuring assignment fail. **QLT-05:** the "if between" reading is confirmed: the guard's own `if` counts, so `getEnv()` comes after the guard. **N3:** the §10 tests tree lists `sentry-boot.ts`, `sentry-boot-guard.ts`, `sentry-boot-env.ts`, `sentry-contract-{boot,guard,env}.test.ts` and `tests/acceptance/nut-211/`. Test-only PRs use `test/<JIRA-KEY>-<slug>` (§10); coding-standards §9 needs the line (§16). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.22 (2026-12-15: NUT-97 round 1 fix pass (PR #100, 4edf0c7): new log event `auth.throttle.fault`, emitted instead of `auth.throttle.failed` when the throttle fails because of a JavaScript fault in our own code (`RangeError`, `TypeError`, `ReferenceError`, `SyntaxError`) rather than a store error. Same fields (`key_type` when known, request ID once STORY-01.08 adds it), no error object or message, same fail-closed outcome: it fits NFR-04 and NFR-13. New §9.3 "Auth log events" catalogue (§8 "Throttle failure is fail closed", §16). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.21 (2026-12-15: T4 boot-order rulings from PR #110 round 2 (`docs/06-reviews/NUT-19-c73/quality-r2.md`, `security-r2.md`). **QLT-R2-01:** the runtime guard may be the early return that `src/instrumentation.ts` uses today (`if (process.env["NEXT_RUNTIME"] !== "nodejs") return;`) as well as an `=== "nodejs"` then-branch; both spellings of the member access are accepted, every other shape (comma guard, `!== "edge"`, a guard that does not return) fails. **QLT-R2-02 = SEC-R2-01:** the `getEnv()` check is a statement of its own in a block that encloses the import, earlier in that block, with no function, condition or loop between; inside a `try` only if the catch cannot fall through (ends in `throw` or `process.exit(…)`); `getEnv` must be bound from `@/server/config/env`. **SEC-R2-02:** `src/instrumentation-node.ts` is not a boot module until the PR that creates it adds the same checks. **SEC-R2-04:** `node_modules` is excluded at any depth; the other names stay root-only. All may land in C54 (c), green before NUT-116 T6. No FR, NFR target, scope or date change) |
@@ -36,6 +37,8 @@
 | Scope | Builds v1.0 (S1-S9). v1.1 items appear only where the design must leave room for them |
 | ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion · [ADR-007](adr/ADR-007-csp-style-src-attr.md) CSP `style-src-attr` |
 
+The NUT-98 review items SEC-02, STD-03 and STD-09 (v1.0.26) are answered in §8 "Developer pages" ("Hosted signal"),
+§4 C15, §10 and §5.3 point 5, and summarised in §16.
 Gate conditions C88 (NUT-97 story gate, D-056) and C91 (SEC-12, D-057) are answered in §8 "Login lockout redesign
 (C72 with SEC-12)", §8 "Login throttle order", threat row B1, §9.5 "HS-4 lift checklist", §15 and §16 (v1.0.25).
 Gate condition C83 (NUT-211 story gate, D-047) is answered in §8 T4 for its architecture part: (1) "The destructuring
@@ -126,7 +129,7 @@ Layering (enforced, §10): `app` (routes, pages, components) → `actions` / rou
 | C12 | Nutrition math | `src/lib/nutrition` | Scaling, unit conversion, rounding for display (LOG-12, FDB-03) |
 | C13 | Text and strings | `src/lib/text`, `src/messages/en.json` | `toTitleCase()` (UI-CAP), normalisation for search keys, all UI strings (NFR-10; one recorded exception for root error boundaries, §10) |
 | C14 | Email | `src/server/email` | `EmailSender` port; `resend` and `outbox` adapters (`EMAIL_TRANSPORT`); when `APP_ENV=preview` a message is copied to the outbox **only when its recipient is synthetic**, and a real-looking recipient is refused for both transports (v1.0.9, C45; §8 "Preview outbox"); templates from `en.json` |
-| C15 | Platform services | `src/proxy.ts`, `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit`, `src/server/services/throttle.ts`, `src/server/repositories/auth-attempt-repository.ts` | Request ID, CSP nonce and security headers, the `/dev/*` key gate (v1.0.9, C46; §8 "Developer pages"), Zod-validated env, structured redacting logger, Sentry init (`instrumentation.ts` `onRequestError`), `global-error.tsx` and the `/dev/fail` probe (STORY-01.08, v1.0.6), `auth_attempt` throttle. **Throttle placement (v1.0.18, NUT-97 STD-01):** `rate-limit/` holds the pure and request-reading parts only (`keys.ts` HMAC key derivation, `client-ip.ts`, `request-ip.ts`); the decision, record, count and purge-on-write live in `services/throttle.ts`, the only caller of `repositories/auth-attempt-repository.ts`, because the ESLint layering zone lets only `src/server/services` import repositories |
+| C15 | Platform services | `src/proxy.ts`, `src/server/security` (NUT-98: `dev-pages-gate.ts`, v1.0.26 STD-03), `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit`, `src/server/services/throttle.ts`, `src/server/repositories/auth-attempt-repository.ts` | Request ID, CSP nonce and security headers, the `/dev/*` key gate (v1.0.9, C46; §8 "Developer pages"; the pure decision with `node:crypto` lives in `security/dev-pages-gate.ts`, the thin request wrapper in `proxy.ts`), Zod-validated env, structured redacting logger, Sentry init (`instrumentation.ts` `onRequestError`), `global-error.tsx` and the `/dev/fail` probe (STORY-01.08, v1.0.6), `auth_attempt` throttle. **Throttle placement (v1.0.18, NUT-97 STD-01):** `rate-limit/` holds the pure and request-reading parts only (`keys.ts` HMAC key derivation, `client-ip.ts`, `request-ip.ts`); the decision, record, count and purge-on-write live in `services/throttle.ts`, the only caller of `repositories/auth-attempt-repository.ts`, because the ESLint layering zone lets only `src/server/services` import repositories |
 | C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days. Because this job never runs on the preview, the outbox and `auth_attempt` also purge **on write** (v1.0.9, C42; §8) |
 
 **TGT-07 safety rule (D-007, BR-014; S3).** One pure function in C05, `evaluateTargetSafety(profile)` in
@@ -407,6 +410,14 @@ into a fresh database or a new Neon project would silently shift every instant (
    - The D-025 (2) exception (d) **lapses when NUT-98 merges**. The C44 call-site guard's allow-list then becomes
      `src/server/health.ts` and `prisma/seed/preview.ts`. Any later raw `timestamptz` comparison still needs an
      architecture ruling.
+   - **Closed (v1.0.26, NUT-98 STD-09).** At `92bc4ab` NUT-98 does both. `deleteOutboxOlderThan` calls
+     `emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })`. `tests/config/c44-raw-sql-guard.test.ts`
+     allows exactly `prisma/seed/preview.ts` and `src/server/health.ts`, and asserts that
+     `src/server/repositories/email-outbox.ts` holds no raw SQL. The exception ends when that commit, or a later head
+     of PR #138, squash-merges to `master`. "Exception (d)" was only ever the replacement text that D-025 (2) proposed
+     for coding-standards §10. That text was never applied: §10 lists (a) trigram search, (b) the `SELECT 1` probe and
+     (c) test-harness catalogue queries and DDL. So nothing is deleted from §10, and the proposed (d) text is withdrawn.
+     Nobody may apply it later. The raw-SQL rules are now §10 (a) to (c) plus the D-018 `Prisma.raw` sentence.
 
 **Placement (v1.0.14 amended, C66, D-039 (4)).** Points 1 and 2 (the migration, `tests/integration/database-timezone.test.ts`
 and the `tests/config/` session-zone guard) are one separate 1-point enabler, STORY-01.12 "Database sessions are UTC,
@@ -1873,6 +1884,47 @@ per-request `APP_ENV` gate of each page (C40) stays.
     specs do not change. On the preview this cannot happen past the schema. The proxy still answers `401` if the key
     is absent while `APP_ENV=preview`, which fails closed.
   - Once the gate passes, the page's own `APP_ENV` gate decides as today (open, or the unknown-URL 404 of C40).
+- **Hosted signal (v1.0.26, NUT-98 SEC-02; binding, built in NUT-98's current fix pass).** Before this ruling, "hosted"
+  came from `APP_ENV` alone. A Vercel deployment given `APP_ENV=local` or `ci` by mistake, for example through a
+  copied env block, with no key would leave `/dev/*` open and relax the throttle. Vercel's own variables are now also
+  read, in two layers, both in `src/server/config/env-schema.ts`:
+  1. **`isVercelDeployment(source)`**, pure and exported. `normalise` = trim, then lower-case, the same as
+     `scripts/vercel-build.ts` (a local copy, because `src/` never imports from `scripts/`). It returns `true` when
+     `normalise(VERCEL)` is not empty **and** `normalise(VERCEL_ENV)` is not `development`. So unset, empty or
+     whitespace `VERCEL_ENV`, `preview`, `production` and any unknown value count as a deployment, which fails closed.
+     A non-empty `VERCEL` other than `1` also counts, as in the v1.0.5 build rule. `development` is left out because
+     `vercel dev` and `vercel env pull` set it on a developer's machine. Vercel never sets it on a deployment.
+  2. **Schema refusal (build and boot).** The base object gains `VERCEL` and `VERCEL_ENV` as `z.string().optional()`,
+     with no enum, because `vercel-build` rule 1 already polices their values. A new `superRefine` rule adds a custom
+     issue on path `["APP_ENV"]` when `isVercelDeployment(env) && !isHostedEnv(env.APP_ENV)`. The message names
+     `APP_ENV`, `VERCEL` and `VERCEL_ENV` and the rule ("APP_ENV must be a hosted environment on a Vercel
+     deployment"), never a value. `vercel-build` (§9.2 rule 2) and boot both run `parseEnv`, so such a deployment never
+     builds. The previous deployment keeps serving, as for a missing key. Every reader of the validated env is then
+     covered: `services/throttle.ts` through `getEnv()` and `rate-limit/client-ip.ts` through its `appEnv` argument.
+     `isHostedEnv(appEnv)` keeps its signature and its `HOSTED` map. With `APP_ENV=preview`, the existing rule then
+     requires `DEV_PAGES_KEY`.
+  3. **Gate (runtime, lenient).** `devPagesGateConfig(source)` returns
+     `hosted: isHostedEnv(source["APP_ENV"]) || isVercelDeployment(source)`. The proxy does not validate, so this
+     keeps `/dev/*` shut with no key on Vercel even if layer 2 never ran.
+
+  Layers 2 and 3 need `VERCEL` and `VERCEL_ENV` at build time and at runtime. Vercel exposes both when "Enable access to
+  System Environment Variables" is on (§9.5 action 1). If it is off, both layers fall back to `APP_ENV`, which was the
+  behaviour before this ruling and is no weaker. **Tests (unit, in the existing env tests):**
+  - `isVercelDeployment` table: `VERCEL` unset, empty or `"  "` gives `false`. `VERCEL` `1`, `" 1 "` or `true`, with
+    `VERCEL_ENV` unset, empty, `preview`, `production`, `PREVIEW` or `staging`, gives `true`. `VERCEL=1` with
+    `development` or `" Development "` gives `false`.
+  - `parseEnv` refuses `APP_ENV` `local` and `ci` with `VERCEL=1` and `VERCEL_ENV=preview`. The issue path is `APP_ENV`
+    and the message holds no value. It accepts `APP_ENV=local` with `VERCEL=1` and `VERCEL_ENV=development`, and
+    `APP_ENV=preview` with `VERCEL=1`, `VERCEL_ENV=preview` and a valid key.
+  - `devPagesGateConfig({ APP_ENV: "local", VERCEL: "1", VERCEL_ENV: "preview" }).hosted` is `true`, and the gate then
+    answers `refused` with no key. With `VERCEL_ENV=development`, or with no `VERCEL`, it is `false`.
+  - One `vercel-build` case: `VERCEL=1`, `VERCEL_ENV=preview`, `APP_ENV=ci` and otherwise valid gives exit 1 before any
+    step, and the message names `APP_ENV`.
+
+  Existing tests that combine `VERCEL=1` with `APP_ENV=preview` (NUT-12 round 2, NUT-18 C24, NUT-97 AC12-05) stay valid
+  unchanged. If any fixture pairs `VERCEL=1` with `local` or `ci` and expects success, it describes the misconfiguration
+  this rule refuses. The developer corrects it to `preview` and records it in the Dev Record. That is not a weakened
+  test.
 - **Comparison:** SHA-256 of the supplied password and of the key (the key's digest computed once per process), then
   `crypto.timingSafeEqual` on the two 32-byte digests. Hashing first gives equal lengths, so the length of the key does
   not leak. No throttle is needed: a 256-bit key cannot be guessed.
@@ -2481,7 +2533,10 @@ src/
                              log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17; `key_type` from
                              NUT-97; sentry-scrub.ts: `scrubSentryEvent` allow-list, STORY-01.08, §8 "Sentry
                              contract"), rate-limit/ (NUT-97: keys.ts HMAC key derivation, client-ip.ts parsing,
-                             request-ip.ts reads `x-forwarded-for`; no database access)
+                             request-ip.ts reads `x-forwarded-for`; no database access),
+                             security/ (NUT-98, v1.0.26 STD-03: dev-pages-gate.ts, the pure decision half of the
+                             `/dev/*` key gate, C46; it uses node:crypto, so it is not in lib/. `src/proxy.ts` imports
+                             it, so it has no `import "server-only"`, like env-schema.ts, and its header says so)
   config/                    traced-files.ts (files traced into password-setting routes, §8 rule 5; NUT-17),
                              rate-limits.ts (S2: AUTH-06 and sign-up limits, §8),
                              nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts,
@@ -2904,6 +2959,14 @@ account" is out of date under the redesign (rule 8); the ux-expert corrects it i
 **answered** in §8 C45 "Sink label rule". C88: §15 sign-up griefing row, the HS-6 wording above and §9.5 "HS-4 lift
 checklist" (SEC-09).
 
+**v1.0.26 rulings (NUT-98 SEC-02, STD-03, STD-09).**
+- **SEC-02:** a Vercel deployment is hosted whatever `APP_ENV` says. The schema refuses `local` and `ci` there, and the
+  gate treats such a deployment as hosted (§8 "Developer pages", "Hosted signal"). It is in NUT-98, not a follow-up. The
+  story makes `/dev/*` depend on the hosted decision, the change stays inside `env-schema.ts` and its tests, and HS-3
+  needs the gate complete before any bypass exists.
+- **STD-03:** §4 C15 and §10 now list `src/server/security/`.
+- **STD-09:** D-025 (2) exception (d) is closed (§5.3 point 5). The decision-log entry is for master.
+
 **Corrected AC-D testable statement (v1.0.16, SEC-02; replaces the v1.0.15 statement; for the scrum-master to quote
 in NUT-118 AC-D).** Limits as configured: `LOGIN` `IP` and `ACCOUNT` 5 per 15 min, `RESET_REQUEST` `IP` and `EMAIL`
 5 per 60 min, refused when the count is greater than 5; an injectable clock moves the window.
@@ -2957,6 +3020,19 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.26 (2026-12-21; Jira NUT-98, NUT-1; PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`).**
+  - **developer (NUT-98 fix pass):** build SEC-02 as written in §8 "Developer pages", "Hosted signal" (layers 1 to 3
+    and the tests listed there). Correct the Dev Record line "Coding standards section 10, delete clause (d)". It
+    should read "D-025 (2) exception (d) closed: query builder `deleteMany`, C44 allow-list narrowed". Do not edit
+    `docs/standards/coding-standards.md`.
+  - **reviewer-security (NUT-98 re-review):** SEC-02 is closed when all three layers and their unit tests are on the
+    PR head.
+  - **master (decision log):** record that the D-025 (2) exception (d) is closed by NUT-98 (the evidence is in §5.3
+    point 5). Record also that the "(d)" replacement text D-025 (2) proposed for coding-standards §10 is withdrawn and
+    must not be applied. Record it as a new entry or a closing note, at or after the NUT-98 story gate. The architect
+    does not edit the log.
+  - **orchestrator (docs sync):** sync this file to `master` with the Sprint 2 ledger docs PR. This does not block
+    PR #138.
 - **v1.0.24 (2026-12-17; Jira NUT-214, NUT-116, NUT-1; PR #127; `docs/06-reviews/NUT-214/consolidated.md`).**
   - **orchestrator (docs sync):** sync this file to `master` with the ledger docs PR. Not blocking #127: the routed
     items are documentation, and the PR's code already follows them (seven labels, PROCESS scope).
