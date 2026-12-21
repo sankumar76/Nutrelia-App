@@ -2013,3 +2013,54 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Accepted as Info, no action:** PRF-01, PRF-02, QLT-04, QLT-06, QLT-R3-I1..I3, SEC-03, SEC-04, SEC-R3-01.
 **Risks registered:** none new.
 **Decisions recorded:** D-060.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-107 (+ NUT-108) · STORY-02.12 required-field convention (UX R-1, C58, C60) · PR #136 — 2026-12-21
+
+- **Decision:** **CONDITIONAL GO**, attempt 1. Merge after M1–M5. New conditions C96, C97; C57 amended. **C60 is met and closes at the squash merge. C84 is met and closed.**
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** planned QA mutation checks not run (permission denial), no human screen-reader pass with one AX-tree observation (O-1), and C60 / C84 closures.
+- **Artefacts evaluated:** [PR #136](https://github.com/sankumar76/Nutrelia-App/pull/136) at head `be35c7c`, MERGEABLE (state UNSTABLE only because CI is still running). Code head `79c3a05`. `git diff --stat 79c3a05 be35c7c`: QA's three e2e specs, `tests/acceptance/nut-107/*` and the test report; no `src`. The merge base is `79e1209` = `origin/master` (NUT-97, NUT-214 and NUT-115 in), so `master` has not moved since the reviewed and tested code. Reviews in `docs/06-reviews/NUT-107/` (consolidated rounds 1–2, `56e82ca`). QA report on the PR branch at `be35c7c`; Jira 15569; orchestrator brief 15570.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | standards AWC (r2, `28538b8`); quality APPROVE (r2, `c7e086d`); performance APPROVE (r2, `8ab7c16`); security APPROVE (r1, `5b50419`) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All count tables 0 / 0; open Major 0 (STD-01 = QLT-01 fixed, confirmed by both raisers in r2) |
+| G6-3 | Majors fixed or accepted | | ✅ | STD-01 = QLT-01 fixed (`README.md:181`, `:195`) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-07 `tests/e2e-harness/routes.test.ts:106,111-112`; PRF-05 `src/app/(auth)/register/page.tsx:21-24`; SEC-01 `password-field.tsx:139-140` |
+| G6-5 | Reviewed code = merged code | | ✅ | standards, quality, performance r2 at `79c3a05`. Security r1 at `13daf60`; the only `src` delta after it is the `shared` → `auth` rename in both pages and the `loadStrengthText()` extraction in `register/page.tsx:21-32` (master read the diff: translation loading only, no input, request, route or dependency change; PRF-04 concurs). No security re-review needed, as the round-1 consolidated note set out |
+| G6-6 | Minors | | ✅ | STD-02..04, QLT-02, QLT-03, PRF-01 fixed and re-reviewed; STD-05 accepted (squash title, M3). Info QLT-07 = STD-08 → C97; PRF-05 no action |
+| G7-1 | Every AC verified | ✱ | ✅ | AC-1..AC-7 and the NUT-108 ACs PASS on QA's own oracle (`tests/acceptance/nut-107/oracle.ts`, not read from `src`): `U` 31/31; `F`, `L` 41/41, `C` 14/14 on 3 engines. DoD addenda (pin test, QLT-19 deferral on #88, #88 updated) PASS |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | 0 defects of any severity; QA's own test defects TD-1..3 fixed before any final run |
+| G7-3 | Regression recorded and green | ✱ | ✅ | D-022 (1) met at `79c3a05` = merge content, `--retries=0`: Chromium CI 50805521274 1,329 passed / 11 skipped / 0 failed (Chromium evidence only, D-055; QA specs run on Chromium locally); Firefox locked 1,235 / 196 / 0; WebKit locked, 1 worker 1,204 / 227 / 0; JSON `unexpected` 0, `flaky` 0; only the ruled DEF-005 and DEF-012 expected failures. Developer locked `npm test` 192 files / 5,379 passed / 0 failed, lint, tsc, build. CI on the final head is M1 |
+| G7-4 | Exploratory | | ⚠️ | EXP-1, 2, 3 and part of 5 (AX dump, raw server HTML, state changes, 320 px reflow, hiding tricks); EXP-4 (forced colours, 200 % text spacing) not run |
+| G7-5 | Accessibility (UI) | | ⚠️ | axe all tags 0 serious/critical and 0 `aria-allowed-attr`, both forms, light/dark, 360/1280, default and summary states; keyboard order unchanged; reflow 320 px. **O-1:** Chromium's AX tree shows no `required` on Date of birth (`type=date`) although the DOM attribute is set. No human screen-reader pass (C96) |
+| X-1 | Mutation evidence | | ⚠️ | Scratch-clone mutants M1, M2, M5, M8, M9 and pin mutations not run: the copy was denied and QA did not work around it (correct). Accepted on equivalent evidence, ruling 2 |
+| X-2 | Rulings applied | | ✅ | D-035 / C60 (waivers gone, not emptied); D-022 (1); D-055 (CI is Chromium only); D-043 (3) (denied mutation run not re-run in another form); D-060 (3) (CI on the exact head) |
+
+**Rulings (D-061)**
+1. **C60 is met; it closes at the squash merge.** `R1_ARIA_GAP_PATHS`, `R1_LINE_GAP_PATHS` and both R-1 `test.fail` calls are deleted (9965f32), not emptied; `e2e/required-fields.spec.ts` runs 24/24 as ordinary tests on all three engines, with no expected failure and no skip; the diff against `master` removes only the waiver; the pin test fails when a path is added back (developer's red run, QA's independent scan). QLT-18 fixed first (c7611d4 before 9965f32). QLT-19 deferred on #88 with its reason (no server-action form in the registry). The C60 G8 blocker is removed once this is on `master`.
+2. **The not-run mutation checks are accepted on equivalent evidence (D-043 (3)); nobody re-runs them in another form.** M1, M2, M9: `U` asserts the exact attribute per input type and prop (`aria-required="true"`, never `"false"`, never native `required`), so each mutant fails a named assertion by reading. M5: AC2-01 asserts no `aria-required` on the button. M8: the 17 rejected fixtures and the real-page `sr-only` and `clip-path` injections show the helper's sensitivity. Pin mutations: the developer's recorded red run (`test.skip` on `/login`) and the pattern self-check. This is not a precedent for skipping a mutation run that can be run.
+3. **O-1 (Date of birth not exposed as required in Chromium's AX tree) is not a defect against AC-1**, which is stated on the DOM and passes in all engines; the visible line covers the user, and the ux-expert's ruling (Jira 15281) keeps the attribute. It must be confirmed with a real screen reader before G8 → C96.
+4. **O-3 (the mixed-form half of R-1 is enforced only on paper)** does not fail AC-4, which asks for the rule and its readiness, not code. It must be enforced in code before the first mixed form joins the registry → C97, with QLT-07 = STD-08 in the same file.
+5. **PRF-01 is closed, under budget.** `/register` 202,992 B and `/login` 202,037 B (gzip 9, the §7 method; QA's independent figures equal the developer's) against 204,800 B. Headroom 1,808 B and 2,763 B. C57's starting figure is updated; the consent story must bring #47 or an equal lever before it adds client code (RISK-024).
+6. **C84 is met and closed.** `e2e/nut-107-115-qa-combined.spec.ts` 14/14 on Chromium, Firefox and WebKit with NUT-97 and NUT-115 on the base: NUT-115 AC-5 line half (`14px`) and AC-10 half B (`aria-required="true"`, line present, not live, R-1 ordinary tests) PASS.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI run 50836998694 on the exact head `be35c7c` green in all 4 jobs (`quality` and `security` already passed; the two Chromium e2e shards were queued at decision time). This is the first CI run of QA's specs. If a QA spec fails, QA fixes the test and CI re-runs on the new head; if the fix touches `src`, `e2e/support`, `e2e/routes.ts`, a manifest or config, come back to master. If the head moves, `git diff 79c3a05 <head> -- src package.json package-lock.json playwright.config.ts .github` must stay empty.
+- **M2:** the consolidated PR comment and the labels `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(auth): required-field convention on Register and Log in [NUT-107] (#136)` (STD-05). The body names D-061, C60 closed (G8 blocker removed), C84 closed, C96 and C97 new, C57 amended, the not-run mutation checks, and NUT-108.
+- **M4:** watch the first `master` push run (all browsers, RISK-018).
+- **M5:** QA moves NUT-107 and NUT-108 to Done. Conditions register: C60 closed, C84 closed (also noted on NUT-115), C96 and C97 added, C57 amended.
+
+**New and amended conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C96 | ux-expert (ruling and script); Santhosh (human pass) | ux-spec R-1 / 4.5; the human screen-reader check list before G8 (with AC4-10) | Add Date of birth (`type=date`) to the human screen-reader pass (NVDA + Chrome, VoiceOver + Safari): is "required" announced? If not, rule whether the visible line is enough or a change is needed (O-1) | Ruling by the Sprint 2 CR; the human result before G8 |
+| C97 | scrum-master (Dev Context / DoR) → developer; reviewer-quality (check) | The first story that registers a form with an optional field (NUT-117..NUT-120 or later); `e2e/support/forms.ts`, `e2e/routes.ts`, `tests/e2e-harness/routes.test.ts` | The registry check reports a mixed form (not `allFieldsRequired`) that shows "All fields are required." or lacks the "(optional)" labels, with a negative fixture (O-3). In the same pass pin the whole ruled `test.skip` statement (QLT-07 = STD-08) | That story's DoR and story gate |
+| C57 (amended) | scrum-master → developer | S2 consent-checkbox story (NUT-119) Dev Context / DoR | Starting figure is now `/register` 202,992 B (headroom 1,808 B, gzip 9) and `/login` 202,037 B, not 202,626 B; #47 or an equal lever in the DoR stays required before client code is added; the figure comes from a locked build at the story's head | Unchanged (that story's DoR) |
+
+**Accepted as Info, no action:** PRF-05, STD-06 (NUT-118), STD-07, QLT-04 (done by QA on 3 engines), QLT-05 (QA asserted the line colour in both themes), QLT-06, SEC-01..03. **For other roles (no condition):** O-2 hiding tricks outside AC-7 (reviewer-quality, optional hardening); O-4 = QLT-19 on #88 (developer, first server-action form); O-6 no First Load column in Next 16 (solution-architect: a script that fails over budget would make the figure a gate, with RISK-024); O-7 stray `WebKitNetworkProcess.exe` and the `nutrelia_e2e_qa107` database (housekeeper).
+**Risks registered:** RISK-024 (new, 9 🟡).
+**Decisions recorded:** D-061.
