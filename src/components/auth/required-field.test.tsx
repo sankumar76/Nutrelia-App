@@ -12,7 +12,7 @@ interface Values {
   readonly field: string;
 }
 
-type RequiredProp = { readonly required?: boolean };
+type RequiredProp = { readonly required?: boolean | undefined };
 
 function TextHarness({
   type,
