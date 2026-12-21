@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  R1_ARIA_GAP_PATHS,
-  R1_LINE_GAP_PATHS,
-  ROUTES,
-  registryProblems,
-  type RouteEntry,
-} from "../../e2e/routes";
+import { ROUTES, registryProblems, type RouteEntry } from "../../e2e/routes";
 import { contextOptionsFor, titleFor } from "../../e2e/support/registry";
 import { MATRIX_WIDTHS, SCAN_WIDTHS } from "../../e2e/support/viewports";
+import { readText } from "../support/files";
 
 // NUT-16 AC-1, AC-6: the route registry that drives the four e2e specs is a plain data module, and
 // a duplicate or malformed row is caught here, before a browser starts.
@@ -87,15 +82,31 @@ describe("e2e/routes.ts (AC-6)", () => {
     expect(byPath("/login")?.requiredFields).toEqual(["User ID or email", "Password"]);
   });
 
-  it("waives the R-1 rule only for the two forms ruled in C58 (NUT-107, NUT-108)", () => {
-    expect([...R1_ARIA_GAP_PATHS].sort()).toEqual(["/login", "/register"]);
-    expect([...R1_LINE_GAP_PATHS].sort()).toEqual(["/login", "/register"]);
-    const formPaths = new Set(
-      ROUTES.filter((r) => r.requiredFields !== undefined).map((r) => r.path),
-    );
-    for (const path of [...R1_ARIA_GAP_PATHS, ...R1_LINE_GAP_PATHS]) {
-      expect(formPaths.has(path), `${path} is a form row`).toBe(true);
-    }
+  // C60 / D-035: the R-1 waiver (`test.fail` plus the R1_*_GAP_PATHS sets) is gone and must stay gone.
+  // Register and Log in meet the rule, so the required-fields spec has no expected failure at all.
+  describe("no R-1 waiver (C60, NUT-107, NUT-108)", () => {
+    const WAIVER = /\bR1_\w*GAP|test\.(fail|fixme)\s*\(|KNOWN GAP/;
+
+    it("leaves no waiver set or expected-failure marker in the registry or the R-1 spec", () => {
+      for (const file of ["e2e/routes.ts", "e2e/required-fields.spec.ts", "e2e/support/forms.ts"]) {
+        expect(readText(file), file).not.toMatch(WAIVER);
+      }
+    });
+
+    it("would catch a waiver being added back", () => {
+      expect("export const R1_ARIA_GAP_PATHS = new Set(['/login']);").toMatch(WAIVER);
+      expect("test.fail(set.has(route.path), 'gap');").toMatch(WAIVER);
+      expect("test.fail(false, 'gap');").toMatch(WAIVER);
+      expect("// KNOWN GAP").toMatch(WAIVER);
+    });
+
+    it("keeps Register and Log in as rows that must meet the rule, every field required", () => {
+      for (const path of ["/register", "/login"]) {
+        const row = ROUTES.find((r) => r.path === path);
+        expect(row?.allFieldsRequired, path).toBe(true);
+        expect((row?.requiredFields ?? []).length, path).toBeGreaterThan(0);
+      }
+    });
   });
 
   it("reports duplicate or empty required-field labels and an all-required form without fields", () => {

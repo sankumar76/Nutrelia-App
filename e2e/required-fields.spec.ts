@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { R1_ARIA_GAP_PATHS, R1_LINE_GAP_PATHS, ROUTES, type RouteEntry } from "./routes";
+import { ROUTES, type RouteEntry } from "./routes";
 import {
   ALL_REQUIRED_LINE,
   allRequiredLineProblems,
@@ -14,11 +14,9 @@ import { contextOptionsFor, openRoute } from "./support/registry";
 // that have a form list their required inputs in e2e/routes.ts, so a new form is covered by adding
 // `requiredFields` to its row, and it must meet the rule from the start.
 //
-// KNOWN GAP, the one sanctioned expected failure of the suite: Register and Log in do not do this yet
-// (NUT-19 QA OBS-1). The code change is NUT-107 (STORY-02.12, hard limit G8) for the line and NUT-108
-// for `aria-required`; it is not part of NUT-16. Only the paths in `R1_ARIA_GAP_PATHS` and
-// `R1_LINE_GAP_PATHS` (e2e/routes.ts) are marked `test.fail`, one set per rule so each flips on its
-// own; when a form is fixed its test passes unexpectedly and fails the run until the path is removed.
+// Register and Log in meet the rule since NUT-107 / NUT-108 (condition C60): this spec has no
+// expected-failure marker, and none may be added without a master ruling (D-035). A test in
+// tests/e2e-harness/routes.test.ts pins that.
 
 const FORM_ROWS = ROUTES.filter((route) => (route.requiredFields ?? []).length > 0);
 
@@ -36,20 +34,12 @@ for (const route of FORM_ROWS) {
     });
 
     test("every required input exposes aria-required", async ({ page }) => {
-      test.fail(
-        R1_ARIA_GAP_PATHS.has(route.path),
-        "UX 4.5 R-1 gap: aria-required, NUT-108 / NUT-107 (C58), hard limit G8",
-      );
       await openRoute(page, route);
       await expectAriaRequired(page, route);
     });
 
     test("an all-required form says so once, visibly, above its first field", async ({ page }) => {
       test.skip(route.allFieldsRequired !== true, "the form has optional fields");
-      test.fail(
-        R1_LINE_GAP_PATHS.has(route.path),
-        "UX 4.5 R-1 gap: the all-required line, NUT-107 (STORY-02.12, C58), hard limit G8",
-      );
       await openRoute(page, route);
       await expectAllRequiredLine(page, route);
     });
