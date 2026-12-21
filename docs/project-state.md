@@ -263,6 +263,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | Midpoint re-forecast (SM, NUT-1 15511, b00c339): 6/14 Done by 23 Dec likely; 19 Feb not safe (~4 Mar). Master D-053 trigger met, options A/B/C to Santhosh via coordinator (15514); D-054 CI 3-engine evidence accepted after chore story (349ee6b; architect 15513). NUT-107 developer started (wt-s2-dev2, Jira 15512). | NUT-1 |
 | 2026-12-21 | orchestrator | Resumed 03:00 after the 17 Dec low-memory pause. Restarted NUT-97 QA, NUT-115 QA, NUT-214 developer; scrum-master re-forecast started. | NUT-1 15510 |
 | 2026-12-17 | orchestrator | NUT-214 QA ACCEPT (a9eba13, Jira 15463): AC-3 318/320 until DEF-038; full unit 4,841 passed / 1 failed (nut-12 AC3-04 60 s timeout under load, passes alone, DEF-039 = NUT-218/#135, Sev-4, unrelated; for master at story gate). Developer fix pass items 1–5 started (Jira 15464). | NUT-214, #127 |
 | 2026-12-17 | orchestrator | Resumed 01:04 (coordinator). Architect v1.0.24 (20bc8bf) synced to master via #134 (9dc8030). PO ruled AC-3 NUT-214 = all T4 cases (318/320, DEF-038 valid). SM added SEC-02 + no-eval to NUT-116 (Jira 15456, 15458). DEF-037 = NUT-216/#132, DEF-038 = NUT-217/#133. QA runs queued: NUT-97 FF+WK, NUT-115 42 files FF+WK, NUT-214 unit. | GitHub #134 |
