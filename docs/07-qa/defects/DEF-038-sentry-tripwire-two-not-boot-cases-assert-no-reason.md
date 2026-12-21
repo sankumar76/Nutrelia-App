@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P4 |
 | Type | Test |
-| Status | New |
+| Status | Closed (verified at `5a37e7c`, 2026-12-21) |
 | Found by / date | qa-engineer, 2026-12-16 |
 | Build / commit | `103e774` on `test/NUT-214-c83-tripwire-v1023` (PR #127) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2 |
@@ -30,6 +30,6 @@ They go through `expectEveryCaseToFail`, whose pattern is `^T4 (...) <file>(:n)?
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
+| Fixed | developer | 2026-12-21 | `e7df906` |
 | Regression test added | developer | | QA's two cases already assert it |
-| Verified | qa-engineer | | |
+| Verified | qa-engineer | 2026-12-21 | targeted run 624 passed at `5a37e7c`; CI 50779013586 green |

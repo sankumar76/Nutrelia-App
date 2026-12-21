@@ -6,7 +6,7 @@
 | Severity | Sev-3 Moderate |
 | Priority | P3 |
 | Type | Product (test support code: the tripwire detector `tests/support/sentry-boot-process.ts`) |
-| Status | New |
+| Status | Closed (verified at `5a37e7c`, 2026-12-21) |
 | Found by / date | qa-engineer, 2026-12-16 |
 | Build / commit | `103e774` on `test/NUT-214-c83-tripwire-v1023` (PR #127) |
 | Environment | Windows 11, Node 24, Vitest 5.1.2, in-memory fixtures, 1 worker |
@@ -35,6 +35,6 @@ Severity reasoning: the C54 (b) S6 run-time case still fails if the environment 
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
+| Fixed | developer | 2026-12-21 | `e7df906`, `5a37e7c` (`<T>` cast on the write side) |
 | Regression test added | developer | | remove `.fails` from the 3 cases in `c83-qa.test.ts` |
-| Verified | qa-engineer | | |
+| Verified | qa-engineer | 2026-12-21 | targeted run 624 passed at `5a37e7c`; CI 50779013586 green |
