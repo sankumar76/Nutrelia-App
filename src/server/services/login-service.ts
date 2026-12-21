@@ -5,6 +5,7 @@ import { IDENTIFIER_MAX_LENGTH, LOGIN_PASSWORD_MAX_LENGTH } from "@/lib/contract
 import { routeIdentifier, type RoutedIdentifier } from "@/lib/login-identifier";
 import { getAuth } from "@/server/auth/auth";
 import { hashPassword } from "@/server/auth/argon2";
+import { AUTH_EVENTS } from "@/server/log/auth-events";
 import { logError, logInfo, logWarn } from "@/server/log/log-event";
 import {
   NO_CLIENT_ADDRESS,
@@ -30,10 +31,8 @@ export type LoginOutcome =
   { readonly ok: true } | { readonly ok: false; readonly failure: LoginFailure };
 
 const INVALID: LoginOutcome = { ok: false, failure: "invalid_credentials" };
-const LOGIN_REFUSED_EVENT = "auth.login.failed";
 const INTERNAL: LoginOutcome = { ok: false, failure: "internal" };
 const RATE_LIMITED: LoginOutcome = { ok: false, failure: "rate_limited" };
-const LOGIN_THROTTLED_EVENT = "auth.login.throttled";
 
 /** The one library refusal below 500 that is a fault, not a failed credential check (email path). */
 const SESSION_FAILED_CODE = "FAILED_TO_CREATE_SESSION";
@@ -55,7 +54,7 @@ function isOverLimit(input: { readonly identifier: string; readonly password: st
 
 /** One refusal, with a fixed-word line in the log and nothing the person typed (SEC-03, QLT-05). */
 function refused(reason: "malformed" | "invalid_credentials"): LoginOutcome {
-  logWarn(LOGIN_REFUSED_EVENT, { reason });
+  logWarn(AUTH_EVENTS.LOGIN_FAILED, { reason });
   return INVALID;
 }
 
@@ -85,11 +84,11 @@ async function runThrottle(
   } catch (error) {
     // The throttle logged `auth.throttle.failed` already; anything else is logged here.
     if (!(error instanceof ThrottleUnavailableError))
-      logError("login.failed", { reason: "unexpected" });
+      logError(AUTH_EVENTS.LOGIN_ERROR, { reason: "unexpected" });
     return { refusal: INTERNAL };
   }
   if (!decision.allowed) {
-    logWarn(LOGIN_THROTTLED_EVENT, { key_type: decision.keyType });
+    logWarn(AUTH_EVENTS.LOGIN_THROTTLED, { key_type: decision.keyType });
     return { refusal: RATE_LIMITED };
   }
   return { settle: decision.settle };
@@ -141,7 +140,7 @@ export async function loginUser(
     }
     await signIn(routed, password);
     await throttled.settle(true);
-    logInfo("auth.login.succeeded");
+    logInfo(AUTH_EVENTS.LOGIN_SUCCEEDED);
     return { ok: true };
   } catch (error) {
     return failureOutcome(error);
@@ -165,7 +164,7 @@ function failureOutcome(error: unknown): LoginOutcome {
   if (isAPIError(error) && error.statusCode < 500 && code !== SESSION_FAILED_CODE) {
     return refused("invalid_credentials");
   }
-  logError("login.failed", code === undefined ? { reason: "unexpected" } : { code });
+  logError(AUTH_EVENTS.LOGIN_ERROR, code === undefined ? { reason: "unexpected" } : { code });
   return INTERNAL;
 }
 
@@ -178,10 +177,10 @@ function failureOutcome(error: unknown): LoginOutcome {
 async function ensureSessionEnded(sessionId: string): Promise<void> {
   try {
     if ((await deleteSessionById(sessionId)) > 0) {
-      logWarn("auth.logout.repaired", { reason: "session_left_by_sign_out" });
+      logWarn(AUTH_EVENTS.LOGOUT_REPAIRED, { reason: "session_left_by_sign_out" });
     }
   } catch (error) {
-    logError("logout.failed", { reason: "session_not_deleted" });
+    logError(AUTH_EVENTS.LOGOUT_ERROR, { reason: "session_not_deleted" });
     throw error;
   }
 }
@@ -197,5 +196,5 @@ export async function logoutUser(): Promise<void> {
   const current = await api.getSession({ headers: requestHeaders });
   await api.signOut({ headers: requestHeaders });
   if (current !== null) await ensureSessionEnded(current.session.id);
-  logInfo("auth.logout");
+  logInfo(AUTH_EVENTS.LOGOUT);
 }

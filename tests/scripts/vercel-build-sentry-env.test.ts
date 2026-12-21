@@ -5,7 +5,7 @@ import {
   type BuildStep,
   type StepExecutor,
 } from "../../scripts/vercel-build";
-import { TEST_AUTH_SECRET } from "../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 
 // NUT-116 AC-6 (architecture section 8, S6): `vercel-build` refuses a SENTRY_* name other than
 // SENTRY_DSN before any step runs, so the deploy fails and the previous deployment keeps serving.
@@ -20,6 +20,7 @@ const validEnv = {
   DATABASE_URL: "postgresql://user:password@host-pooler.example.test/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@host.example.test/app",
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
 } as const;
 
 function recorder() {

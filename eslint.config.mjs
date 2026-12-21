@@ -147,6 +147,9 @@ export default defineConfig([
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-restricted-types": "off",
+      // `eval` is the dynamic-code path that `no-implied-eval` (strictTypeChecked) does not cover; it
+      // would let a boot module run code built from a string (architecture section 8 T4, v1.0.24).
+      "no-eval": "error",
       "no-restricted-syntax": [
         "error",
         {

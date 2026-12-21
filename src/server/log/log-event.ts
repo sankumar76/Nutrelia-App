@@ -15,6 +15,10 @@ export interface LogFields {
   readonly status?: number;
   /** Which throttle key tripped or failed (NUT-97): a fixed word, never the key's value or hash. */
   readonly key_type?: AuthAttemptKeyType;
+  /** The route pattern that served the request (`/diary/[date]`), never the URL, a query or a param. */
+  readonly route?: string;
+  /** How long the request took, in milliseconds. */
+  readonly durationMs?: number;
 }
 
 /**
@@ -38,8 +42,7 @@ export function logError(event: string, fields: LogFields = {}): void {
 
 /**
  * Writes one structured security or audit line that is not a fault (a log-in succeeded, a log-out).
- * The same fixed fields as `logError`, so it can carry no identifier, password or message. The
- * user ID and request ID join it with the logger story (STORY-01.08, architecture section 8).
+ * The same fixed fields as `logError`, so it can carry no identifier, password or message.
  */
 export function logInfo(event: string, fields: LogFields = {}): void {
   console.info(line("info", event, fields));

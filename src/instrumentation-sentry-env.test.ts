@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { TEST_AUTH_SECRET } from "../tests/support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../tests/support/auth-secret";
 
 // NUT-116 AC-6 (architecture section 8, S6): the boot check refuses every SENTRY_* name except
 // SENTRY_DSN, before any Sentry file could be imported (none exists yet in this commit).
@@ -27,6 +27,7 @@ describe("register() boot refusal of SENTRY_* names (AC-6)", () => {
     vi.stubEnv("DATABASE_URL", "postgresql://user:password@localhost:5432/app");
     vi.stubEnv("DATABASE_URL_UNPOOLED", "postgresql://user:password@localhost:5432/app");
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+    vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
     exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new ExitCalled();
     });

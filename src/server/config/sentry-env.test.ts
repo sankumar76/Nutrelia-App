@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEST_AUTH_SECRET } from "../../../tests/support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../../tests/support/auth-secret";
 import { EnvValidationError, parseEnv } from "./env";
 import { forbiddenSentryVariables, SENTRY_DSN_NAME } from "./sentry-env";
 
@@ -15,6 +15,7 @@ const valid = {
   DATABASE_URL: "postgresql://user:password@localhost:5432/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@localhost:5432/app",
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
 } as const;
 
 function failureOf(source: Record<string, string | undefined>): EnvValidationError {

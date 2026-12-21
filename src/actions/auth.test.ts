@@ -16,6 +16,8 @@ const { redirect, registerUser, loginUser, logoutUser, readClientIp } = vi.hoist
 }));
 
 vi.mock("next/navigation", () => ({ redirect }));
+// The action boundary reads the request ID the proxy forwarded (NUT-116 AC-1); these tests send none.
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("next-intl/server", async () =>
   (await import("../../tests/support/intl")).intlServerMock(),
 );

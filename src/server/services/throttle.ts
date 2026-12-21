@@ -9,6 +9,7 @@ import {
 import type { AuthAttemptAction, AuthAttemptKeyType } from "@/generated/prisma/enums";
 import { getEnv } from "@/server/config/env";
 import { isHostedEnv } from "@/server/config/env-schema";
+import { AUTH_EVENTS } from "@/server/log/auth-events";
 import { logError } from "@/server/log/log-event";
 import {
   countAttempts,
@@ -49,11 +50,6 @@ const ACTION_LIMITS: Readonly<Record<ThrottledAction, ActionLimits>> = {
   LOGIN: LOGIN_LIMITS,
   SIGNUP: SIGNUP_LIMITS,
 };
-
-/** Fixed event words: the store failed, or our own code did (a fault, not an outage). */
-const THROTTLE_FAILED_EVENT = "auth.throttle.failed";
-const THROTTLE_FAULT_EVENT = "auth.throttle.fault";
-const BOOKKEEPING_FAILED_EVENT = "auth.throttle.bookkeeping_failed";
 
 /** The throttle could not record, count or read; the request must be refused as an internal failure. */
 export class ThrottleUnavailableError extends Error {
@@ -103,7 +99,7 @@ async function failClosed<T>(progress: Progress, work: () => Promise<T>): Promis
     return await work();
   } catch (error) {
     logError(
-      isCodeFault(error) ? THROTTLE_FAULT_EVENT : THROTTLE_FAILED_EVENT,
+      isCodeFault(error) ? AUTH_EVENTS.THROTTLE_FAULT : AUTH_EVENTS.THROTTLE_FAILED,
       progress.keyType === undefined ? {} : { key_type: progress.keyType },
     );
     throw new ThrottleUnavailableError();
@@ -144,7 +140,7 @@ async function beginThrottle(
   try {
     await deleteAttemptsBefore(new Date(now.getTime() - ATTEMPT_RETENTION_SECONDS * MS_PER_SECOND));
   } catch {
-    logError(BOOKKEEPING_FAILED_EVENT);
+    logError(AUTH_EVENTS.THROTTLE_BOOKKEEPING_FAILED);
   }
   return {
     action,
@@ -174,7 +170,7 @@ async function settleAttempts(settlement: Settlement, success: boolean): Promise
     if (success) await markAttemptsSucceeded(settlement.kept);
     else await markAttemptsFailed(settlement.reservations);
   } catch {
-    logError(BOOKKEEPING_FAILED_EVENT);
+    logError(AUTH_EVENTS.THROTTLE_BOOKKEEPING_FAILED);
   }
 }
 
