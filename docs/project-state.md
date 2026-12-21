@@ -279,6 +279,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | qa-engineer | NUT-116 at 81d367a: build OK; QA e2e on Chromium (local, retries 0) 28/28; CI Chromium 727+728 passed. The Firefox full run was cut by QA's own 45-minute timeout (1068 passed, 0 failed of 1274 run, not counted); FF and WK full runs re-queued without a cap, behind NUT-98 rerun2. | NUT-116 |
 | 2026-12-21 | qa-engineer | NUT-98 three-engine evidence on b8dba23. Firefox 1246 passed, 223 skipped, 1 failed (DEF-041, fixed at b8eff11). WebKit 1213 passed, 255 skipped, 2 failed (nut-14 AC3-12 and nut-15 AC9-03, load-class timing, not NUT-98 code). The reruns (dev-gate on FF/WK, plus the two WebKit cases with repeat-each=3 at b8eff11) are queued behind the qa116 chain, which has held the lock since 16:29 (rebuild, QA e2e, FF and WK full runs on 81d367a). | NUT-98, NUT-116 |
 | 2026-12-21 | orchestrator | NUT-116 round 2: all 4 reviews at 0 B/C/M (standards r2 AWC 952e1c5). Consolidated round 2 written (9c33eaf); 4 open Minors proposed as one follow-up (SEC-R2-01/02, QLT-R2-02/STD-11, STD-12 for the architect). QA 3-engine runs on 81d367a wait for the lock (NUT-98 WebKit holds it). | NUT-116 |
 | 2026-12-21 | reviewer-quality | NUT-116 round 2 at 81d367a: APPROVE WITH COMMENTS (58c89e7; 0 B/C/M, 2 Minor QLT-R2-01/02, Info QLT-R2-03/04 plus QLT-10/11). Envelope test passes 20/20 with GIT_COMMIT and with GITHUB_SHA. No other-story test weakened. QLT-R2-02 to the NUT-220 DoR. | NUT-116 |
