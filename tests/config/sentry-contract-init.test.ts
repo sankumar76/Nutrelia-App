@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { sentryContractProblems } from "../support/sentry-contract";
-import { expectEveryCaseToFail, expectProblem, type Case } from "../support/sentry-assertions";
+import {
+  expectBootProblem,
+  expectEveryBootCaseToFail,
+  expectEveryCaseToFail,
+  expectProblem,
+  type BootCase,
+} from "../support/sentry-assertions";
+import { REASON } from "../support/sentry-contract-core";
 import {
   COMPLIANT,
   COMPLIANT_BODY,
@@ -104,42 +111,63 @@ describe("T4 the init file is imported only by src/instrumentation.ts", () => {
   const importer = (path: string, text: string) => () =>
     addFiles(INSTRUMENTATION_SOURCE, makeFile(path, text));
 
-  const cases: Case[] = [
-    ["a relative import", importer("src/app/x.ts", 'import "./../sentry.server.config";'), "T4"],
-    ["an alias import", importer("src/lib/x.ts", 'import "@/sentry.server.config";'), "T4"],
+  const cases: BootCase[] = [
+    [
+      "a relative import",
+      importer("src/app/x.ts", 'import "./../sentry.server.config";'),
+      REASON.notBoot,
+      "src/app/x.ts",
+    ],
+    [
+      "an alias import",
+      importer("src/lib/x.ts", 'import "@/sentry.server.config";'),
+      REASON.notBoot,
+      "src/lib/x.ts",
+    ],
     [
       "an import with the .ts extension",
       importer("src/lib/x.ts", 'import "../sentry.server.config.ts";'),
-      "T4",
+      REASON.notBoot,
+      "src/lib/x.ts",
     ],
     [
       "an import with the .js extension",
       importer("src/lib/x.ts", 'import "../sentry.server.config.js";'),
-      "T4",
+      REASON.notBoot,
+      "src/lib/x.ts",
     ],
     [
       "a dynamic import",
       importer("src/lib/x.ts", 'export const load = () => import("@/sentry.server.config");'),
-      "T4",
+      REASON.notBoot,
+      "src/lib/x.ts",
     ],
     [
       "a require",
       importer("src/lib/x.js", 'module.exports = require("../sentry.server.config");'),
-      "T4",
+      REASON.notBoot,
+      "src/lib/x.js",
     ],
-    ["a re-export", importer("src/lib/x.ts", 'export * from "@/sentry.server.config";'), "T4"],
+    [
+      "a re-export",
+      importer("src/lib/x.ts", 'export * from "@/sentry.server.config";'),
+      REASON.notBoot,
+      "src/lib/x.ts",
+    ],
     [
       "an import from the repository root",
       importer("scripts/boot.ts", 'import "../src/sentry.server.config";'),
-      "T4",
+      REASON.notBoot,
+      "scripts/boot.ts",
     ],
     [
       "an import from a test helper in src",
       importer("src/test-support.ts", 'import "./sentry.server.config";'),
-      "T4",
+      REASON.notBoot,
+      "src/test-support.ts",
     ],
   ];
-  expectEveryCaseToFail(cases);
+  expectEveryBootCaseToFail(cases);
 
   it("lets instrumentation.ts import it dynamically, as the contract's boot function does", () => {
     expect(sentryContractProblems(addFiles(INSTRUMENTATION_SOURCE))).toEqual([]);
@@ -290,7 +318,7 @@ describe("T4 a module that is not a boot module cannot reach the init file", () 
       "src/lib/x.ts",
       'export async function load() {\n  getEnv();\n  await import("@/sentry.server.config");\n}',
     );
-    expectProblem(addFiles(loader), "T4", "src/lib/x.ts");
+    expectBootProblem(addFiles(loader), REASON.notBoot, "src/lib/x.ts");
   });
 
   it("names the boot modules in the message", () => {
