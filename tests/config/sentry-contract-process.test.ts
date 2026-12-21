@@ -155,6 +155,12 @@ describe("T4 a binding named process fails with PROCESS (C83 (2), AC-2)", () => 
       "an angle-bracket cast globalThis.process assignment",
       "(<{ process: unknown }>globalThis).process = {};",
     ),
+    // The write side looks through `<T>` casts too (SEC-R2-01).
+    ...both("an angle-bracket cast process assignment", "(<unknown>process) = {};"),
+    ...both(
+      "an angle-bracket cast globalThis.process target",
+      "(<unknown>globalThis.process) = {};",
+    ),
     ...both(
       'a cast globalThis["process"] assignment',
       '(globalThis as unknown as { process: unknown })["process"] = {};',

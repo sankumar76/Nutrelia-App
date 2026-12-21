@@ -35,6 +35,7 @@ const PASS_THROUGH: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.NonNullExpression,
   ts.SyntaxKind.AsExpression,
   ts.SyntaxKind.SatisfiesExpression,
+  ts.SyntaxKind.TypeAssertionExpression,
   ts.SyntaxKind.ArrayLiteralExpression,
   ts.SyntaxKind.ObjectLiteralExpression,
   ts.SyntaxKind.SpreadElement,

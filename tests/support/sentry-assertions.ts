@@ -22,6 +22,7 @@ export function expectProblem(fixture: Repository, rule: string, file: string): 
   const labelled = new RegExp(`${pattern.source}(${REASON_LABELS}): `);
   const matches = sentryContractProblems(fixture).filter((problem) => pattern.test(problem));
   expect(matches).not.toEqual([]);
+  // Every match: an unlabelled T4 problem in the same file is what the case asserts, so it may pass.
   if (matches.every((problem) => labelled.test(problem))) {
     throw new Error(
       `${rule} problem in ${file} carries a boot-order reason: assert it with expectBootProblem or BootCase`,

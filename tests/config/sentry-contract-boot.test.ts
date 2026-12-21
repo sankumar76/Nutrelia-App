@@ -4,6 +4,7 @@ import {
   expectBootProblem,
   expectEveryBootCaseToFail,
   expectEveryCaseToFail,
+  expectProblem,
 } from "../support/sentry-assertions";
 import { REASON } from "../support/sentry-contract-core";
 import { INSTRUMENTATION_SOURCE, addFiles, makeFile, withGetEnv } from "../support/sentry-fixtures";
@@ -199,6 +200,22 @@ describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {
       "src/lib/x.ts",
     ],
   ]);
+
+  // The guard of expectProblem (QLT-02): a T4 boot-order problem needs its reason asserted (QLT-R2-02).
+  it("refuses a reason-less T4 assert of a boot-order problem", () => {
+    const fixture = escaped("src/lib/x.ts", 'import "@/sentry\\u002eserver.config";')();
+    expect(() => {
+      expectProblem(fixture, "T4", "src/lib/x.ts");
+    }).toThrow(/expectBootProblem/);
+  });
+
+  it("accepts a reason-less T4 assert of an unlabelled T4 problem", () => {
+    const fixture = escaped(
+      "src/lib/other.ts",
+      `import { init } from "@sentry/nextjs";\n${BARE}`,
+    )();
+    expectProblem(fixture, "T4", "src/lib/other.ts");
+  });
 
   it("leaves a file with an unrelated escape alone", () => {
     const clean = makeFile("src/lib/regex.ts", "export const digits = /\\d+/;");
