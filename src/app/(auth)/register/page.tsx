@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07). */
 async function loadLabels(): Promise<RegisterFormLabels> {
   const t = await getTranslations("Auth.register");
+  const shared = await getTranslations("Auth");
   // Written out key by key, so a key added to the contract without a text fails to compile.
   const errors: RegisterFormLabels["errors"] = {
     usernameInvalid: t("errors.usernameInvalid"),
@@ -53,6 +54,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
       show: t("fields.password.show"),
     },
     strength: { label: t("strength.label"), text },
+    allRequired: shared("allFieldsRequired"),
     submit: t("submit"),
     submitting: t("submitting"),
     summaryTitle: t("summaryTitle"),

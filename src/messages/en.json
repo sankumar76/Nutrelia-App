@@ -35,6 +35,7 @@
     "empty": "Nothing is logged for this day yet."
   },
   "Auth": {
+    "allFieldsRequired": "All fields are required.",
     "register": {
       "documentTitle": "Create account",
       "title": "Create account",
