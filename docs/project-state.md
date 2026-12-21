@@ -263,6 +263,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | Post-merge SEC-12 (NUT-97 enumeration oracle): security delta ruling Minor (f8b919f); master D-057 accepted with expiry (HS-6 trigger or G8), C90–C94 (de4c0f7). M4 master push 50778758886 green (11 jobs): C48/HS-5 lifted, RISK-021 closed (f459b4b). NUT-97 to Done (M5, QA). NUT-98 QA test design b6e7a68 (169 conditions; PO questions routed). | NUT-97, NUT-98 |
 | 2026-12-21 | orchestrator | NUT-97 story gate CONDITIONAL GO (master D-056, 8b1683e; C87–C89, #137). PR #100 labelled, consolidated comment, squash-merged 08eb44b; M4 master push run 50778758886 watching. NUT-214 re-reviews all AWC (standards dbd68c6, security 33591c9, quality 377abe3); developer full unit 4861/0 at ca4937c; small second pass (SEC-R2-01, QLT-R2-01/02) started. | #100, NUT-214 |
 | 2026-12-21 | orchestrator | Santhosh on D-053: option A only (G8-ready ~Thu 4 Mar, buffer to 8 Mar, full scope; D-054 CI evidence not taken up). SM CI chore cancelled before creation. PM release plan v0.8 + PRD v0.12 (8f9ebd0, NUT-1 15515); master recording. | NUT-1 |
 | 2026-12-21 | orchestrator | Midpoint re-forecast (SM, NUT-1 15511, b00c339): 6/14 Done by 23 Dec likely; 19 Feb not safe (~4 Mar). Master D-053 trigger met, options A/B/C to Santhosh via coordinator (15514); D-054 CI 3-engine evidence accepted after chore story (349ee6b; architect 15513). NUT-107 developer started (wt-s2-dev2, Jira 15512). | NUT-1 |
