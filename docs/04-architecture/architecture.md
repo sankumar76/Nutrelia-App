@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.26 (2026-12-21: three rulings from the NUT-98 round 1 reviews (PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`). **SEC-02 (security, Minor):** a Vercel deployment counts as hosted whatever `APP_ENV` says. New pure `isVercelDeployment(source)` in `env-schema.ts`: `VERCEL` non-empty after trim and lower-case, and `VERCEL_ENV` not `development`. The schema refuses `APP_ENV` `local` or `ci` on a Vercel deployment, so `vercel-build` and boot fail, naming the variables only. `devPagesGateConfig` treats such a deployment as hosted, so `/dev/*` stays shut even if validation never ran. `isHostedEnv(appEnv)` keeps its signature. Built in NUT-98's current fix pass (§8 "Developer pages", "Hosted signal"). **STD-03:** `src/server/security/` (`dev-pages-gate.ts`) is added to the §10 source tree and to the C15 row. **STD-09:** D-025 (2) exception (d) is **closed** by NUT-98: `deleteOutboxOlderThan` uses `emailOutbox.deleteMany` and the C44 guard allows raw SQL only in `src/server/health.ts` and `prisma/seed/preview.ts`. Coding standards §10 never carried a clause (d), so nothing is deleted there. The (d) text proposed in D-025 (2) is withdrawn (§5.3 point 5). No FR, NFR target, scope or date change) |
-| Previous | 1.0.25 (2026-12-21: three master conditions and one product-owner question. **C88 (D-056 (3), NUT-97 SEC-05 and SEC-09):** the HS-6 trigger and re-review scope now read "login, reset request **or sign-up**"; §15 gains the sign-up residual (the `EMAIL` / `USERNAME` 60-min refusal and the hosted `GLOBAL` 24-h cap of 30 valid sign-ups), accepted for v1.0 only behind Vercel Authentication, with RISK-022; new §9.5 "HS-4 lift checklist": when `production` joins `APP_ENVS`, `origins.ts` and `email-policy.ts` read the same exhaustive per-environment map as `isHostedEnv`, failing closed. **C91 (D-057 (5), SEC-12):** new §8 "Login lockout redesign (C72 with SEC-12)": the visible `RATE_LIMITED` lock is per spelling in one key space for known and unknown identifiers; the per-account cap stays 5 per 15 min but answers silently as an unknown identifier (one Argon2id `hash`, no verify, `UNAUTHENTICATED`), with a decoy row for equal database work; binding rule: no per-account key that spans IPs, and no key derived from the account read, ever answers `RATE_LIMITED`; T-ENUM-1..6 are the proof. Threat row B1, §8 rule 4, §15 and §16 OQ-ARCH-15 corrected ("no existence oracle" holds per spelling only; SEC-12 supersedes SEC-08). **OQ-C93-1 (ux-expert, ux-spec 0.9.13 4.7.4):** a completed password reset clears the silent per-account rows only, never the visible per-spelling rows; the ux-spec 4.7.2 reason "the lock is per account" is flagged for the fix story. **OQ-98-2 (NUT-98, product-owner comment 15534):** the `resend.dev` sink label alphabet and length are fixed in §8 C45, tighter than the product-owner's fail-closed minimum. **D-055:** §13 records that D-054 (CI-supplied Firefox and WebKit evidence) is withdrawn; local locked runs stay the three-engine evidence. No FR, NFR target, scope or date change) |
+| Version | 1.0.27 (2026-12-21: NUT-116 rulings before its story gate (PR #125 at `e4a10a6`; `docs/06-reviews/NUT-116/security.md`, `standards.md`, `quality.md`; GitHub #140; Jira comment 15605). **#140 item 1 = SEC-02 = QLT-05:** release-health sessions are **switched off**. S3 gains one required `integrations` key with one exact shape (drop `ProcessSession`, replace `Http` by `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`); T5 and T7 are amended to allow exactly that and nothing more; the C54 (b) proof runs with a release known. In NUT-116, before H6b. **#140 item 2 = QLT-03:** the product-owner's AC-6 wording is confirmed, including the characterisation test (bypassed init plus `SENTRY_TRACES_SAMPLE_RATE=1` does trace). **SEC-01:** `transaction` and `fingerprint` leave the S4 allow-list; in NUT-116. **SEC-03:** the request ID is always generated; `x-vercel-id` is never read (§9.3); in NUT-116; AC-1 wording to the product-owner. **PO 15605 (b), (c):** §9.3 gains the email and health log events, and keeps `route`, `durationMs` and an opaque user ID as the target set (NUT-220). **STD-04:** §10 lists the NUT-116 files. **SEC-I3:** the FSL-1.1 licence of the build-time `sentry` CLI is accepted (§11). No FR, NFR target, scope or date change) |
+| Previous | 1.0.26 (2026-12-21: three rulings from the NUT-98 round 1 reviews (PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`). **SEC-02 (security, Minor):** a Vercel deployment counts as hosted whatever `APP_ENV` says. New pure `isVercelDeployment(source)` in `env-schema.ts`: `VERCEL` non-empty after trim and lower-case, and `VERCEL_ENV` not `development`. The schema refuses `APP_ENV` `local` or `ci` on a Vercel deployment, so `vercel-build` and boot fail, naming the variables only. `devPagesGateConfig` treats such a deployment as hosted, so `/dev/*` stays shut even if validation never ran. `isHostedEnv(appEnv)` keeps its signature. Built in NUT-98's current fix pass (§8 "Developer pages", "Hosted signal"). **STD-03:** `src/server/security/` (`dev-pages-gate.ts`) is added to the §10 source tree and to the C15 row. **STD-09:** D-025 (2) exception (d) is **closed** by NUT-98: `deleteOutboxOlderThan` uses `emailOutbox.deleteMany` and the C44 guard allows raw SQL only in `src/server/health.ts` and `prisma/seed/preview.ts`. Coding standards §10 never carried a clause (d), so nothing is deleted there. The (d) text proposed in D-025 (2) is withdrawn (§5.3 point 5). No FR, NFR target, scope or date change) |
+| Earlier | 1.0.25 (2026-12-21: three master conditions and one product-owner question. **C88 (D-056 (3), NUT-97 SEC-05 and SEC-09):** the HS-6 trigger and re-review scope now read "login, reset request **or sign-up**"; §15 gains the sign-up residual (the `EMAIL` / `USERNAME` 60-min refusal and the hosted `GLOBAL` 24-h cap of 30 valid sign-ups), accepted for v1.0 only behind Vercel Authentication, with RISK-022; new §9.5 "HS-4 lift checklist": when `production` joins `APP_ENVS`, `origins.ts` and `email-policy.ts` read the same exhaustive per-environment map as `isHostedEnv`, failing closed. **C91 (D-057 (5), SEC-12):** new §8 "Login lockout redesign (C72 with SEC-12)": the visible `RATE_LIMITED` lock is per spelling in one key space for known and unknown identifiers; the per-account cap stays 5 per 15 min but answers silently as an unknown identifier (one Argon2id `hash`, no verify, `UNAUTHENTICATED`), with a decoy row for equal database work; binding rule: no per-account key that spans IPs, and no key derived from the account read, ever answers `RATE_LIMITED`; T-ENUM-1..6 are the proof. Threat row B1, §8 rule 4, §15 and §16 OQ-ARCH-15 corrected ("no existence oracle" holds per spelling only; SEC-12 supersedes SEC-08). **OQ-C93-1 (ux-expert, ux-spec 0.9.13 4.7.4):** a completed password reset clears the silent per-account rows only, never the visible per-spelling rows; the ux-spec 4.7.2 reason "the lock is per account" is flagged for the fix story. **OQ-98-2 (NUT-98, product-owner comment 15534):** the `resend.dev` sink label alphabet and length are fixed in §8 C45, tighter than the product-owner's fail-closed minimum. **D-055:** §13 records that D-054 (CI-supplied Firefox and WebKit evidence) is withdrawn; local locked runs stay the three-engine evidence. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.24 (2026-12-17: documentation items routed from the NUT-214 reviews (PR #127, C83 tripwire; `docs/06-reviews/NUT-214/consolidated.md`, "Routed elsewhere"). **STD-01:** §8 T4 lists seven reason labels: PROCESS, GUARD, MISSING and UNBOUND for the v1.0.21 and v1.0.23 rules, and STATIC, PLACEMENT and NOT_BOOT for the older boot-reference checks (v1.0.20); every T4 boot-order must-fail case asserts one. **QLT-03:** the `process` rule applies to a boot module that reaches the init file; a boot module that does not is clean, because T4 has nothing to protect there. **Quality residuals:** `Object.defineProperty`, `Object.assign` and `Reflect.set` on `globalThis` with `"process"` stay outside the rule (known residual), with rationale; the C54 (b) S6 case catches them under the SEC-02 condition. **SEC-01 (text only):** the `globalThis.process = …` shapes are matched through parentheses, `as` and `satisfies` casts, `!` and `globalThis` / `global` chains (the NUT-214 fix pass builds it). **SEC-02:** new C54 (b) S6 condition for NUT-116 T7: stub `process.exit` before importing `src/instrumentation.ts`, then assert the live `globalThis.process.exit` is still that stub, was called with `1`, and no Sentry client exists. Optional hardening ruled: member writes rooted at `process` are allowed, not required; `"no-eval": "error"` is adopted and lands with NUT-116. **STD-02:** §10 lists `sentry-boot-names.ts`, `sentry-boot-process.ts`, `sentry-contract-const.test.ts`, `sentry-contract-process.test.ts` and `tests/acceptance/nut-214/`; the support count is fourteen. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.23 (2026-12-16: C83 rules from the NUT-211 story gate (D-047; PR #120 merged as `70ccc8f`; `docs/06-reviews/NUT-211/`). **C83 (2), SEC-02 = QLT-02:** new §8 T4 rule "`process` is the Node.js global": the boot module fails T4 if it declares or binds the name `process` anywhere in the file, at any scope (variable, parameter, catch variable, function, class, import, destructuring, enum, namespace, or an assignment that rebinds the name), with the must-fail shapes listed. **C83 (1), SEC-01 = QLT-01:** a destructured `getEnv` must be a plain `const`; `let`, `var`, `using`, `await using` and a destructuring assignment fail. **QLT-05:** the "if between" reading is confirmed: the guard's own `if` counts, so `getEnv()` comes after the guard. **N3:** the §10 tests tree lists `sentry-boot.ts`, `sentry-boot-guard.ts`, `sentry-boot-env.ts`, `sentry-contract-{boot,guard,env}.test.ts` and `tests/acceptance/nut-211/`. Test-only PRs use `test/<JIRA-KEY>-<slug>` (§10); coding-standards §9 needs the line (§16). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.22 (2026-12-15: NUT-97 round 1 fix pass (PR #100, 4edf0c7): new log event `auth.throttle.fault`, emitted instead of `auth.throttle.failed` when the throttle fails because of a JavaScript fault in our own code (`RangeError`, `TypeError`, `ReferenceError`, `SyntaxError`) rather than a store error. Same fields (`key_type` when known, request ID once STORY-01.08 adds it), no error object or message, same fail-closed outcome: it fits NFR-04 and NFR-13. New §9.3 "Auth log events" catalogue (§8 "Throttle failure is fail closed", §16). No FR, NFR target, scope or date change) |
@@ -561,7 +562,7 @@ Search and match: no app limit in v1.0 (session required); Vercel WAF custom rul
 | NFR-10 | 100% strings in one file | `next-intl` (single locale `en`, no locale routing) with `src/messages/en.json`; `eslint-plugin-i18next` `no-literal-string` on `src/app` and `src/components`; one recorded exception, `src/messages/error-page.en.json`, for root error boundaries only (§10, v1.0.7) | C13 | ESLint in CI; guard test `tests/config/message-files.test.ts` (§10); review |
 | NFR-11 | Parser p95 ≤ 20 ms; parse + match p95 ≤ 500 ms (5 items) / 1.5 s (30); ≥ 95% of typed meals parsed correctly, median ≤ 20 s to log a meal (D-006) | ADR-004: pure parser; one batched `LATERAL` trigram query for all items; memory first; thresholds in `config/matching.ts`, tuned in S6 (LOG-07 tuning story) against the phrase set; aliases (FDB-11, S5) lift recall | C09, C10 | Vitest bench; `Server-Timing` header asserted in e2e (warm DB); phrase suite ≥ 100 synthetic meals / ≥ 300 items from foods in the v1.0 data, scored per meal (PRD NFR-11 definition); timed walkthrough for the 20 s median |
 | NFR-12 | 1,000 registered / 100 DAU / 50 concurrent; storage alert at 70% (PRD text still says 0.5 GB; restatement pending as C10 (a), see §9.4) | §9.4 capacity model and triggers; Neon pooled connections; `connection_limit` 5 per function instance | DB, ADR-001 | Neon usage page read by Santhosh at each review (agents have no hosting access); k6 at 50 VUs in `nfr.yml` before v1.0 |
-| NFR-13 | 100% server errors logged with request ID, no PII; 5xx alert; no usage analytics or per-user search tracking (D-009); no-match counting waits for v1.1 | `proxy.ts` assigns `x-request-id` (from `x-vercel-id`); every route/action wrapped by `withErrorBoundary` that logs + reports to Sentry with the ID; Sentry alert rule; search terms are never logged (the logger allow-list excludes `q`) | C15, C08 | Logging and Sentry reporting tested in CI with a stub transport; one alert test before G8 by Santhosh opening `/dev/fail` on the preview (H6b; built by STORY-01.08, §8 error surfaces); a permanent CI e2e check of `/dev/fail` (v1.0.6); log review |
+| NFR-13 | 100% server errors logged with request ID, no PII; 5xx alert; no usage analytics or per-user search tracking (D-009); no-match counting waits for v1.1 | `proxy.ts` assigns `x-request-id` (always generated, v1.0.27, §9.3); every route/action wrapped by `withErrorBoundary` that logs + reports to Sentry with the ID; Sentry alert rule; search terms are never logged (the logger allow-list excludes `q`) | C15, C08 | Logging and Sentry reporting tested in CI with a stub transport; one alert test before G8 by Santhosh opening `/dev/fail` on the preview (H6b; built by STORY-01.08, §8 error surfaces); a permanent CI e2e check of `/dev/fail` (v1.0.6); log review |
 | NFR-14 | Consent + privacy policy at sign-up; export/erasure; attribution page (INDB, IFCT 2017); licence terms recorded before launch; legal review before any public launch (D-010) | Versioned consent stored on `app_user`; consent notice and privacy policy draft (S2 enabler); licence and attribution record (S3 enabler, issue #4, H4); attributions and final privacy/terms pages (S8 enabler); source badges (LOG-SRC-01, S8) | C02, C03, C07 | G8 checklist; e2e on pages and consent capture; licence evidence reference in `data/reference/README.md` |
 | NFR-15 | Targets 100% golden; scaling ≤ 0.5 kcal; MET exact (v1.1); constants validated in writing by a dietitian before G8 (D-008) | Pure functions in `lib/targets`, `lib/nutrition`; full precision stored, rounding only for display; every constant, including the TGT-07 BMI threshold, in `config/nutrition-guidelines.ts` so the dietitian reviews one file (S2 constants summary) | C05, C12 | Golden-value unit tests (reference profiles from config, incl. TGT-07 cases); dietitian sign-off record (H5, human action) |
 | NFR-16 | Email p95 ≤ 60 s to provider acceptance; link expiry | Send synchronously in the action (provider call ~0.3 s), failures logged and retriable via "Send the link again" | C14 | Resend log check from S2 (sends to Resend test recipients `delivered+<label>@resend.dev`, A-ARCH-08); every preview mail to a synthetic recipient is also copied to `/dev/outbox` (C45) |
@@ -1032,6 +1033,7 @@ T8, and the C54 (b) runtime test proves it.
 - **S3 Restrictive `dataCollection` in every `init`.** The `init` argument is an object literal with no spread (`...`)
   and no `as` cast, and it contains exactly the block below. **"Exactly" is an allow-list of top-level keys (v1.0.20,
   SEC-04):** the block's keys plus `dsn` (S2) and, optionally, `environment` and `release` (S6); nothing else (T5). The
+  block's `integrations` key is required (v1.0.27, #140, below). The
   C54 (b) runtime test lives under `tests/`; it captures the real argument (by mocking `init` and importing the init
   file) and adds its stub `transport` itself, so `transport` never appears in `src/`:
   ```ts
@@ -1052,12 +1054,34 @@ T8, and the C54 (b) runtime test proves it.
   beforeSend: scrubSentryEvent,
   spotlight: false, // v1.0.17: an explicit false beats SENTRY_SPOTLIGHT (S6)
   debug: false, // v1.0.17: an explicit false beats SENTRY_DEBUG (S6)
+  // v1.0.27 (#140): no release-health sessions; they never pass beforeSend.
+  integrations: (defaults) => [
+    ...defaults.filter(
+      (integration) => integration.name !== "ProcessSession" && integration.name !== "Http",
+    ),
+    httpIntegration({ disableIncomingRequestSpans: true, sessions: false }), // imported from "@sentry/nextjs"
+  ],
   ```
   `sendDefaultPii`, `includeLocalVariables` and `localVariablesIntegration` do not appear (`sendDefaultPii` was removed
   in v11; keeping it through a cast is the SEC-01 bypass).
+  **Release-health sessions are off (v1.0.27; #140 item 1, NUT-116 SEC-02 = QLT-05).** When a release is known, the
+  SDK sends two kinds of session item that never pass `beforeSend`: the process `session` (default `ProcessSession`
+  integration) and the request `sessions` aggregates (`Http` integration, `sessions` defaults to `true`). The release
+  is known on Vercel even though the code sets none: the SDK reads `VERCEL_GIT_COMMIT_SHA` and about 40 other commit
+  variables itself. Checked 2026-12-21 in `@sentry/nextjs@11.27.0` (`build/cjs/server/index.js`: the Next.js `init`
+  replaces the default `Http` with `httpIntegration({ disableIncomingRequestSpans: true })`), `@sentry/node`
+  (`getBaseDefaultIntegrations` lists `processSessionIntegration()`; `httpServerIntegration` has
+  `sessions: options.sessions ?? true`), `@sentry/core` (`sendSession`; aggregates are sent on `client.flush`), and in
+  the SDK docs via Context7 (`sessions` replaces v10 `trackIncomingRequestsAsSessions`; a default integration is
+  removed only by the function form of `integrations`); `autoSessionTracking` is not an option in `@sentry/core@11.27.0`
+  `build/types/types/options.d.ts`, so there is no single switch. The sessions hold no
+  personal data today, but accepting them would make S4's rule ("nothing leaves without the allow-list") false for a
+  channel we cannot scrub, and release health is not needed by any NFR (NFR-13 needs errors and the alert only). So
+  the block above removes both. The replacement `Http` keeps the Next.js default option and changes only `sessions`.
+  Error events still carry `release` (S4 keeps it).
 - **S4 `scrubSentryEvent` is an allow-list,** in `src/server/log/sentry-scrub.ts` (a pure function, unit-tested). It
   builds a **new** event from these fields only: `event_id`, `timestamp`, `level`, `platform`, `environment`,
-  `release`, `sdk`, `fingerprint`, `transaction` (route pattern, query and fragment removed), `tags.request_id`, and
+  `release`, `sdk`, `tags.request_id`, and
   `exception.values[]` with `type`, `mechanism.type`, `mechanism.handled` and `stacktrace.frames[]` limited to
   `filename`, `abs_path`, `module`, `function`, `lineno`, `colno`, `in_app`, `pre_context`, `context_line` and
   `post_context`. `exception.values[].value` and `message` are kept only when they match `^[A-Z][A-Z0-9_]{0,63}$` (a
@@ -1065,6 +1089,17 @@ T8, and the C54 (b) runtime test proves it.
   validation messages can echo call arguments. Everything else is dropped, including `request`, `user`, `contexts`,
   `extra`, `breadcrumbs`, `server_name`, `modules` and frame `vars`. Deleting known-bad fields is not acceptable, because
   it misses fields a new SDK adds.
+  **`transaction` and `fingerprint` are dropped (v1.0.27, NUT-116 SEC-01).** The v1.0.15 list kept `transaction`
+  "as the route pattern", but the SDK does not always send a pattern: `onRequestError` sets `POST /diary/[date]`, while
+  the `Http` integration names a request by its raw path (`GET /diary/2026-12-20`), and that name reaches events from
+  the default uncaught-exception and unhandled-rejection handlers. A shape check cannot tell a static word from a value
+  (a User ID handle such as `/u/asha` looks like a static segment), and an exact route-pattern list would be one more
+  moving part to keep in step with `src/app`. The route is not needed: the stack frames normally name the compiled
+  route file (`.next/server/app/(app)/diary/[date]/page.js`), the log line carries the request ID, and Sentry groups
+  by stack. `fingerprint` is never set by our code (T7 allows no
+  scope API), so dropping it only restores default grouping. Both are now dropped like any other field. Adding either
+  back needs an amendment here; for `transaction` it would be an exact list of `src/app` route patterns, with a test
+  that compares the list to the route tree.
 - **S5 Tracing, logs and metrics are off in v1.0.** In v11, tracing is on only when `tracesSampleRate` or
   `tracesSampler` is set, and logs are on only when a logging API or integration is used (`enableLogs` was removed).
   So none of these appear: `tracesSampleRate`, `tracesSampler`, `traceLifecycle`, `enableLogs`, `Sentry.logger`,
@@ -1090,7 +1125,17 @@ T8, and the C54 (b) runtime test proves it.
     `environment` and `release`, if wanted, are set in code from `APP_ENV` and `VERCEL_GIT_COMMIT_SHA`.
   - **Options that beat the environment.** `spotlight: false` and `debug: false` in every `init` (S3), because the SDK
     honours an explicit `false` for both. Tracing has no such switch (`tracesSampleRate: 0` would turn the span
-    machinery on), so the env allow-list is its only control.
+    machinery on), so the env allow-list is its only control. **(v1.0.27, #140 item 2, NUT-116 QLT-03)** The
+    product-owner's AC-6 wording (Jira comment 15605) is confirmed: `SENTRY_TRACES_SAMPLE_RATE=1` is one of the
+    build-time and boot-time refusal cases; under the bypass (direct `init`) only `spotlight: false` and
+    `debug: false` are asserted; with no S6 variable set the envelope test shows no span; and a **characterisation
+    test** pins that a bypassed `init` with the real options and `SENTRY_TRACES_SAMPLE_RATE=1` does send a span or
+    transaction item. That test lives under `tests/`, uses the stub transport and no network, and its name says it
+    records the S6 residual. If a later SDK stops reading the variable, the test fails and S6 is reviewed again; it is
+    never deleted to make a bump pass.
+  - **Names outside the prefix (v1.0.27, noted, not refused).** The Next.js `init` also reads `_sentryRelease` and
+    `_sentryRewriteFramesDistDir`, which only `withSentryConfig` sets (absent in v1.0, S2). They change the release
+    value and frame paths, not what is collected, and S4 checks `release` against its pattern. Accepted.
   - **Santhosh's setup (§9.5 action 8b).** Add `SENTRY_DSN` by hand. Do not install Vercel's Sentry marketplace
     integration: it adds further `SENTRY_*` variables, which this check refuses.
 - **Tripwire rules (C54 (a), `tests/config/age-gate-redaction.test.ts` and `tests/config/sentry-contract.test.ts`,
@@ -1287,15 +1332,40 @@ T8, and the C54 (b) runtime test proves it.
     **Top-level key allow-list (v1.0.20, SEC-04):** the argument's keys are exactly `dsn`, `dataCollection`,
     `beforeSend`, `spotlight` and `debug`, plus optionally `environment` and `release` (set in code from `APP_ENV` and
     `VERCEL_GIT_COMMIT_SHA`, S6). Any other key fails, and so does a computed or string-literal key. This refuses
-    `transport` and `tunnel` (another destination for events), `integrations` and `defaultIntegrations`,
+    `transport` and `tunnel` (another destination for events), `defaultIntegrations` (and, from v1.0.27,
+    `integrations` in any form but the one below),
     `beforeSendTransaction`, `beforeBreadcrumb` and any key a later SDK adds. Adding a key needs an architecture
     amendment, as for S4 and S6.
+    **`integrations` (v1.0.27, #140 item 1; amends the v1.0.20 list).** `integrations` joins the allow-list as a
+    **required** key, and its value must have exactly the S3 shape, checked on the AST:
+    - an arrow function with one plain identifier parameter `P` (no default, no destructuring, no type annotation)
+      and an expression body (no block, no `return`);
+    - the body is an array literal with exactly two elements, in this order:
+      (1) a spread of the call `P.filter(F)` with exactly one argument; `F` is an arrow function with one plain
+      identifier parameter `Q` and the expression body `Q.name !== "ProcessSession" && Q.name !== "Http"` (the two
+      comparisons in either order, each with `Q.name` on either side, `!==` only);
+      (2) a call of `httpIntegration`, bound by a named import from `@sentry/nextjs`, with exactly one argument: an
+      object literal whose keys are exactly `disableIncomingRequestSpans` and `sessions` (either order), with the
+      literal values `true` and `false`;
+    - no spread other than (1), no computed or string-literal key, no `as`, no `satisfies`, no identifier that refers
+      to a value declared elsewhere.
+
+    Every other form fails, naming the file and line and pointing to S3. Must-fail fixtures: `integrations` absent;
+    the array form `integrations: [httpIntegration({ … })]` (it cannot drop `ProcessSession`); a variable
+    (`integrations: list`); a block body with `return`; the `"Http"` or the `"ProcessSession"` comparison missing; `||`
+    instead of `&&`; `sessions: true`; `sessions` absent; `disableIncomingRequestSpans` absent or `false`; a third key
+    such as `sessionFlushingDelayMS`; a third array element (`spotlightIntegration()`, or any other factory call);
+    `defaultIntegrations` present. Required pass case: the S3 block verbatim.
   - **T6 `beforeSend` (S4).** Each such file has `beforeSend: scrubSentryEvent`, with `scrubSentryEvent` imported from
     `@/server/log/sentry-scrub` (or the relative path to that file).
   - **T7 Forbidden and allowed names (S3, S5).** No Sentry init file and no file in `src/` contains, outside comments,
     `sendDefaultPii`, `includeLocalVariables`, `localVariablesIntegration` or any S5 name. Imports from `@sentry/` are
     limited to `init`, `captureRequestError`, `captureException` and `flush`, and to the types `ErrorEvent`,
-    `EventHint` and `ExhaustiveDataCollection`. A namespace import may use only those members. This keeps `setUser`,
+    `EventHint` and `ExhaustiveDataCollection`. A namespace import may use only those members. **(v1.0.27, #140)**
+    `httpIntegration` is added, and only for `src/sentry.server.config.ts`: it may appear only as the callee of
+    element (2) in T5's `integrations` shape (one call, no alias, no other reference, the same rule T4 applies to
+    `init`). Must-fail fixtures: an import of `httpIntegration` in any other `src/` file, and a second call or an
+    alias in the init file. This keeps `setUser`,
     `setContext`, `setExtra` and `addBreadcrumb` out. It also keeps out `withSentryConfig` (S2) and
     `spotlightIntegration` (S6).
   - **T8 Runtime proof present (C54 (c), SEC-04).** Once T1 is active, `tests/integration/sentry-envelope.test.ts`
@@ -1328,6 +1398,21 @@ T8, and the C54 (b) runtime test proves it.
 
     The same applies to `src/instrumentation-node.ts` once it joins the boot-module set (drive `register()`, which
     reaches it). T8's presence check is unchanged; reviewer-security checks the four steps in the NUT-116 review.
+  - **A release is always known in the proof (v1.0.27, #140, NUT-116 QLT-05).** The AC-5 cases must run in the
+    configuration Vercel has, and must not depend on which of the SDK's commit variables the machine happens to set.
+    So every AC-5 case stubs one commit variable (`VERCEL_GIT_COMMIT_SHA`, a fixed 40-hex placeholder) before the init
+    file is imported, instead of clearing the ambient ones. Whatever other commit variable is set, a release is then
+    known in every run. Assertions: every envelope item type is `event`, or `client_report` with only `timestamp` and
+    `discarded_events[].{reason, category, quantity}`; no `session` or `sessions` item; no `transaction` or
+    `fingerprint` key anywhere in the serialised envelope (SEC-01).
+  - **Release-health case (v1.0.27, replaces the e4a10a6 "sessions carry no personal data" case).** With a release
+    known and the real `init` options: (a) after one captured error and `Sentry.flush`, no `session` item; (b) one
+    request through a real `node:http` server created after `init`, then `Sentry.flush` (aggregates are sent on
+    flush), no `sessions` item. **Control:** the same probe on a direct `init` with the real options minus
+    `integrations` must see a `session` item for (a) and a `sessions` item for (b), so a probe that never fires cannot
+    pass. If (b)'s control cannot produce a `sessions` item in the Vitest worker, the developer records why in the Dev
+    Record and (b) becomes: `Sentry.getClient()?.getIntegrationByName("ProcessSession")` is `undefined`, plus the T5
+    shape for `sessions: false`. reviewer-security accepts or rejects that fallback.
 
 **Cookie inventory (v1.0.6, NUT-15 OQ-10; input to STORY-13.01 privacy page, NFR-04, NFR-14).** v1.0 sets first-party
 cookies only: no analytics, advertising or third-party cookies.
@@ -2228,21 +2313,51 @@ refused everything", and the Sentry alert and any log review treat them alike. A
 in `TypeError` would log `fault` for an outage; that is accepted, because the response and the fail-closed rule do not
 depend on the name.
 
-Structured JSON logs to stdout (Vercel keeps 1 h on Hobby) with `requestId`, route, status, duration, user ID (opaque),
-error code; never request bodies, emails, names or nutrient values. Sentry (server-side SDK) receives every 5xx with the
+**Email and health log events (v1.0.27; NUT-116 AC-1 (a) and (b) as ruled by the product-owner, Jira comment 15605,
+QLT-01).** The same rules as the auth catalogue: one JSON line through `log-event.ts`, fields only from `LogFields`,
+never the provider message, the thrown error, the address, the subject or a connection string. The names live in one
+`as const` object `OPS_EVENTS` in `src/server/log/ops-events.ts`, beside `AUTH_EVENTS`, and the call sites use the
+constant, never a string literal. A source-scan test like AC-3's is allowed, not required. A new event of this kind is
+added to this table first.
+
+| Event | Level | Fields | Emitted when | Replaces (file) |
+|-------|-------|--------|--------------|-----------------|
+| `email.outbox.write_failed` | error | none | The outbox transport cannot write its row; the send fails | `"email: outbox write failed"` (`outbox-adapter.ts`, `createOutboxAdapter`) |
+| `email.outbox.copy_failed` | warn | none | The preview copy of a sent message cannot be written; the send result stands | `"email: preview outbox copy failed"` (`outbox-adapter.ts`, `withOutboxCopy`) |
+| `email.provider.rejected` | error | `status` (the provider's HTTP status, a number) | Resend answers with an error, including 429 | `"email: provider rejected the message (status …)"` (`resend-adapter.ts`) |
+| `email.provider.failed` | error | none | The provider call throws, times out or answers in an unreadable shape | `"email: provider call failed or timed out"` (`resend-adapter.ts`) |
+| `health.db.failed` | error | `reason`: one of `timeout`, `unreachable`, `authentication`, `error` (`ProbeFailure`) | `/api/health` answers 503 | `"health: database check failed (…)"` (`src/app/api/health/route.ts`) |
+
+`/api/health` runs inside `withRequestContext`, so its line carries the request ID (AC-1 (a)). The generic route
+handler boundary (`withErrorBoundary`) stays with NUT-153.
+
+Structured JSON logs to stdout (Vercel keeps 1 h on Hobby). **v1.0 field set (NUT-116, product-owner ruling 15605
+(1)):** `level`, `event`, `requestId` (from the request carrier, never a caller field), `status`, `code`, `reason`,
+`key_type`. **Target set, deferred to NUT-220 (STORY-01.08c):** `route`, `durationMs` and an opaque user ID join with
+their first producer, as typed values, with `tests/config/age-gate-redaction.test.ts` updated (NUT-19 pin). "Opaque"
+means the internal `user.id`, never the User ID handle, the email or a name: the handle is chosen by the person and is
+personal data. Never request bodies, emails, names or nutrient values. Sentry (server-side SDK) receives every 5xx with the
 request ID; alert rule: error count ≥ 10 in 5 min (ASSUMPTION A-ARCH-03: a count threshold stands in for "5xx > 2%"
 because request totals are not exported on Hobby; revisit with Vercel Pro log drains). `Server-Timing` headers on search
 and match. Uptime monitor on the DB-free `/api/live` (§6 probe rule; v1.0.4, NUT-12 PRF-01); `/api/health` (deep,
 queries Neon) is used by hand or by QA, never on a schedule. A database outage shows as Sentry 5xx alerts on real
 requests. SLO for v1.0 preview: none formal; NFR-08 availability measured from launch.
 
-**Request ID (v1.0.18; NUT-116 AC-1 assumption A-01, confirmed).** `proxy.ts` sets `x-request-id` on every response.
-The value is `x-vercel-id` when that header matches `^[A-Za-z0-9:_-]{8,128}$` over its whole length (ASCII only, no
-trimming), otherwise `crypto.randomUUID()`. Vercel's value lists the regions the request passed, for example
-`sin1::iad1::<id>-<ms>-<hex>`, which fits the pattern. `x-vercel-id` is read **only when `VERCEL` is `1`**: on Vercel
-the platform sets it, while on `local` and `ci` it would be whatever the client sent, so there the ID is always
-generated. A client-sent `x-request-id` is never read or echoed. The ID is used only in log lines, the response header
-and the Sentry report (as §8 "Sentry contract" allows), never in HTML or a URL, so the character set also rules out log and header injection.
+**Request ID (v1.0.18; amended v1.0.27, NUT-116 SEC-03).** `proxy.ts` sets `x-request-id` on every response. The value
+is **always generated** by the app, `crypto.randomUUID()`, in every environment. **No request header is an input:**
+neither `x-request-id` nor `x-vercel-id` is read, trusted or echoed, and the proxy no longer reads `process.env.VERCEL`
+for this. Why (v1.0.27): the v1.0.18 rule used `x-vercel-id` on Vercel on the assumption that the platform overwrites
+a client-sent value on the way to the function. Neither the PR nor this document shows that (it was not verified
+against Vercel), so a client might choose the ID of its own requests (reuse one ID across
+many requests, or copy one quoted by a tester) and muddy correlation during an incident (STRIDE R, CWE-348). A
+generated ID removes the assumption at no cost: Vercel's runtime log for the request still has its own ID, and our
+JSON line in it carries `requestId`, so a tester's quoted ID is found by a text search in the Vercel log view. The
+format rule A-01, `^[A-Za-z0-9:_-]{8,128}$` over the whole value (ASCII only, no trimming), stays as the check in
+`runWithRequestId` and in the scrubber's `tags.request_id`, and a UUID fits it. The ID is used only in log lines, the
+response header and the Sentry report (as §8 "Sentry contract" allows), never in HTML or a URL, so the character set
+also rules out log and header injection. Tests: a client-sent `x-request-id` and a client-sent `x-vercel-id` (for
+example `AAAAAAAA-spoof`) never become the ID, including with `VERCEL=1`; two requests get different IDs. The QA
+preview check proposed in SEC-03 is no longer needed.
 
 ### 9.4 Free-tier validation and upgrade triggers (C5 a)
 Figures checked on 2026-12-03 at neon.com/pricing, vercel.com/docs/plans/hobby and the Vercel cron docs. **Correction
@@ -2509,13 +2624,17 @@ src/
                              `x-pathname` header name, NUT-17), request-path.ts (malformed percent-encoding check),
                              age.ts (the 18+ rule, NUT-19: `checkDateOfBirth` / `isAdult` on `YYYY-MM-DD` strings,
                              `today` passed in by the server, no clock and no message text; §5.1, §8 rule 2),
-                             login-identifier.ts (User ID or email, NUT-18), result.ts, errors.ts (`ERROR_CODES`,
+                             login-identifier.ts (User ID or email, NUT-18), request-id.ts (NUT-116: header name,
+                             the A-01 format check `isValidRequestId`, `resolveRequestId` that always generates,
+                             §9.3; pure, shared with proxy.ts), result.ts, errors.ts (`ERROR_CODES`,
                              `ERROR_REASONS`, `REASON_CODE`; §6), security-headers.ts (CSP builder),
                              utils.ts (configured `cn`),
                              sidebar-state.ts (side-menu cookie, NUT-15; §8 cookie inventory), breakpoints.ts,
                              route-focus.ts, lazy-module.ts, linkify.ts, format-utc-timestamp.ts
   server/                    server-only (`import "server-only"`): db.ts, health.ts (deep check behind /api/health),
-                             config/ (env-schema.ts pure, env.ts server-only), redirect-to-today.ts,
+                             config/ (env-schema.ts pure, env.ts server-only, sentry-env.ts (NUT-116: the pure S6
+                             `SENTRY_*` name allow-list that `parseEnv` calls, so `scripts/vercel-build.ts` runs it
+                             too; no `process.env` read, no `server-only`, §8 S6)), redirect-to-today.ts,
                              auth/ (NUT-17: auth.ts Better Auth config, argon2.ts, common-passwords.ts (fail-closed
                              loader), guards.ts (`requireUser`, `getSessionUser`), origins.ts (base URL, trusted
                              origins, `secureCookies`); NUT-19: registration.ts (server-only registration context and
@@ -2530,9 +2649,16 @@ src/
                              here and not in rate-limit/ because only services may import repositories, ESLint zone)),
                              repositories/ (user-repository.ts, email-outbox.ts, session-repository.ts,
                              auth-attempt-repository.ts (NUT-97; called only by services/throttle.ts)),
-                             log/ (log-event.ts: closed `code`/`reason`/`status` fields, NUT-17; `key_type` from
-                             NUT-97; sentry-scrub.ts: `scrubSentryEvent` allow-list, STORY-01.08, §8 "Sentry
-                             contract"), rate-limit/ (NUT-97: keys.ts HMAC key derivation, client-ip.ts parsing,
+                             log/ (v1.0.27, STD-04: log-event.ts: `logError`/`logWarn`/`logInfo`, one JSON line,
+                             closed `LogFields` `code`/`reason`/`status`/`key_type` plus the carrier's `requestId`,
+                             never a caller field (NUT-17, NUT-97, NUT-116; target fields NUT-220, §9.3);
+                             request-context.ts: the request-ID carrier (`runWithRequestId` re-validates,
+                             `currentRequestId`), NUT-116; with-request-context.ts: wraps an action or route handler
+                             so its lines carry the forwarded ID, NUT-116; auth-events.ts: `AUTH_EVENTS`, the §9.3
+                             auth catalogue, NUT-116 AC-3; ops-events.ts: `OPS_EVENTS`, the §9.3 email and health
+                             events, NUT-116 fix pass; sentry-scrub.ts: `scrubSentryEvent` allow-list, §8 S4;
+                             `import "server-only"` in all but the two event-name files),
+                             rate-limit/ (NUT-97: keys.ts HMAC key derivation, client-ip.ts parsing,
                              request-ip.ts reads `x-forwarded-for`; no database access),
                              security/ (NUT-98, v1.0.26 STD-03: dev-pages-gate.ts, the pure decision half of the
                              `/dev/*` key gate, C46; it uses node:crypto, so it is not in lib/. `src/proxy.ts` imports
@@ -2550,7 +2676,8 @@ src/
   sentry.server.config.ts    the only `Sentry.init`, one call, imported only by instrumentation.ts (STORY-01.08;
                              §8 "Sentry contract" S2 to S6, T4)
   proxy.ts                   CSP nonce, security headers, malformed-path rewrite, `x-pathname` request header for
-                             the guards (always overwritten), `/dev/*` key gate (C46); request ID (STORY-01.08);
+                             the guards (always overwritten), `/dev/*` key gate (C46); request ID (NUT-116: always
+                             generated, set on the forwarded request and the response, §9.3 v1.0.27);
                              never touches the database
 prisma/                      schema.prisma, migrations/, seed/ (reference.ts, preview.ts, index.ts)
 data/reference/              canonical CSVs (after H4 licence evidence) + README (attribution, versions); incoming/ gitignored
@@ -2576,8 +2703,11 @@ tests/                       tests that have no single source file to sit next t
                              guard shapes) and sentry-contract-env.test.ts (T4 `getEnv()` check and binding); and
                              (v1.0.24, NUT-214 STD-02; C83, PR #127) sentry-contract-const.test.ts (T4 "The
                              destructuring is a plain `const`", UNBOUND) and sentry-contract-process.test.ts (T4
-                             "`process` is the Node.js global", PROCESS)
-  scripts/                   unit tests for scripts/** (Vitest `include` covers src and tests only)
+                             "`process` is the Node.js global", PROCESS); and (v1.0.27, NUT-116 STD-04)
+                             sentry-env.test.ts (S6 name allow-list), instrumentation-sentry-env.test.ts (S6 refusal
+                             at boot, before the init file), auth-events.test.ts (AC-3 catalogue and source scan)
+  scripts/                   unit tests for scripts/** (Vitest `include` covers src and tests only); NUT-116:
+                             vercel-build-sentry-env.test.ts (S6 refusal at build)
   design/                    token, contrast and hex-scan checks for globals.css (NUT-14)
   lint/                      ESLint rule probes and guards
   support/                   shared test helpers (no tests): files.ts, seed-scan.ts, intl.ts (en.json translator
@@ -2734,7 +2864,7 @@ Versions are the latest stable on 2026-12-03 (`npm view`); the S1 setup story pi
 | ORM / DB | Prisma ORM + `@prisma/adapter-pg`, PostgreSQL 17 (Neon) with `pg_trgm` | Prisma 7.10 (8.x is RC only) | Mandated; trigram search | Apache-2.0 / PostgreSQL | ADR-001, ADR-003 |
 | Auth | Better Auth (+ username plugin), `@node-rs/argon2` | 1.7.x / 2.x | ADR-002 | MIT | ADR-002 |
 | Email | Resend SDK (+ outbox adapter) | 6.x | Free tier; REQUIREMENTS §2.3 | MIT | — |
-| Errors | `@sentry/nextjs` (Node.js runtime only, §8 "Sentry contract") | 11, exact pin (11.27.0 on 2026-12-15; v1.0.15) | NFR-13 on Hobby; v11 `ExhaustiveDataCollection` turns new SDK data categories into a type error (NFR-04) | MIT | — |
+| Errors | `@sentry/nextjs` (Node.js runtime only, §8 "Sentry contract") | 11, exact pin (11.27.0 on 2026-12-15; v1.0.15) | NFR-13 on Hobby; v11 `ExhaustiveDataCollection` turns new SDK data categories into a type error (NFR-04) | MIT. **v1.0.27 (NUT-116 SEC-I3, STD-10):** the 79 transitive packages are 72 MIT, 4 BlueOak-1.0.0, 2 Apache-2.0 and 1 FSL-1.1-Apache-2.0 (`sentry@0.50.0`, Sentry's CLI, pulled in by `@sentry/bundler-plugins`). Accepted for NFR-14: the CLI is a build-time tool that v1.0 never runs (no `withSentryConfig`, S2) and it is not served to users; FSL-1.1 limits competing commercial use only and converts to Apache-2.0 after two years. Re-check if `withSentryConfig` is ever adopted | — |
 | Export zip | fflate | 0.8 | Small, streaming | MIT | — |
 | Reference converters (dev) | exceljs | 4.4 | Read INDB/IFCT workbooks | MIT | ADR-006 |
 | Tests | Vitest (+ coverage-v8), Playwright, @axe-core/playwright, k6 (QA, local/preview) | 5.x / 1.65 / 4.14 | Mandated tooling | MIT / Apache-2.0 / MPL-2.0 (dev only); k6 AGPL-3.0 (external tool, not shipped) | — |
@@ -2959,6 +3089,24 @@ account" is out of date under the redesign (rule 8); the ux-expert corrects it i
 **answered** in §8 C45 "Sink label rule". C88: §15 sign-up griefing row, the HS-6 wording above and §9.5 "HS-4 lift
 checklist" (SEC-09).
 
+**v1.0.27 rulings (NUT-116; PR #125 at `e4a10a6`; GitHub #140; Jira comment 15605).** All are built in NUT-116's
+current fix pass, not in a follow-up. Hard limit: before H6b sets a real `SENTRY_DSN` (Wed 13 Jan).
+- **R1, #140 item 1 = SEC-02 = QLT-05: switch release-health sessions off.** Add the S3 `integrations` key exactly as
+  shown, add `httpIntegration` to the init file's imports, amend the tripwire to T5's `integrations` shape and T7's
+  `httpIntegration` rule (with the listed must-fail fixtures), and rewrite the proof per §8 C54 (b) "A release is
+  always known" and "Release-health case". Accepting the sessions was rejected: it would leave a channel that never
+  passes `beforeSend`, which S4's allow-list rule does not allow.
+- **R2, #140 item 2 = QLT-03: the product-owner's AC-6 wording is confirmed**, including the characterisation test
+  (§8 S6 "Options that beat the environment").
+- **R3, SEC-01: `transaction` and `fingerprint` are dropped by `scrubSentryEvent`** (§8 S4). Unit cases:
+  `transaction: "GET /diary/2026-12-20"` and `"POST /diary/[date]"` give no `transaction` key;
+  `fingerprint: ["user@example.test"]` and `["{{ default }}"]` give no `fingerprint` key.
+- **R4, SEC-03: the request ID is always generated; `x-vercel-id` is never read** (§9.3). Remove the `vercelId` and
+  `onVercel` inputs and `VERCEL_ID_HEADER`; the proxy stops reading `process.env.VERCEL` for this, which also settles
+  STD-10 (b).
+- **R5, PO 15605 (b) and (c):** §9.3 gains the email and health events and the v1.0 and target field sets.
+- **R6, STD-04:** §10 lists the NUT-116 files and the corrected `log/` entry. **SEC-I3:** licence accepted (§11).
+
 **v1.0.26 rulings (NUT-98 SEC-02, STD-03, STD-09).**
 - **SEC-02:** a Vercel deployment is hosted whatever `APP_ENV` says. The schema refuses `local` and `ci` there, and the
   gate treats such a deployment as hosted (§8 "Developer pages", "Hosted signal"). It is in NUT-98, not a follow-up. The
@@ -3020,6 +3168,18 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.27 (2026-12-21; Jira NUT-116, NUT-1; PR #125 at `e4a10a6`; GitHub #140).**
+  - **developer (NUT-116 fix pass):** build R1, R3 and R4 above as written in §8 S3, S4, T5, T7, C54 (b) and §9.3, and
+    use the `OPS_EVENTS` names of §9.3 for the AC-1 (a) and (b) lines. Do not edit the tripwire beyond the T5 and T7
+    rules named here.
+  - **product-owner (NUT-116 AC-1):** reword AC-1's ID sentence to: "The ID is always generated by the app
+    (`crypto.randomUUID()`); no request header is an input, so a client-supplied `x-request-id` or `x-vercel-id` is
+    never trusted or echoed." A-01 stays as the format check. AC-6 is confirmed as you wrote it (R2).
+  - **reviewer-security (NUT-116 re-review):** SEC-01, SEC-02 and SEC-03 close when R3, R1 and R4 are on the PR head;
+    rule on the C54 (b) fallback only if the developer uses it.
+  - **qa-engineer:** the SEC-03 preview spoof check is not needed. Add the R3 unit cases and the R4 spoof cases to
+    the NUT-116 test cases.
+  - **orchestrator (docs sync):** sync this file to `master` with the Sprint 2 ledger docs PR. Not blocking PR #125.
 - **v1.0.26 (2026-12-21; Jira NUT-98, NUT-1; PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`).**
   - **developer (NUT-98 fix pass):** build SEC-02 as written in §8 "Developer pages", "Hosted signal" (layers 1 to 3
     and the tests listed there). Correct the Dev Record line "Coding standards section 10, delete clause (d)". It
