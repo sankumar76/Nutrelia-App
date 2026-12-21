@@ -99,7 +99,6 @@ describe("scrubSentryEvent: allow-list (AC-4)", () => {
       platform: "node",
       environment: "preview",
       release: "0123abc",
-      fingerprint: ["{{ default }}"],
       sdk: {
         name: "sentry.javascript.nextjs",
         version: "11.27.0",
@@ -108,9 +107,26 @@ describe("scrubSentryEvent: allow-list (AC-4)", () => {
     });
   });
 
-  it("removes the query and fragment from the transaction, keeping the route", () => {
-    expect(scrubbed.transaction).toBe("POST /register");
+  // SEC-01 (architecture v1.0.27 R3): the SDK names a request by its raw path, and a shape check
+  // cannot tell a static word from a value, so `transaction` and `fingerprint` are dropped.
+  it.each([
+    "GET /diary/2026-12-20",
+    "POST /diary/[date]",
+    "GET /u/asha",
+    `POST /register?dob=${PLACEHOLDERS.dateOfBirth}#${PLACEHOLDERS.email}`,
+  ])("drops the transaction %s", (transaction) => {
+    const result = scrubSentryEvent({ ...dirtyEvent(), transaction });
+    expect(result).not.toHaveProperty("transaction");
+    expect(JSON.stringify(result)).not.toContain(transaction);
   });
+
+  it.each([[["user@example.test"]], [["{{ default }}"]], [["a", "b"]]])(
+    "drops the fingerprint %j",
+    (fingerprint) => {
+      const result = scrubSentryEvent({ ...dirtyEvent(), fingerprint });
+      expect(result).not.toHaveProperty("fingerprint");
+    },
+  );
 
   it("keeps only tags.request_id", () => {
     expect(scrubbed.tags).toEqual({ request_id: REQUEST_ID });

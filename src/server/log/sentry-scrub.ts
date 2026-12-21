@@ -6,7 +6,10 @@ import { isValidRequestId } from "@/lib/request-id";
 // allow-list: it builds a NEW event from the fields below and nothing else, so a field that a later
 // SDK adds is dropped by default. Deleting known-bad fields is not acceptable, because it misses
 // what is not known yet. Dropped on purpose: `request`, `user`, `contexts`, `extra`, `breadcrumbs`,
-// `server_name`, `modules`, `spans`, every `tags` key but `request_id`, and frame `vars`.
+// `server_name`, `modules`, `spans`, `transaction`, `fingerprint`, every `tags` key but `request_id`,
+// and frame `vars`. `transaction` is the request name, which the SDK builds from the raw path
+// (`GET /diary/2026-12-20`) and a shape check cannot tell from a static word; `fingerprint` is never
+// set by our code (architecture section 8 S4, v1.0.27, NUT-116 SEC-01).
 //
 // Free text is the risk: Prisma and validation messages echo call arguments (an email, a date of
 // birth). A message or exception value survives only when it is a fixed code like `DEV_FAIL_PROBE`.
@@ -70,8 +73,6 @@ export interface ScrubbedEvent {
     readonly integrations?: string[];
     readonly packages?: { readonly name: string; readonly version: string }[];
   };
-  readonly fingerprint?: string[];
-  readonly transaction?: string;
   readonly tags?: { readonly request_id: string };
   readonly exception?: { readonly values: ScrubbedException[] };
 }
@@ -88,6 +89,14 @@ function matching(value: unknown, pattern: RegExp): string | undefined {
 
 function finiteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function flag(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
 }
 
 function strings(value: unknown): string[] | undefined {
@@ -109,27 +118,17 @@ function redactedText(value: unknown): string | undefined {
   return FIXED_CODE.test(value) ? value : REDACTED;
 }
 
-/** The route pattern only: the query string and fragment are removed (S4). */
-function routeOf(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const end = value.search(/[?#]/);
-  return end === -1 ? value : value.slice(0, end);
-}
-
 function scrubFrame(frame: Fields): ScrubbedFrame {
   return {
-    ...optional("filename", typeof frame["filename"] === "string" ? frame["filename"] : undefined),
-    ...optional("abs_path", typeof frame["abs_path"] === "string" ? frame["abs_path"] : undefined),
-    ...optional("module", typeof frame["module"] === "string" ? frame["module"] : undefined),
-    ...optional("function", typeof frame["function"] === "string" ? frame["function"] : undefined),
+    ...optional("filename", text(frame["filename"])),
+    ...optional("abs_path", text(frame["abs_path"])),
+    ...optional("module", text(frame["module"])),
+    ...optional("function", text(frame["function"])),
     ...optional("lineno", finiteNumber(frame["lineno"])),
     ...optional("colno", finiteNumber(frame["colno"])),
-    ...optional("in_app", typeof frame["in_app"] === "boolean" ? frame["in_app"] : undefined),
+    ...optional("in_app", flag(frame["in_app"])),
     ...optional("pre_context", strings(frame["pre_context"])),
-    ...optional(
-      "context_line",
-      typeof frame["context_line"] === "string" ? frame["context_line"] : undefined,
-    ),
+    ...optional("context_line", text(frame["context_line"])),
     ...optional("post_context", strings(frame["post_context"])),
   };
 }
@@ -146,15 +145,12 @@ function scrubMechanism(mechanism: unknown): ScrubbedException["mechanism"] {
   // exception type is, rather than dropping the whole mechanism.
   return {
     type: matching(mechanism["type"], SHORT_WORD) ?? REDACTED,
-    ...optional(
-      "handled",
-      typeof mechanism["handled"] === "boolean" ? mechanism["handled"] : undefined,
-    ),
+    ...optional("handled", flag(mechanism["handled"])),
   };
 }
 
 function scrubException(exception: Fields): ScrubbedException {
-  const type = typeof exception["type"] === "string" ? exception["type"] : undefined;
+  const type = text(exception["type"]);
   return {
     ...optional("type", type === undefined ? undefined : (matching(type, TYPE_NAME) ?? REDACTED)),
     ...optional("value", redactedText(exception["value"])),
@@ -216,8 +212,6 @@ export function scrubSentryEvent(event: unknown): ScrubbedEvent {
     ...optional("release", matching(event["release"], RELEASE)),
     ...optional("message", redactedText(event["message"])),
     ...optional("sdk", scrubSdk(event["sdk"])),
-    ...optional("fingerprint", strings(event["fingerprint"])),
-    ...optional("transaction", routeOf(event["transaction"])),
     ...optional("tags", scrubTags(event["tags"])),
     ...optional("exception", scrubExceptions(event["exception"])),
   };
