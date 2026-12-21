@@ -24,7 +24,7 @@ test.describe("NUT-116 AC-1 request ID", () => {
     expect(first.headers()["x-request-id"]).not.toBe(second.headers()["x-request-id"]);
   });
 
-  test("a client-sent x-request-id or x-vercel-id is never echoed or trusted off Vercel", async ({
+  test("a client-sent x-request-id or x-vercel-id is never echoed or trusted", async ({
     request,
   }) => {
     const sentRequestId = "client-chosen-id-0001";

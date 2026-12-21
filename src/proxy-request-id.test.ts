@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isValidRequestId } from "@/lib/request-id";
@@ -47,30 +49,35 @@ describe("proxy: request ID (AC-1)", () => {
     expect(isValidRequestId(responseId(response))).toBe(true);
   });
 
-  it("off Vercel (local, CI) ignores x-vercel-id, which is whatever the client sent", () => {
-    vi.stubEnv("VERCEL", "");
-    const response = proxy(request("/", { "x-vercel-id": VERCEL_ID }));
-    expect(responseId(response)).not.toBe(VERCEL_ID);
-    expect(isValidRequestId(responseId(response))).toBe(true);
-  });
-
-  it("on Vercel uses a well-formed x-vercel-id", () => {
-    vi.stubEnv("VERCEL", "1");
-    const response = proxy(request("/", { "x-vercel-id": VERCEL_ID }));
-    expect(responseId(response)).toBe(VERCEL_ID);
-    expect(forwardedId(response)).toBe(VERCEL_ID);
-  });
-
-  it.each(["short", "has space in it", "a".repeat(129), "bad;chars;here"])(
-    "on Vercel generates an ID when x-vercel-id is malformed: %s",
-    (bad) => {
-      vi.stubEnv("VERCEL", "1");
-      const response = proxy(request("/", { "x-vercel-id": bad, "x-request-id": CLIENT_ID }));
-      expect(responseId(response)).not.toBe(bad);
-      expect(responseId(response)).not.toBe(CLIENT_ID);
+  // SEC-03 (architecture v1.0.27 R4): the ID is always generated. A client can send any value in
+  // either header, on any host, so neither is an input, whatever VERCEL says.
+  describe.each([
+    ["unset", ""],
+    ["1", "1"],
+  ])("with VERCEL %s", (_label, vercel) => {
+    it.each([
+      ["a well-formed x-vercel-id", { "x-vercel-id": VERCEL_ID }],
+      ["a well-formed x-request-id", { "x-request-id": CLIENT_ID }],
+      ["both, well formed", { "x-vercel-id": VERCEL_ID, "x-request-id": CLIENT_ID }],
+      ["a malformed x-vercel-id", { "x-vercel-id": "bad;chars;here", "x-request-id": "short" }],
+      ["a forged log line", { "x-request-id": 'abcdefgh","level":"info' }],
+    ])("is not taken from %s", (_what, headers) => {
+      vi.stubEnv("VERCEL", vercel);
+      const response = proxy(request("/", headers));
+      for (const value of Object.values(headers)) {
+        expect(responseId(response)).not.toBe(value);
+        expect(forwardedId(response)).not.toBe(value);
+      }
       expect(isValidRequestId(responseId(response))).toBe(true);
-    },
-  );
+      expect(forwardedId(response)).toBe(responseId(response));
+    });
+  });
+
+  it("does not read process.env.VERCEL or the x-vercel-id header (STD-10 (b))", () => {
+    const source = readFileSync(join(process.cwd(), "src/proxy.ts"), "utf8");
+    expect(source).not.toMatch(/process\.env\.VERCEL\b/);
+    expect(source).not.toMatch(/headers\.get\(\s*["']x-vercel-id["']/i);
+  });
 
   it("keeps the nonce, CSP and path header it already set", () => {
     const response = proxy(request("/diary/2026-11-18?x=1"));

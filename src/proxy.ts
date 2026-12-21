@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { hasMalformedPercentEncoding } from "@/lib/request-path";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
-import { REQUEST_ID_HEADER, resolveRequestId, VERCEL_ID_HEADER } from "@/lib/request-id";
+import { generateRequestId, REQUEST_ID_HEADER } from "@/lib/request-id";
 import { PATHNAME_HEADER } from "@/lib/safe-next";
 
 /** A path no route matches: a rewrite to it answers the same 404 page as any unknown URL. */
@@ -33,12 +33,9 @@ export function proxy(request: NextRequest): NextResponse {
   // here, so a value sent by a client is overwritten. No database access in the proxy (architecture 6).
   requestHeaders.set(PATHNAME_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
 
-  // Always set here, so a value sent by a client is overwritten and never echoed (AC-1). `x-vercel-id`
-  // is trusted only on Vercel, where the platform sets it.
-  const requestId = resolveRequestId({
-    vercelId: request.headers.get(VERCEL_ID_HEADER),
-    onVercel: process.env.VERCEL === "1",
-  });
+  // Always generated here and set on the request and the response, so a value sent by a client
+  // (`x-request-id`, `x-vercel-id`) is never an input and never echoed (AC-1, SEC-03).
+  const requestId = generateRequestId();
   requestHeaders.set(REQUEST_ID_HEADER, requestId);
 
   const init = { request: { headers: requestHeaders } };

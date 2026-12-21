@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isValidRequestId, resolveRequestId } from "./request-id";
+import { generateRequestId, isValidRequestId } from "./request-id";
 
-// NUT-116 AC-1 (architecture section 9.3 "Request ID", A-01): format and trust rules.
+// NUT-116 AC-1 (architecture section 9.3 "Request ID", A-01, v1.0.27 R4): format rule and generation.
 
 const VERCEL_ID = "sin1::iad1::abcde-1734350000000-0123456789ab";
-const GENERATED = "generated-id-0001";
-const generate = () => GENERATED;
 
 describe("isValidRequestId (AC-1)", () => {
   it.each([
@@ -40,28 +38,16 @@ describe("isValidRequestId (AC-1)", () => {
   });
 });
 
-describe("resolveRequestId (AC-1)", () => {
-  it("uses x-vercel-id on Vercel when it is well formed", () => {
-    expect(resolveRequestId({ vercelId: VERCEL_ID, onVercel: true, generate })).toBe(VERCEL_ID);
-  });
-
-  it.each([
-    ["absent", null],
-    ["too short", "short"],
-    ["too long", "a".repeat(129)],
-    ["bad characters", "abcdefgh ijkl"],
-  ])("generates an ID on Vercel when x-vercel-id is %s", (_label, vercelId) => {
-    expect(resolveRequestId({ vercelId, onVercel: true, generate })).toBe(GENERATED);
-  });
-
-  it("always generates off Vercel, even for a well-formed x-vercel-id", () => {
-    expect(resolveRequestId({ vercelId: VERCEL_ID, onVercel: false, generate })).toBe(GENERATED);
-  });
-
-  it("generates a valid random ID by default, different each time", () => {
-    const first = resolveRequestId({ vercelId: null, onVercel: false });
-    const second = resolveRequestId({ vercelId: null, onVercel: false });
+describe("generateRequestId (AC-1, SEC-03)", () => {
+  it("is a valid random UUID, different each time", () => {
+    const first = generateRequestId();
+    const second = generateRequestId();
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(isValidRequestId(first)).toBe(true);
     expect(first).not.toBe(second);
+  });
+
+  it("takes no input: no header, no environment value can set it", () => {
+    expect(generateRequestId.length).toBe(0);
   });
 });
