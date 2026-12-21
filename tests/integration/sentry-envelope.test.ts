@@ -173,9 +173,17 @@ afterAll(async () => {
   await app.stop();
 });
 
+/**
+ * Variables the SDK reads to guess a release (`GITHUB_SHA` in CI, `VERCEL_GIT_COMMIT_SHA` on the host). With a
+ * release known the SDK also sends release-health `session` envelopes (see the test at the end of AC-5), so the
+ * AC-5 cases clear them and assert `event` items only, whatever machine runs them.
+ */
+const AMBIENT_RELEASE_VARIABLES = ["GITHUB_SHA", "VERCEL_GIT_COMMIT_SHA"] as const;
+
 beforeEach(() => {
   recorded.options.length = 0;
   recorded.envelopes.length = 0;
+  for (const name of AMBIENT_RELEASE_VARIABLES) vi.stubEnv(name, "");
 });
 
 afterEach(async () => {
@@ -262,7 +270,9 @@ async function reportFailure(error: unknown): Promise<void> {
 /** The assertions every envelope of AC-5 must pass. */
 function expectCleanEnvelopes(expectedEvents: number): void {
   expect(eventPayloads()).toHaveLength(expectedEvents);
-  expect(recorded.envelopes).toHaveLength(expectedEvents);
+  expect(recorded.envelopes.map(itemTypes), "item types of the recorded envelopes").toHaveLength(
+    expectedEvents,
+  );
   for (const envelope of recorded.envelopes) {
     const text = JSON.stringify(envelope);
     for (const placeholder of PLACEHOLDERS) expect(text).not.toContain(placeholder);
@@ -395,6 +405,50 @@ describe("AC-5: no personal data in a Sentry envelope (C54 (b))", () => {
     await reportFailure(Object.assign(new Error("DEV_FAIL_PROBE"), { name: "Error" }));
     expectCleanEnvelopes(1);
     expect(JSON.stringify(recorded.envelopes)).toContain("DEV_FAIL_PROBE");
+  });
+});
+
+describe("AC-5, release health: what the SDK adds when a release is known", () => {
+  const RELEASE = "0123456789abcdef0123456789abcdef01234567";
+  // Keys the SDK's session payload may hold (@sentry/core `SerializedSession`); `did` (user id) is not one.
+  const SESSION_KEYS = new Set([
+    "sid",
+    "init",
+    "started",
+    "timestamp",
+    "status",
+    "errors",
+    "duration",
+    "attrs",
+    "abnormal_mechanism",
+  ]);
+  const SESSION_ATTRS = new Set(["release", "environment"]);
+
+  it("with a release known the only extra envelopes are sessions that carry no personal data (finding for the architect)", async () => {
+    vi.stubEnv("GITHUB_SHA", RELEASE);
+    await loadInitFile();
+    await reportFailure(new Error("DEV_FAIL_PROBE"));
+
+    const events = recorded.envelopes.filter((envelope) => itemTypes(envelope).includes("event"));
+    const others = recorded.envelopes.filter((envelope) => !itemTypes(envelope).includes("event"));
+    expect(events).toHaveLength(1);
+    expect(others.length, "release-health sessions the SDK sends").toBeGreaterThan(0);
+
+    for (const envelope of others) {
+      const types = itemTypes(envelope);
+      expect(types, "item types of a non-event envelope").toEqual(["session"]);
+      const text = JSON.stringify(envelope);
+      for (const placeholder of PLACEHOLDERS) expect(text).not.toContain(placeholder);
+      const [, items] = asArray(envelope);
+      const [, payload] = asArray(asArray(items)[0]);
+      // As sent: the SDK lists `did`, `ip_address` and `user_agent` with undefined values, which JSON drops.
+      const session = asRecord(JSON.parse(JSON.stringify(payload)));
+      for (const key of Object.keys(session))
+        expect(SESSION_KEYS, `session key "${key}"`).toContain(key);
+      for (const key of Object.keys(asRecord(session["attrs"]))) {
+        expect(SESSION_ATTRS, `session attrs key "${key}"`).toContain(key);
+      }
+    }
   });
 });
 
