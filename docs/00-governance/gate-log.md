@@ -1978,3 +1978,38 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 | C90, C94 | qa-engineer; reviewer-security | Unchanged | Open (NUT-118 gate; NUT-117 gate) |
 
 **Risks:** RISK-022 note (C72 (b) confirmed, C95 added); score unchanged. RISK-001 note: NUT-219 is new v1.0 load, counted at the Wed 23 Dec re-forecast; score unchanged until that re-forecast.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-214 · C83 Sentry tripwire rules (test-only) · PR #127 — 2026-12-21
+
+- **Decision:** **GO**, attempt 1. Merge after M1–M5. No new conditions. C83 closes at the merge.
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human input:** the mutation-run waiver (Santhosh, user decision 2, 2026-12-16; D-060 (1)).
+- **Why master and not auto-pass (lean §3.6):** the waived mutation run, and one open Sev-4 defect.
+- **Artefacts evaluated:** [PR #127](https://github.com/sankumar76/Nutrelia-App/pull/127) at head `3ef1cdb`, MERGEABLE. Code head `5a37e7c`. `git diff --stat 5a37e7c 3ef1cdb` changes only `docs/07-qa/` (report and the two DEF files). Against `master`, the PR changes nothing outside `tests/` and `docs/`: no `src`, no manifest, no `e2e`. `master` has not moved since the PR's last merge of it (`a11a93a`, which includes NUT-97). Reviews in `docs/06-reviews/NUT-214/`. QA report at `3ef1cdb`; Jira 15553.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | standards AWC (r2, `dbd68c6`); quality APPROVE (r3, `a733122`); performance APPROVE (r1, `f69fe30`); security APPROVE (r3, `7c5264b`) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All count tables 0 / 0 |
+| G6-3 | Majors fixed or accepted | | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-01 `tests/support/sentry-boot-process.ts:21-37`; QLT-02 `sentry-contract-boot.test.ts:176-183`; STD-07 `sentry-boot.ts:86` |
+| G6-5 | Reviewed code = merged code | | ✅ | quality r3 and security r3 at `5a37e7c`; after it, docs only |
+| G6-6 | Minors | | ✅ | SEC-01 = QLT-01 (DEF-037), QLT-02 (DEF-038), STD-03..08, QLT-R2-01/02 and SEC-R2-01 fixed and re-reviewed. Routed docs items done in architecture v1.0.24 (STD-01, STD-02, QLT-03). SEC-02 is in architecture §8 T7 for NUT-116. QLT-05 → #128. STD-09 is the squash title (M3) |
+| G7-1 | Every AC verified | ✱ | ✅ | AC-1, AC-2, AC-4 pass. AC-3: 320 of 320 reason-asserting cases (PO scope ruling, Jira 15455). AC-4's mutation clause is verified by reading under the waiver (D-060 (1)) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | DEF-037 (Sev-3, NUT-216, #132) and DEF-038 (Sev-4, NUT-217, #133) are fixed, verified and closed. DEF-039 (Sev-4, NUT-218, #135) is open, pre-existing and unrelated (D-060 (2)) |
+| G7-3 | Regression recorded and green | ✱ | ✅ | Locked full unit run at `5a37e7c`: 186 files, 5,277 passed, 0 failed; lint 0; `tsc` 0. QA's targeted run: 11 files, 624 passed. CI 50779013586 on `5a37e7c` green in all 4 jobs (Chromium e2e is the e2e regression; D-022 (1) does not apply, because there is no UI or e2e change) |
+| G7-4 | Exploratory | | ✅ | Charter "break the C83 rules" (about 72 spellings) found DEF-037 |
+| G7-5 | Accessibility | | n/a | No screen |
+| X-1 | Rulings applied | | ✅ | D-047 pattern (waiver with equivalent evidence); D-051 `test/` prefix; D-023 (DEF-039 tracked) |
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI run 50789109844 on the exact head `3ef1cdb` is green in all 4 jobs at the moment of merge (D-060 (3)). If the head moves, `git diff 5a37e7c <head> -- src e2e tests package.json package-lock.json playwright.config.ts .github` must stay empty and CI must be green on the new head; otherwise come back to master.
+- **M2:** the consolidated PR comment and the labels `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(security): Sentry tripwire C83 rules, reasons asserted on every boot-order case [NUT-214] (#127)` (STD-09). The body names D-060, C83 closed, DEF-037/038 closed, DEF-039 open (#135), and the mutation waiver.
+- **M4:** watch the first `master` push run (all browsers).
+- **M5:** QA moves NUT-214 to Done. Conditions register: **C83 closed**, so the C54 (c) prerequisite for NUT-116 T6 is met.
+
+**Accepted as Info, no action:** PRF-01, PRF-02, QLT-04, QLT-06, QLT-R3-I1..I3, SEC-03, SEC-04, SEC-R3-01.
+**Risks registered:** none new.
+**Decisions recorded:** D-060.
