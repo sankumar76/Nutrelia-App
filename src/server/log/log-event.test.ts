@@ -23,8 +23,6 @@ const ALLOWED: LogFields = {
   reason: "unexpected",
   status: 500,
   key_type: "ACCOUNT",
-  route: "/diary/[date]",
-  durationMs: 12,
 };
 
 describe("the closed field set (AC-2)", () => {
@@ -59,8 +57,10 @@ describe("the closed field set (AC-2)", () => {
     logError("test.pii", { message: "boom" });
     // @ts-expect-error an error object is never a field
     logError("test.pii", { error: new Error("boom") });
+    // @ts-expect-error the request ID comes from the carrier, so no caller can set or forge it
+    logError("test.forged", { requestId: "forged-request-id" });
     // At run time the calls still write a line each; only the compiler refuses them.
-    expect(lines).toHaveLength(8);
+    expect(lines).toHaveLength(9);
   });
 
   it("writes one JSON object per line even when a reason holds a line break", () => {

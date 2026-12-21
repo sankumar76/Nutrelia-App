@@ -1,4 +1,5 @@
 import "server-only";
+import type { ErrorEvent } from "@sentry/nextjs";
 import { isValidRequestId } from "@/lib/request-id";
 
 // `beforeSend` for the Sentry SDK (architecture section 8, S4; NFR-04, NFR-13, threat B3). A pure
@@ -29,7 +30,9 @@ const SDK_INTEGRATION = /^[A-Za-z][A-Za-z0-9_.]{0,63}$/;
 const SDK_PACKAGE = /^[a-z]{2,16}:(?:@[a-z0-9-]{1,64}\/)?[a-z0-9._-]{1,64}$/;
 /** A class name such as `PrismaClientKnownRequestError`. */
 const TYPE_NAME = /^[A-Za-z_$][A-Za-z0-9_$.]{0,127}$/;
-const LEVELS: ReadonlySet<string> = new Set(["fatal", "error", "warning", "log", "info", "debug"]);
+/** The SDK's severity words, typed from `ErrorEvent` so a change in the SDK is a type error here. */
+type Level = NonNullable<ErrorEvent["level"]>;
+const LEVELS: ReadonlyArray<Level> = ["fatal", "error", "warning", "log", "info", "debug"];
 
 export interface ScrubbedFrame {
   readonly filename?: string;
@@ -39,22 +42,24 @@ export interface ScrubbedFrame {
   readonly lineno?: number;
   readonly colno?: number;
   readonly in_app?: boolean;
-  readonly pre_context?: readonly string[];
+  readonly pre_context?: string[];
   readonly context_line?: string;
-  readonly post_context?: readonly string[];
+  readonly post_context?: string[];
 }
 
 export interface ScrubbedException {
   readonly type?: string;
   readonly value?: string;
-  readonly mechanism?: { readonly type?: string; readonly handled?: boolean };
-  readonly stacktrace?: { readonly frames: readonly ScrubbedFrame[] };
+  readonly mechanism?: { readonly type: string; readonly handled?: boolean };
+  readonly stacktrace?: { readonly frames: ScrubbedFrame[] };
 }
 
 export interface ScrubbedEvent {
+  /** The SDK's `ErrorEvent` marks an error with `type: undefined`; the key adds nothing to the envelope. */
+  readonly type: undefined;
   readonly event_id?: string;
   readonly timestamp?: number;
-  readonly level?: string;
+  readonly level?: Level;
   readonly platform?: string;
   readonly environment?: string;
   readonly release?: string;
@@ -62,13 +67,13 @@ export interface ScrubbedEvent {
   readonly sdk?: {
     readonly name?: string;
     readonly version?: string;
-    readonly integrations?: readonly string[];
-    readonly packages?: readonly { readonly name: string; readonly version: string }[];
+    readonly integrations?: string[];
+    readonly packages?: { readonly name: string; readonly version: string }[];
   };
-  readonly fingerprint?: readonly string[];
+  readonly fingerprint?: string[];
   readonly transaction?: string;
   readonly tags?: { readonly request_id: string };
-  readonly exception?: { readonly values: readonly ScrubbedException[] };
+  readonly exception?: { readonly values: ScrubbedException[] };
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -129,9 +134,7 @@ function scrubFrame(frame: Fields): ScrubbedFrame {
   };
 }
 
-function scrubFrames(
-  stacktrace: unknown,
-): { readonly frames: readonly ScrubbedFrame[] } | undefined {
+function scrubFrames(stacktrace: unknown): { readonly frames: ScrubbedFrame[] } | undefined {
   if (!isRecord(stacktrace) || !Array.isArray(stacktrace["frames"])) return undefined;
   const frames: unknown[] = stacktrace["frames"];
   return { frames: frames.filter(isRecord).map(scrubFrame) };
@@ -139,8 +142,10 @@ function scrubFrames(
 
 function scrubMechanism(mechanism: unknown): ScrubbedException["mechanism"] {
   if (!isRecord(mechanism)) return undefined;
+  // The SDK's `Mechanism` requires a `type`; a value that is not a short word is replaced, as an
+  // exception type is, rather than dropping the whole mechanism.
   return {
-    ...optional("type", matching(mechanism["type"], SHORT_WORD)),
+    type: matching(mechanism["type"], SHORT_WORD) ?? REDACTED,
     ...optional(
       "handled",
       typeof mechanism["handled"] === "boolean" ? mechanism["handled"] : undefined,
@@ -189,8 +194,8 @@ function scrubTags(tags: unknown): ScrubbedEvent["tags"] {
     : undefined;
 }
 
-function scrubLevel(level: unknown): string | undefined {
-  return typeof level === "string" && LEVELS.has(level) ? level : undefined;
+function scrubLevel(level: unknown): Level | undefined {
+  return LEVELS.find((known) => known === level);
 }
 
 /**
@@ -199,9 +204,10 @@ function scrubLevel(level: unknown): string | undefined {
  * Anything that is not an object gives an empty event.
  */
 export function scrubSentryEvent(event: unknown): ScrubbedEvent {
-  if (!isRecord(event)) return {};
+  if (!isRecord(event)) return { type: undefined };
   const platform = matching(event["platform"], SHORT_WORD);
   return {
+    type: undefined,
     ...optional("event_id", matching(event["event_id"], EVENT_ID)),
     ...optional("timestamp", finiteNumber(event["timestamp"])),
     ...optional("level", scrubLevel(event["level"])),

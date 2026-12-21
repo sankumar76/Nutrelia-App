@@ -60,14 +60,13 @@ describe("T4 runtime guard shapes that pass (QLT-R2-01)", () => {
     expect(problemsOf(boot(source))).toEqual([]);
   });
 
-  it("accepts the real src/instrumentation.ts with the import added after its try statement (AC-3)", () => {
+  it("accepts the real src/instrumentation.ts, whose import follows its try statement (AC-3)", () => {
     const real = readText("src/instrumentation.ts");
-    // The import goes before the closing brace of register(), that is, after the try statement.
-    const end = real.lastIndexOf("}");
-    const copy = `${real.slice(0, end)}  ${INIT_IMPORT}\n${real.slice(end)}`;
-    expect(copy).toContain(`}\n  ${INIT_IMPORT}\n}`);
-    expect(copy).not.toBe(real);
-    expect(problemsOf(() => addFiles(makeFile(INSTRUMENTATION_PATH, copy)))).toEqual([]);
+    // NUT-116 T6 added the import as the last statement of register(), after the try statement
+    // (before T6 this test added it to a copy). The file is checked exactly as it is on disk.
+    expect(real.indexOf(INIT_IMPORT)).toBeGreaterThan(real.lastIndexOf("process.exit(1);"));
+    expect(real.indexOf(INIT_IMPORT)).toBe(real.lastIndexOf(INIT_IMPORT));
+    expect(problemsOf(() => addFiles(makeFile(INSTRUMENTATION_PATH, real)))).toEqual([]);
   });
 });
 

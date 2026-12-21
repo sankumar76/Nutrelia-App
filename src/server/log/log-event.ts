@@ -5,7 +5,10 @@ import { currentRequestId } from "./request-context";
 /**
  * The only fields a server log line may carry: fixed identifiers and numbers, never a message, a
  * body, an error object or anything typed by a person (NFR-04, NFR-13). A field that is not in this
- * list cannot be passed, so a careless `logError("x", { email })` does not compile.
+ * list cannot be passed, so a careless `logError("x", { email })` does not compile. The request ID is
+ * not a field: it comes from the request carrier (NUT-116 AC-1), so no caller can set or forge it.
+ * `route`, `durationMs` and an opaque user ID join the set with the first request logger that
+ * writes them, as typed values and with `tests/config/age-gate-redaction.test.ts` updated (NUT-19).
  */
 export interface LogFields {
   /** A fixed error or reason code such as `P2002` or `USER_ALREADY_EXISTS`. */
@@ -15,10 +18,6 @@ export interface LogFields {
   readonly status?: number;
   /** Which throttle key tripped or failed (NUT-97): a fixed word, never the key's value or hash. */
   readonly key_type?: AuthAttemptKeyType;
-  /** The route pattern that served the request (`/diary/[date]`), never the URL, a query or a param. */
-  readonly route?: string;
-  /** How long the request took, in milliseconds. */
-  readonly durationMs?: number;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { ErrorEvent, EventHint } from "@sentry/nextjs";
 import { describe, expect, it } from "vitest";
 import { REDACTED, scrubSentryEvent } from "./sentry-scrub";
 
@@ -266,5 +267,25 @@ describe("scrubSentryEvent: values that are not what they should be (AC-4)", () 
   it("drops tags.request_id when it is not a valid request ID", () => {
     expect(scrubSentryEvent({ tags: { request_id: "short" } })).not.toHaveProperty("tags");
     expect(scrubSentryEvent({ tags: { request_id: 12345678 } })).not.toHaveProperty("tags");
+  });
+
+  it("replaces a mechanism type that is not a short word, because the SDK requires one", () => {
+    const result = scrubSentryEvent({
+      exception: { values: [{ mechanism: { type: PLACEHOLDERS.email, handled: true } }] },
+    });
+    expect(result.exception?.values[0]?.mechanism).toEqual({ type: REDACTED, handled: true });
+    everyPlaceholderAbsentFrom(JSON.stringify(result));
+  });
+
+  it("fits the SDK's beforeSend hook as it is, without a cast (T6, architecture section 8 S4)", () => {
+    type BeforeSend = (event: ErrorEvent, hint: EventHint) => ErrorEvent | null;
+    const hook: BeforeSend = scrubSentryEvent;
+    const event: ErrorEvent = { type: undefined, level: "error", message: PRISMA_MESSAGE };
+    expect(hook(event, {})).toMatchObject({ level: "error", message: REDACTED });
+  });
+
+  it("never returns null, so a report is kept without its detail", () => {
+    expect(scrubSentryEvent(null)).toEqual({});
+    expect(scrubSentryEvent("text")).toEqual({});
   });
 });
