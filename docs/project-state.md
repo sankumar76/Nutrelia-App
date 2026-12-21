@@ -263,6 +263,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | NUT-107 M4: master push run 50839382749 on 4f0e9bd green in all 11 jobs. M5 handed to QA (Done for NUT-107 and NUT-108; C84 note on NUT-115). | NUT-107 |
 | 2026-12-21 | orchestrator | NUT-107 (+NUT-108) story gate CONDITIONAL GO (D-061, master 94e0370). M1: CI 50836998694 green on be35c7c. M2: labels and consolidated comment applied. M3: squash-merged as 4f0e9bd. C60 and C84 closed; new C96 and C97; C57 amended; RISK-024 raised. M4: master push run 50839382749 is running. | NUT-107 |
 | 2026-12-21 | qa-engineer | NUT-107 QA ACCEPT at 79c3a05 (report and specs in be35c7c). Chromium CI 1329/11/0; Firefox 1235/196/0; WebKit 1204/227/0, all with 0 failed. C60 and C84 met; 0 defects; mutation testing not run (permission denied). Jira 15569. Story gate requested from master (Jira 15570); CI on be35c7c running. | NUT-107 |
 | 2026-12-21 | orchestrator | User items relayed: .env.example SEC-05 line and DEV_PAGES_KEY= added by the user, so the NUT-98 developer commits that file by path. C67 holds (DEV_PAGES_KEY set in Vercel Preview). The user deletes the 3 merged remote branches and handles wt-s2-dev3, wt-s2-dev6 and wt-s2-qa97; wt-s2-qa97 is no longer used. NUT-98 254-char cap added (841e014). NUT-107 WebKit QA run in progress. | NUT-98 |
