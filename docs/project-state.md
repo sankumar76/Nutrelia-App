@@ -263,6 +263,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | Slow-down lifted (coordinator). NUT-107 review + QA wave started (4 reviewers, QA incl. C84, C60, D-022 (1) Firefox/WebKit locked). NUT-116 developer resumed on #125 (T1/T3/T6/T7, SEC-02, no-eval). NUT-98 waits for the next developer slot. | NUT-107, NUT-116, NUT-98 |
 | 2026-12-21 | orchestrator | NUT-115 M4: master push 50798588644 on 79e1209 had 10/11 jobs green; e2e (webkit 1/3) cancelled at "Install Playwright browsers" after ~20 min (infrastructure, tests never ran). Re-ran that job once (D-023). NUT-107 merged master incl. NUT-115 (13daf60, no conflicts, CI 50799444979 green); reviews wait for slow-down lift. | NUT-115, NUT-107 |
 | 2026-12-21 | orchestrator | NUT-115 P1 passed (merged head 310e85b: Firefox 205/51/0, WebKit 203/53/0, exit 0; QA d00b308, Jira 15558). M1 CI 50796759232 green on d00b308; M2 labels + consolidated comment; merged #117 as 79e1209. M4 master push watch running. NUT-107 must now merge master (NUT-115) before its reviews (C84). | NUT-115, NUT-107 |
 | 2026-12-21 | orchestrator | NUT-214 M4 master push 50791765844 green (11 jobs); M5 NUT-214 Done (QA, Jira 15557). NUT-116 unblocked (C83 closed, NUT-97 merged): starts when the low-memory slow-down lifts. NUT-115 P1 Firefox run in progress. | NUT-214, NUT-116, NUT-115 |
