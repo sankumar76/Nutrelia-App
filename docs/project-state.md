@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 17:40 | qa-engineer | NUT-226 test cases v0.2 (38d7f18) cover the revised AC-1, AC-4, AC-7 and AC-9. OQ-10 (AC-6 wording) goes to the PO and OQ-11 (guard scope, GMT) to the architect; neither blocks. | NUT-226 |
 | 2026-12-22 17:25 | product-owner; scrum-master | NUT-246: AC-2, AC-5 and Dev Context updated to v1.0.33; READY at 1 point, 6 ACs (§8.20.10, 3616606). NUT-248 and NUT-250 updated. S3 plan at 8.25 units, room 1.75 (cc0cf9d). | NUT-246, NUT-1 |
 | 2026-12-22 17:15 | solution-architect | Arch v1.0.33 (8074071): the C109 bound is now one shared 260 s budget for both attempts, and the .deb delete runs once per step so attempt 2 resumes. Answers the D-071 Minor. PO and SM are applying the NUT-246 AC and sub-task text. | NUT-246 |
 | 2026-12-22 17:05 | orchestrator | #150 (NUT-224) M1: 4 of 4 green on b4e0747; M3 squash-merged as 23556ab (closes #147). M4 push run 51166787858 in progress. | NUT-224 |
