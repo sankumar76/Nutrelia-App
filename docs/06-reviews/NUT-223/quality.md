@@ -36,7 +36,7 @@ and nothing automated enforces the removal trigger. Neither blocks the merge.
 | Upstream state | `npm view prisma dist-tags.latest`; `npm view prisma@8.0.0-rc.45 dependencies.mysql2` | `8.0.0-rc.45`; declares `mysql2` `3.26.1` |
 | mysql2 changes 3.24.5 to 3.27.0 | upstream `Changelog.md` (sidorares/node-mysql2) | Reviewed; see QLT-I2 |
 | Consumers | Grep `src`, `tests`, `scripts`, `prisma`; `node_modules/prisma/build/cli.js`; `node_modules/better-auth/dist` | No app import of `mysql2`. Prisma CLI: `await import("mysql2/promise")` → `createPool` in the Studio `mysql` executor only. better-auth: `dist/test-utils/test-instance.mjs` only; app uses `prismaAdapter` (`src/server/auth/auth.ts:47`). Schema provider is `postgresql` (`prisma/schema.prisma:14`) |
-| CI on head `3517626` | PR #146 check runs (run 50942015051) | `quality` success (npm ci with postinstall `prisma generate`, prettier, lint, tsc, `db:drift`, `npm test`, build, build trace); `security` success (gitleaks, npm audit, semgrep); `e2e` 1/2 and 2/2 **in progress** at review time |
+| CI on head `3517626` | PR #146 check runs (run 50942015051) | `quality` success (npm ci with postinstall `prisma generate`, prettier, lint, tsc, `db:drift`, `npm test`, build, build trace); `security` success (gitleaks, npm audit, semgrep); `e2e` 1/2 and 2/2 were in progress at review time and finished **success** at 01:20Z (re-checked before publishing) |
 | Unit/integration tests | `npm test` | **Not run locally.** The brief forbids builds and installs, the shared build lock is held, and no source changed. Evidence: CI `quality` job on the same head ran `npm test` green |
 
 ## AC Conformance (bug expected fix + architect's 8-point list)
@@ -53,7 +53,7 @@ and nothing automated enforces the removal trigger. Neither blocks the merge.
 | V5 `prisma validate`, `prisma generate`, `db:drift` | n/a | Dev Record (all three); CI `quality` (generate via postinstall, `db:drift`) | PASS |
 | V6 build, lint, tsc | n/a | Not run locally (lock held, recorded as such); CI `quality` success | PASS (via CI; QLT-01) |
 | V7 `npm test` incl. PostgreSQL integration | n/a | CI `quality` success | PASS (via CI; QLT-01) |
-| V8 CI green incl. audit | n/a | `quality` and `security` success; e2e shards pending | PENDING e2e (QLT-I3) |
+| V8 CI green incl. audit | n/a | All 4 checks success on `3517626`: `quality`, `security`, `e2e 1/2`, `e2e 2/2` | PASS |
 
 ## Findings
 | ID | Severity | File:line | Rule / NFR / AC | Issue | Impact | Suggested fix |
@@ -62,7 +62,7 @@ and nothing automated enforces the removal trigger. Neither blocks the merge.
 | QLT-02 | Minor | `package.json:87-89` | Arch §11 removal trigger; test adequacy | Nothing automated enforces the removal trigger. It relies on someone reading #13 at the next Prisma bump. Dependabot will propose `prisma` bumps (`dependabot.yml`, weekly) and the override will stay | Prisma 8 declares `mysql2` 3.26.1 exactly, so the override forces 3.27.0 there (harmless, but no longer needed). A later Prisma that declares mysql2 above 3.27.0 would be **silently downgraded** to 3.27.0. Studio's MySQL executor would then run on an older driver than Prisma tested. `npm audit` does not catch a downgrade that has no advisory. The same gap exists today for `overrides.effect` | Add a config test that fails once the trigger fires (snippet below). Deferring it to #13 is acceptable; it can cover both overrides. Test that catches it: `tests/config/dependency-overrides.test.ts` |
 | QLT-I1 | Info | Arch §11 verification (2) | V2 | §11 says `npm ls` shows "one path only" and "`overridden` under `prisma`". In fact `npm ls` also lists better-auth's optional-peer edge to the same hoisted node, and prints `overridden` there and `deduped` under prisma. The tree is correct. This is only display order | None. Same as SEC-I2 | Architect: reword §11 (2) to "a single `mysql2@3.27.0` node, marked overridden" |
 | QLT-I2 | Info | n/a | Compatibility | mysql2 3.25.0 to 3.27.0 changes behaviour. 3.25.0 rejects excess prepared-statement bind parameters, reads named placeholders through sql-escaper, and changes BIGINT, typeCast and escaping for `NO_BACKSLASH_ESCAPES`. 3.26.0 needs an opt-in to fetch the RSA key without TLS. 3.26.1 removes PoolCluster `query()`/`execute()`. 3.26.5 caps packet size. 3.27.0 changes `changeUser` and pool-end behaviour | None reachable here. The schema is `postgresql`, so Studio uses the `postgres` executor. The Studio MySQL executor uses `createPool`, not PoolCluster. better-auth uses `prismaAdapter` and loads mysql2 only in `dist/test-utils`. The app has no mysql2 import. Upstream Prisma 8.0.0-rc.45 already ships against 3.26.1, which includes the 3.25 and 3.26 changes | None |
-| QLT-I3 | Info | PR #146 checks | V8 | `e2e (chromium 1/2)` and `2/2` were still running at review time. The e2e job also runs `npm ci` and the `vercel-build` chain on the new lockfile | V8 is not proven until they finish | Orchestrator: confirm both shards are green before the story gate |
+| QLT-I3 | Info | PR #146 checks | V8 | `e2e (chromium 1/2)` and `2/2` were still running when the review started. Both finished green at 01:20Z. The e2e job also runs `npm ci` and the `vercel-build` chain on the new lockfile, so these also count as tooling evidence | Closed: V8 met | None |
 | QLT-I4 | Info | `package-lock.json:16400` | Tooling | The `prisma` entry still lists `"mysql2": "3.24.4"`. This is expected: npm records the declared spec and resolves the override at install time. `npm ci` accepts it (fresh worktree and CI both pass). `prisma generate` (postinstall, build) never loads mysql2, so the generated client is unchanged (7.10.1). Developers with an existing `node_modules` need `npm ci` after pulling to get 3.27.0 locally | None. Good, minimal lockfile change | None |
 
 <details><summary>Detailed notes & code suggestions</summary>
@@ -95,4 +95,4 @@ The same pattern covers `overrides.effect` against `node_modules/@prisma/config/
 
 ## Issues for other roles
 - solution-architect: reword §11 verification (2), as in QLT-I1 and SEC-I2.
-- orchestrator: confirm the e2e shards are green (QLT-I3). Ask the developer to add the CI result block (QLT-01). Record QLT-02 as fix-now or a #13 follow-up.
+- orchestrator: ask the developer to add the CI result block (QLT-01). Record QLT-02 as fix-now or a #13 follow-up.
