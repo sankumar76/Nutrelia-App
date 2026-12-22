@@ -292,6 +292,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 | orchestrator | C101 started: QA fixes the DEF-043 WebKit races (NUT-224) on fix/NUT-224-webkit-race-specs (wt-s2-fix224, one locked chain). Running: QA AC6-06 diagnosis, QA DEF-043, master (RISK-001), PO (sizing and package). NUT-116 developer idle, waiting for the user .env.example resolution. | NUT-224 |
 | 2026-12-22 | scrum-master | S2 re-forecast (72eb099; Jira 15652). Done: 7 of 14 stories, 19 of 48 points. Sprint goal not met. NUT-98 closes 23 Dec only if the AC6-06 fix lands. Carry to S3: NUT-116 to 120 and 153. G8-ready about 5–6 Mar at 1.0/day (buffer 2–3 days); raw rate 0.76–0.81/day. RISK-001 triggers met. Routed to master (RISK-001) and PO (sizing, goal, package decision); PM follows master. | NUT-1 |
 | 2026-12-22 | developer | NUT-116 P3 BLOCKED: `git merge origin/master` conflicts in .env.example (stopped, not read), plus src/proxy.ts, env-schema.ts, auth-service.ts and nut-12/helpers.ts. The merge is left in progress, uncommitted, in wt-s2-dev7. The user is asked to resolve .env.example in place (union: DEV_PAGES_KEY=, SEC-05 line, SENTRY_DSN=, all blank), then the developer continues. | NUT-116 |
 | 2026-12-22 | orchestrator | NUT-116 P3 developer re-briefed in wt-s2-dev7 (v1.0.29 §16, T1–T12). Merge waits for master green and the P3 steps. Running: QA (AC6-06 diagnosis), SM (re-forecast), developer (NUT-116 P3). | NUT-116 |
