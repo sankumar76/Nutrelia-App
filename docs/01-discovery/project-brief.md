@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.3 (Draft). 0.3: release date updated to about Thu 25 Mar 2027 (Sun 28 Mar at the latest) per D-068; no other change. 0.2: release date updated to Fri 19 Feb 2027 per D-049 |
+| Version | 0.4 (Draft). 0.4: plan facts aligned to release plan v1.0 (S1 to S10, release-plan version, dietitian date H5 per D-068); no other change. 0.3: release date updated to about Thu 25 Mar 2027 (Sun 28 Mar at the latest) per D-068; no other change. 0.2: release date updated to Fri 19 Feb 2027 per D-049 |
 | Author | business-analyst |
 | Date | 2026-12-03 |
 | Status | In Review (input to lean G2 = G1 + G2) |
@@ -36,7 +36,7 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 
 | GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1.0 release |
 
-D-004 re-plan: v1.0 is G8-ready about Thu 25 Mar 2027, Sun 28 Mar at the latest (per D-068, full scope, option B; was Fri 19 Feb 2027, D-049) in 8 sprints (58 FRs in v1.0, the rest in v1.1), per [release-plan](../02-product/release-plan.md) v0.3. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
+D-004 re-plan: v1.0 is G8-ready about Thu 25 Mar 2027, Sun 28 Mar at the latest (per D-068, full scope, option B; was Fri 19 Feb 2027, D-049) in S1 to S10 (58 FRs in v1.0, the rest in v1.1), per [release plan](../02-product/release-plan.md) v1.0. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
 
 D-009: v1.0 success is delivery quality only. No adoption targets and no usage analytics.
 
@@ -105,7 +105,7 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 | Risk | P | I | Mitigation |
 |------|---|---|------------|
 | Health data breach or misuse (sensitive; share default ON) | M | H | NFR-03/04, row-level authorisation, security review every story |
-| Wrong or unsafe targets (vulnerable users, unvalidated constants) | M | H | BR-002, disclaimer, BR-014 (D-007); dietitian validates constants before 2027-01-15 (D-008) |
+| Wrong or unsafe targets (vulnerable users, unvalidated constants) | M | H | BR-002, disclaimer, BR-014 (D-007); dietitian validates constants by the H5 target Fri 26 Feb 2027, and never after Tue 9 Mar (D-068) (D-008) |
 | External data licence/attribution breach (OFF, USDA, INDB, IFCT) | M | M | Check and record INDB/IFCT terms before launch (D-010); source badges already required |
 | Free-tier cold starts hurt NFR-01 | M | M | Test against NFR-01 on Neon; paid tier if needed |
 | MFP import parsing fragility (layout varies by user column choice) | M | M | Spec-driven parser, fixtures, preview before save |
