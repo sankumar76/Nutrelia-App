@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.28 (2026-12-21: NUT-223 / DEF-042 ruling. CI `npm audit --audit-level=high` fails on GHSA-f763-mv98-7rv9 (mysql2 ≤ 3.24.6, high), reached only through `prisma` 7.10.1, which pins `mysql2` **exactly** `3.24.4`. **Fix: a scoped npm override `"prisma": { "mysql2": "3.27.0" }`, no audit exception, no Prisma bump.** No stable Prisma above 7.10.1 exists (8.x is RC only, and npm audit's `prisma@6.19.3` is a major downgrade), so a bump is not available. The override is safe outside Prisma's pin: `mysql2` is loaded only by a lazy `import("mysql2/promise")` in the `prisma` CLI's Studio MySQL executor; `@prisma/client` and `@prisma/adapter-pg` never reference it, and `prisma` is a devDependency. Recorded in §11 next to the `effect` exception, with its removal trigger and verification list; tracked with #13. No FR, NFR target, scope or date change) |
-| Previous | 1.0.27 (2026-12-21: NUT-116 rulings before its story gate (PR #125 at `e4a10a6`; `docs/06-reviews/NUT-116/security.md`, `standards.md`, `quality.md`; GitHub #140; Jira comment 15605). **#140 item 1 = SEC-02 = QLT-05:** release-health sessions are **switched off**. S3 gains one required `integrations` key with one exact shape (drop `ProcessSession`, replace `Http` by `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`); T5 and T7 are amended to allow exactly that and nothing more; the C54 (b) proof runs with a release known. In NUT-116, before H6b. **#140 item 2 = QLT-03:** the product-owner's AC-6 wording is confirmed, including the characterisation test (bypassed init plus `SENTRY_TRACES_SAMPLE_RATE=1` does trace). **SEC-01:** `transaction` and `fingerprint` leave the S4 allow-list; in NUT-116. **SEC-03:** the request ID is always generated; `x-vercel-id` is never read (§9.3); in NUT-116; AC-1 wording to the product-owner. **PO 15605 (b), (c):** §9.3 gains the email and health log events, and keeps `route`, `durationMs` and an opaque user ID as the target set (NUT-220). **STD-04:** §10 lists the NUT-116 files. **SEC-I3:** the FSL-1.1 licence of the build-time `sentry` CLI is accepted (§11). No FR, NFR target, scope or date change) |
+| Version | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
+| Previous | 1.0.28 (2026-12-21: NUT-223 / DEF-042 ruling. CI `npm audit --audit-level=high` fails on GHSA-f763-mv98-7rv9 (mysql2 ≤ 3.24.6, high), reached only through `prisma` 7.10.1, which pins `mysql2` **exactly** `3.24.4`. **Fix: a scoped npm override `"prisma": { "mysql2": "3.27.0" }`, no audit exception, no Prisma bump.** No stable Prisma above 7.10.1 exists (8.x is RC only, and npm audit's `prisma@6.19.3` is a major downgrade), so a bump is not available. The override is safe outside Prisma's pin: `mysql2` is loaded only by a lazy `import("mysql2/promise")` in the `prisma` CLI's Studio MySQL executor; `@prisma/client` and `@prisma/adapter-pg` never reference it, and `prisma` is a devDependency. Recorded in §11 next to the `effect` exception, with its removal trigger and verification list; tracked with #13. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.27 (2026-12-21: NUT-116 rulings before its story gate (PR #125 at `e4a10a6`; `docs/06-reviews/NUT-116/security.md`, `standards.md`, `quality.md`; GitHub #140; Jira comment 15605). **#140 item 1 = SEC-02 = QLT-05:** release-health sessions are **switched off**. S3 gains one required `integrations` key with one exact shape (drop `ProcessSession`, replace `Http` by `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`); T5 and T7 are amended to allow exactly that and nothing more; the C54 (b) proof runs with a release known. In NUT-116, before H6b. **#140 item 2 = QLT-03:** the product-owner's AC-6 wording is confirmed, including the characterisation test (bypassed init plus `SENTRY_TRACES_SAMPLE_RATE=1` does trace). **SEC-01:** `transaction` and `fingerprint` leave the S4 allow-list; in NUT-116. **SEC-03:** the request ID is always generated; `x-vercel-id` is never read (§9.3); in NUT-116; AC-1 wording to the product-owner. **PO 15605 (b), (c):** §9.3 gains the email and health log events, and keeps `route`, `durationMs` and an opaque user ID as the target set (NUT-220). **STD-04:** §10 lists the NUT-116 files. **SEC-I3:** the FSL-1.1 licence of the build-time `sentry` CLI is accepted (§11). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.26 (2026-12-21: three rulings from the NUT-98 round 1 reviews (PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`). **SEC-02 (security, Minor):** a Vercel deployment counts as hosted whatever `APP_ENV` says. New pure `isVercelDeployment(source)` in `env-schema.ts`: `VERCEL` non-empty after trim and lower-case, and `VERCEL_ENV` not `development`. The schema refuses `APP_ENV` `local` or `ci` on a Vercel deployment, so `vercel-build` and boot fail, naming the variables only. `devPagesGateConfig` treats such a deployment as hosted, so `/dev/*` stays shut even if validation never ran. `isHostedEnv(appEnv)` keeps its signature. Built in NUT-98's current fix pass (§8 "Developer pages", "Hosted signal"). **STD-03:** `src/server/security/` (`dev-pages-gate.ts`) is added to the §10 source tree and to the C15 row. **STD-09:** D-025 (2) exception (d) is **closed** by NUT-98: `deleteOutboxOlderThan` uses `emailOutbox.deleteMany` and the C44 guard allows raw SQL only in `src/server/health.ts` and `prisma/seed/preview.ts`. Coding standards §10 never carried a clause (d), so nothing is deleted there. The (d) text proposed in D-025 (2) is withdrawn (§5.3 point 5). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.25 (2026-12-21: three master conditions and one product-owner question. **C88 (D-056 (3), NUT-97 SEC-05 and SEC-09):** the HS-6 trigger and re-review scope now read "login, reset request **or sign-up**"; §15 gains the sign-up residual (the `EMAIL` / `USERNAME` 60-min refusal and the hosted `GLOBAL` 24-h cap of 30 valid sign-ups), accepted for v1.0 only behind Vercel Authentication, with RISK-022; new §9.5 "HS-4 lift checklist": when `production` joins `APP_ENVS`, `origins.ts` and `email-policy.ts` read the same exhaustive per-environment map as `isHostedEnv`, failing closed. **C91 (D-057 (5), SEC-12):** new §8 "Login lockout redesign (C72 with SEC-12)": the visible `RATE_LIMITED` lock is per spelling in one key space for known and unknown identifiers; the per-account cap stays 5 per 15 min but answers silently as an unknown identifier (one Argon2id `hash`, no verify, `UNAUTHENTICATED`), with a decoy row for equal database work; binding rule: no per-account key that spans IPs, and no key derived from the account read, ever answers `RATE_LIMITED`; T-ENUM-1..6 are the proof. Threat row B1, §8 rule 4, §15 and §16 OQ-ARCH-15 corrected ("no existence oracle" holds per spelling only; SEC-12 supersedes SEC-08). **OQ-C93-1 (ux-expert, ux-spec 0.9.13 4.7.4):** a completed password reset clears the silent per-account rows only, never the visible per-spelling rows; the ux-spec 4.7.2 reason "the lock is per account" is flagged for the fix story. **OQ-98-2 (NUT-98, product-owner comment 15534):** the `resend.dev` sink label alphabet and length are fixed in §8 C45, tighter than the product-owner's fail-closed minimum. **D-055:** §13 records that D-054 (CI-supplied Firefox and WebKit evidence) is withdrawn; local locked runs stay the three-engine evidence. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.24 (2026-12-17: documentation items routed from the NUT-214 reviews (PR #127, C83 tripwire; `docs/06-reviews/NUT-214/consolidated.md`, "Routed elsewhere"). **STD-01:** §8 T4 lists seven reason labels: PROCESS, GUARD, MISSING and UNBOUND for the v1.0.21 and v1.0.23 rules, and STATIC, PLACEMENT and NOT_BOOT for the older boot-reference checks (v1.0.20); every T4 boot-order must-fail case asserts one. **QLT-03:** the `process` rule applies to a boot module that reaches the init file; a boot module that does not is clean, because T4 has nothing to protect there. **Quality residuals:** `Object.defineProperty`, `Object.assign` and `Reflect.set` on `globalThis` with `"process"` stay outside the rule (known residual), with rationale; the C54 (b) S6 case catches them under the SEC-02 condition. **SEC-01 (text only):** the `globalThis.process = …` shapes are matched through parentheses, `as` and `satisfies` casts, `!` and `globalThis` / `global` chains (the NUT-214 fix pass builds it). **SEC-02:** new C54 (b) S6 condition for NUT-116 T7: stub `process.exit` before importing `src/instrumentation.ts`, then assert the live `globalThis.process.exit` is still that stub, was called with `1`, and no Sentry client exists. Optional hardening ruled: member writes rooted at `process` are allowed, not required; `"no-eval": "error"` is adopted and lands with NUT-116. **STD-02:** §10 lists `sentry-boot-names.ts`, `sentry-boot-process.ts`, `sentry-contract-const.test.ts`, `sentry-contract-process.test.ts` and `tests/acceptance/nut-214/`; the support count is fourteen. No FR, NFR target, scope or date change) |
@@ -39,6 +40,9 @@
 | Scope | Builds v1.0 (S1-S9). v1.1 items appear only where the design must leave room for them |
 | ADRs | [ADR-001](adr/ADR-001-platform-hosting.md) platform/hosting · [ADR-002](adr/ADR-002-authentication.md) auth · [ADR-003](adr/ADR-003-food-data-model.md) food model · [ADR-004](adr/ADR-004-free-text-parser-matching.md) parser/matching · [ADR-005](adr/ADR-005-ui-library-shadcn.md) shadcn/ui · [ADR-006](adr/ADR-006-reference-data-ingestion.md) INDB/IFCT ingestion · [ADR-007](adr/ADR-007-csp-style-src-attr.md) CSP `style-src-attr` |
 
+Gate condition C100 (D-064 (7), the NUT-98 / NUT-116 overlap) is answered in §8 "Developer pages" ("Proxy order with
+the request ID"), §9.3 (two new `OPS_EVENTS` rows, "Request ID") and §16 "v1.0.29 ruling" (file resolutions, tests
+T1 to T12, merge order) (v1.0.29).
 The NUT-98 review items SEC-02, STD-03 and STD-09 (v1.0.26) are answered in §8 "Developer pages" ("Hosted signal"),
 §4 C15, §10 and §5.3 point 5, and summarised in §16.
 Gate conditions C88 (NUT-97 story gate, D-056) and C91 (SEC-12, D-057) are answered in §8 "Login lockout redesign
@@ -1915,7 +1919,9 @@ verification and reset links. On the preview, the code, not the testers' discipl
   **dropped**, never redacted and kept. A redacted row would still hold the subject and the body with the live link,
   which is the takeover vector, and it would be useless to a tester. `send` returns a typed `VALIDATION` failure with
   `fieldErrors: { to: ["Email.recipientNotAllowed"] }`, never a false `ok` (master's recommendation). It logs one fixed
-  line, `email: preview recipient refused`, with no address, domain or subject. Local and CI are unchanged: they keep
+  line, `email: preview recipient refused`, with no address, domain or subject. **(v1.0.29, C100)** Once NUT-98 and
+  NUT-116 are both on `master`, that line is the event `email.preview.recipient_refused` (`OPS_EVENTS`, §9.3), written
+  with `logError` and no fields; `console.error` is no longer used for it. Local and CI are unchanged: they keep
   every message, and they are not reachable.
 - **The action's answer to the user.** The calling action maps the failure like any send failure, with one
   exception: flows that must not reveal whether an account exists (reset request, AUTH-04) still give their uniform
@@ -1940,7 +1946,9 @@ verification and reset links. On the preview, the code, not the testers' discipl
 Actions purge would need a database write secret in CI (§9.2 forbids it). So:
 1. **Purge on write:** the `OutboxStore.add` in `src/server/services/email.ts` inserts the row, then calls
    `deleteOutboxOlderThan(7)` (the D-025 (2) statement until NUT-98 rewrites it with the query builder, v1.0.14, §5.3
-   "Database time zone" point 5). A purge failure logs one fixed line and never fails the send.
+   "Database time zone" point 5). A purge failure logs one fixed line and never fails the send. **(v1.0.29, C100)**
+   With NUT-116 on `master`, the line is the event `email.outbox.purge_failed` (`OPS_EVENTS`, §9.3), not the literal
+   `email_outbox_purge_failed`.
    Mail is sent a few times a day at most, so the indexed delete costs nothing measurable.
 2. **Read filter:** the page never lists a row older than 7 days (above), so a quiet week cannot leave old links on
    show.
@@ -1956,7 +1964,52 @@ per-request `APP_ENV` gate of each page (C40) stays.
 - **Where:** `src/proxy.ts`, at the start of `proxy()`, for every request whose decoded, case-folded first path segment is
   `dev`. The proxy matcher already covers every path except static assets, so documents, RSC and prefetch requests
   and any future `/dev/*` route are covered without per-page code. Next.js 16 runs `proxy.ts` on the Node.js runtime,
-  so `node:crypto` is available.
+  so `node:crypto` is available. "At the start" means the gate is the first **decision** and the first branch that
+  can end the request; the only work before it is the per-request values that read nothing from the request (the
+  CSP nonce and the request ID), see "Proxy order with the request ID" below (v1.0.29, C100).
+- **Proxy order with the request ID (v1.0.29, C100, D-064 (7); binding for the merged `src/proxy.ts` of NUT-98 and
+  NUT-116).** `proxy()` runs these steps in this order, and only these:
+  1. `createNonce()` and `buildContentSecurityPolicy(...)`.
+  2. `generateRequestId()` (§9.3 "Request ID": `crypto.randomUUID()`, never read from a header).
+  3. The `/dev/*` gate: `decideDevPagesAccess({ pathname, authorization, ...devPagesGateConfig(process.env) })`. If it
+     answers `refused`, return `devPagesChallenge(csp, requestId)` at once.
+  4. The forwarded request headers: copy `request.headers`, then set `x-nonce`, the request CSP, `x-pathname`
+     (`PATHNAME_HEADER`) and `x-request-id` (`REQUEST_ID_HEADER`), each overwriting any client value.
+  5. The malformed-path rewrite (DEF-009) or `NextResponse.next`, with the forwarded headers.
+  6. On that response, set the CSP and `x-request-id`.
+
+  **The `/dev/*` 401 carries `x-request-id`.** Its headers are exactly: `WWW-Authenticate` (the challenge),
+  `Cache-Control: no-store`, `Content-Security-Policy`, `x-request-id`, plus the fixed headers from `next.config.ts`.
+  The body is empty. There is no `x-middleware-next`, no `x-middleware-rewrite` and no `x-middleware-request-*`
+  header, because nothing is forwarded and no page, rewrite or database runs. Why:
+  - **NUT-98's security intent holds.** "Nothing in it depends on the request" (the `devPagesChallenge` comment at
+    PR #138 head `989efa9`) protects one property: the 401 must not differ in any way that is a function of the
+    key, the supplied credentials, the path or the failure kind (none, wrong, garbage, too long). Otherwise it
+    becomes an oracle. The
+    request ID is a fresh UUID v4 from the CSPRNG. Like the CSP nonce that the 401 already carries, it is derived
+    from no input. It differs between any two responses, including two identical requests and the allowed and
+    refused answers, so it says nothing about why a request was refused. It holds no secret, and the key is never
+    near it.
+  - **NUT-116 AC-1 holds without an exception.** "Every response carries `x-request-id`" stays one rule that one
+    test can check over every path (QA-E1). An exemption for `/dev/*` would need an AC change by the product-owner,
+    a carve-out in QA-E1 and a special case for every later reviewer, and it would buy no security.
+  - **The value is modest, and that is stated plainly.** The proxy writes no log line, so a refused attempt has no
+    server-side line to join on. The ID lets a tester who quotes a refused `/dev/*` answer name that response. It
+    also keeps the header present wherever NFR-13 tooling expects it. This ruling does **not** add a log event for
+    refusals: the browser's first prompt in every session is a 401, so such an event would be noise. If one is ever
+    wanted, it is added to §9.3 first.
+  - **The ID before the gate costs nothing that matters.** It is one `randomUUID()` call, with no I/O, no database
+    and no environment parse. The gate is still the first decision, so an unauthorised request still never reaches
+    a page, a rewrite or the database (C46).
+
+  **Rejected:** (a) generate the ID only after the gate passes, so the 401 has none. This breaks AC-1 for no
+  security gain, as shown above. (b) Put the gate after step 5, so the 401 is built from the normal response. That
+  would build a forwarded header set and a rewrite target for a refused request, against C46's "first of all", and
+  would risk the 401 carrying `x-middleware-*` headers.
+
+  **Code comments.** `devPagesChallenge` says: "Nothing in it is derived from the request: the nonce and the request
+  ID are fresh random values, so it tells a caller nothing about the key, the credentials or the page." The `proxy`
+  comment drops "Request ID and logging are added by a later story".
 - **Env schema** (`env-schema.ts`): `DEV_PAGES_KEY`, a string of at least 43 characters (32 random bytes in base64;
   generate with `openssl rand -base64 32`). It is **required when `APP_ENV=preview`** and optional on `local` and `ci`.
   It is checked the same way as the Resend settings, so `vercel-build` (§9.2 rule 2) and boot both refuse a preview
@@ -1964,8 +2017,9 @@ per-request `APP_ENV` gate of each page (C40) stays.
 - **Behaviour:**
   - Key set: the request needs `Authorization: Basic <base64(user:password)>`. The user part is ignored, and the
     password is the key. Missing, malformed or wrong credentials, or a header over 1 KiB, get `401` with
-    `WWW-Authenticate: Basic realm="Nutrelia dev pages", charset="UTF-8"`, `Cache-Control: no-store`, the CSP and the
-    fixed security headers, and an empty body. The page never renders and the database is never touched.
+    `WWW-Authenticate: Basic realm="Nutrelia dev pages", charset="UTF-8"`, `Cache-Control: no-store`, the CSP, the
+    generated `x-request-id` (v1.0.29, C100) and the fixed security headers, and an empty body. The page never
+    renders and the database is never touched.
   - Key unset: on `local` and `ci` the gate is off (today's behaviour), so the developer flow and the existing e2e
     specs do not change. On the preview this cannot happen past the schema. The proxy still answers `401` if the key
     is absent while `APP_ENV=preview`, which fails closed.
@@ -2328,6 +2382,15 @@ added to this table first.
 | `email.provider.rejected` | error | `status` (the provider's HTTP status, a number) | Resend answers with an error, including 429 | `"email: provider rejected the message (status …)"` (`resend-adapter.ts`) |
 | `email.provider.failed` | error | none | The provider call throws, times out or answers in an unreadable shape | `"email: provider call failed or timed out"` (`resend-adapter.ts`) |
 | `health.db.failed` | error | `reason`: one of `timeout`, `unreachable`, `authentication`, `error` (`ProbeFailure`) | `/api/health` answers 503 | `"health: database check failed (…)"` (`src/app/api/health/route.ts`) |
+| `email.preview.recipient_refused` | error | none | On the preview, `createEmailSender` drops a real-looking recipient (C45, §8 "Preview outbox"); the send answers `VALIDATION` (v1.0.29, C100) | `"email: preview recipient refused"` (`create-email-sender.ts`, `recipientRefused`; NUT-98) |
+| `email.outbox.purge_failed` | error | none | The purge on write (`deleteOutboxOlderThan`) fails; the send result stands (C42, §8 "Outbox retention") (v1.0.29, C100) | `"email_outbox_purge_failed"` (`src/server/services/email.ts`, `outboxStore.add`; NUT-98) |
+
+**The last two rows (v1.0.29, C100)** come from NUT-98. They join `OPS_EVENTS` in the merge resolution of whichever
+of NUT-98 and NUT-116 reaches `master` second. Until then, each branch keeps its own form. The level stays `error`,
+the same as the `console.error` and `logError` calls they replace, so nothing about alerting changes. The level and
+the fields are the only things fixed here. The constant keys are `EMAIL_PREVIEW_RECIPIENT_REFUSED` and
+`EMAIL_OUTBOX_PURGE_FAILED`. Readers of the §9.3 auth catalogue must stop at this table's heading, not at §9.4
+(C100 item T10).
 
 `/api/health` runs inside `withRequestContext`, so its line carries the request ID (AC-1 (a)). The generic route
 handler boundary (`withErrorBoundary`) stays with NUT-153.
@@ -2359,6 +2422,11 @@ response header and the Sentry report (as §8 "Sentry contract" allows), never i
 also rules out log and header injection. Tests: a client-sent `x-request-id` and a client-sent `x-vercel-id` (for
 example `AAAAAAAA-spoof`) never become the ID, including with `VERCEL=1`; two requests get different IDs. The QA
 preview check proposed in SEC-03 is no longer needed.
+**(v1.0.29, C100)** "Every response" includes the `/dev/*` gate's 401 (§8 "Developer pages", "Proxy order with
+the request ID"): the ID is generated before the gate decides, and the 401 carries it. The merged proxy reads
+`process.env` through `devPagesGateConfig` for the gate's hosted signal (`APP_ENV`, `VERCEL`, `VERCEL_ENV`, §8
+"Hosted signal"). That is a gate input, never an ID input. The NUT-116 source check (`process.env.VERCEL` is never
+named in `proxy.ts`, and the `x-vercel-id` header is never read) stays as it is.
 
 ### 9.4 Free-tier validation and upgrade triggers (C5 a)
 Figures checked on 2026-12-03 at neon.com/pricing, vercel.com/docs/plans/hobby and the Vercel cron docs. **Correction
@@ -2679,7 +2747,8 @@ src/
   proxy.ts                   CSP nonce, security headers, malformed-path rewrite, `x-pathname` request header for
                              the guards (always overwritten), `/dev/*` key gate (C46); request ID (NUT-116: always
                              generated, set on the forwarded request and the response, §9.3 v1.0.27);
-                             never touches the database
+                             step order and the 401's headers per §8 "Proxy order with the request ID"
+                             (v1.0.29, C100); never touches the database
 prisma/                      schema.prisma, migrations/, seed/ (reference.ts, preview.ts, index.ts)
 data/reference/              canonical CSVs (after H4 licence evidence) + README (attribution, versions); incoming/ gitignored
 data/auth/                   common-passwords.txt + README.md (source and licence; NUT-17, §8 rule 5)
@@ -3122,6 +3191,110 @@ account" is out of date under the redesign (rule 8); the ux-expert corrects it i
 **answered** in §8 C45 "Sink label rule". C88: §15 sign-up griefing row, the HS-6 wording above and §9.5 "HS-4 lift
 checklist" (SEC-09).
 
+**v1.0.29 ruling: C100, the NUT-98 / NUT-116 overlap (D-064 (7); Jira NUT-116 15631, NUT-98 15632; PR #138 at
+`989efa9`, PR #125 at `083b037`).** Read first-hand: both `src/proxy.ts` files, `git diff 4f0e9bd <head>` of every
+overlap file on both branches except `.env.example` (never read), and the tests named below. Binding for the merge
+resolution of **whichever PR reaches `master` second**. The resolved content is the same in either order. Only the
+person doing it changes.
+
+*Proxy.* The order and the 401 headers are as in §8 "Developer pages", "Proxy order with the request ID". The 401
+carries `x-request-id`.
+
+*Overlap files: expected resolution.* Two of these have no textual conflict, but they still need the change named:
+- `src/proxy.ts`: hand-merged to the §8 order. NUT-98's gate, its imports and its matcher comment stay. NUT-116's
+  `generateRequestId` and `REQUEST_ID_HEADER` steps join. `devPagesChallenge(csp, requestId)` sets the ID. Both
+  doc comments are merged into one, which names C46 and NFR-13.
+- `src/server/config/env-schema.ts`:
+  - Imports: `zod-config`, then `dev-pages-config` (NUT-98, with its re-export block), then `sentry-env` (NUT-116).
+  - Base object, in this order: `DEV_PAGES_KEY`, `VERCEL`, `VERCEL_ENV`, the three `VERCEL_*URL` keys, `SENTRY_DSN`.
+  - `superRefine`: NUT-98's `vercel-hosted` rule stays first, before the key-separation early return.
+  - `parseEnv`: the S6 `forbiddenSentryVariables` check stays the first statement, and it throws on its own (§8 S6:
+    a refused name stops the build or boot whatever else is wrong). The NUT-98 base, Resend and preview checks and
+    their `notes` follow, unchanged.
+  - `isHostedEnv` stays importable from `env-schema` through the re-export, for `services/throttle.ts`.
+- `src/actions/auth.ts`: both. NUT-98's `email_not_allowed` case in `refusal`, and NUT-116's `atBoundary` and
+  `withRequestContext` wrappers. The preview refusal is a `VALIDATION` result, so `attachRequestId` leaves it alone.
+- `src/server/services/auth-service.ts`: both. The imports are `config/env`, `email/email-policy`, `log/auth-events`
+  and `log/log-event`. Every log call uses `AUTH_EVENTS`. `isRefusedOnPreview` adds no log line.
+- `src/actions/auth.test.ts`: both. NUT-116's `next/headers` mock covers NUT-98's new `describe`.
+- `README.md`: both sections, as written. Add one clause to NUT-98's developer-pages paragraph: "...an empty `401`
+  with a Basic challenge (it carries an `x-request-id` like every response)".
+- `tests/acceptance/nut-12/helpers.ts`: `SEED_DEPENDENCIES` keeps both new lines, `dev-pages-config.ts` and
+  `sentry-env.ts`, because `env-schema.ts` imports both.
+- `tests/acceptance/nut-13/static-checks.test.ts`: both hunks, which are independent. NUT-116's widened
+  `console|logError|logWarn` scan then also covers the converted lines in `create-email-sender.ts` and
+  `services/email.ts`, and they pass it.
+- `.env.example`: no agent reads or resolves it. On a conflict the agent stops, and Santhosh resolves it (D-064 P3
+  step 2). The expected content is the union: NUT-98's blank `DEV_PAGES_KEY=` and SEC-05 line, and NUT-116's blank
+  `SENTRY_DSN=`.
+- **Not on the overlap list, but broken by the merge in either order:**
+  - `src/server/email/create-email-sender.ts`: NUT-98 `console.error("email: preview recipient refused")`.
+  - `src/server/services/email.ts`: NUT-98 `logError("email_outbox_purge_failed")`.
+
+  Both fail NUT-116's QA-3.2 call-site scan (`ac3-events.test.ts`, "every logError... takes its event from
+  AUTH_EVENTS or OPS_EVENTS"), and the first also fails QA-3.3 ("no console.error ... in src/"). The resolution is to
+  use the two new §9.3 events through `OPS_EVENTS`. Two scans are not weakened, and no allow-list entry is added.
+  This takes over the email-line part of C98 (#145, D-062 (1)): after the second merge, all five email-module lines
+  are `OPS_EVENTS` events. Master decides whether C98 closes for that part.
+
+*Tests and ACs that change.* No AC text changes: NUT-98 AC-6 and NUT-116 AC-1 both hold as written. No assertion is
+removed or loosened.
+- In NUT-98's specs:
+  - **T1** `src/proxy.test.ts`, AC-6: the refused cases also assert:
+    - a valid `x-request-id` (`isValidRequestId`);
+    - no `x-middleware-next`, no `x-middleware-rewrite` and no `x-middleware-request-x-request-id`;
+    - two refused requests get different IDs;
+    - a client `x-request-id` sent with a refused request is not echoed.
+  - **T2** `e2e/nut-98-dev-gate.spec.ts`, "without credentials": also asserts that `x-request-id` matches
+    `^[A-Za-z0-9:_-]{8,128}$`. The title gains "a request ID".
+  - **T3** `e2e/nut-98-qa-dev-gate.spec.ts`, AC6-15 (the 401-identity check). The none, wrong and garbage answers
+    each carry a well-formed ID, and the three IDs differ. The identity comparison stays on status, body,
+    `WWW-Authenticate` and `Cache-Control`. The ID is the one header that is unique per response by design.
+  - **T5** `src/server/email/create-email-sender.test.ts:177`, **T6** `tests/integration/email-outbox.test.ts:248` and
+    `:455`, **T7** `tests/integration/qa-nut-98-sender.test.ts:135`. Each asserts exactly one JSON line with
+    `event: "email.preview.recipient_refused"` or `event: "email.outbox.purge_failed"` and `level: "error"`, in place
+    of the old text. The no-address, no-domain, no-subject and no-SQL checks stay.
+- In NUT-116's specs:
+  - **T4** `src/proxy-request-id.test.ts`:
+    - The `it.each` that includes `/dev/fail` pins `APP_ENV=ci` and `DEV_PAGES_KEY=""`. Today it passes only
+      because CI sets `APP_ENV=ci` at workflow level. With no `APP_ENV`, the merged gate fails closed, and the
+      `forwardedId` check would fail.
+    - One new case: a hosted environment with the test key, and `/dev/outbox` with no credentials. It gives 401,
+      a valid ID, and `forwardedId` `null`.
+  - **QA-E1** (`e2e/nut-116-qa-request-id.spec.ts`) is **unchanged**. On the default `ci` server with no key, the
+    gate is off, so `/dev/components` and `/dev/outbox` answer the page with an ID. T2 and T3 cover the gated 401.
+  - **T8**: `tests/acceptance/nut-116/ac3-events.test.ts` `OPS_CATALOGUE` gains the two names, and its title says
+    "seven". The `OPS` set in `e2e/nut-116-qa-server.spec.ts` gains them too.
+  - **T9** The `VALID` fixture in `tests/acceptance/nut-116/ac6-environment.test.ts` and `validEnv` in
+    `tests/scripts/vercel-build-sentry-env.test.ts` use `APP_ENV=preview`. Both gain
+    `DEV_PAGES_KEY: TEST_DEV_PAGES_KEY` (`tests/support/auth-secret.ts`, synthetic). Without it, the "accepted" and
+    `parseEnv` cases fail. The "bad DSN exits 1" case would pass vacuously, because of the missing key.
+  - **T10** `tests/config/auth-events.test.ts`, `catalogueNames`: end the slice at `**Email and health log events`,
+    not at `### 9.4`. This architecture file (v1.0.27 onwards) has the ops table inside that span, so the reader
+    would return 13 + 7 names. This applies **whatever the merge order is**. Fix it in NUT-116 before its merge.
+    Otherwise `master` goes red when docs PR #94 brings this file there.
+  - **T11** QA-E5 in `e2e/nut-116-qa-server.spec.ts` spawns `APP_ENV=ci` with `VERCEL=1` and `VERCEL_ENV=preview`.
+    That is the misconfiguration NUT-98 SEC-02 refuses at boot. Set `VERCEL_ENV: "development"` and keep `VERCEL=1`.
+    The test is about `VERCEL=1` (the v1.0.18 trigger) never making `x-vercel-id` an input, and the server stays on
+    `ci`. This refines §8 "Hosted signal" ("corrects it to `preview`") for this one spawned check. Record it in the
+    Dev Record.
+- In the second PR's merge resolution: **T12** `src/server/config/env.test.ts` gains three cases.
+  - A preview environment with the key and a valid `SENTRY_DSN` parses.
+  - The same with `SENTRY_ENVIRONMENT` set is refused, naming only that variable (S6 first).
+  - `APP_ENV=ci`, `VERCEL=1`, `VERCEL_ENV=preview` with a `SENTRY_DSN` is refused on `APP_ENV` with the
+    `vercel-hosted` note.
+
+*Merge order.* **NUT-98 first, then NUT-116 with D-064 P3.** Reasons:
+- NUT-98 has already merged NUT-223 (`989efa9`). It waits only on P1 and CI.
+- Every conflict above that is not textual is detected by NUT-116's own tests: the source scans, the OPS catalogue,
+  the env fixtures and QA-E5. So the resolution lands in the branch whose checks prove it, and the NUT-116
+  developer owns those tests.
+- NUT-98 then needs no P3 (D-062 unchanged, Jira 15632), and C45 and C42 close earlier.
+
+If NUT-116 is ready first, the same content applies in NUT-98's merge of `master`. NUT-98 then follows P3, and its
+developer edits the NUT-116 tests T4 and T8 to T11 as listed. T10 is in NUT-116 either way. No ADR: the proxy step
+order is cheap to reverse and is fully stated in §8.
+
 **v1.0.27 rulings (NUT-116; PR #125 at `e4a10a6`; GitHub #140; Jira comment 15605).** All are built in NUT-116's
 current fix pass, not in a follow-up. Hard limit: before H6b sets a real `SENTRY_DSN` (Wed 13 Jan).
 - **R1, #140 item 1 = SEC-02 = QLT-05: switch release-health sessions off.** Add the S3 `integrations` key exactly as
@@ -3201,6 +3374,20 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.29 (2026-12-21; C100, D-064 (7); Jira NUT-116, NUT-98; PR #125, PR #138).**
+  - **developer (the second of NUT-98 / NUT-116; recommended NUT-116):** merge `origin/master` (never rebase).
+    Resolve each file as listed in §16 "v1.0.29 ruling", and build the §8 proxy order and T1 to T12. Stop at any
+    `.env.example` conflict.
+  - **developer (NUT-116, before its merge, whatever the order):** T10, the `catalogueNames` end bound.
+  - **reviewer-security, reviewer-quality (D-064 P3 step 3):** the delta review checks five things:
+    - the step order in `proxy.ts`;
+    - the 401's exact header set;
+    - the S6 position in `parseEnv`;
+    - the two new `OPS_EVENTS`;
+    - that no scan or allow-list was widened.
+  - **qa-engineer (P3 step 4):** T2, T3 and QA-E1 belong to the overlap set already named in D-064. No extra spec.
+  - **master:** decide whether C98's email-line part (#145) closes at the second merge, and whether C100 closes when
+    the merged proxy matches §8.
 - **v1.0.27 (2026-12-21; Jira NUT-116, NUT-1; PR #125 at `e4a10a6`; GitHub #140).**
   - **developer (NUT-116 fix pass):** build R1, R3 and R4 above as written in §8 S3, S4, T5, T7, C54 (b) and §9.3, and
     use the `OPS_EVENTS` names of §9.3 for the AC-1 (a) and (b) lines. Do not edit the tripwire beyond the T5 and T7
