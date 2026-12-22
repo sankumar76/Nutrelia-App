@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.32 (2026-12-22: **NUT-226 (STORY-13.03) rulings OQ-5, OQ-8 and OQ-9** (`docs/07-qa/NUT-226-test-cases.md` §16; consistency-report §8.20.1), in the new §9.7 block "NUT-226 rulings". **OQ-5:** the manifest's row counts and latest migration are read in the snapshot that `pg_dump` uses. One `psql` session opens a `REPEATABLE READ READ ONLY` transaction, exports its snapshot, counts inside it, and stays open while `pg_dump --snapshot=<id>` runs. The fallback (count the rows inside the dump) is decided in advance and is used only if Neon refuses the import. **OQ-8:** yes. `backup.sh` refuses a Neon pooled address (`-pooler.` in the value) before it opens any connection, and `restore.sh` refuses one for `--target-url`. Neon's docs require a direct connection for `pg_dump` and `pg_restore`, and the OQ-5 snapshot needs one session. **OQ-9:** option (iii). The `selftest` Postgres service container starts with `TZ: Asia/Kolkata`, so initdb makes that the cluster default. The migrated source database is UTC by rule 1, a newly created second database is not, and the job asserts both before `restore.sh` runs. No third allow-list entry. `TZ` is not a session-zone pattern and does not become one (§5.3 rule 2). One new shared file, `ops/backup/lib.sh`. The AC-1, AC-4, AC-7 and AC-9 wording goes to the product-owner (§16). No ADR. No FR, NFR target, scope or date change) |
-| Previous | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
+| Version | 1.0.33 (2026-12-22: **C109 attempt budget (D-071 (2) Minor; Jira NUT-246)** in §9.2 "Setup-step bound" rules 3, 4 and 5 and acceptance checks 2 and 5. The 130 s attempt bound of v1.0.31 did not fit the 4m04s `master` install (run 51160736873, `e2e (chromium 2/2)`, 22.2 MB at 94.3 kB/s): attempt 2 deleted attempt 1's `.deb` files and started again, so both attempts would fail. Of 55 install steps in 21 CI runs of 21 and 22 Dec, three took over 120 s (172 s, 244 s, 801 s), and all three would fail both attempts, so about 4 new cache keys in 10 would need an infrastructure re-run. **Rule now:** both attempts share one 260 s budget (attempt 1 at most 130 s, attempt 2 the rest); the network-path delete runs once per step, so attempt 2 continues attempt 1's download; the log line adds `limit=<n>`. The 172 s and 244 s installs now pass; only the 801 s one fails (about 1 key in 7). The step `timeout-minutes: 5`, the 20 min job timeout, the cache key and the worst case are unchanged. No ADR, and no FR, NFR target, scope or date change. The NUT-246 AC-2 and AC-5 text and two sub-task descriptions change (§16)) |
+| Previous | 1.0.32 (2026-12-22: **NUT-226 (STORY-13.03) rulings OQ-5, OQ-8 and OQ-9** (`docs/07-qa/NUT-226-test-cases.md` §16; consistency-report §8.20.1), in the new §9.7 block "NUT-226 rulings". **OQ-5:** the manifest's row counts and latest migration are read in the snapshot that `pg_dump` uses. One `psql` session opens a `REPEATABLE READ READ ONLY` transaction, exports its snapshot, counts inside it, and stays open while `pg_dump --snapshot=<id>` runs. The fallback (count the rows inside the dump) is decided in advance and is used only if Neon refuses the import. **OQ-8:** yes. `backup.sh` refuses a Neon pooled address (`-pooler.` in the value) before it opens any connection, and `restore.sh` refuses one for `--target-url`. Neon's docs require a direct connection for `pg_dump` and `pg_restore`, and the OQ-5 snapshot needs one session. **OQ-9:** option (iii). The `selftest` Postgres service container starts with `TZ: Asia/Kolkata`, so initdb makes that the cluster default. The migrated source database is UTC by rule 1, a newly created second database is not, and the job asserts both before `restore.sh` runs. No third allow-list entry. `TZ` is not a session-zone pattern and does not become one (§5.3 rule 2). One new shared file, `ops/backup/lib.sh`. The AC-1, AC-4, AC-7 and AC-9 wording goes to the product-owner (§16). No ADR. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.28 (2026-12-21: NUT-223 / DEF-042 ruling. CI `npm audit --audit-level=high` fails on GHSA-f763-mv98-7rv9 (mysql2 ≤ 3.24.6, high), reached only through `prisma` 7.10.1, which pins `mysql2` **exactly** `3.24.4`. **Fix: a scoped npm override `"prisma": { "mysql2": "3.27.0" }`, no audit exception, no Prisma bump.** No stable Prisma above 7.10.1 exists (8.x is RC only, and npm audit's `prisma@6.19.3` is a major downgrade), so a bump is not available. The override is safe outside Prisma's pin: `mysql2` is loaded only by a lazy `import("mysql2/promise")` in the `prisma` CLI's Studio MySQL executor; `@prisma/client` and `@prisma/adapter-pg` never reference it, and `prisma` is a devDependency. Recorded in §11 next to the `effect` exception, with its removal trigger and verification list; tracked with #13. No FR, NFR target, scope or date change) |
@@ -57,7 +58,7 @@ is a plain `const`" and (2) "`process` is the Node.js global" (v1.0.23); the tes
 The NUT-214 review items (v1.0.24) are answered in §8 T4 (reason labels, the `process` rule's scope and residuals),
 §8 "C54 (b) runtime proof" (the SEC-02 condition for NUT-116 T7) and §10 (the new tripwire files).
 GitHub #88 PRF-02 (CI time budget, RISK-014) is answered in §9.2 "CI time budget"; the enabler it needs is specified there.
-Gate condition C109 (NUT-225 story gate, D-070 (3); GitHub #156, PRF-03) is answered in §9.2 "Setup-step bound" (v1.0.31).
+Gate condition C109 (NUT-225 story gate, D-070 (3); GitHub #156, PRF-03) is answered in §9.2 "Setup-step bound" (v1.0.31; attempt budget amended in v1.0.33 for D-071 (2)).
 Gate conditions C55 and C56 (NUT-19 story gate, D-033) are answered in §6 "Refusal reason" (C55), §8 "Sign-up and
 sign-in surface" rule 2, §5.1 rule 2 and §10 (C56).
 Gate condition C26 (NUT-12 story gate, D-019) is answered in §10 (1, STD-09), §5.3 (2, QLT-07), §11 (3, STD-18) and §9.2 rule 3 (4, QLT-10) and rule 1 (5, SEC-12).
@@ -2373,12 +2374,37 @@ Option (b) is the fallback (see *After C109 lands*). Because it changes the runt
    - "Install Playwright browser": runs only on a browser cache miss
      (`if: steps.playwright-cache.outputs.cache-hit != 'true'`). It runs `npx playwright install "$E2E_BROWSER"`
      without `--with-deps`, under `timeout-minutes: 5`.
-3. **One retry, inside the 5 minutes.** Each step makes at most two attempts, in shell, with no new third-party action.
-   - Each attempt runs under `timeout --kill-after=10s 130s`. Two attempts of 140 s plus clean-up fit inside 300 s, so
-     the retry always gets its turn. The step's `timeout-minutes: 5` stays the hard outer bound.
+3. **One retry, inside the 5 minutes (amended v1.0.33, D-071 (2)).** Each step makes at most two attempts, in shell,
+   with no new third-party action. The two attempts share **one attempt budget of 260 s**, counted from the start of
+   attempt 1 (bash `SECONDS`, set to 0 just before it).
+   - Attempt 1 runs under `timeout --kill-after=10s 130s`.
+   - Attempt 2 runs under `timeout --kill-after=10s "$((260 - SECONDS))s"`: the rest of the budget. That is about
+     115 to 125 s after an attempt 1 that used its full 130 s, and up to about 255 s after an attempt 1 that failed fast
+     (a bad cache hit, a DNS or `apt-get update` error). If less than 30 s is left, attempt 2 does not start and the
+     step fails with `result=fail`.
+   - 260 s plus the 10 s kill plus the copy and the marker fit inside 300 s. The step's `timeout-minutes: 5` stays the
+     hard outer bound.
    - Before attempt 2, no `apt-get` or `dpkg` process from attempt 1 is left running, and `sudo dpkg --configure -a`
-     repairs an interrupted install.
+     repairs an interrupted install. Attempt 2 **continues** attempt 1's download; it does not start again (rule 4,
+     network path).
    - This is a setup retry. It is not the Playwright `retries` setting, and it does not use the D-023 (1) re-run.
+   - **Why the budget is shared (v1.0.33).** With 130 s per attempt and attempt 2 starting from zero, as v1.0.31 read,
+     a miss failed whenever one attempt could not finish the whole download. The 4m04s install on `master` (run
+     51160736873, `e2e (chromium 2/2)`) downloaded 22.2 MB in 3m55s (94.3 kB/s). Under v1.0.31 both attempts fail on
+     it. In 21 CI runs of 21 and 22 Dec 2026 (the last 25, less 4 cancelled), 55 "Install Playwright browsers" steps all took the network path (there is no package
+     cache yet): median 16 s, 90th percentile 31 s, and three over 120 s, all Chromium: 172 s (137 kB/s, run
+     51117635824), 244 s (94.3 kB/s, run 51160736873) and 801 s (29.3 kB/s, run 51124160365). Under v1.0.31 all three
+     fail both attempts. That is about 1 network-path job in 18, and with 9 such jobs on a new key, about 4 new keys in
+     10 would need an infrastructure re-run. With the shared budget, about 245 s of the 260 s is download time, after
+     two `apt-get update` runs of about 4 s each, the install of about 4 s and the clean-up. The 172 s and 244 s
+     installs pass, the 244 s one with about 10 s to spare. Only the 801 s install fails (about 1 job in 55, so about
+     1 new key in 7 needs a re-run), and no bound under 5 min can pass it: that is what the package cache is for. The
+     sample is small (two days); QA's fallback-trigger count (*After C109 lands*) watches the real rate.
+   - **Lowest mirror rate a miss passes at** (download size from the run 51160736873 logs ÷ 245 s): Chromium 22.2 MB,
+     about 91 kB/s; Firefox 54.7 MB, about 225 kB/s; WebKit 140 MB, about 570 kB/s. On that run the three engines
+     fetched at 12.4 MB/s, 3.0 MB/s and 2.7 MB/s. A slower route fails both attempts, and (*After C109 lands*) the job
+     gets its one infrastructure re-run. That re-run normally takes the hit path, because another shard of the same
+     engine that passed has saved the key (the key has no shard).
 4. **No per-job `apt-get` download.**
    - A second `actions/cache` step, at the SHA already pinned, holds a package directory (for example
      `~/.cache/playwright-debs`).
@@ -2390,16 +2416,21 @@ Option (b) is the fallback (see *After C109 lands*). Because it changes the runt
      new runner image or Playwright version misses once and is then cached again.
    - **Hit path** (cache hit and a `.complete` marker present): attempt 1 runs `sudo dpkg -i <dir>/*.deb`, with no
      `apt-get update` and no network. If it fails, attempt 2 takes the network path.
-   - **Network path** (a miss, or a failed hit): first delete `/var/cache/apt/archives/*.deb` and set
-     `APT::Keep-Downloaded-Packages "true";` in a file under `/etc/apt/apt.conf.d/`. Then run
-     `npx playwright install-deps "$E2E_BROWSER"`; Playwright keeps its own package list, and we never copy it. Then
-     copy the downloaded `.deb` files to the package directory and write `.complete` last. If nothing was downloaded,
-     the marker alone is cached and the hit path does nothing.
+   - **Network path** (a miss, or a failed hit): **once per step, before the first network attempt** (v1.0.33), delete
+     `/var/cache/apt/archives/*.deb` and set `APT::Keep-Downloaded-Packages "true";` in a file under
+     `/etc/apt/apt.conf.d/`. Each network attempt then runs `npx playwright install-deps "$E2E_BROWSER"`; Playwright
+     keeps its own package list, and we never copy it. **A second network attempt does not delete anything:** apt
+     skips the `.deb` files attempt 1 finished and goes on with the partial file under
+     `/var/cache/apt/archives/partial/`, so the two attempts add up to one download. After the attempt that succeeds,
+     copy every `.deb` file in `/var/cache/apt/archives/` to the package directory and write `.complete` last. If
+     nothing was downloaded, the marker alone is cached and the hit path does nothing.
    - The cache is saved only by a successful job (the default `actions/cache` post step), so a failed install never
      becomes a hit. Shards of one engine that miss at the same time each download once; the first save wins, which is
      harmless.
 5. **One log line per attempt:**
-   `playwright-setup step=<packages|browser> path=<cache|network> attempt=<1|2> seconds=<n> result=<ok|fail>`.
+   `playwright-setup step=<packages|browser> path=<cache|network> attempt=<1|2> limit=<n> seconds=<n> result=<ok|fail>`.
+   `limit` is the attempt's `timeout` bound in seconds (130 for attempt 1, the rest of the 260 s budget for attempt 2;
+   v1.0.33).
    reviewer-performance and QA read the setup time per job from it ("Who checks" above).
 6. **Worst case** is 2 × 5 min of setup, plus about 1m15s of fixed overhead, plus today's largest test step of about
    5–6 min: about 17 min, under the 20 min kill. A normal hit path takes seconds.
@@ -2434,14 +2465,16 @@ job holds no real secret (throwaway values only), and `permissions: contents: re
    no `restore-keys` on the package cache. The only new `uses:` is a second `actions/cache` at the SHA already pinned.
    `permissions` and the triggers are unchanged.
 2. **Shape tests.** `tests/e2e-harness/ci-browsers.test.ts` (or a sibling in `tests/e2e-harness/`) asserts check 1, the
-   per-attempt `timeout --kill-after=10s 130s` and the package-cache key without a shard. It passes in `npm test`.
+   attempt bounds (attempt 1 `timeout --kill-after=10s 130s`, attempt 2 bounded by the rest of the 260 s budget, v1.0.33),
+   that the `/var/cache/apt/archives/*.deb` delete runs once before the attempts and not inside the retry, and the
+   package-cache key without a shard. It passes in `npm test`.
 3. **Miss path.** The PR's first run shows `path=network` on both Chromium jobs. Each setup step takes 5 min or less,
    and the package cache is saved.
 4. **Hit path.** A re-run of that PR run, or the next push on the PR, shows `path=cache attempt=1 result=ok` on both
    jobs. The step log has no `apt-get update`, `Get:` or `Fetched` line, and the step takes 60 s or less.
 5. **Retry path.** One run on a temporary commit that makes attempt 1 fail (for example `false` in place of its
-   command) shows attempt 2 running and the job green. The commit is reverted before review, and both run links go in
-   the PR's Dev Record.
+   command) shows attempt 2 running and the job green. Attempt 2's log line shows a `limit` above 130, because
+   attempt 1 failed fast (v1.0.33). The commit is reverted before review, and both run links go in the PR's Dev Record.
 6. **After merge (closes C109; does not block the merge).**
    - The first `master` push run is green in all 9 e2e jobs, with every setup step at 5 min or less. The network path is
      expected there, because `master` cannot read PR caches.
@@ -3597,6 +3630,22 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.33 (2026-12-22; C109, D-071 (2) Minor; Jira NUT-246; GitHub #156).** The 130 s bound is amended, not
+  confirmed: see §9.2 "Setup-step bound" rule 3, "Why the budget is shared".
+  - **product-owner / scrum-master (NUT-246; no re-point, it stays at 1 point):** in AC-2, replace "the per-attempt
+    `timeout --kill-after=10s 130s`" with "the attempt bounds (attempt 1 `timeout --kill-after=10s 130s`, attempt 2
+    bounded by the rest of a 260 s budget shared by both attempts), that the `/var/cache/apt/archives/*.deb` delete
+    runs once before the attempts and not inside the retry". In AC-5, add after "the job is green": "; attempt 2's log
+    line shows a `limit` above 130". In the Dev Context, re-quote rules 3, 4 (network path) and 5 from §9.2 v1.0.33.
+    NUT-248 summary: replace "two attempts of 130s" with "two attempts in one 260 s budget (attempt 1 at most 130 s)".
+    NUT-248 description: replace "`timeout --kill-after=10s 130s` per attempt" with "attempt 1
+    `timeout --kill-after=10s 130s`, attempt 2 the rest of the 260 s budget; the archive delete once per step, so
+    attempt 2 continues the download". NUT-250 description: replace "per-attempt `timeout --kill-after=10s 130s`" with
+    the AC-2 wording above.
+  - **developer (NUT-246):** build rules 3 to 5 as amended. Do not raise `timeout-minutes: 5` or the job timeout.
+  - **reviewer-performance (NUT-246 gate):** read `limit` and `seconds` from the log lines. The two attempts of one
+    step add up to 270 s or less.
+  - **master:** for the record, D-071 (2)'s Minor item is answered here. The D-071 (3) re-run count is unchanged.
 - **v1.0.32 (2026-12-22; Jira NUT-226; QA OQ-5, OQ-8, OQ-9; consistency-report §8.20.1; GitHub #106).** The rulings are
   in §9.7 "NUT-226 rulings". Four ACs change in wording. No AC is added, and the count stays at 9.
   - **product-owner (Jira AC text; please replace as written):**
