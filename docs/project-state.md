@@ -279,6 +279,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | master | NUT-116 story gate: CONDITIONAL GO, D-064 (bdd3cc4; Jira 15631, NUT-98 addendum 15632). P1: user confirms SENTRY_DSN= is blank in .env.example (asked together with NUT-98 P1). P2: merge master (NUT-223), CI green. P3 for the second merge of NUT-98/NUT-116: architect C100 ruling, reviewer delta read, QA overlap run FF+WK with no retries, re-gate. New conditions C100–C103 and #148. DEF-043 deferred (C101). Architect C100 and NUT-116 P2 developer started. | NUT-116, NUT-98 |
 | 2026-12-21 | qa-engineer | NUT-116 QA ACCEPT, conditional (083b037, docs only; Jira 15630). Chromium CI 1455/0 failed; clean local FF 1238/0; clean local WK 1205/2 failed (NUT-17 AC2-07, NUT-14 AC3-12 races = DEF-043 Sev-4, NUT-224 / #147, deferral recommended). Earlier contaminated runs voided. Mutation testing not done (denial). Story gate requested from master. | NUT-116 |
 | 2026-12-21 | developer | NUT-98 P2 met: master (NUT-223 0ef617f only, plus its QA report) merged into #138, head 989efa9. CI 50949835655 green in all 4 jobs. No re-gate needed (D-062 P2). NUT-98 merge now waits only on P1 (user .env.example confirmation). | NUT-98 |
 | 2026-12-21 | qa-engineer | NUT-223 Done (M5; Jira 15629). DEF-042 is the Bug itself and has no GitHub mirror. | NUT-223 |
