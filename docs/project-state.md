@@ -22,9 +22,15 @@
 | Overall health     | 🔴 Red — schedule re-planned to ~4 Mar at the measured ~1.0 stories/day (0.9 would give ~16 Mar); RISK-001 🔴; RISK-023 low memory and single test lock 🔴 |
 | Last updated       | 2026-12-21 by orchestrator (resume 03:00; D-053 decision option A; release plan v0.8) |
 
-## ▶ Resume point (updated 2026-12-21 14:25 — RUNNING under coordinator LOW-MEMORY WARN of 14:15 (slow-down, not a pause); current state in bullet (16))
+## ▶ Resume point (updated 2026-12-21 21:31 — RUNNING under coordinator LOW-MEMORY WARN of 14:15 (slow-down, not a pause); current state in bullet (17))
 
-- **Update 21 Dec (16), 14:25 — RUNNING, slow-down (WARN 14:15: no new agents, 1 worker, at most 1 queued waiter).**
+- **Update 21 Dec (17), 21:31 — RUNNING, slow-down (WARN 14:15; coordinator allows at most 2 light agents and one locked run).**
+  - **NUT-223 (DEF-042):** Done. #146 squash 0ef617f (D-063); master run 50946859646 green in all 11 jobs; npm audit 0. Every checkout needs `npm ci` after pulling master.
+  - **NUT-98 (PR #138, wt-s2-dev8):** CONDITIONAL GO D-062. P2 met: head 989efa9, CI 50949835655 green. Waiting only on **P1** (user confirms .env.example has no real value: DEV_PAGES_KEY= and SENTRY_DSN= blank; the coordinator is asking). If NUT-116 merges first, P3 applies to NUT-98.
+  - **NUT-116 (PR #125, wt-s2-dev7):** CONDITIONAL GO D-064 (bdd3cc4). P1 is the same user question. The P2 developer (a8bb4ce5abc445c45) is merging master and re-running CI. P3 applies to whichever of NUT-98 and NUT-116 merges second: the architect C100 ruling (a25d24a0a12004c96, running), a security and quality read of the merge delta, a QA overlap run on FF+WK with no retries, green CI, then a short re-gate. C101 DEF-043 (NUT-224/#147) before the S2 package; C102 cold start at H6b; C103 #148.
+  - **C47:** the tick requirements were sent to the coordinator for the user. C67 is fully met (DEV_PAGES_KEY is set in Vercel Preview).
+  - **Open:** QA C87/C90 before the NUT-118 gate; SM re-forecast Wed 23 Dec (NUT-219, NUT-220); docs PR #94 must merge before the S2 review package (STD-01, SEC-I2 wording); S2 package NUT-148, then the CR stop. Housekeeping: drop DBs nutrelia_e2e_qa98, qa116 and qa107; scratch logs; `.claude/tmp/rp15.js`.
+- **Update 21 Dec (16), 14:25 — superseded by (17).**
   - **NUT-98 (PR #138, wt-s2-dev8):**
     - Round 2 is clear: all 4 reviews have 0 B/C/M (consolidated 6c6eba4).
     - The QA head is b8dba23 (test-only on top of f5cf36b), and CI is green.
