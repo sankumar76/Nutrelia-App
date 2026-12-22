@@ -279,6 +279,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | reviewer-quality | NUT-223: APPROVE WITH COMMENTS (3e02447; 0 B/C/M, 2 Minor). QLT-01: the Dev Record lacks the CI job results. QLT-02: no automated guard for the override removal trigger (can defer to #13). The 3.25–3.27 breaking changes do not reach the app. Developer hand-off COMPLETE (Jira 15623, In Review). Standards and performance reviews running. | NUT-223 |
 | 2026-12-21 | orchestrator | NUT-223 G5 PASS at 3517626: CI green in all 4 jobs (npm audit clean); local npm ci, audit, prisma validate/generate/db:drift OK. CI is the build and test evidence (lock held by NUT-116 QA); master to record. | NUT-223 |
 | 2026-12-21 | reviewer-security | NUT-223 PR #146: APPROVE (03fa445; 0 B/C/M/m, 3 Info). Lockfile diff minimal; all URLs point at registry.npmjs.org; npm audit 0; signatures verified for 1063 packages; mysql2 3.27.0 has SLSA provenance and no install scripts. SEC-I2 (architect): the §11 wording on npm ls paths. Quality review started. | NUT-223 |
 | 2026-12-21 | developer | NUT-223 PR #146 open at 3517626. npm ci clean; npm audit 0 vulns; prisma validate, generate and db:drift OK; the lockfile diff is only mysql2 3.24.4 to 3.27.0 plus removal of named-placeholders; better-auth optional peer satisfied. CI security green; quality job running. No locked runs; CI is the evidence. Security review started. | NUT-223 |
