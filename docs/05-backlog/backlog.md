@@ -42,3 +42,36 @@ S1 = 9 stories, 43 points, goal: a tester registers (18+ only) and logs in on th
 
 ## Open dependencies on others
 See `consistency-report.md` §2: no Blocker or Major item is open. Open Minor items: F-05, F-06, F-07, F-08, F-09, F-14 (owners named there).
+
+## Sprint 1 result (closed 2026-12-15)
+9 of 9 stories, 43 points, all Customer-accepted (CR APPROVED, D-037). Fix-forwards NUT-111, NUT-112, NUT-113 outside the 9. See `c8-reforecast.md` for velocity.
+
+## Sprint 2 (planned 2026-12-15, Draft until PO DoR validation; plan: `sprint-02-plan.md`)
+Goal: a tester can register with consent and the health disclaimer, verify the email, reset a password and be protected by login and sign-up throttles, on a preview holding test data only. 10 stories, 41 points, two developer lanes.
+
+| Rank | Story | Jira | Pts | Lane |
+|------|-------|------|-----|------|
+| 0 | STORY-01.11 CI e2e sharding (PRF-02), enabler (architecture v1.0.13 section 9.2) | NUT-114 | 1 | B |
+| 1 | STORY-02.05 Login lockout and sign-up throttle | NUT-97 | 8 | A |
+| 2 | STORY-02.12 Required-field convention R-1 (+ NUT-108) | NUT-107 | 2 | B |
+| 3 | STORY-01.10 Field text 16 px below 768 px (Q29 = A) | NUT-115 | 2 | B |
+| 4 | STORY-02.11 Preview outbox hardening | NUT-98 | 8 | A |
+| 5 | STORY-01.08 Observability | NUT-116 | 5 | B |
+| 6 | STORY-02.03 Email verification | NUT-117 | 5 | A |
+| 7 | STORY-02.07 Consent notice and privacy page draft | NUT-119 | 5 | B |
+| 8 | STORY-03.02 Health disclaimer at sign-up | NUT-120 | 2 | B |
+| 9 | STORY-02.04 Forgot and reset password | NUT-118 | 3 | B |
+
+Written in full (first wave): 01.11, NUT-97, NUT-98, NUT-107/108, 01.10. The rest are one-line Jira stories, written in full when their blockers clear (02.03 after C41, Thu 17 Dec).
+
+## Moved to Sprint 3 (S2 candidates that no longer fit; schedule effect in `c8-reforecast.md`)
+| Story | Reason | Pts |
+|-------|--------|-----|
+| STORY-06.01 (NUT-121) Diary page with four empty meal cards | Displaced by 01.11 (PO rule); carries C31, #35, #79, C32, C37 | 3 |
+| STORY-02.06 Reserved User IDs (AUTH-12) | Small; may join 02.07 style work if room | 1 |
+| STORY-01.07 `toTitleCase()` | Needed only when a story saves names | 1 |
+| STORY-03.03 BMI function (PROF-01) | Needed with onboarding (S3) | 2 |
+| STORY-03.04 Constants summary for the dietitian | Depends on 03.06 (S3); H5 target 15 Jan holds | 2 |
+| STORY-06.02 Meal subtotals | Follows 06.01 | 1 |
+
+Sprint 3 now holds its own 10 plus these 6: the S3 plan must be re-cut after the C8 decision (Thu 17 Dec).

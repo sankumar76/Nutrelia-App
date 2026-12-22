@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.1 (Draft) |
+| Version | 0.5 (Draft). 0.5: FR count 59 in v1.0 (D-011); dietitian validation date per D-068 (OQ-02). 0.4: plan facts aligned to release plan v1.0 (S1 to S10, release-plan version, dietitian date H5 per D-068); no other change. 0.3: release date updated to about Thu 25 Mar 2027 (Sun 28 Mar at the latest) per D-068; no other change. 0.2: release date updated to Fri 19 Feb 2027 per D-049 |
 | Author | business-analyst |
 | Date | 2026-12-03 |
 | Status | In Review (input to lean G2 = G1 + G2) |
@@ -27,7 +27,7 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 | | | Local food search latency / diary page load on 4G | < 300 ms / < 2 s (R, NFR-01) | v1 release |
 | | | Time to log a meal | ≤ 20 s (D-006), measured in the sprint-review walkthrough | v1.0 release |
 | GOAL-02 | Personalised, editable targets | Targets shown for confirmation at end of onboarding; new user registers to seeing targets | ≤ 2 min (R, §14); targets match reference calculations from the config for 100% of test profiles (proposed) | v1 release |
-| GOAL-03 | Clean, de-duplicated food DB | **v1.0:** INDB and IFCT 2017 loaded as read-only reference data and searchable (FDB-08); public DB has no user or admin writes, so no duplicates can arise (FDB-05/06 deferred) | 100% of loaded INDB/IFCT rows searchable; 0 duplicate public-DB writes possible (R, D-004) | v1.0 release (G8-ready Tue 2027-01-19) |
+| GOAL-03 | Clean, de-duplicated food DB | **v1.0:** INDB and IFCT 2017 loaded as read-only reference data and searchable (FDB-08); public DB has no user or admin writes, so no duplicates can arise (FDB-05/06 deferred) | 100% of loaded INDB/IFCT rows searchable; 0 duplicate public-DB writes possible (R, D-004) | v1.0 release (G8-ready about Thu 2027-03-25, Sun 2027-03-28 at the latest, per D-068; was Fri 2027-02-19, D-049) |
 | | | **v1.1:** duplicate-free public DB enforced on every write (FDB-05/06, 0 duplicates by normalised name + brand); 194-food MFP seed (FDB-07); MFP parser meets §5.1 rules on synthetic or anonymised fixtures with each day validated against its TOTALS row (IMP-01..06); admin console and audit log | 0 duplicates; seed yields 194 distinct foods (R) | v1.1 (not scheduled) |
 | GOAL-04 | Activity and net calories | **v1.0:** diary Remaining = goal − food; Exercise shown as 0 (LOG-UI-07 without ACT) | Exact on test cases (R) | v1.0 release |
 | | | **v1.1:** calories burned = MET × kg × h, override, feeds net calories and Remaining = goal + exercise − food (ACT-01..03) | Exact on test cases (R) | v1.1 (not scheduled) |
@@ -36,7 +36,7 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 
 | GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1.0 release |
 
-D-004 re-plan: v1.0 is G8-ready on Tue 19 Jan 2027 (D-011) in 8 sprints (58 FRs in v1.0, the rest in v1.1), per [release-plan](../02-product/release-plan.md) v0.3. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
+D-004 re-plan: v1.0 is G8-ready about Thu 25 Mar 2027, Sun 28 Mar at the latest (per D-068, full scope, option B; was Fri 19 Feb 2027, D-049) in S1 to S10 (59 FRs in v1.0, the rest in v1.1), per [release plan](../02-product/release-plan.md) v1.0. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
 
 D-009: v1.0 success is delivery quality only. No adoption targets and no usage analytics.
 
@@ -105,7 +105,7 @@ Roles and permissions: [REQUIREMENTS §2.4](../../REQUIREMENTS.md). Full stakeho
 | Risk | P | I | Mitigation |
 |------|---|---|------------|
 | Health data breach or misuse (sensitive; share default ON) | M | H | NFR-03/04, row-level authorisation, security review every story |
-| Wrong or unsafe targets (vulnerable users, unvalidated constants) | M | H | BR-002, disclaimer, BR-014 (D-007); dietitian validates constants before 2027-01-15 (D-008) |
+| Wrong or unsafe targets (vulnerable users, unvalidated constants) | M | H | BR-002, disclaimer, BR-014 (D-007); dietitian validates constants by the H5 target Fri 26 Feb 2027, and never after Tue 9 Mar (D-068) (D-008) |
 | External data licence/attribution breach (OFF, USDA, INDB, IFCT) | M | M | Check and record INDB/IFCT terms before launch (D-010); source badges already required |
 | Free-tier cold starts hurt NFR-01 | M | M | Test against NFR-01 on Neon; paid tier if needed |
 | MFP import parsing fragility (layout varies by user column choice) | M | M | Spec-driven parser, fixtures, preview before save |
@@ -155,9 +155,9 @@ All five questions were answered by Santhosh on 2026-12-03. Decisions are record
 | ID | Question | Decision | Follow-up owner / date |
 |----|----------|----------|------------------------|
 | OQ-01 | Metric targets | **Closed, D-006:** ≥ 95% of typed meals parsed correctly; ≤ 20 s to log a meal (GOAL-01) | none |
-| OQ-02 | Pregnancy/breastfeeding or very low BMI; who validates constants | **Closed, D-007:** "Lose" blocked, maintenance targets, advice banner (see BR-014). **D-008:** a dietitian arranged by Santhosh validates the target constants before 2027-01-15; the team prepares a one-page constants summary | Santhosh: dietitian booked, by 2027-01-15 |
+| OQ-02 | Pregnancy/breastfeeding or very low BMI; who validates constants | **Closed, D-007:** "Lose" blocked, maintenance targets, advice banner (see BR-014). **D-008:** a dietitian arranged by Santhosh validates the target constants before Fri 26 Feb 2027 (the H5 target, never later than Tue 9 Mar 2027, a G8 condition; D-068); the team prepares a one-page constants summary | Santhosh: dietitian booked, by Fri 26 Feb 2027 (H5; latest Tue 9 Mar 2027) |
 | OQ-03 | Adoption targets; GOAL-06 and WAT mapping | **Closed, D-009:** v1.0 success = delivery quality only; no adoption targets or usage analytics | none |
-| OQ-04 | Hosting and data licences | **Closed, D-010:** v1.0 is personal, non-commercial and invite-only, so Vercel Hobby is acceptable. INDB/IFCT licence terms are checked and recorded before launch | Team records terms before G8 (Tue 2027-01-19, D-011) |
+| OQ-04 | Hosting and data licences | **Closed, D-010:** v1.0 is personal, non-commercial and invite-only, so Vercel Hobby is acceptable. INDB/IFCT licence terms are checked and recorded before launch | Team records terms before G8 (about Thu 2027-03-25, per D-068; was Fri 2027-02-19, D-049) |
 | OQ-05 | Legal review of consent notice and privacy policy | **Closed, D-010:** team drafts consent notice and privacy policy; legal review required before any public launch. Export and deletion stay in v1.0 | Santhosh: legal review before any public launch |
 
 ## 10. Glossary
