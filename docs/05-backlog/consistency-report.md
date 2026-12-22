@@ -851,3 +851,26 @@ D-071 (1) says every item in the sprint counts at its points, no item is exempt,
 |-------|-----------------|----------|
 | scrum-master | `sprint-03-plan.md` row 4 (NUT-116): units column 1 to **0.75**. Line 13: row list "NUT-116 1" to "NUT-116 0.75"; **8.75 units** to **8.5 units**; "1.25 of room today, 1.5 once NUT-224 is out" to "**1.5 of room today, 1.75 once NUT-224 is out**"; "After it leaves: 8.5 units" to "**8.25 units**". Line 43 (load): same totals, **room 1.5 (1.75 after NUT-224)**. Line 45: delete the sentence "NUT-116 is counted at 1 although Jira holds 3 points (0.75) ... flagged for the product-owner" and replace with "NUT-116 counts at its 3 points, 0.75 (PO ruling, consistency-report 8.20.9)". The Diary-start sizing line "0.5 to 1.25 as planned" stays; the ceiling may rise to 1.5. | Minor |
 | scrum-master | When #150 merges, remove NUT-224 from the count and the room goes to 1.75 (D-071 (1)(a)); point NUT-224 at 1 if you want it to count at a figure other than the default | Minor |
+
+### 8.20.10 NUT-246 re-confirmed after architecture v1.0.33 (product-owner, 2026-12-22)
+
+Inputs: architecture v1.0.33 (8074071), section 9.2 "Setup-step bound" rules 3, 4 and 5, section 16 v1.0.33; Jira NUT-246 comments 15727, 15728. Amends 8.20.4.
+
+The architect amended the C109 attempt bound (D-071 (2) Minor): both attempts share one 260 s budget (attempt 1 at most 130 s, attempt 2 the rest), the archive delete runs once per step, and the log line gains `limit`. No re-point, no AC added; the count stays at 6.
+
+| Change in the Jira description | Source |
+|--------------------------------|--------|
+| AC-2: "the per-attempt `timeout --kill-after=10s 130s`" replaced by the attempt bounds, the 260 s shared budget, and "the delete runs once before the attempts and not inside the retry" (exact §16 text) | v1.0.33 |
+| AC-5: appended "attempt 2's log line shows a `limit` above 130" | v1.0.33 |
+| Dev Context: rules 3, 4 (network path) and 5 re-quoted from §9.2 v1.0.33; Source, Why, Decision lines, Testing Notes (new edge cases, `limit`, 270 s) and Risks (mirror slower than about 91 kB/s) updated | v1.0.33 |
+| Sub-tasks line in the description: T2 wording aligned to the architect's NUT-248 summary. The NUT-248 and NUT-250 issues themselves are the scrum-master's and were not touched | v1.0.33 |
+
+AC-1, AC-3, AC-4 and AC-6 and the other rules are unchanged.
+
+**DoR re-check.** Business clarity and trace: yes (adds D-071 (2)). ACs: 6, 3 to 10; the two edited checks stay testable (AC-2 by shape test, AC-5 by a run log value). The negative path is still AC-5. NFR: setup-step time bound, 5 min step, 20 min job. Technical: yes, no open question; no dependency. UX: n/a. Sizing: 1 point (0.25) holds, as the architect states; the change swaps constants and adds one shape-test assertion. Cap unchanged.
+
+**Verdict: READY (re-confirmed) at 1 point.** The "Done waits for T7" rule from 8.20.4 stands.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | NUT-248 summary and description and NUT-250 description to the §16 v1.0.33 wording (in progress). Check that the Sub-tasks line in the NUT-246 description still matches the final NUT-248 summary | Minor |
