@@ -52,7 +52,8 @@ DoR check requested for the S3 wave. Stories on file or in Jira: NUT-98, 116, 11
 ## Gaps and assumptions
 
 - NUT-171 is now 2 pts with sub-tasks NUT-232 to NUT-235; NUT-219 has sub-tasks NUT-236 to NUT-245 (T9 is the ux-expert's doc fix, AC-9). The Jira points field is filled on NUT-98, 116, 117, 118, 119, 120, 153 and 171 (8, 3, 5, 4, 5, 2, 2, 2).
-- NUT-224 keeps priority High with severity Sev-4: High reflects the C101 deadline (fix before the S2 package), not severity. The product-owner may align it.
+- NUT-224 keeps priority High, with severity Sev-4, **until C101 closes** (High reflects the C101 deadline, not severity; PO ruling, consistency-report 8.19.7). **At the Sat 2 Jan check, if it is still open, the scrum-master lowers it to Low.**
+- **Ready For Dev (22 Dec):** NUT-226 (STORY-13.03), NUT-171, NUT-219 and NUT-215 are transitioned after the PO's READY (8.19.7); their Jira descriptions no longer say Draft. **NUT-219 stays order-gated: it does not start until NUT-118 is on `master`**, whatever its Ready status.
 - Jira velocity: sprint 72 shows NUT-98 as an S3 item and sprint 71 as incomplete; do not read the Jira velocity chart as S3 velocity (consistency-report 8.19.4). Noted for the Sat 2 Jan check.
 - Points for NUT-219 (5) and NUT-220 (3) are the product-owner's figures (`consistency-report.md` 8.18.1).
 - Moving NUT-98 and the S2 carry-over items into Jira sprint 72 before sprint 71 closes means they leave sprint 71; the S2 numbers in the 23 Dec 18:00 addendum come from the Done list, not from the Jira sprint report.
