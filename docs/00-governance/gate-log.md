@@ -2353,3 +2353,45 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 3. **If the order flips** (NUT-116 is ready first), the same resolution moves to NUT-98. D-064 (7) and the NUT-98 addendum (Jira 15632) apply, and T10 still lands with NUT-116.
 
 **Risks:** none new. RISK-023: P3's overlap run is one more locked Firefox and WebKit run, to schedule after the NUT-98 merge.
+
+---
+## Governance record (no gate) — Sprint 2 end re-forecast, RISK-001 re-escalation, DEF-044, #94 and lock order — 2026-12-22
+
+- **Recorded by:** master. **Decisions:** D-066 (re-forecast reading, re-escalation, NUT-98 close terms, STORY-13.03, product-manager authority, product-owner rulings recorded) and D-067 (DEF-044 severity and fix terms, #94 M1 terms, lock order). These are not gate decisions. The date and scope question in D-066 (3) is **pending with Santhosh**.
+- **Evidence read first-hand:**
+  - `docs/05-backlog/sprint-02-reforecast.md` (72eb099)
+  - `docs/05-backlog/consistency-report.md` §8.18 (c53630d)
+  - `docs/07-qa/defects/DEF-044-…md` (a32a366)
+  - `c8-reforecast.md` line 15 and the `sprint-02-plan.md` midpoint section (source of the 1.0 rate)
+  - release plan v0.8 §4
+  - `ci.yml` triggers on `master`
+  - `gh pr view 94`
+  - NUT-1 15639, 15652 and 15657
+
+  Dates and P × I were re-checked by Node script. A script found that the "measured 1.0 per calendar day" in D-055 was a rate per effective day; D-066 (2) records the correction.
+
+| Check | Result | Evidence |
+|---|---|---|
+| RISK-001 / D-055 (4) trigger | ❌ met (5 counts) | Projection Sat 6 to Sun 7 Mar after Thu 4 Mar; buffer 1 to 2 days; raw rate 0.76 to 0.81 per calendar day; pause on 22 Dec; +2.75 stories of new load |
+| Re-escalation to Santhosh | ✅ sent | D-066 (3), options A to D; master recommends A with D1 plus an agreed switch at the Sat 2 Jan re-forecast |
+| NUT-98 Done | ❌ not Done | DEF-044 open (Sev-2, M4); D-066 (5) and D-067 (2) |
+| STORY-13.03 first on Fri 1 Jan | ✅ confirmed | D-066 (6). Exception: a red-`master` fix goes first |
+| Product-manager re-slot | ✅ authorised | D-066 (7). Inside the current target; no new date, cut or human-date change |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C8 (recurring re-forecast) | scrum-master; master | `sprint-02-reforecast.md` | Wed 23 Dec checkpoint run a day early. Trigger met; re-escalated (D-066) | 18:00 Wed 23 Dec addendum; next Sat 2 Jan |
+| C104 (new) | product-manager | `release-plan.md`, `prd.md` | Relabel the rate as a planning rate: 1.0 per calendar day is about 1.2 per working day with no more than about 1 day in 6 lost; raw measured 0.76 to 0.81 (D-066 (2), (7)(d)). Re-slot S3 to S9 with the PO sizing; place NUT-220 in S4 to S8 | In this pass, before the Sat 2 Jan re-forecast |
+| C105 (new) | scrum-master | `c8-reforecast.md` method; each re-forecast | Report the raw calendar rate, the working-day rate and the pause share separately, and project at the raw rate as well as the planning rate (D-066 (8)) | From Sat 2 Jan |
+| C8 (STORY-13.03 slot) | scrum-master; product-owner | S3 plan | First developer slot Fri 1 Jan, Ready during S3 (D-066 (6)) | On `master` by Tue 5 Jan; a miss is escalated at once |
+| DEF-044 / NUT-225 | developer; qa-engineer; four reviewers | `fix/NUT-225-outbox-spec-isolation`, #149 | Test-only fix forward on the D-067 (2) terms (a) to (g) | First lock slot; NUT-98 closes after M4 green |
+| #94 M1 | orchestrator | PR #94 | D-067 (3) (a) to (d) | Before the NUT-225 merge if ready; otherwise after it |
+
+**Risks:** RISK-001 note: stays P5 × I4 = 20 🔴. RISK-023 P4 to P5 → 20 🔴 (a further pause; no lever in place). RISK-018 note (shared-database cause class), unchanged at 9 🟡. RISK-008 unchanged at 9 🟡. No new risk.
+**Follow-ups for other roles:**
+- **product-manager:** C104 and D-066 (7).
+- **scrum-master:** C105; record NUT-219 = 5 and NUT-220 = 3 in the S3 plan; STORY-13.03 slot.
+- **solution-architect:** confirm that H6b does not need NUT-220's fields (D-066 (7)(c)).
+- **qa-engineer:** `follow-up` issue for the `nut-13-dev-outbox` cross-file race (D-067 (2)(c)).
+- **orchestrator:** route D-066 (3) to Santhosh through the coordinator; apply the lock order and the #94 terms; 16:00 Wed 23 Dec package go or no-go with master.
