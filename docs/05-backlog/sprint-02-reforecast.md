@@ -71,3 +71,25 @@ That is about **8.5 to 9.5 stories of overflow and follow-ups in a 10-story spri
 | One more pause (RISK-023); each lost day is about one story | More memory (Santhosh); build lock and memory guard | orchestrator, Santhosh |
 | S3 has about 1 story of room for new work | Overflow first; Diary slice accepts a later start | scrum-master, PM |
 | NUT-116 P3 resolution touches security files (`proxy.ts`, env schema) and may need a second delta pass | Budget 1 day, not half | developer, security |
+
+## 7. Addendum, Wed 23 Dec 2026 18:00 (TEMPLATE, to be filled at 18:00)
+
+Method: C105 (`c8-reforecast.md`). Counts come from the story gate and the Done list, not from the Jira sprint report (open items were moved to sprint 72 on 22 Dec).
+
+| Item | Value |
+|------|-------|
+| Done at 18:00 | <n> of 14 stories, <p> of 48 points (22 Dec: 7 of 14, 19 of 48) |
+| NUT-98 | closed / built and awaiting final check (if QA closes it later it stays a Sprint 2 story and does not enter Sprint 3 points) |
+| NUT-225 (AC6-06 fix) | merged / not merged; `master` push run green / red |
+| NUT-224 (DEF-043, C101) | done / open |
+| Carries to Sprint 3 | <list> |
+| Remaining stories | <73.25, or 72.25 if NUT-98 closed>; change since 22 Dec: <n> |
+| Raw rate 3 to 23 Dec | <stories> / 21 days = <x> |
+| Rate per working day | <y> |
+| Pause share | <pause days> / 21 = <z %> (cite any pause since 22 Dec) |
+| Projection at the raw rate | <date> against target Thu 25 Mar; buffer <days> to Sun 28 Mar |
+| Trigger status | none / <which> (D-068 (4)) |
+| S2 review package | go / no-go decided at 16:00; sent <time> |
+| Notes | |
+
+If NUT-98 closes, S10 shrinks to 2.25 stories (see `sprint-10-split.md`).

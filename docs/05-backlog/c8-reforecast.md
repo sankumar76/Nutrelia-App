@@ -2,6 +2,58 @@
 
 > **DECISION RECORDED 2026-12-16 (D-049): Option B, full scope, G8-ready moves to Fri 19 Feb 2027** (replaces Tue 19 Jan 2027). All 59 FRs stay in v1.0; nothing moves to v1.1; D-011 stands (LOG-20, LOG-15, LOG-UI-09, UI-CAP-02 stay in S9); the ladder L1/L2 and the Option C moves are not taken and stay in reserve (using them is a new Santhosh decision). Planning basis: Tue 16 Feb at 1.25 stories per calendar day plus 3 days of buffer; projected range Sat 6 Feb to Thu 4 Mar. Re-forecasts at the Sprint 2 midpoint (Mon 21 Dec) and the Sprint 2 end (Wed 23 Dec) use this method; if either projects later than Fri 19 Feb, master re-escalates at once (D-021). The S6 slot for STORY-13.03 is checked at the midpoint re-forecast. C8 is resolved. The text below is the 2026-12-15 analysis, kept unchanged as the evidence for the decision (authority: `docs/00-governance/decision-log.md` D-049).
 
+# C105 re-forecast method (from Tue 22 Dec 2026; D-066 (8), D-068 (4), C107)
+
+This section replaces the single-rate method for every re-forecast from the Sat 2 Jan check on. The part after it is the Sprint 1 record (15 Dec) and stays as history.
+
+## Method
+
+Each re-forecast reports **three figures separately** and projects with the first:
+
+| Figure | Definition | Baseline (3 to 23 Dec, 21 calendar days) |
+|--------|------------|------------------------------------------|
+| **Raw rate per calendar day** | Stories through the story gate since Thu 3 Dec divided by calendar days since Thu 3 Dec. Pauses count as days. This is the projection basis | 16 to 17 stories / 21 days = **0.76 to 0.81** (S1 0.69; S2 0.88, or 1.0 if NUT-98 closes) |
+| **Rate per working day** | Same stories divided by days when the team ran (calendar days minus pause days) | about **1.2** (S1 1.0 at its effective-day count) |
+| **Pause share** | Pause days divided by calendar days, each pause cited from the ledger or a NUT-1 comment | about **8 of 21, 38 %** (scrum-master arithmetic from sprint dates, not a measured series; RISK-023) |
+
+Projection: remaining stories divided by the raw rate gives calendar days from the checkpoint; add them to the date. Show the planning rate (working-day rate times the expected non-pause share) only as a second line. **Baseline: 0.8 per raw calendar day on 73.25 remaining stories from Thu 24 Dec gives Thu 25 Mar 2027** (Wed 24 Mar on 72.25). Sensitivity, for reading only: 0.78 gives Sat 27 Mar (end of the buffer), 0.76 about Tue 30 Mar.
+
+Also report: remaining load against the previous checkpoint (growth of 1 story or more is a trigger), stories through the gate in the sprint, review loops, and the buffer in days to Sun 28 Mar. Counts follow the story board and the story gate, not Jira sprint membership.
+
+## Checkpoints (release plan v1.0, D-068 (4))
+
+| Date | Kind | What it checks |
+|------|------|----------------|
+| Wed 23 Dec 18:00 | Addendum (S2 close) | Fills section 7 of `sprint-02-reforecast.md` |
+| Sat 2 Jan | **Short check**, not a projection | STORY-13.03 Ready; raw rate, working-day rate and pause share so far (C105); H4 re-check |
+| Tue 5 Jan | Full, S3 end | STORY-13.03 merged; NUT-116 second merge, NUT-153 and C46 status for H6b (Wed 13 Jan) |
+| Sun 17 Jan | Full, S4 end | Constants summary (03.04) and licence record done; H4 on file |
+| Sat 30 Jan | Full, S5 end | Licence record done before S6 (data load, Sun 31 Jan) |
+| Thu 11 Feb | Full, S6 end | |
+| Wed 24 Feb | Full, S7 end | C95 pre-review; H5 re-check (target Fri 26 Feb) |
+| Mon 8 Mar | Full, S8 end | H5 not after the S9 start (Tue 9 Mar) |
+| Sun 21 Mar | Full, S9 end | S10 content and the buffer |
+
+## Triggers (master acts, not the scrum-master)
+
+- **Escalate to Santhosh at once** (D-021): a re-forecast projects G8-ready later than Thu 25 Mar at the raw rate since Thu 3 Dec; or the buffer to Sun 28 Mar falls under 3 days; or remaining load grows by 1 story or more with no date or scope decision.
+- **Pull the date earlier:** two full re-forecasts in a row each project a date at least 7 days earlier, at the last sprint's raw rate, with the 3-day buffer intact. The scrum-master and master then put the earlier date to Santhosh with the product-manager's dates; it does not happen by itself.
+
+## Report template for each full re-forecast
+
+```
+Checkpoint: <date, sprint>. Stories through the gate since 3 Dec: <n> in <d> calendar days.
+Raw rate per calendar day: <x>. Rate per working day: <y>. Pause share: <z %> (<pauses cited>).
+Remaining: <n> stories (previous <m>, change <+/->). Projection at the raw rate: <date>. Buffer to Sun 28 Mar: <days>.
+Planning-rate line (information only): <date>. Trigger status: <none / which>.
+Anchors and human dates: <status>.
+```
+
+---
+
+# Sprint 1 record (15 Dec 2026), history
+
+
 Prepared by the scrum-master on 2026-12-15 on Sprint 1 actuals. **No decision is made here; Santhosh decides** (D-021: no silent date slip, no silent scope cut). Release plan section "Re-forecast checkpoint C8" and D-020 set the method. Repeated at the Sprint 2 midpoint (Mon 21 Dec) and the Sprint 2 end.
 
 ## 1. Sprint 1 actual against plan
