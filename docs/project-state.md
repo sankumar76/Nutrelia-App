@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 18:20 | product-owner; scrum-master; qa-engineer | OQ-11 applied: NUT-226 AC-7 and AC-9 (b) updated (§8.20.12, ce6e4c7); sub-tasks NUT-229, NUT-230 and NUT-254 updated, plus the Sub-tasks line; test cases v0.3 (82b5397), OQ-10 and OQ-11 closed. NUT-226 READY, 3 points. | NUT-226 |
 | 2026-12-22 17:55 | product-owner; solution-architect | OQ-10 ruled, AC-6 is about the secret (§8.20.11, 9c83e1d). OQ-11 ruled in arch v1.0.34 (6a985d0): guard scope widened, second-database precondition is exactly Asia/Kolkata. PO, SM and QA are applying it. | NUT-226 |
 | 2026-12-22 17:40 | qa-engineer | NUT-226 test cases v0.2 (38d7f18) cover the revised AC-1, AC-4, AC-7 and AC-9. OQ-10 (AC-6 wording) goes to the PO and OQ-11 (guard scope, GMT) to the architect; neither blocks. | NUT-226 |
 | 2026-12-22 17:25 | product-owner; scrum-master | NUT-246: AC-2, AC-5 and Dev Context updated to v1.0.33; READY at 1 point, 6 ACs (§8.20.10, 3616606). NUT-248 and NUT-250 updated. S3 plan at 8.25 units, room 1.75 (cc0cf9d). | NUT-246, NUT-1 |
