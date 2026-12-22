@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Story / AC | NUT-15 (STORY-01.07) AC-9, AC-10 specs, seen while running NUT-18 regression. **Scope extended (C61, D-035 ruling 2, 2026-12-15):** `nut-18-login-a11y` (NUT-18) and `nut-19-qa-age-gate` (NUT-19) WebKit 30 s load timeouts |
+| Story / AC | NUT-15 (STORY-01.07) AC-9, AC-10 specs, seen while running NUT-18 regression. **Scope extended (C61, D-035 ruling 2, 2026-12-15):** `nut-18-login-a11y` (NUT-18) and `nut-19-qa-age-gate` (NUT-19) WebKit 30 s load timeouts. **Scope extended again (C110, D-070 (2), 2026-12-22):** 8 Firefox load timeouts in `nut-19-age-gate` and `nut-19-qa-age-gate` (NUT-225 QA run); the re-run-alone rule covers Firefox too |
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test (timing margin of an existing spec; no product defect) |
@@ -29,6 +29,28 @@ Full run (1.2 h, 3 engines) and two re-runs on 2026-12-13: failures in `nut-15-q
 Same family on WebKit with two workers, in a 1.1 h locked run on `f78e81b`: 6 of 1,602 tests failed with `Test timeout of 30000ms exceeded`, all WebKit, all on tests that register or log in (including `nut-18-login-a11y` and two `nut-19-qa-age-gate` cases, which belong to other stories). A second batch of 11 failed 8 with the same message while the machine was slow; re-run alone on one worker, 10 of 11 passed, and the `nut-18` and `nut-19-qa` specs passed in `master` CI on `fa4ef99`. No assertion failed. Those specs were left unchanged. Remedy as below, extended to the axe loop in `nut-18-login-a11y` and the two `nut-19-qa-age-gate` cases (`test.slow()` or split loops).
 
 **Scope (C61, D-035 ruling 2):** this defect now covers four spec families, all test type, all Sev-4: `nut-15-qa-no-sideways-scroll` and `nut-15-qa-banner-cookie` (NUT-15), `nut-18-login-a11y` (NUT-18) and `nut-19-qa-age-gate` (NUT-19). Condition: they pass in the `master` 3-engine CI run and alone on one worker; if the M4 push run on `0879e4b` (run 49478333992) shows the same 30 s timeout twice, D-023 makes it a known failure and D-022 stops further merges. The fix (`test.slow()` or per-path split, assertions unchanged) is due before G8.
+
+### Further evidence, NUT-225 QA run: Firefox, 8 NUT-19 tests (2026-12-22, C110 of D-070)
+**Run:** Firefox, full e2e suite, `E2E_ALL_BROWSERS=true E2E_BROWSER=firefox npx playwright test --retries=0 --workers=2`, locked, head `61b6073` (PR #152, test-only), private database, port 3325, Windows 11. Raw JSON (`qa225-firefox.json`): 1,238 expected, 8 unexpected, 224 skipped, 0 flaky, `config.workers` 2. It was the second engine of a 2 h 17 min chain under the low-memory WARN (free commit memory 8.2 GB at the start, about 5.2 GB at 14:10). Not CI-representative.
+
+**The 8 tests** (all `firefox`, all in specs that import nothing PR #152 changes):
+
+| # | Spec : line | Test | Time | Error |
+|---|-------------|------|------|-------|
+| 1 | `e2e/nut-19-age-gate.spec.ts:188` | AC-2, AC-8 a minor is blocked, politely, with nothing stored > fixing the date and submitting again creates the account | 24.8 s | `expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/)` timed out at 5 s; received the intermediate `http://localhost:3325/diary` |
+| 2 | `e2e/nut-19-qa-age-gate.spec.ts:121` | AC2-01, AC2-03, AC7-03 the block through the real form > the block is the same sentence for a taken email and User ID (AC-6, no enumeration) | 33.5 s | `Test timeout of 30000ms exceeded.` |
+| 3 | `e2e/nut-19-qa-age-gate.spec.ts:461` | AC8-07, X-04 axe, widths and CSP in the three Register states > light at 320 px | 37.9 s | `Test timeout of 30000ms exceeded.` |
+| 4 | same | ... > light at 360 px | 36.6 s | same |
+| 5 | same | ... > light at 1440 px | 35.4 s | same |
+| 6 | same | ... > dark at 320 px | 34.2 s | same |
+| 7 | same | ... > dark at 360 px | 34.8 s | same |
+| 8 | same | ... > dark at 1440 px | 34.4 s | same |
+
+Tests 3 to 8 are titled "axe finds no serious or critical issue, no sideways scroll, no console error or CSP violation". Tests 2 to 8 are bare 30 s timeouts; no assertion failed in them.
+
+**Re-run alone:** `E2E_BROWSER=firefox npx playwright test e2e/nut-19-age-gate.spec.ts e2e/nut-19-qa-age-gate.spec.ts --retries=0 --workers=1`, locked, same head, 2026-12-22 15:11 to 15:13 (`qa225-firefox-rerun.json`): **40 passed, 0 failed, 0 skipped, 0 flaky** in 2.2 min. This includes test 1, which was not a bare timeout (a slow registration on a loaded machine fits).
+
+**Ruling (D-070 (2), master, 2026-12-22):** the D-052 (3) re-run-alone rule now covers **Firefox as well as WebKit**. These 8 are DEF-023 (Sev-4, type test, no product defect), scope now Firefox and WebKit. `nut-19-age-gate` (test 1) is a new spec in the scope; `nut-19-qa-age-gate` was already in scope (C61). The classification covers **local runs only**. In an M4 Firefox job on `master`, any of the 8 falls under D-023 (1): one re-run; a second failure makes it a known failure. The fix is unchanged (`test.slow()` or per-path split, assertions unchanged), due before G8.
 
 ## Suspected Area
 The loop tests have no margin: one test loads 27 pages. Fix: split the loop per path (one test per page and theme) or `test.setTimeout(120_000)` for the two describes; keep the assertions unchanged.
