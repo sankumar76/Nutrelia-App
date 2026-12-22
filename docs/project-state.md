@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 18:50 | qa-engineer | NUT-224 M5: AC2-07 and AC3-12 passed on Firefox and WebKit in 51166787858, with no retries; NUT-224 Done; DEF-043 Verified and Closed (491c739). C101 CLOSED. Note: the DEF-043 file clashes add/add with the NUT-116 branch; keep the wt-status version. | NUT-224 |
 | 2026-12-22 18:35 | orchestrator | #150 M4: master push run 51166787858 on 23556ab green in all 11 jobs. QA is doing M5 (check the target tests per engine; NUT-224 and DEF-043 to Done; C101 closes). | NUT-224 |
 | 2026-12-22 18:20 | product-owner; scrum-master; qa-engineer | OQ-11 applied: NUT-226 AC-7 and AC-9 (b) updated (§8.20.12, ce6e4c7); sub-tasks NUT-229, NUT-230 and NUT-254 updated, plus the Sub-tasks line; test cases v0.3 (82b5397), OQ-10 and OQ-11 closed. NUT-226 READY, 3 points. | NUT-226 |
 | 2026-12-22 17:55 | product-owner; solution-architect | OQ-10 ruled, AC-6 is about the secret (§8.20.11, 9c83e1d). OQ-11 ruled in arch v1.0.34 (6a985d0): guard scope widened, second-database precondition is exactly Asia/Kolkata. PO, SM and QA are applying it. | NUT-226 |
