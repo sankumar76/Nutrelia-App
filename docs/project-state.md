@@ -17,7 +17,7 @@
 | Current phase      | **Sprint 2 ready to start** (G4 CONDITIONAL GO for wave 1, 2026-12-15, D-039); Sprint 1 customer-accepted (D-037) |
 | Last gate passed   | **Sprint 2 G4 — CONDITIONAL GO** (wave 1: NUT-114, NUT-97, NUT-98, NUT-107/108, NUT-115; master 2026-12-15, D-039, C63–C69). Before it: CR Sprint 1 APPROVED (D-037) |
 | Next gate          | Story gates of wave 1 (NUT-114 first). Preconditions: C63 + C66 before NUT-97 In Progress; C65 before NUT-98 In Progress; PR #95 (C54 (a)) before any S2 merge; C41 enabler (C64) before the NUT-97 gate. C8 resolved (D-049) |
-| Release target     | v1.0 G8-ready **about Thu 4 Mar 2027**, buffer to Mon 8 Mar (Santhosh 2026-12-21 on D-053: option A only, full scope, no CI-evidence change; was Fri 19 Feb, D-049). Release plan v0.8 (8f9ebd0): S3 24 Dec–2 Jan, S4 3–12 Jan, S5 13–22 Jan, S6 23 Jan–1 Feb, S7 2–11 Feb, S8 12–21 Feb, S9 22 Feb–4 Mar. Re-forecast Wed 23 Dec and at each sprint end |
+| Release target     | v1.0 G8-ready **about Thu 25 Mar 2027**, Sun 28 Mar at the latest, full scope (Santhosh 2026-12-22 on D-066 (3): option B, measured 0.8 stories/day; D1 and D2 not taken; D-068). Was about Thu 4 Mar (D-053/D-055). Release plan re-dating: C106 (PM), sprint calendar: C107 (SM with PO). |
 | Current sprint     | Sprint 2 active (Jira sprint 71, Wed 16 – Wed 23 Dec, 48 pts / 14 items, PO §8.17). Sprint 1 complete and customer-accepted 2026-12-15 (D-037) |
 | Overall health     | 🔴 Red — schedule re-planned to ~4 Mar at the measured ~1.0 stories/day (0.9 would give ~16 Mar); RISK-001 🔴; RISK-023 low memory and single test lock 🔴 |
 | Last updated       | 2026-12-21 by orchestrator (resume 03:00; D-053 decision option A; release plan v0.8) |
@@ -193,8 +193,8 @@
 | H1 | Fork `sanprojects76/Nutrelia-App`, Vercel project (Production Branch `release`), Neon native integration | Fri 4 Dec (Vercel/Neon by 12 Dec at the latest; D-014) | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016) |
 | H2 | Preview env vars; Vercel Authentication on | 10 Dec | RISK-008 | Done 2026-12-03 (Santhosh; guide Parts 1–6; D-016); fork build after NUT-12 confirmed (Preview READY on `fa4ef99`, D-034); C23 narrowed to H-02..H-08 (D-037) |
 | H3 | Resend account + API key in Preview (guide Part 7) | 15 Dec | RISK-008 | **Done 2026-12-15** (Santhosh: `RESEND_API_KEY` and `EMAIL_FROM` in Vercel Preview; D-037). `EMAIL_TRANSPORT` stays `outbox` until C45 + C42 purge are on `master` and synced (C59 (a)) |
-| H4 | INDB/IFCT files + licence evidence | 22 Dec | RISK-011, RISK-005 | Open |
-| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target Fri 26 Feb (release plan v0.8) | RISK-012 | Open |
+| H4 | INDB/IFCT files + licence evidence | ASAP; latest start of S4 (about Wed 6 Jan), check Sat 2 Jan (D-068; was 22 Dec) | RISK-011, RISK-005 | Open |
+| H5 | Dietitian validates target constants (D-008) — **G8 condition** | target Fri 26 Feb (unchanged, D-068); never after the S9 start (about Tue 9 Mar) | RISK-012 | Open |
 | H6a | Backup role, `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`/`BACKUP_ENABLED` variables, `age` key pair (~20 min; architecture §9.7) | Wed 6 Jan (ask moved to the S2 review 23 Dec, by Thu 31 Dec at the latest, release plan v0.8; was: asked with the S3 review, 31 Dec, per release plan v0.7; STORY-13.03 on master by Tue 5 Jan, D-050) | RISK-008 | Open |
 | H6b | Sentry, uptime monitor, alert test | Wed 13 Jan | RISK-008, RISK-020 | Open. The monitor's automation bypass is created **only after C46 is on `master` and synced** (HS-3, D-026) |
 | H6c | Restore drill (one command, ~15 min) | Tue 12 / Wed 13 Jan (retry until 15 Jan) | RISK-008 | Open |
