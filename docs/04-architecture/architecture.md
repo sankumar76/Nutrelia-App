@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
-| Previous | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
+| Version | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
+| Previous | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.28 (2026-12-21: NUT-223 / DEF-042 ruling. CI `npm audit --audit-level=high` fails on GHSA-f763-mv98-7rv9 (mysql2 ≤ 3.24.6, high), reached only through `prisma` 7.10.1, which pins `mysql2` **exactly** `3.24.4`. **Fix: a scoped npm override `"prisma": { "mysql2": "3.27.0" }`, no audit exception, no Prisma bump.** No stable Prisma above 7.10.1 exists (8.x is RC only, and npm audit's `prisma@6.19.3` is a major downgrade), so a bump is not available. The override is safe outside Prisma's pin: `mysql2` is loaded only by a lazy `import("mysql2/promise")` in the `prisma` CLI's Studio MySQL executor; `@prisma/client` and `@prisma/adapter-pg` never reference it, and `prisma` is a devDependency. Recorded in §11 next to the `effect` exception, with its removal trigger and verification list; tracked with #13. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.27 (2026-12-21: NUT-116 rulings before its story gate (PR #125 at `e4a10a6`; `docs/06-reviews/NUT-116/security.md`, `standards.md`, `quality.md`; GitHub #140; Jira comment 15605). **#140 item 1 = SEC-02 = QLT-05:** release-health sessions are **switched off**. S3 gains one required `integrations` key with one exact shape (drop `ProcessSession`, replace `Http` by `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`); T5 and T7 are amended to allow exactly that and nothing more; the C54 (b) proof runs with a release known. In NUT-116, before H6b. **#140 item 2 = QLT-03:** the product-owner's AC-6 wording is confirmed, including the characterisation test (bypassed init plus `SENTRY_TRACES_SAMPLE_RATE=1` does trace). **SEC-01:** `transaction` and `fingerprint` leave the S4 allow-list; in NUT-116. **SEC-03:** the request ID is always generated; `x-vercel-id` is never read (§9.3); in NUT-116; AC-1 wording to the product-owner. **PO 15605 (b), (c):** §9.3 gains the email and health log events, and keeps `route`, `durationMs` and an opaque user ID as the target set (NUT-220). **STD-04:** §10 lists the NUT-116 files. **SEC-I3:** the FSL-1.1 licence of the build-time `sentry` CLI is accepted (§11). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.26 (2026-12-21: three rulings from the NUT-98 round 1 reviews (PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`). **SEC-02 (security, Minor):** a Vercel deployment counts as hosted whatever `APP_ENV` says. New pure `isVercelDeployment(source)` in `env-schema.ts`: `VERCEL` non-empty after trim and lower-case, and `VERCEL_ENV` not `development`. The schema refuses `APP_ENV` `local` or `ci` on a Vercel deployment, so `vercel-build` and boot fail, naming the variables only. `devPagesGateConfig` treats such a deployment as hosted, so `/dev/*` stays shut even if validation never ran. `isHostedEnv(appEnv)` keeps its signature. Built in NUT-98's current fix pass (§8 "Developer pages", "Hosted signal"). **STD-03:** `src/server/security/` (`dev-pages-gate.ts`) is added to the §10 source tree and to the C15 row. **STD-09:** D-025 (2) exception (d) is **closed** by NUT-98: `deleteOutboxOlderThan` uses `emailOutbox.deleteMany` and the C44 guard allows raw SQL only in `src/server/health.ts` and `prisma/seed/preview.ts`. Coding standards §10 never carried a clause (d), so nothing is deleted there. The (d) text proposed in D-025 (2) is withdrawn (§5.3 point 5). No FR, NFR target, scope or date change) |
@@ -55,6 +56,7 @@ is a plain `const`" and (2) "`process` is the Node.js global" (v1.0.23); the tes
 The NUT-214 review items (v1.0.24) are answered in §8 T4 (reason labels, the `process` rule's scope and residuals),
 §8 "C54 (b) runtime proof" (the SEC-02 condition for NUT-116 T7) and §10 (the new tripwire files).
 GitHub #88 PRF-02 (CI time budget, RISK-014) is answered in §9.2 "CI time budget"; the enabler it needs is specified there.
+Gate condition C109 (NUT-225 story gate, D-070 (3); GitHub #156, PRF-03) is answered in §9.2 "Setup-step bound" (v1.0.31).
 Gate conditions C55 and C56 (NUT-19 story gate, D-033) are answered in §6 "Refusal reason" (C55), §8 "Sign-up and
 sign-in surface" rule 2, §5.1 rule 2 and §10 (C56).
 Gate condition C26 (NUT-12 story gate, D-019) is answered in §10 (1, STD-09), §5.3 (2, QLT-07), §11 (3, STD-18) and §9.2 rule 3 (4, QLT-10) and rule 1 (5, SEC-12).
@@ -2334,6 +2336,113 @@ returns), each shard adds about 1.3 min of fixed overhead: 9 jobs instead of 3 i
   4. The unchanged items above are confirmed in the diff.
 - **Branch protection:** if the PRF-08 `ci-gate` lands later, `needs: e2e` already covers every matrix leg.
 
+**Setup-step bound (v1.0.31, 2026-12-22; C109, D-070 (3), NUT-225 PRF-03, GitHub
+[#156](https://github.com/sankumar76/Nutrelia-App/issues/156)).**
+
+*Why.* On PR run 51124160365 `e2e (chromium 2/2)` took 19m45s, 15 s short of the 20 min kill. 13m21s of that was the
+step "Install Playwright browsers": "Fetched 22.2 MB in 12min 37s (29.3 kB/s)". The tests took 5m15s. The same step
+took 8 s on shard 1/2 of the same run and 22 s on the master baseline (`docs/06-reviews/NUT-225/performance.md` at
+626d552, PRF-03). The cause is in the workflow, not the code. On a browser cache hit the step still runs
+`npx playwright install-deps`, which means an `apt-get update` and a download from the Ubuntu mirror in every e2e job,
+with no time limit of its own. A push runs 9 e2e jobs, so one slow mirror route can turn `master` red with no code
+change.
+
+*Decision: cache the system packages (`.deb` files) with the `actions/cache` action already pinned. Do not move the job
+into the Playwright container image now.* No ADR: the change is CI only, has no product effect and is reversed by one PR.
+
+| Option | For | Against |
+|--------|-----|---------|
+| **(a) `.deb` package cache (chosen)** | The host, the `localhost:5432` service mapping, the user, the Node setup, the fonts and the system libraries stay as they are, so no test runs in a new environment. One more `actions/cache` step at the SHA already pinned, no new action. Reverted by deleting the step | One mirror download per new cache key (a new runner image or a new Playwright version), bounded by the rules below. The cached files are installed without apt's signature check: the same trust as the browser cache the job already runs (see *Security*) |
+| (b) Playwright container image `mcr.microsoft.com/playwright:v1.65.2-noble`, by digest | No `apt-get` at all. The browsers are in the image, so the browser cache step goes too | The image tag must equal `@playwright/test`, or Playwright cannot find the browser executables (Playwright docs, Docker "Image tags"). Every weekly Dependabot npm group that moves Playwright then needs a hand edit of the image. In a container job the services are reached by name, so `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `SHADOW_DATABASE_URL` move from `localhost` to `postgres`. The documented `--user 1001` and, for Chromium in Docker, `--ipc=host` are needed. The image's fonts and libraries replace the runner's on all three engines, so every viewport and layout assertion runs in a new environment. The large image pull happens in "Initialize containers", which no step timeout bounds |
+| (c) Bound and retry only | Smallest diff | Keeps the per-job download. Does not meet D-070 (3) |
+
+Option (b) is the fallback (see *After C109 lands*). Because it changes the runtime of every e2e test, it then needs an ADR.
+
+*Rules for the e2e job (`ci.yml`, developer; the architect does not edit `ci.yml`).*
+1. **The job timeout stays 20 min.** The job's `timeout-minutes`, the matrix, `fail-fast`, `retries`, `workers`, the
+   job env, the Postgres service, the browser cache step (key and path), the test step and the artifact step do not
+   change.
+2. **Two bounded steps replace "Install Playwright browsers".**
+   - "Install Playwright system packages": always runs, `timeout-minutes: 5`.
+   - "Install Playwright browser": runs only on a browser cache miss
+     (`if: steps.playwright-cache.outputs.cache-hit != 'true'`). It runs `npx playwright install "$E2E_BROWSER"`
+     without `--with-deps`, under `timeout-minutes: 5`.
+3. **One retry, inside the 5 minutes.** Each step makes at most two attempts, in shell, with no new third-party action.
+   - Each attempt runs under `timeout --kill-after=10s 130s`. Two attempts of 140 s plus clean-up fit inside 300 s, so
+     the retry always gets its turn. The step's `timeout-minutes: 5` stays the hard outer bound.
+   - Before attempt 2, no `apt-get` or `dpkg` process from attempt 1 is left running, and `sudo dpkg --configure -a`
+     repairs an interrupted install.
+   - This is a setup retry. It is not the Playwright `retries` setting, and it does not use the D-023 (1) re-run.
+4. **No per-job `apt-get` download.**
+   - A second `actions/cache` step, at the SHA already pinned, holds a package directory (for example
+     `~/.cache/playwright-debs`).
+   - **Key:** `playwright-debs-${{ runner.os }}-${{ runner.arch }}-<Playwright version>-${{ matrix.browser }}-<dpkg state>`.
+     `<dpkg state>` is the first 16 hex characters of the SHA-256 of
+     `dpkg-query -W -f='${Package}=${Version}\n'`. It is computed in the "Resolve Playwright version" step, before any
+     install. No shard in the key, as for the browser cache.
+   - **Exact key only, no `restore-keys`.** Files cached on a different package state could downgrade or conflict. A
+     new runner image or Playwright version misses once and is then cached again.
+   - **Hit path** (cache hit and a `.complete` marker present): attempt 1 runs `sudo dpkg -i <dir>/*.deb`, with no
+     `apt-get update` and no network. If it fails, attempt 2 takes the network path.
+   - **Network path** (a miss, or a failed hit): first delete `/var/cache/apt/archives/*.deb` and set
+     `APT::Keep-Downloaded-Packages "true";` in a file under `/etc/apt/apt.conf.d/`. Then run
+     `npx playwright install-deps "$E2E_BROWSER"`; Playwright keeps its own package list, and we never copy it. Then
+     copy the downloaded `.deb` files to the package directory and write `.complete` last. If nothing was downloaded,
+     the marker alone is cached and the hit path does nothing.
+   - The cache is saved only by a successful job (the default `actions/cache` post step), so a failed install never
+     becomes a hit. Shards of one engine that miss at the same time each download once; the first save wins, which is
+     harmless.
+5. **One log line per attempt:**
+   `playwright-setup step=<packages|browser> path=<cache|network> attempt=<1|2> seconds=<n> result=<ok|fail>`.
+   reviewer-performance and QA read the setup time per job from it ("Who checks" above).
+6. **Worst case** is 2 × 5 min of setup, plus about 1m15s of fixed overhead, plus today's largest test step of about
+   5–6 min: about 17 min, under the 20 min kill. A normal hit path takes seconds.
+7. The comments on both steps point to this section.
+
+*Security.* Only this repository's workflow runs write these caches. A PR run writes caches scoped to its own ref, and
+a `master` run never restores a PR's cache (GitHub cache scoping). The hit path installs `.deb` files as root without
+apt's signature check. That is the same trust the job already gives the browser cache, whose binaries it runs. The e2e
+job holds no real secret (throwaway values only), and `permissions: contents: read` and the triggers are unchanged
+(no `pull_request_target`). reviewer-security confirms these points at the chore's gate.
+
+*Until C109 lands (D-070 (3); due before the first Sprint 3 story merges to `master`, at the latest Wed 30 Dec 2026).*
+- **A setup-step stall is an infrastructure failure.** This covers an e2e job that fails or is killed in a setup step
+  before the Playwright test step, or whose install step takes more than 5 min. It has no test evidence and is re-run
+  without using the D-023 (1) one re-run. After two such re-runs on the same commit, the orchestrator goes back to
+  master. D-070 (3) wrote this for the NUT-225 M4 run; this section applies it to every e2e job until C109 lands.
+- **The time-budget band is read from the clean re-run,** never from the stalled run.
+- **Escalation:** if the install step again takes more than 5 min in any run first, C109 blocks the next story merge
+  (D-070 (3), #156).
+
+*After C109 lands.* The interim clause lapses: no setup step can now run longer than 5 min.
+- A job that fails in a bounded setup step after both attempts still has no test evidence. It is re-run once as an
+  infrastructure failure, not as the D-023 (1) re-run.
+- A second setup failure on the same commit goes to solution-architect as a C109 regression.
+- **Fallback trigger** (QA reads it in `sprint-NN-regression.md`): the architect reviews the design, with option (b)
+  and an ADR, when either of these happens:
+  - the network path runs in more than a third of the e2e jobs of a sprint's `master` push runs;
+  - a setup step fails both attempts twice in one sprint.
+
+*Acceptance checks for the chore.*
+1. **Diff.** The item 1 list is unchanged. Both setup steps carry `timeout-minutes: 5`. There is no `container:`, and
+   no `restore-keys` on the package cache. The only new `uses:` is a second `actions/cache` at the SHA already pinned.
+   `permissions` and the triggers are unchanged.
+2. **Shape tests.** `tests/e2e-harness/ci-browsers.test.ts` (or a sibling in `tests/e2e-harness/`) asserts check 1, the
+   per-attempt `timeout --kill-after=10s 130s` and the package-cache key without a shard. It passes in `npm test`.
+3. **Miss path.** The PR's first run shows `path=network` on both Chromium jobs. Each setup step takes 5 min or less,
+   and the package cache is saved.
+4. **Hit path.** A re-run of that PR run, or the next push on the PR, shows `path=cache attempt=1 result=ok` on both
+   jobs. The step log has no `apt-get update`, `Get:` or `Fetched` line, and the step takes 60 s or less.
+5. **Retry path.** One run on a temporary commit that makes attempt 1 fail (for example `false` in place of its
+   command) shows attempt 2 running and the job green. The commit is reverted before review, and both run links go in
+   the PR's Dev Record.
+6. **After merge (closes C109; does not block the merge).**
+   - The first `master` push run is green in all 9 e2e jobs, with every setup step at 5 min or less. The network path is
+     expected there, because `master` cannot read PR caches.
+   - The next `master` push run shows the hit path on every job.
+   - reviewer-performance records the setup-step time per job; this is D-070's evidence term of one PR run and one
+     `master` push run. QA carries it into the Sprint 3 regression.
+
 **Sprint increment flow (fork):** stories are squash-merged into `sankumar76` `master` after their story gate
 (MERGE_POLICY all-auto), so at sprint end `master` holds the whole increment. The orchestrator writes the review
 package naming the `master` commit (optionally a `sprint-NN` tag) and asks Santhosh to sync. `sprint/*` branches never
@@ -3104,6 +3213,7 @@ the sprint in every cell matches the PRD.
 | Database session zone not UTC (v1.0.14, C41; DEF-015, #61) | Every query-builder `timestamptz` write and filter shifts: wrong session and token expiry, wrong throttle windows, wrong purges | Migration sets the database default to UTC; integration test through `getDb()` plus a `pg_db_role_setting` check; no code changes the zone (config guard); `restore.sh` re-applies it and `verify.sh` checks it (§5.3, §9.7) | STORY-01.12 C41 enabler (migration, test, guard; on `master` before the NUT-97 story gate and NUT-98 T4, D-039 (4)), NUT-98 (outbox `DELETE` back to the query builder), STORY-13.03 S6 backup enabler (restore steps); [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
 | Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
 | GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule). **Update 2026-12-15 (v1.0.13, #88):** the binding limit is now job wall time, not minutes. Firefox e2e took 16m17s of 20 min (run 49495335035) and would be killed after about 3 more stories. The §9.2 "CI time budget" sets bands (Warn above 60%, Act above 70% of `timeout-minutes`) and per-engine sharding as the response, with the "CI e2e sharding (PRF-02)" enabler due before the first Sprint 2 story that adds e2e tests merges |
+| e2e setup depends on the Ubuntu mirror (v1.0.31; NUT-225 PRF-03, D-070 (3)) | One slow mirror route made a setup step take 13m21s; the job ended 15 s before the 20 min kill. On a push to `master` that is a red `master` with no code change | §9.2 "Setup-step bound": two setup steps of 5 min each with one retry inside, a `.deb` package cache with an exact key, the job timeout kept at 20 min; an interim infrastructure-failure rule until it lands; fallback to the Playwright container image (with an ADR) on the stated trigger | C109 chore, developer, before the first Sprint 3 story merges, at the latest Wed 30 Dec 2026; RISK-018; [#156](https://github.com/sankumar76/Nutrelia-App/issues/156) |
 | IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
 | Parser target ≥ 95% of meals (D-006) not reached after S6 tuning | GOAL-01 not met at G8 | Thresholds in config, aliases (S5), match memory; "please choose" / "not found" count as correct when right; ADR-004 re-open trigger | S6 LOG-07 tuning story; RISK-013 |
 | S9 is the only slack (3 stories, 16–19 Jan) | Late architecture work (restore drill, ZAP, release regression) competes with the S9 FRs | The backup job is built in S6 (§9.7); H6a is due by 6 Jan, so the drill (H6c) runs on 12 or 13 Jan with a retry possible until 15 Jan; the restore drill and the `nfr.yml` ZAP run stay in S8, not S9 | scrum-master plan; C8 re-forecast 17 Dec; consistency report F-04 |
@@ -3396,6 +3506,21 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.31 (2026-12-22; C109, D-070 (3); GitHub #156; NUT-225 PRF-03).**
+  - **scrum-master:** create the C109 chore as its **own Jira Story** (an enabler, as the sharding enabler was
+    STORY-01.11 / NUT-114), not a sub-task. It changes `ci.yml` and the shape tests, so it needs its own PR, the four
+    reviews, QA and a story gate, and NUT-225 is closing. Put it first in Sprint 3 so it merges before any other Sprint 3
+    story. Size about 0.5 to 1 point. Its Dev Context quotes §9.2 "Setup-step bound", rules 1 to 7, and its ACs are the
+    six acceptance checks there.
+  - **developer:** implement §9.2 "Setup-step bound". Do not raise the job timeout, and do not add a container or a new
+    third-party action.
+  - **reviewer-performance, reviewer-security:** check the six acceptance checks and the *Security* paragraph at that
+    story's gate.
+  - **orchestrator:** until C109 lands, apply the interim infrastructure-failure rule to every e2e job, and read the
+    band from the clean re-run.
+  - **master:** please confirm two points. (1) The interim D-070 (3) rule, written for the NUT-225 M4 run, applies to
+    every e2e job until C109 lands. (2) The standing "after C109 lands" rule: one infrastructure re-run after a setup
+    step fails both attempts, and a second failure goes to the architect.
 - **v1.0.29 (2026-12-21; C100, D-064 (7); Jira NUT-116, NUT-98; PR #125, PR #138).**
   - **developer (the second of NUT-98 / NUT-116; recommended NUT-116):** merge `origin/master` (never rebase).
     Resolve each file as listed in §16 "v1.0.29 ruling", and build the §8 proxy order and T1 to T12. Stop at any
