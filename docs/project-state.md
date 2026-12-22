@@ -292,6 +292,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 | scrum-master | PO follow-ups done (Jira 15677): STORY-13.03 = NUT-226 (EPIC-13 NUT-10, sprint 72, AC-1–8, sub-tasks 227–231); NUT-171 and NUT-219 have sub-tasks; plan order 117, 118, 219; points filled. Open: release-plan "9.5 fixed" vs 8.75 (PM). PO re-validating; ux-expert fixing ux-spec 4.7.2 line 343 (NUT-244). | NUT-226 |
 | 2026-12-22 | product-owner | S3 DoR (a08dbe6, §8.19; Jira 15667): 7 of 9 READY; NUT-171 and NUT-219 not ready (SM). S3-1 Major: plan order must be NUT-117, then 118, then 219. S10 order confirmed. STORY-13.03 content is ready (EPIC-13 AC-1–6 plus C41 AC-7/8), but the Jira story is still to be created by the SM by Sat 2 Jan. NUT-98 is reported as a Sprint 2 story. SM resumed with these fixes. | NUT-1 |
 | 2026-12-22 | scrum-master | C107 (f285cd1; Jira 15666): Jira sprints S3–S10 created (72–79); S3 wave assigned (NUT-225 first; STORY-13.03 takes the Fri 1 Jan slot); sprint-03-plan.md and sprint-10-split.md written; C105 method added to c8-reforecast.md; 23 Dec 18:00 addendum template ready. STORY-13.03 has no Jira issue yet. PO started the S3 DoR check, S10 order and the STORY-13.03 ruling. | NUT-1 |
 | 2026-12-22 | business-analyst | Brief v0.4 (0123191; Jira 15665): S1–S10, release plan v1.0, H5 Fri 26 Feb. Left for the PM: OQ-02 dietitian date 2027-01-15 (line 158) and 58 vs 59 FRs (line 39). | NUT-1 |
