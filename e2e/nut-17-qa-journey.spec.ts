@@ -124,9 +124,20 @@ test.describe("AC2-03 AC2-05 AC2-06 when messages show and where focus goes", ()
     await openRegister(page);
     await password(page).fill("abc");
     await password(page).blur();
-    const before = await page.getByText(MESSAGES.passwordRules).count();
+    // Wait for the blur validation to settle BEFORE taking the baseline (DEF-043). A one-shot
+    // `count()` right after `blur()` raced the message in WebKit (about 1 run in 5): it read 1
+    // (the hint only) and the error arrived before the second read. Settled state: the hint plus
+    // the one error.
+    await expect(password(page)).toHaveAttribute("aria-invalid", "true");
+    const rules = page.getByText(MESSAGES.passwordRules);
+    await expect(rules).toHaveCount(2);
+    const before = await rules.count();
+    expect(before).toBe(2);
     await page.getByRole("button", { name: t.fields.password.show }).click();
-    expect(await page.getByText(MESSAGES.passwordRules).count()).toBe(before);
+    // The toggle has taken effect (the field now shows its text); only then is "no message changed"
+    // a statement about the toggled state. Retrying, so it never reads a half-rendered page.
+    await expect(password(page)).toHaveAttribute("type", "text");
+    await expect(rules).toHaveCount(before);
     await expect(password(page)).toHaveValue("abc");
   });
 });

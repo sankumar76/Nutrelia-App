@@ -8,6 +8,7 @@ import {
   waitForHydration,
   watchPage,
 } from "../tests/acceptance/nut-14/browser";
+import { waitForAppReady } from "./support/app-ready";
 
 // NUT-14 QA, component behaviour on /dev/components (AC-3, AC-9): label association, checkbox,
 // form validation and focus, tooltip, and that the gallery shows every component in every state.
@@ -264,16 +265,25 @@ test.describe("AC-3: Form with react-hook-form and Zod (the `field` components)"
   }) => {
     await page.goto(GALLERY);
     // The server HTML holds three aria-hidden Radix checkbox "bubble" inputs without an id that
-    // React removes at hydration; counting inputs before that is a race (seen under load).
+    // React removes at hydration; counting inputs before that is a race (DEF-008, recurred as
+    // DEF-043 in WebKit under load). `waitForHydration` only sees that one button has props, which
+    // can come before the whole document is committed, so wait for the committed root as well.
+    await waitForAppReady(page);
     await waitForHydration(page);
     await expect(page.getByLabel("Display name")).toHaveAttribute("autocomplete", "nickname");
     await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "email");
-    const unlabelled = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLInputElement>("main input")]
-        .filter((input) => (input.labels?.length ?? 0) === 0)
-        .map((input) => input.id),
-    );
-    expect(unlabelled).toEqual([]);
+    // Polled with the same predicate and the same expected value: on a wrong page an input stays
+    // unlabelled for good and the test still fails; only the moment before React replaced the server
+    // markup is no longer read as a failure.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll<HTMLInputElement>("main input")]
+            .filter((input) => (input.labels?.length ?? 0) === 0)
+            .map((input) => input.id),
+        ),
+      )
+      .toEqual([]);
   });
 });
 
