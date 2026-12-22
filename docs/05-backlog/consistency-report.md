@@ -615,3 +615,79 @@ Rules: this is a re-order inside v1.0, not a cut to v1.1; any cut to v1.1 still 
 **Timeline.** Tue 22 Dec: this ruling; ledger commit. Wed 23 Dec morning: #94 merges; AC6-06 fix in flight. About midday: fix merged, master green, NUT-98 closed. Afternoon: C101 locked run and merge. 16:00: go or no-go for an evening send, decided by the orchestrator with master. 18:00: SM addendum. Evening, if go: PO writes the package, QA attaches evidence, orchestrator posts the CR request and stops at the CR gate. If no-go: same steps Thu 24 Dec. If C101 is still open at 16:00 Thu 24 Dec, master decides between a further day and sending with DEF-043 listed under "Known issues"; that is master's call, not the PO's.
 
 **Issues for other roles.** master: record the sizing effect and the package conditions (RISK-001 reading). orchestrator: merge #94; Jira sprint 71 carry-over labels; lock order C101 before NUT-116 P3. product-manager: S3 to S9 re-dating with 2.75 new stories. scrum-master: record NUT-219 = 5 and NUT-220 = 3 in the S3 plan.
+
+## 8.19 Sprint 3 wave: DoR, S10 order, STORY-13.03, NUT-98 reporting (product-owner, 2026-12-22)
+
+Answers the scrum-master hand-off on Jira NUT-1 comment 15666 (`sprint-03-plan.md`, `sprint-10-split.md`, f285cd1) for C107 under D-066 (6) and D-068. Inputs read: `definition-of-ready.md`; Jira state of the 12 items and sprint 72 on 2026-12-22; 8.7 to 8.18 of this report; `epics/EPIC-13-release-readiness.md`; `pending-story-notes.md` (C41 additions). Docs and Jira comments only. No scope, date or quality-bar change.
+
+### 8.19.1 DoR per item
+
+Columns follow the DoR sections: B business clarity, A acceptance criteria, T technical clarity, U UX clarity, S sizing and tasks. Y = pass, X = fail, n/a = not applicable. "Unblocked" means the dependency is scheduled inside the sprint order and is not a DoR failure (D-047 (1)).
+
+| Item | B | A | T | U | S | Verdict | Basis |
+|------|---|---|---|---|---|---------|-------|
+| NUT-116 STORY-01.08a (3) | Y | Y | Y | n/a | Y* | **READY** (built, In Review, second merge open) | 8.7, 8.15; D-064 |
+| NUT-153 STORY-01.08b (2) | Y | Y | Y | n/a | Y* | **READY** (Ready For Dev) | 8.7; after NUT-116, AC-9 to AC-11 first |
+| NUT-117 STORY-02.03a (5) | Y | Y (10) | Y | Y | Y* | **READY** | 8.9, 8.12; needs NUT-98 closed and NUT-97 on `master` |
+| NUT-118 STORY-02.04 (4) | Y | Y (9) | Y | Y | Y* | **READY** | 8.13, 8.14; after NUT-117 |
+| NUT-119 STORY-02.07 (5) | Y | Y (10) | Y | Y | Y* | **READY** | 8.11, 8.12; legal wording is a G8 condition (PRD 12.1), not an S3 blocker |
+| NUT-120 STORY-03.02 (2) | Y | Y (7) | Y | Y | Y* | **READY** | 8.11, 8.12; first S3 slip (cut order) |
+| NUT-215 Q29 ellipsis (1) | Y | Y (4) | Y | Y | Y | **READY** (new) | The one open item of 8.17.2 is closed: NUT-115 is Done and `field-text` is on `master` (79e1209). T1 to T5 are in the description |
+| **NUT-171 STORY-02.03b (2)** | Y | Y (6) | Y | Y | **X** | **NOT READY (1 item)** | No points in Jira, no sub-tasks (T1 to T4 only listed in text); status is still Draft. Everything else passes (UX 4.8.3 exists; Q30 closed). Owner: scrum-master. Becomes READY when points (plan: 2) and sub-tasks exist |
+| **NUT-219 STORY-02.13 (5)** | Y | Y (10) | Y | Y | **X** | **NOT READY (1 item)** | Points are set (5, 8.18.1) but the description has no Tasks or sub-tasks. Dependency NUT-118 on `master` is scheduled (see 8.19.2 order fix). AC-9 is a documentation correction by ux-expert (ux-spec 4.7.2 line 343 still says "the lock is per account"): it must land before the story gate. Owner: scrum-master (tasks), ux-expert (AC-9). Becomes READY when tasks exist |
+| NUT-98 STORY-02.11 (8, S2) | n/a | n/a | n/a | n/a | n/a | not a DoR subject | Merged (#138, 66fddf9); open only for DEF-044. See 8.19.4 |
+| NUT-225 DEF-044, NUT-224 DEF-043 | n/a | n/a | n/a | n/a | n/a | defects | Have repro and expected or actual; fix terms are D-067 (2). No story DoR. NUT-224 carries Sev-4 with priority High: scrum-master to align (Minor) |
+
+\* Y for sizing in the plan and in 8.7 to 8.17, but the Jira "Story point estimate" field is empty on NUT-98, 116, 117, 118, 119, 120, 153 and 171 (set only on NUT-215 and NUT-219). Minor: the DoR is met by the sizes in `sprint-03-plan.md` (3, 2, 5, 4, 5, 2, 2), but the Jira sprint 72 report will show no points. Owner: scrum-master.
+
+**Result: 7 of 9 stories READY; NUT-171 and NUT-219 each fail one item, both in the scrum-master's lane.** Only READY stories may be moved to Ready For Dev. Neither failure affects the first week: neither starts before NUT-117 and NUT-118 merge.
+
+### 8.19.2 Findings on the S3 plan
+
+| ID | Severity | Finding | Owner |
+|----|----------|---------|-------|
+| S3-1 | **Major** | Order table puts NUT-219 (row 9) before NUT-118 (row 10). NUT-219 depends on NUT-118 on `master` (AC-D `IP` short-circuit; reset action for AC-7). The critical-path line says "98 -> 117 -> 118". Fix: execute 117 -> 118 -> 219, and make row 9 and 10 read that way; row 9's note "after or with it" becomes "after" | scrum-master |
+| S3-2 | Minor | The plan's rows sum to 8.75 stories (0.5 + 0.25 + 1 + 0.5 + 0.5 + 1.25 + 1.25 + 1.25 + 1 + 0.5 + 0.5 + 0.25), not the 9.5 stated as "fixed" in the capacity line. Either 0.75 is unexplained slack (then the Diary room is 1.25, not 0.5) or a row is under-sized. State which | scrum-master |
+| S3-3 | Minor | S3 holds 10 stories (116, 153, 117, 119, 219, 118, 120, 171, 215 and STORY-13.03) which is the `STORIES_PER_SPRINT` cap. The Diary start must be a partial story and may not be pulled into sprint 72 as an eleventh | scrum-master |
+| S3-4 | Minor | STORY-13.03 is missing from Jira sprint 72 (no issue). See 8.19.3 | scrum-master |
+
+Sequencing otherwise holds: green `master` and NUT-225 first; NUT-116 then NUT-153; 117 -> 171; 119 and 120 in parallel after NUT-97 and NUT-116 (both on or near `master`). Slip order in the plan (Diary, 215, 171, 120, then master) is accepted; it is a re-order inside v1.0, not a cut (D-021).
+
+### 8.19.3 STORY-13.03 (backup job): ruling and request
+
+- **Jira search:** label `aiid-STORY-13.03`, summary `13.03` and `backup` in project NUT: **no issue exists** (searched 2026-12-22 with the scrum-master's result).
+- **Epic and ACs exist:** `docs/05-backlog/epics/EPIC-13-release-readiness.md` (v1.1; candidate row 3 and "STORY-13.03 acceptance criteria", AC-1 to AC-6, from architecture section 9.7) and the C41 additions in `pending-story-notes.md` (from 7.3, D-039 (4)).
+- **PO validation of the content:** 6 ACs plus the two C41 ACs = **8 ACs** (within 3 to 10), Given/When/Then, negatives AC-2 and AC-4, security AC-6, NFR-08 and NFR-17 traced. Trace: no FR; enabler, EPIC-13; MoSCoW Must for G8 (NFR-08); no BR. UX n/a (no screen). Dev Context: architecture 9.2, 9.3, 9.7. Dependencies: S1 enablers are Done (CI, Prisma, Docker Compose, synthetic seed); AC-3 and AC-5 can be proven against Neon only after H6a (Wed 6 Jan), so the gate rests on the self-test and Compose runs, as architecture 9.7 states; no agent holds Neon credentials (D-002). **Content verdict: READY once the four items below exist; they are the scrum-master's.**
+- **Request to the scrum-master (owner of story creation):**
+  1. Create the Jira Story under the EPIC-13 Epic (create the Epic first if `aiid-EPIC-13` does not exist; search `aiid-EPIC-13` first). Summary: `STORY-13.03 Daily encrypted backup job and restore tooling (enabler)`. Labels `ai-delivery`, `aiid-STORY-13.03`, `enabler`, `sprint-03`, `agent-scrum-master`. Put it in sprint 72. Link "relates to" NUT-1.
+  2. Description from the template: Story line (suggested: "As the operator of Nutrelia, I want an encrypted backup of the database taken every day and a one-command restore drill, so that I can recover from data loss within RPO 24 h and RTO 8 h"); ACs AC-1 to AC-6 copied from the epic; **AC-7** `restore.sh` sets the database time zone to UTC (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture 5.3) before `pg_restore`; **AC-8 (negative)** `verify.sh` fails unless `SHOW TIME ZONE` is `UTC` (C41); Dev Context (architecture 9.2, 9.3, 9.7; files `.github/workflows/backup.yml`, `ops/backup/{backup,restore,verify,restore-drill}.sh`; no app code); testing notes (self-test on synthetic data, throwaway `age` key, Docker Compose); dependencies and the H6a note above.
+  3. Points: PO figure **2** (0.5 story at about 4 points a story); sub-tasks one per script and one for the workflow with AC IDs in the summary.
+  4. Then post the DoR request to me; I confirm the same day. Status to Ready For Dev must be set **by Sat 2 Jan** (the plan's check) and the story must hold the first developer slot on **Fri 1 Jan**. Without the issue today, the Fri 1 Jan start has no ticket for a branch (`feat/<KEY>-<slug>`) or PR title; creating it needs no date change.
+- **Anchors unchanged:** Fri 1 Jan first slot, on `master` by Tue 5 Jan, H6a Wed 6 Jan (D-068 (2)(c), (3)(e)). A red `master` on 1 Jan puts the fix first, then this story.
+
+### 8.19.4 NUT-98: how to report Sprint 2
+
+Ruling 8.18.3 stands: NUT-98 is a Sprint 2 story (8 points, built and merged, #138) even though Jira sprint 72 holds it so it is not lost. Reporting rules:
+
+1. **Sprint 2 as of the 23 Dec 18:00 addendum:** count what is Done on that clock. If NUT-98 is not Done then, report "7 stories, 19 points Done; NUT-98 (8 points) built and merged, awaiting its final check (DEF-044)".
+2. **When QA closes it (any date):** Sprint 2 becomes **8 stories, 27 points**, reported once as "closed on <date>, after the sprint end". Do not reopen the 23 Dec numbers; append a line.
+3. **Sprint 3 numbers exclude it:** not in the S3 delivered count, S3 points, or the S3 raw rate (0.8 per calendar day). Its closing does lower the **remaining** load by one (73.25 to 72.25, D-068 (1)); that is a remaining-work change, not S3 throughput.
+4. **Source of truth:** the Done list in `docs/project-state.md` and the plan, not the Jira sprint report. The sprint 72 Jira report will show NUT-98 as an S3 item and sprint 71 will show it as incomplete; the scrum-master notes this on the 2 Jan check so nobody reads the Jira velocity chart as S3 velocity.
+5. **Reporting S3 against the cap:** S3's 10 stories do not include NUT-98 or the two defects.
+
+### 8.19.5 S10 order: confirmed
+
+**Confirmed as proposed: LOG-UI-09, LOG-UI-05, LOG-UI-08, CAL-05, CAL-06.** Reasons: (1) LOG-UI-09 has the least user consequence of the D-011 four and is the only non-L1 item, so it goes first; (2) the L1 items follow by size and dependency: LOG-UI-05 and LOG-UI-08 are small, independent presentation changes; CAL-05 needs CAL-01 (S9, so it can start the day S10 opens); (3) CAL-06 is last because it is the largest L1 item and carries the axe gate (0 serious), which needs the most elapsed time, and the sprint has no buffer inside it; (4) it matches D-068 (2)(b)/(c): L1 last, buffer clear, order only, no cut.
+- **NUT-98 branch confirmed:** if NUT-98 closes (72.25 stories), **LOG-UI-09 stays in S9** and S10 is the four L1 items in the same order.
+- **One rule added:** if CAL-06 is not green by the end of Wed 24 Mar, that is a date or scope question for master (D-021), not a move into the buffer Fri 26 to Sun 28 Mar. CAL-06 is the item master would look at first, because the keyboard and bottom-sheet picker carries accessibility value that LOG-UI-05 and LOG-UI-08 do not; the order itself does not change.
+- Story entries and Jira sprint 79 are created at the S9 plan, per the scrum-master. No FR in S10 has a Jira story yet; each needs its ACs and UX link before its sprint, with the same DoR as above.
+
+### 8.19.6 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Create STORY-13.03 in Jira per 8.19.3 (with AC-7, AC-8) and set Ready For Dev by Sat 2 Jan | Major (anchor D-068 (2)(c)) |
+| scrum-master | Reorder S3 rows to 117 -> 118 -> 219 (S3-1); explain the 0.75 gap (S3-2); add NUT-171 points and sub-tasks; add NUT-219 tasks; fill the Jira points field on the eight stories; align NUT-224 severity and priority | Major (S3-1), Minor (rest) |
+| ux-expert | Correct ux-spec 4.7.2 line 343 ("the lock is per account") before the NUT-219 story gate (its AC-9) | Minor |
+| master | Record the NUT-98 reporting rule (8.19.4) with the S2 close-out; read 8.19.2 S3-3 as the cap note | Minor |
+| product-owner (me) | Re-validate NUT-171, NUT-219 and STORY-13.03 within the day the scrum-master reports the gaps closed | n/a |
