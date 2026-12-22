@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 16:45 | product-owner; scrum-master | §8.20.9 (4cb866f): NUT-116 counts 0.75 and NUT-224 0.25 until #150 merges; S3 plan at 8.5 units, room 1.5 (cae846b); NUT-226 sub-tasks NUT-227–230 and NUT-254 updated to v1.0.32. | NUT-1, NUT-226 |
 | 2026-12-22 16:25 | product-owner | NUT-226 AC-1, AC-4, AC-7 and AC-9 updated to arch v1.0.32; still 9 ACs; READY re-confirmed (§8.20.8, 97b8c08). QA asked to update the test cases. | NUT-226 |
 | 2026-12-22 16:10 | master; solution-architect | D-071 recorded: cap counted in story units, C109 interim rule narrowed to download steps, one infra re-run per commit (646ca96, d814684). Arch v1.0.32 rules NUT-226 OQ-5 (shared snapshot), OQ-8 (refuse pooled host), OQ-9 (server TZ) (3f30b48). PO, SM and architect delegated. | NUT-1, NUT-226, NUT-246 |
 | 2026-12-22 | qa-engineer, scrum-master, product-owner | M5: NUT-225 and NUT-98 Done (Jira 15715/15716). M4 checked by test name: AC6-06, AC6-18, AC3-11 and AC3-12 green. DEF-044 Verified (16db4be). NUT-246 Ready for Dev (first in S3, starts Thu 24 Dec). NUT-226 re-pointed to 3 with AC-9 (T6 = NUT-254), READY (§8.20.7 cdd6af8). Sprint 72 at 9.25 of 10. #150 head b4e0747, CI running. Master called to record the cap and C109 rulings. | NUT-98, NUT-225, NUT-246, NUT-226 |
