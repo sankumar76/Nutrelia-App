@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvValidationError, parseEnv, type EnvSource } from "../../../src/server/config/env";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../support/auth-secret";
 import { git, readText } from "./helpers";
 
 const SENTINEL = "SENTINEL_SECRET_7f3a9c";
@@ -54,9 +58,16 @@ describe("AC-6: env validation fails fast and never leaks a value", () => {
       EMAIL_FROM: "Nutrelia <noreply@example.test>",
     };
     expect(
-      parseEnv({ ...valid, APP_ENV: "preview", EMAIL_TRANSPORT: "resend", ...resend }),
+      parseEnv({
+        ...valid,
+        APP_ENV: "preview",
+        EMAIL_TRANSPORT: "resend",
+        ...resend,
+        DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
+      }),
     ).toEqual({
       APP_ENV: "preview",
+      DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
       EMAIL_TRANSPORT: "resend",
       ...resend,
       ...DATABASE_URLS,

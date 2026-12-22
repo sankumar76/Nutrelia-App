@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEST_DEV_PAGES_KEY } from "../tests/support/auth-secret";
 import { config, NOT_FOUND_REWRITE_PATH, proxy } from "./proxy";
 
 // NUT-15 DEF-009 (AC5-06, SEC-05, SEC-08, SEC-09): a malformed percent-encoding never reaches the
@@ -74,5 +75,102 @@ describe("proxy: prefetch headers cannot skip the check (SEC-08)", () => {
 
   it("the matcher has no has/missing condition, so no request header opts out", () => {
     expect(config.matcher).toEqual(["/((?!_next/static|_next/image|favicon.ico).*)"]);
+  });
+});
+
+// NUT-98 AC-6 (C46): the /dev/* gate sits first in proxy(). The decision table is in
+// src/server/security/dev-pages-gate.test.ts; this proves the wiring, the 401 shape and that nothing else moves.
+describe("proxy: the /dev key gate (NUT-98 AC-6)", () => {
+  const basic = (password: string): Record<string, string> => ({
+    authorization: `Basic ${Buffer.from(`any-user:${password}`).toString("base64")}`,
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function hostedWithKey(): void {
+    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
+  }
+
+  it.each(["/dev/outbox", "/DEV/outbox", "/%64ev/outbox", "/dev", "/dev/does-not-exist"])(
+    "AC-6 answers %s without credentials with the empty 401 challenge",
+    (path) => {
+      hostedWithKey();
+      const response = proxy(request(path));
+      expect(response.status).toBe(401);
+      expect(response.headers.get("www-authenticate")).toBe(
+        'Basic realm="Nutrelia dev pages", charset="UTF-8"',
+      );
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("content-security-policy")).toMatch(/nonce-/);
+      expect(response.body).toBeNull();
+      expect(response.headers.get("set-cookie")).toBeNull();
+      expect(response.headers.get("location")).toBeNull();
+      expect(rewrittenTo(response)).toBeNull();
+    },
+  );
+
+  it("AC-6 answers a wrong key with the same 401", () => {
+    hostedWithKey();
+    const response = proxy(request("/dev/outbox", basic(`${TEST_DEV_PAGES_KEY}x`)));
+    expect(response.status).toBe(401);
+  });
+
+  it("AC-6 lets the right key through to the page, whatever the user part", () => {
+    hostedWithKey();
+    const response = proxy(request("/dev/outbox", basic(TEST_DEV_PAGES_KEY)));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("content-security-policy")).toMatch(/nonce-/);
+  });
+
+  it("AC-6 gates before the malformed-encoding rewrite: /%64ev/%zz is a 401, not a 404 rewrite", () => {
+    hostedWithKey();
+    const response = proxy(request("/%64ev/%zz"));
+    expect(response.status).toBe(401);
+    expect(rewrittenTo(response)).toBeNull();
+  });
+
+  it("AC-6 does not gate other paths and gives each response its own nonce", () => {
+    hostedWithKey();
+    for (const path of ["/", "/developer", "/dev-tools", "/api/live", "/login"]) {
+      expect(proxy(request(path)).headers.get("x-middleware-next")).toBe("1");
+    }
+    const nonces = [proxy(request("/dev/outbox")), proxy(request("/dev/outbox"))].map((response) =>
+      response.headers.get("content-security-policy"),
+    );
+    expect(nonces[0]).not.toBe(nonces[1]);
+  });
+
+  it("AC-6 fails closed on a hosted environment with no key set", () => {
+    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("DEV_PAGES_KEY", "");
+    expect(proxy(request("/dev/outbox", basic(TEST_DEV_PAGES_KEY))).status).toBe(401);
+  });
+
+  it.each(["local", "ci"])("AC-6 leaves the gate off on %s when no key is set", (appEnv) => {
+    vi.stubEnv("APP_ENV", appEnv);
+    vi.stubEnv("DEV_PAGES_KEY", "");
+    const response = proxy(request("/dev/outbox"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each(["local", "ci"])("AC-6 enforces a key that is set on %s", (appEnv) => {
+    vi.stubEnv("APP_ENV", appEnv);
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
+    expect(proxy(request("/dev/outbox")).status).toBe(401);
+    expect(proxy(request("/dev/outbox", basic(TEST_DEV_PAGES_KEY))).status).toBe(200);
+  });
+
+  it("AC-6 never echoes the key or the supplied password in a response", () => {
+    hostedWithKey();
+    const supplied = "SENTINEL_SUPPLIED_PASSWORD_91c";
+    const response = proxy(request("/dev/outbox", basic(supplied)));
+    const text = JSON.stringify([...response.headers.entries()]);
+    expect(text).not.toContain(supplied);
+    expect(text).not.toContain(TEST_DEV_PAGES_KEY);
+    expect(text).not.toContain(Buffer.from(`any-user:${supplied}`).toString("base64"));
   });
 });

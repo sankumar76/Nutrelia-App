@@ -5,6 +5,8 @@ import type { RegisterInput } from "@/lib/contracts/auth";
 import { getAuth } from "@/server/auth/auth";
 import { isCommonPassword } from "@/server/auth/common-passwords";
 import { runAsAdultRegistration } from "@/server/auth/registration";
+import { getEnv } from "@/server/config/env";
+import { isSyntheticRecipient } from "@/server/email/email-policy";
 import { logError, logWarn } from "@/server/log/log-event";
 import {
   NO_CLIENT_ADDRESS,
@@ -17,6 +19,8 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
 /**
  * Why a sign-up was refused, as far as the person may be told (architecture section 8, AC-5, AC-6):
  * - `underage`: the date of birth makes the person under 18 (the block message, nothing stored);
+ * - `email_not_allowed`: on the preview only, the email is not a test address (D-030, C45): a field
+ *   error that depends on the domain alone, so it says nothing about any account;
  * - `password_common`: the password is on the list (a field error);
  * - `username_taken`: the User ID is in use (a field error, by design);
  * - `rate_limited`: the sign-up throttle refused the attempt (NUT-97), before any lookup or hash;
@@ -26,6 +30,7 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
  */
 export type RegisterFailure =
   | "underage"
+  | "email_not_allowed"
   | "password_common"
   | "username_taken"
   | "account_conflict"
@@ -37,6 +42,7 @@ export type RegisterOutcome =
 
 const REFUSED: Readonly<Record<RegisterFailure, RegisterOutcome>> = {
   underage: { ok: false, failure: "underage" },
+  email_not_allowed: { ok: false, failure: "email_not_allowed" },
   password_common: { ok: false, failure: "password_common" },
   username_taken: { ok: false, failure: "username_taken" },
   account_conflict: { ok: false, failure: "account_conflict" },
@@ -93,12 +99,12 @@ async function classifyFailure(error: unknown, input: RegisterInput): Promise<Re
  * list and the User ID lookup. The body is built field by field, so no privileged field can ride
  * along (AC-7).
  *
- * Order (architecture section 8, NUT-97 AC-14): the age check (NUT-19 AC-6, with the `today` the
- * action read once for this request), the throttle, then the common-password check, the User ID
- * lookup and Better Auth (Argon2id). The throttle runs before every lookup and before the hash; a
- * refused attempt makes none of them. If the throttle itself cannot work, the attempt is refused as
- * `internal` (fail closed). The throttle row is settled once the outcome is known, so the hosted
- * daily cap counts only a created user.
+ * Order (architecture section 8, NUT-97 AC-14, NUT-98 AC-4): the age check (NUT-19 AC-6, with the
+ * `today` the action read once for this request), the throttle, the preview address check, then the
+ * common-password check, the User ID lookup and Better Auth (Argon2id). The throttle runs before
+ * every lookup and before the hash; a refused attempt makes none of them. If the throttle itself
+ * cannot work, the attempt is refused as `internal` (fail closed). The throttle row is settled once
+ * the outcome is known, so the hosted daily cap counts only a created user.
  */
 export async function registerUser(
   input: RegisterInput,
@@ -133,7 +139,20 @@ export async function registerUser(
   }
 }
 
+/**
+ * On the preview only test addresses may register (D-030, A-ARCH-12, C45): the same predicate as the
+ * sender, applied to the email before any list read, lookup, hash or write. It runs inside the
+ * throttle's `try/finally` of `registerUser`, so a refusal releases the `GLOBAL` reservation like
+ * any other (a refused address counts for the IP, email and User ID keys but never for the daily
+ * cap of real sign-ups). The answer depends on the domain alone, so it cannot reveal an account.
+ */
+function isRefusedOnPreview(email: string): boolean {
+  return getEnv().APP_ENV === "preview" && !isSyntheticRecipient(email);
+}
+
 async function createAccount(input: RegisterInput, today: string): Promise<RegisterOutcome> {
+  if (isRefusedOnPreview(input.email)) return REFUSED.email_not_allowed;
+
   try {
     // Fails closed: when the list cannot be read, nobody registers (architecture section 8, rule 5).
     if (await isCommonPassword(input.password)) return REFUSED.password_common;

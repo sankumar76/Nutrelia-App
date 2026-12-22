@@ -5,7 +5,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { shouldRunBuild } from "../../../scripts/vercel-build";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../support/auth-secret";
 import {
   ROOT,
   SENTINEL,
@@ -43,6 +47,7 @@ function validEnv(database: TestDatabase, extra: Environment = {}): Environment 
     DATABASE_URL_UNPOOLED: database.url,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
+    DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
     ...extra,
   };
 }

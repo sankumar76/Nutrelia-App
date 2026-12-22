@@ -255,7 +255,10 @@ describe("AC5-10 not discoverable, AC8-09 not wired", () => {
     ).toEqual([]);
   });
 
-  it("no cron route and no cron entry, and the retention function has no caller outside tests", () => {
+  // NUT-98 AC-5 (C42) contract change: the retention delete was unwired (no caller, a daily job was the
+  // plan, AC8-09). It now runs on every write, so the one caller is the outbox store in the email
+  // service. Still no cron route and no cron entry, and still exactly one caller.
+  it("no cron route and no cron entry, and the retention function has one caller outside tests: the write path", () => {
     expect(tracked.filter((p) => p.startsWith("src/app/api/cron"))).toEqual([]);
     expect(readJson("vercel.json")).toEqual({ regions: ["sin1"] });
     const callers = tracked.filter(
@@ -265,7 +268,7 @@ describe("AC5-10 not discoverable, AC8-09 not wired", () => {
         p !== "src/server/repositories/email-outbox.ts" &&
         /deleteOutboxOlderThan/.test(readText(p)),
     );
-    expect(callers).toEqual([]);
+    expect(callers).toEqual(["src/server/services/email.ts"]);
   });
 
   it("X-04 seed and fixtures do not insert outbox rows", () => {

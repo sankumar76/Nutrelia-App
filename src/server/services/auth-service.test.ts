@@ -14,11 +14,13 @@ const mocks = vi.hoisted(() => ({
   emailExists: vi.fn(),
   signUpEmail: vi.fn(),
   settle: vi.fn(),
+  appEnv: "ci",
 }));
 
 vi.mock("@/server/auth/auth", () => ({
   getAuth: () => ({ api: { signUpEmail: mocks.signUpEmail } }),
 }));
+vi.mock("@/server/config/env", () => ({ getEnv: () => ({ APP_ENV: mocks.appEnv }) }));
 vi.mock("@/server/auth/common-passwords", () => ({ isCommonPassword: mocks.isCommonPassword }));
 vi.mock("@/server/repositories/user-repository", () => ({
   usernameExists: mocks.usernameExists,
@@ -49,6 +51,7 @@ const CLIENT = { clientIp: "203.0.113.5" };
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.calls.length = 0;
+  mocks.appEnv = "ci";
   mocks.throttleSignup.mockImplementation(() => {
     mocks.calls.push("throttle");
     return Promise.resolve({ allowed: true, settle: mocks.settle });
@@ -158,5 +161,102 @@ describe("registerUser: the throttle (NUT-97)", () => {
     expect(mocks.throttleSignup).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ clientIp: undefined }),
     );
+  });
+});
+
+// NUT-98 AC-4 (D-030, A-ARCH-12): on the preview only test addresses register. The check sits after
+// the throttle and before every list read, lookup and hash, inside the throttle's try/finally.
+describe("registerUser: the preview address check (NUT-98 AC-4)", () => {
+  const REAL = { ...INPUT, email: "name@gmail.com" };
+
+  beforeEach(() => {
+    mocks.appEnv = "preview";
+  });
+
+  it("refuses a real-looking address after the throttle and before any other step (AC-4 order)", async () => {
+    await expect(registerUser(REAL, ADULT_TODAY, CLIENT)).resolves.toEqual({
+      ok: false,
+      failure: "email_not_allowed",
+    });
+    expect(mocks.calls).toEqual(["throttle"]);
+    expect(mocks.isCommonPassword).not.toHaveBeenCalled();
+    expect(mocks.usernameExists).not.toHaveBeenCalled();
+    expect(mocks.emailExists).not.toHaveBeenCalled();
+    expect(mocks.signUpEmail).not.toHaveBeenCalled();
+  });
+
+  it("releases the throttle reservation: the refusal settles with false (AC-4 QA-OQ-2)", async () => {
+    await registerUser(REAL, ADULT_TODAY, CLIENT);
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("still counts the refused attempt against the throttle keys (AC-4)", async () => {
+    await registerUser(REAL, ADULT_TODAY, CLIENT);
+    expect(mocks.throttleSignup).toHaveBeenCalledExactlyOnceWith({
+      clientIp: CLIENT.clientIp,
+      email: REAL.email,
+      username: REAL.username,
+    });
+  });
+
+  it("lets the throttle win: a throttled attempt is rate limited, not refused for its address (AC-4)", async () => {
+    mocks.throttleSignup.mockResolvedValue({ allowed: false, keyType: "IP" });
+    await expect(registerUser(REAL, ADULT_TODAY, CLIENT)).resolves.toEqual({
+      ok: false,
+      failure: "rate_limited",
+    });
+  });
+
+  it("lets the under-18 block win: it comes before the throttle and the address check (AC-4)", async () => {
+    await expect(
+      registerUser({ ...REAL, dateOfBirth: ADULT_TODAY }, ADULT_TODAY, CLIENT),
+    ).resolves.toEqual({ ok: false, failure: "underage" });
+    expect(mocks.throttleSignup).not.toHaveBeenCalled();
+  });
+
+  it("gives a refused address the same answer whether or not an account exists (AC-4)", async () => {
+    mocks.emailExists.mockResolvedValue(true);
+    mocks.usernameExists.mockResolvedValue(true);
+    const taken = await registerUser(REAL, ADULT_TODAY, CLIENT);
+    mocks.emailExists.mockResolvedValue(false);
+    mocks.usernameExists.mockResolvedValue(false);
+    const fresh = await registerUser(REAL, ADULT_TODAY, CLIENT);
+    expect(taken).toEqual(fresh);
+  });
+
+  it.each([
+    "name@example.com",
+    "name@example.org",
+    "tester@example.test",
+    "delivered+t1@resend.dev",
+  ])("lets the test address %s register as before (AC-4)", async (email) => {
+    await expect(registerUser({ ...INPUT, email }, ADULT_TODAY, CLIENT)).resolves.toEqual({
+      ok: true,
+    });
+    expect(mocks.calls).toEqual(["throttle", "common-password", "username-lookup", "better-auth"]);
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("still runs the common-password and User ID checks for a test address (AC-4)", async () => {
+    mocks.isCommonPassword.mockResolvedValue(true);
+    await expect(registerUser(INPUT, ADULT_TODAY, CLIENT)).resolves.toMatchObject({
+      failure: "password_common",
+    });
+  });
+
+  it.each(["local", "ci"] as const)(
+    "does not apply the check on %s: a real-looking address registers (AC-4)",
+    async (appEnv) => {
+      mocks.appEnv = appEnv;
+      await expect(registerUser(REAL, ADULT_TODAY, CLIENT)).resolves.toEqual({ ok: true });
+      expect(mocks.signUpEmail).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("logs nothing about the refused address (AC-4, NFR-04)", async () => {
+    await registerUser(REAL, ADULT_TODAY, CLIENT);
+    const text = JSON.stringify([logs.warn.mock.calls, logs.error.mock.calls]);
+    expect(text).not.toContain("gmail");
+    expect(text).not.toContain(REAL.username);
   });
 });

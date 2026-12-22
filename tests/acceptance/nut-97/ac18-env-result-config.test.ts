@@ -16,7 +16,11 @@ import {
 } from "../../../src/server/config/env-schema";
 import type { LogFields } from "../../../src/server/log/log-event";
 import { QA_OTHER_HMAC_SECRET } from "../../support/qa-hmac-secret";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../support/auth-secret";
 
 // QA acceptance, NUT-97 AC-18: (b) the environment contract, (c) `fail` / `AppError` details object,
 // (d) the constants, and AC-8 `LogFields` pin. Written from the AC text as independent copies of the
@@ -28,6 +32,8 @@ const BASE = {
   DATABASE_URL_UNPOOLED: "postgresql://user:pw@localhost:5432/db",
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
   RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
+  // Required on the preview since NUT-98 AC-6; ignored by the other environments.
+  DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
 } as const;
 
 function source(
