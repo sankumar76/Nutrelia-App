@@ -279,6 +279,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | reviewer-standards | NUT-223: APPROVE WITH COMMENTS (b0b1404; STD-01 Minor: architecture v1.0.28 §11 is only on docs PR #94, so sync it to master with or before #146; STD-02 Info: list mysql2 in the #13 body). QA verification started (no engine runs until master rules). | NUT-223 |
 | 2026-12-21 | reviewer-quality | NUT-223: APPROVE WITH COMMENTS (3e02447; 0 B/C/M, 2 Minor). QLT-01: the Dev Record lacks the CI job results. QLT-02: no automated guard for the override removal trigger (can defer to #13). The 3.25–3.27 breaking changes do not reach the app. Developer hand-off COMPLETE (Jira 15623, In Review). Standards and performance reviews running. | NUT-223 |
 | 2026-12-21 | orchestrator | NUT-223 G5 PASS at 3517626: CI green in all 4 jobs (npm audit clean); local npm ci, audit, prisma validate/generate/db:drift OK. CI is the build and test evidence (lock held by NUT-116 QA); master to record. | NUT-223 |
 | 2026-12-21 | reviewer-security | NUT-223 PR #146: APPROVE (03fa445; 0 B/C/M/m, 3 Info). Lockfile diff minimal; all URLs point at registry.npmjs.org; npm audit 0; signatures verified for 1063 packages; mysql2 3.27.0 has SLSA provenance and no install scripts. SEC-I2 (architect): the §11 wording on npm ls paths. Quality review started. | NUT-223 |
