@@ -2395,3 +2395,36 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **solution-architect:** confirm that H6b does not need NUT-220's fields (D-066 (7)(c)).
 - **qa-engineer:** `follow-up` issue for the `nut-13-dev-outbox` cross-file race (D-067 (2)(c)).
 - **orchestrator:** route D-066 (3) to Santhosh through the coordinator; apply the lock order and the #94 terms; 16:00 Wed 23 Dec package go or no-go with master.
+
+## Governance record (no gate) — D-066 (3) decided: option B, re-dating authority (D-068) — 2026-12-22
+
+- **Recorded by:** master. **Decision:** D-068 (Santhosh's choice of D-066 option B, relayed by the coordinator through the orchestrator; ledger `aa41d5f`). Not a gate decision.
+- **Evidence read first-hand:** release plan v0.9 and PRD v0.13 (`a7306cc`); architecture v1.0.30 §9.3 (`755c359`); D-053, D-055, D-066, D-067; RISK-001, RISK-008, RISK-023; conditions C46, C95, C102, C103, C104, C105. Dates by Node script (0.8 per day on 73.25 stories from Thu 24 Dec gives Thu 25 Mar; 0.78 gives Sat 27 Mar; 0.76 gives Tue 30 Mar). P × I re-checked by script.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Santhosh's answer to D-066 (3) | ✅ option B | Relayed (not first-hand); `project-state.md` activity line `aa41d5f` |
+| New G8-ready date matches the record | ✅ | 0.8 per raw calendar day is inside the measured 0.76 to 0.81 (D-066 (1)); script gives Thu 25 Mar |
+| Buffer | ⚠️ thin | 3 days (Fri 26 to Sun 28 Mar) cover down to about 0.78 per day only |
+| C104 | ✅ closed | Release plan v0.9 line 12; PRD v0.13 lines 5 and 286; NUT-220 in S4 |
+| D-066 (7)(c) H6b / NUT-220 assumption | ✅ confirmed | Architecture v1.0.30 §9.3 "H6b and the target set" |
+| S9 overload figure | ✅ corrected | 3.25 over the cap (2.25 if NUT-98 closes), not about 2.75 (release plan v0.9 §3) |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C104 | product-manager | `release-plan.md` v0.9, `prd.md` v0.13 | Rate relabelled, re-slot on 73.25, NUT-220 in S4 | **Closed** 2026-12-22 (`a7306cc`; D-068 (6)(b)) |
+| C106 (new) | product-manager | `release-plan.md` v1.0, `prd.md` | Re-date per D-068 (1), (2)(a) and (3): G8-ready about Thu 25 Mar, Sun 28 Mar at the latest; sprint dates at 0.8 per day; the human and condition dates in (3) by their rules; anchors in (2)(c) kept | Before the Sprint 2 review package goes out if possible (go or no-go 16:00 Wed 23 Dec); at the latest the Sat 2 Jan check |
+| C107 (new) | scrum-master with product-owner | sprint calendar, S3 plan, S10 label or split, `c8-reforecast.md` checkpoints | D-068 (2)(b): option (i) recommended; each sprint ≤ 10 stories; no story in the buffer; checkpoints per D-068 (4) | Calendar with the S3 plan (Thu 24 Dec); S10 label or split before the S4 plan is Ready |
+| C105 | scrum-master | each re-forecast | Unchanged in content. It first applies at the Sat 2 Jan short check (rate and pause share), then at each full re-forecast | Per D-068 (4) |
+| C95 | reviewer-security + master | HS-6 pre-review | Moves from Thu 11 Feb to the S7 end of the re-plan (indicative Wed 24 Feb) | PM rule, D-068 (3)(j) |
+| C46, C102, C103 (SEC-R2-01) | as recorded | H6b-tied | Kept at Wed 13 Jan; each follows H6b if D-068 (3)(g) moves it | Re-check at the S3-end re-forecast |
+| Conditions due "G8" | as recorded | various | Move with G8-ready to Thu 25 Mar with no edit (D-068 (3)(l)) | G8 |
+
+**Risks:** RISK-001 re-based on Thu 25 Mar; stays P5 × I4 = 20 🔴 (D-053 rule; lower to 4 when the first full re-forecast holds the date). RISK-023 stays P5 × I4 = 20 🔴 (D1 not taken). RISK-008 note, unchanged at 9 🟡. No new risk.
+**Follow-ups for other roles:**
+- **product-manager:** C106.
+- **scrum-master and product-owner:** C107; the Sat 2 Jan short check; STORY-13.03 Fri 1 Jan slot unchanged.
+- **product-owner:** the Sprint 2 review package states the new date (D-068).
+- **business-analyst:** brief release date (C17).
+- **orchestrator:** `project-state.md` Summary "Release target" and the Human actions "Needed by" column per D-068 (3); relay the user-date table to Santhosh.
