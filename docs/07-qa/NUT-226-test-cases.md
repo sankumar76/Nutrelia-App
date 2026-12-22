@@ -193,8 +193,7 @@ Neon adds only the owner role and the `GMT` default (§10, N column).
 
 Target states used (poison): **T0** fresh `CREATE DATABASE` on a server whose default is `Asia/Kolkata`; **T1** target with
 `ALTER DATABASE … SET timezone TO 'America/Los_Angeles'`; **T2** `'Pacific/Kiritimati'` (+14, local date ahead); **T3** `'GMT'`
-(Neon's default; looks like UTC, is not the string `UTC`); **T4** already `'UTC'`; **T5** target URL carrying
-`options=-c%20timezone%3DAsia%2FKolkata`.
+(Neon's default; looks like UTC, is not the string `UTC`); **T4** already `'UTC'`.
 
 | ID | Condition | Lvl | Expected evidence |
 |----|-----------|-----|-------------------|
