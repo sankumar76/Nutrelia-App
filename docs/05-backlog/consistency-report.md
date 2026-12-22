@@ -691,3 +691,24 @@ Ruling 8.18.3 stands: NUT-98 is a Sprint 2 story (8 points, built and merged, #1
 | ux-expert | Correct ux-spec 4.7.2 line 343 ("the lock is per account") before the NUT-219 story gate (its AC-9) | Minor |
 | master | Record the NUT-98 reporting rule (8.19.4) with the S2 close-out; read 8.19.2 S3-3 as the cap note | Minor |
 | product-owner (me) | Re-validate NUT-171, NUT-219 and STORY-13.03 within the day the scrum-master reports the gaps closed | n/a |
+
+### 8.19.7 Re-validation: NUT-171, NUT-219, NUT-226 (product-owner, 2026-12-22, after scrum-master NUT-1 15677)
+
+Checked in Jira and in `sprint-03-plan.md` (b5ba158).
+
+| DoR item | NUT-171 (2) | NUT-219 (5) | NUT-226 STORY-13.03 (2) |
+|----------|-------------|-------------|-------------------------|
+| Business clarity (form, trace, MoSCoW, BR) | Y | Y | Y (operator story; NFR-08, NFR-17; no FR, no BR stated) |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Y (6) | Y (10) | Y (8: negatives AC-2, AC-4, AC-8; security AC-6) |
+| Technical: Dev Context, data, dependencies, no open question | Y | Y (NUT-118 on master is T1's first step, NUT-236) | Y (architecture 9.2, 9.3, 9.7; S1 enablers Done; H6a noted) |
+| UX | Y (ux-spec 4.8.3) | Y (4.7.4; AC-9 correction tracked in NUT-244) | n/a |
+| Sizing and tasks | Y (2 points; NUT-232 to 235 cover T1 to T4 and AC-1 to AC-6) | Y (5 points; NUT-236 to 245 cover T1 to T10, AC-1 to AC-10) | Y (2 points; NUT-227 to 231 cover AC-1 to AC-8) |
+| **Verdict** | **READY** | **READY** | **READY** |
+
+**Stale "Draft" text in the descriptions does not block the DoR.** The DoR tests content (ACs, Dev Context, tasks), not the wording of a status line. The sub-tasks now exist and map to the ACs, so the "tasks pending" sentence is out of date, not a missing item. It is a Minor hygiene point: the scrum-master replaces the status line in NUT-171, NUT-219 and NUT-226 with "Ready For Dev" when it transitions them, so nobody reads "Draft" as the state. NUT-219 stays gated by order (after NUT-118 on master) and by NUT-244 (ux-expert) before its story gate; neither is a DoR failure.
+
+**NUT-226 confirmed.** The scrum-master may set it to Ready For Dev now, well before the Sat 2 Jan check. Fixed first slot Fri 1 Jan, on `master` by Tue 5 Jan. AC-3, AC-5 and the failure-mail half of AC-4 can be proven against Neon only after H6a, so the story gate rests on the self-test and Compose runs (Testing Notes say so).
+
+**S3-1 closed** (plan order is now 117, 118, 219; the 219 note says "after NUT-118 on master"). **S3-2 accepted from my side:** treating the 0.75 as unallocated room is correct and conservative (Diary room 1.25, never an eleventh story); the 9.5 figure is routed to the product-manager. **S3-3** is stated in the plan row 14. The Jira points field is filled.
+
+**NUT-224 priority ruling: leave High, no change.** The playbook maps severity to priority (Sev-4 to Low) for defects, but this defect also gates the S2 review package: D-064 (3) and C101 rank it above the 23 Dec date. Jira priority is the backlog-order signal the product-owner sets (duty E), and High reflects that order; the Sev-4 severity stays on the `sev-4` label and in the defect text, so QA's severity record is intact. When C101 closes (merged, or the package sent with DEF-043 listed as known), the defect is not an ordering question any more and the priority should drop to Low if it is still open. Owner: scrum-master on the 2 Jan check. This is a recorded, time-boxed deviation from the playbook mapping, not a reclassification of severity.
