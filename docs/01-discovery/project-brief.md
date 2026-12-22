@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.4 (Draft). 0.4: plan facts aligned to release plan v1.0 (S1 to S10, release-plan version, dietitian date H5 per D-068); no other change. 0.3: release date updated to about Thu 25 Mar 2027 (Sun 28 Mar at the latest) per D-068; no other change. 0.2: release date updated to Fri 19 Feb 2027 per D-049 |
+| Version | 0.5 (Draft). 0.5: FR count 59 in v1.0 (D-011); dietitian validation date per D-068 (OQ-02). 0.4: plan facts aligned to release plan v1.0 (S1 to S10, release-plan version, dietitian date H5 per D-068); no other change. 0.3: release date updated to about Thu 25 Mar 2027 (Sun 28 Mar at the latest) per D-068; no other change. 0.2: release date updated to Fri 19 Feb 2027 per D-049 |
 | Author | business-analyst |
 | Date | 2026-12-03 |
 | Status | In Review (input to lean G2 = G1 + G2) |
@@ -36,7 +36,7 @@ New product, so baselines are "none". Targets marked (R) come from `REQUIREMENTS
 
 | GOAL-06 (derived) | Safe, private, accessible product | WCAG 2.2 AA; OWASP Top 10 covered; 18+ gate; export + deletion work | 0 open Critical/Major security or a11y findings at G8 (R, NFR-03/05) | v1.0 release |
 
-D-004 re-plan: v1.0 is G8-ready about Thu 25 Mar 2027, Sun 28 Mar at the latest (per D-068, full scope, option B; was Fri 19 Feb 2027, D-049) in S1 to S10 (58 FRs in v1.0, the rest in v1.1), per [release plan](../02-product/release-plan.md) v1.0. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
+D-004 re-plan: v1.0 is G8-ready about Thu 25 Mar 2027, Sun 28 Mar at the latest (per D-068, full scope, option B; was Fri 19 Feb 2027, D-049) in S1 to S10 (59 FRs in v1.0, the rest in v1.1), per [release plan](../02-product/release-plan.md) v1.0. GOAL-01, GOAL-02 and GOAL-06 are v1.0; GOAL-03 is partly v1.0; GOAL-04 and GOAL-05 are mostly v1.1. Santhosh to accept that a v1.0 without sharing and activity only partly meets §1.1 (goals 4 and 5).
 
 D-009: v1.0 success is delivery quality only. No adoption targets and no usage analytics.
 
@@ -155,7 +155,7 @@ All five questions were answered by Santhosh on 2026-12-03. Decisions are record
 | ID | Question | Decision | Follow-up owner / date |
 |----|----------|----------|------------------------|
 | OQ-01 | Metric targets | **Closed, D-006:** ≥ 95% of typed meals parsed correctly; ≤ 20 s to log a meal (GOAL-01) | none |
-| OQ-02 | Pregnancy/breastfeeding or very low BMI; who validates constants | **Closed, D-007:** "Lose" blocked, maintenance targets, advice banner (see BR-014). **D-008:** a dietitian arranged by Santhosh validates the target constants before 2027-01-15; the team prepares a one-page constants summary | Santhosh: dietitian booked, by 2027-01-15 |
+| OQ-02 | Pregnancy/breastfeeding or very low BMI; who validates constants | **Closed, D-007:** "Lose" blocked, maintenance targets, advice banner (see BR-014). **D-008:** a dietitian arranged by Santhosh validates the target constants before Fri 26 Feb 2027 (the H5 target, never later than Tue 9 Mar 2027, a G8 condition; D-068); the team prepares a one-page constants summary | Santhosh: dietitian booked, by Fri 26 Feb 2027 (H5; latest Tue 9 Mar 2027) |
 | OQ-03 | Adoption targets; GOAL-06 and WAT mapping | **Closed, D-009:** v1.0 success = delivery quality only; no adoption targets or usage analytics | none |
 | OQ-04 | Hosting and data licences | **Closed, D-010:** v1.0 is personal, non-commercial and invite-only, so Vercel Hobby is acceptable. INDB/IFCT licence terms are checked and recorded before launch | Team records terms before G8 (about Thu 2027-03-25, per D-068; was Fri 2027-02-19, D-049) |
 | OQ-05 | Legal review of consent notice and privacy policy | **Closed, D-010:** team drafts consent notice and privacy policy; legal review required before any public launch. Export and deletion stay in v1.0 | Santhosh: legal review before any public launch |
