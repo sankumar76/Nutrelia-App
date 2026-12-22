@@ -809,3 +809,24 @@ Checked in Jira (description updated 15:37, NUT-254, points field) and `sprint-0
 **Cap holds.** 8.75 (plan rows, NUT-226 at 0.5) + 0.25 (NUT-246) + 0.25 (NUT-226 2 to 3 points) = **9.25 of 10**; Diary room 0.75. The plan (6207f7c) says the same; no double count. The decision-log line on story units is still pending with master.
 
 **Condition:** if the architect's OQ-9 or OQ-5 ruling changes AC-7, AC-9 or another AC, that returns to me and I re-confirm before 1 Jan.
+
+### 8.20.8 Addendum: NUT-226 re-confirmed after the architect's rulings (product-owner, 2026-12-22)
+
+Inputs: architecture v1.0.32 (section 9.7 "NUT-226 rulings", section 16), Jira NUT-226 comment 15718.
+
+The architect ruled OQ-5 (one snapshot), OQ-8 (refuse a pooled host) and OQ-9 (server-default `TZ` poison, no third allow-list entry). All three are the routes opened in 8.20.1 and all three are closed. The Jira description now carries the architect's exact text for **AC-1, AC-4, AC-7 and AC-9**; AC-2, AC-3, AC-5, AC-6 and AC-8 are unchanged. The count stays at 9.
+
+| AC | Change | Source |
+|----|--------|--------|
+| AC-1 | Adds: manifest counts and latest migration are read in the dump's snapshot (`pg_dump --snapshot`), so writes during the backup never cause a mismatch | OQ-5 |
+| AC-4 | Adds a third failing input: a pooled `BACKUP_DATABASE_URL` (`-pooler.`); refusal comes before any connection and never prints the value | OQ-8 |
+| AC-7 | Replaces the "architect ruling pending" clause: service container starts with `TZ: Asia/Kolkata`; the job fails unless the source is `UTC` and the new second database is not | OQ-9 |
+| AC-9 | `restore.sh` is the second and last entry; `lib.sh` joins the clean files; new case `TZ: Asia/Kolkata` clean and `PGTZ: Asia/Kolkata` flagged | OQ-9 |
+
+Also edited in Jira, not an AC: Dev Context (new bullet "NUT-226 rulings", `lib.sh` in the Create list, service container `TZ`), Testing Notes (pooled URL, write during dump, `TZ` versus `PGTZ`), Dependencies / Risks (Neon may refuse the snapshot import; fallback decided in advance, no AC change), status line.
+
+**DoR re-check.** Business clarity and trace: yes. ACs: 9, all Given/When/Then, negatives AC-2, AC-4, AC-8, AC-9 (d), no AC added. Technical: yes, no open question (OQ-5, OQ-8, OQ-9 closed; the Neon snapshot fallback is decided and needs no AC change). UX: n/a. Sizing: 3 points holds. The architect estimates under 1 point of added work and the sub-task summaries NUT-227 to NUT-230 and NUT-254 take wording additions only; no new sub-task is needed. The scrum-master owns those summary edits, and I did not touch them. Cap unchanged: 9.25 of 10, Diary room 0.75.
+
+**Verdict: READY (re-confirmed).** The condition in 8.20.7 is met and cleared. Story stays at Ready For Dev.
+
+Notes for others: scrum-master, confirm the 3 points and the sub-task summary text (architecture section 16, v1.0.32). qa-engineer, update AC1-12, AC3-13, AC7-12 and AC7-14 and add the static `--snapshot` and `REPEATABLE READ` cases as the architect lists. EPIC-13's AC summary table gets the same four wording changes at the next EPIC-13 pass (Minor).
