@@ -2324,3 +2324,32 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks registered:** none new. RISK-001 note: NUT-220 is new v1.0 load. RISK-018 applies (M4).
 **Decisions recorded:** D-064.
+
+---
+
+## Governance record (no gate) — C100 ruled, C98 email-line closure, NUT-98 / NUT-116 merge order — 2026-12-21
+
+- **Recorded by:** master, on the orchestrator's request. **Decision:** D-065.
+- **Evidence read first-hand:** architecture v1.0.29 (`7707646`, docs branch): §8 "Proxy order with the request ID" and "Preview outbox"; §9.3 event table rows `email.preview.recipient_refused` and `email.outbox.purge_failed`; §16 "v1.0.29 ruling" (expected resolution of every overlap file, T1–T12) and the §16 role list. Also read the Jira summary of the ruling (NUT-116 15633, 15634; relayed by the orchestrator).
+
+**Condition updates**
+| # | Owner agent | Change | Status |
+|---|-------------|--------|--------|
+| C100 | solution-architect (ruling); developer (NUT-116 merge resolution); reviewer-security and reviewer-quality (P3 step 3) | Ruled in v1.0.29. The proxy runs: nonce and CSP, then the generated request ID, then the `/dev/*` gate as the first decision. The 401 carries a fresh `x-request-id`, and its header set is exact (§8). No AC text changes. | **Ruled.** It **closes at the squash merge of NUT-116** once (a) both P3 delta reviewers confirm that the merged `src/proxy.ts` has the §8 step order and the exact 401 header set, and (b) T1–T4 are green in CI and in the P3 overlap run |
+| C98 (STD-01 part) | developer (NUT-116 merge resolution); reviewer-quality (check) | v1.0.29 rewrites the §8 sentence as an event and adds `email.preview.recipient_refused` and `email.outbox.purge_failed` to `OPS_EVENTS`. NUT-116 already moved the four adapter lines to `OPS_EVENTS` (R5). | **Closes at the NUT-116 squash merge** once the merged head has no `console.*` and no free-text `logError` in `src/server/email` or `src/server/services/email.ts`, every email-module log call takes its name from `OPS_EVENTS`, the QA-3.2 / QA-3.3 and nut-13 static scans pass with no allow-list entry added, and T5–T7 assert the new events with the no-address, no-domain, no-subject and no-SQL checks kept. **The rest of C98 stays open on #145:** QLT-11, STD-08, STD-12, STD-13 |
+| T10 (part of C100) | developer (NUT-116) | NUT-116's auth-catalogue reader must stop at the §9.3 auth-catalogue end bound. Otherwise `master` turns red when docs PR #94 (architecture v1.0.29) lands | **Required before the NUT-116 merge, whatever the merge order.** It is part of P3 for NUT-116. #94 may merge at any time, and must still merge before the Sprint 2 customer review package (D-063 (3)) |
+
+**Merge order (confirmed)**
+1. **NUT-98 (#138) first**, under D-062 alone: P1 (Santhosh's `.env.example` confirmation) and P2 (`master` with NUT-223 merged in, only NUT-223 and docs gained, then CI green on the final head). The NUT-98 branch needs no C100 change.
+2. **NUT-116 (#125) second.** It carries the whole P3 resolution of D-064:
+   - the §16 v1.0.29 file list;
+   - T1–T12, including the edits to NUT-98's own specs (T1–T3, T5–T7). These are other-story test edits, disclosed in the PR. P3 step 3 checks that nothing is weakened: every new assertion adds to an existing one, and the identity check of AC6-15 keeps status, body, `WWW-Authenticate` and `Cache-Control`;
+   - T10;
+   - any `.env.example` conflict resolved by Santhosh. The expected content is the union of the two blank keys and the SEC-05 line;
+   - the delta reviews;
+   - the QA overlap run on Firefox and WebKit;
+   - CI green;
+   - then back to master for the conversion record.
+3. **If the order flips** (NUT-116 is ready first), the same resolution moves to NUT-98. D-064 (7) and the NUT-98 addendum (Jira 15632) apply, and T10 still lands with NUT-116.
+
+**Risks:** none new. RISK-023: P3's overlap run is one more locked Firefox and WebKit run, to schedule after the NUT-98 merge.
