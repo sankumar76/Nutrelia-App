@@ -2313,7 +2313,7 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 | # | Owner agent | Artefact | Required change | Due |
 |---|-------------|----------|-----------------|-----|
 | C100 | solution-architect | architecture §8 "Developer pages" and §9.3; `src/proxy.ts` (the merged result) | Rule the order of the `/dev` gate and the request-ID step, and whether the 401 carries `x-request-id`. Name the tests that change (NUT-98 401-identity checks, NUT-116 QA-E1 `/dev/*`) | Before the second of NUT-98 / NUT-116 merges |
-| C101 | qa-engineer (test-only PR); reviewer-quality (delta) | DEF-043 (NUT-224, #147): `e2e/nut-17-qa-journey.spec.ts` AC2-07, `e2e/nut-14-qa-components.spec.ts` AC3-12 | Wait for the state instead of counting at once (AC2-07). Wait for hydration before the label scan (AC3-12). No assertion weakened. Proven by `--repeat-each` on WebKit | Before the Sprint 2 customer review package. Earlier if either goes red in a `master` push run (then it blocks the next merge, D-023 (1)) |
+| C101 | qa-engineer (test-only PR); reviewer-quality (delta) | DEF-043 (NUT-224, #147): `e2e/nut-17-qa-journey.spec.ts` AC2-07, `e2e/nut-14-qa-components.spec.ts` AC3-12 | Wait for the state instead of counting at once (AC2-07). Wait for hydration before the label scan (AC3-12). No assertion weakened. Proven by `--repeat-each` on WebKit | Before the Sprint 2 customer review package. Earlier if either goes red in a `master` push run (then it blocks the next merge, D-023 (1)). **Closed 2026-12-22** (D-069 (6) met, run 51166787858; see the C101 closure record) |
 | C102 | qa-engineer; Santhosh (sets the DSN, H6b) | preview; NUT-116 PRF-01 | Measure preview cold start before and after a real `SENTRY_DSN` against the ≤ 3 s target; record the result on NUT-116 | H6b, Wed 13 Jan 2027 |
 | C103 | developer; solution-architect (STD-12); scrum-master (NUT-220 DoR) | [#148](https://github.com/sankumar76/Nutrelia-App/issues/148); NUT-220 | SEC-R2-01 = QLT-R2-01 `sessions: false` runtime check; SEC-R2-02 non-vacuous old-event assertions; STD-12 architecture tests tree; QLT-R2-02 = STD-11 `LOG_FIELD_NAMES` completeness in the NUT-220 DoR | SEC-R2-01 before H6b or the next `@sentry/nextjs` bump; the rest before G8; NUT-220 at its DoR |
 
@@ -2542,3 +2542,25 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Risks registered:** none new. RISK-018 note (a third cause class: CI infrastructure stalls, mitigated by C109); score unchanged, 3 × 3 = 9 🟡.
 **Decisions recorded:** D-070.
 **Rationale:** a test-only fix that keeps every assertion, removes the shared-table race with a per-worker database, and adds a guard that is shown to fail on the old code. Four clean reviews, a repeat-each proof that reproduced the failure before and not after, and a three-engine run whose only failures are known load timeouts in unrelated files. The gaps left are owned and dated, and M4 is the decisive check.
+
+---
+
+## Governance record (no gate) — C101 closed, D-069 (6) met (NUT-224 · DEF-043) — 2026-12-22
+
+- **Recorded by:** master, on the orchestrator's brief. **Decision:** none new; this records that the closing condition fixed in advance by D-069 (6) is met. Not a gate decision.
+- **Evidence read first-hand:**
+  - `gh pr view 150`: MERGED, squash commit `23556ab70fbf839efacd75f54fe324f8a15a9438`, on `origin/master`.
+  - `gh run view 51166787858` (first `master` push run after the merge, head `23556ab`): `completed` / `success`, all 11 jobs `success` by name: `quality`, `security`, `e2e (chromium 1/2, 2/2)`, `e2e (firefox 1/4..4/4)`, `e2e (webkit 1/3..3/3)`.
+  - Job logs, both target tests read by name, one `✓` line each and no `(retry #1)` line: NUT-17 AC2-07 (`nut-17-qa-journey.spec.ts:121`) on WebKit job 158028421388 (937 ms) and Firefox job 158028421376 (2.0 s); NUT-14 AC3-12 "autocomplete attributes and no placeholder-only labels" (`nut-14-qa-components.spec.ts:263`) on WebKit job 158028421417 (1.0 s) and Firefox job 158028421404 (703 ms). This matches QA's M5 in `docs/07-qa/NUT-224-test-report.md` §10 (`491c739`).
+  - QA M5 (`491c739`): NUT-224 Done; DEF-043 Verified and Closed; #147 closed by the merge.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status |
+|---|-------------|----------|--------|--------|
+| C101 | qa-engineer; reviewer-quality | `e2e/nut-17-qa-journey.spec.ts` AC2-07, `e2e/nut-14-qa-components.spec.ts` AC3-12 (PR #150, `23556ab`) | All four D-064 (3) criteria met at the gate (D-069, G7-1). D-069 (6) met: M4 run 51166787858 green in all 11 jobs, and both target tests pass on WebKit and Firefox with no retry | **Closed 2026-12-22**, before its due point (the Sprint 2 customer review package) |
+| DEF-043 | qa-engineer | DEF-043 Bug; `docs/07-qa/defects/DEF-043-*.md` | Verified and Closed by QA M5 | **Closed** (`491c739`) |
+| C108 | qa-engineer | #151 | Unchanged | Open (next change to either spec file, or before G8) |
+
+**Still standing (D-069 (3)):** if either target test fails again in a CI-representative run, DEF-043 reopens and D-023 (1) decides from the measured rate whether it blocks.
+**Risks:** none new. RISK-018: the C101 watch item (due point dependent on NUT-225, D-069 (4)) is resolved; score unchanged.
+**Follow-ups for other roles:** orchestrator — drop C101 from the "Still open" line of the resume point in `docs/project-state.md`; qa-engineer — the DEF-043 file add/add clash with the NUT-116 branch keeps the closed (wt-status) version, as QA noted.
