@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 19:05 | housekeeper | Changed nothing and respected the coordinator guard: housekeeping.sh --apply would delete the held build-lock-3 and has no exclude option. A person must clean .claude/tmp, remove 5 worktrees (wt-check94 commits checked on origin) and drop 3 e2e DBs; nothing blocks. | NUT-1 |
 | 2026-12-22 18:50 | qa-engineer | NUT-224 M5: AC2-07 and AC3-12 passed on Firefox and WebKit in 51166787858, with no retries; NUT-224 Done; DEF-043 Verified and Closed (491c739). C101 CLOSED. Note: the DEF-043 file clashes add/add with the NUT-116 branch; keep the wt-status version. | NUT-224 |
 | 2026-12-22 18:35 | orchestrator | #150 M4: master push run 51166787858 on 23556ab green in all 11 jobs. QA is doing M5 (check the target tests per engine; NUT-224 and DEF-043 to Done; C101 closes). | NUT-224 |
 | 2026-12-22 18:20 | product-owner; scrum-master; qa-engineer | OQ-11 applied: NUT-226 AC-7 and AC-9 (b) updated (§8.20.12, ce6e4c7); sub-tasks NUT-229, NUT-230 and NUT-254 updated, plus the Sub-tasks line; test cases v0.3 (82b5397), OQ-10 and OQ-11 closed. NUT-226 READY, 3 points. | NUT-226 |
