@@ -557,3 +557,61 @@ Ruling (D-021, logged here): **accept 48, name no cut now.** Reasons: (a) NUT-21
 **Cut order stays as in 8.16.2** and is triggered at the Mon 21 Dec midpoint check if NUT-214 is not merged, the forecast is below 48, or NUT-171 is pulled in: (1) STORY-02.04 / NUT-118 (4 points, alone covers +2 or +4), (2) STORY-03.02, (3) NUT-153 AC-7 and AC-8 as STORY-01.08c. Never cut NUT-214, NUT-116 or NUT-153 AC-9 to AC-11. Date effect: about 0.4 day (2 of 4.8 points per effective day); the target Wed 23 Dec and the outer limit near Sun 27 Dec stand as estimates, not commitments. The Jira sprint ends 23 Dec 12:30.
 
 **Issues for other roles:** solution-architect: land architecture v1.0.23 section 8 T4 on `master` by Fri 18 Dec (blocks NUT-214 merge). scrum-master: set NUT-214 Ready; add NUT-214 to "Not cuttable" and the NUT-215 Sprint 3 note in `sprint-02-plan.md`.
+
+## 8.18 Sprint 2 close-out rulings: sizing, goal, overflow, review package (product-owner, 2026-12-22)
+
+Answers items 6 and 7 of `sprint-02-reforecast.md` (72eb099; Jira NUT-1 15652). Docs and Jira only. No scope, date or quality-bar change; the date effect goes to master and the product-manager.
+
+### 8.18.1 Sizing of the two new stories (points set in Jira, field "Story point estimate")
+
+Basis: delivered rate about 4 points per story (S1 43 / 9, S2 19 / 7 = 62 / 16); reference stories NUT-118 = 4 (reset flow), NUT-116 = 3, NUT-153 = 2. The scrum-master and team may re-size at Sprint 3 planning; these are the PO's figures for the re-forecast.
+
+| Story | Points | In stories | Reason | Difference to SM assumption |
+|-------|--------|-----------|--------|------------------------------|
+| NUT-219 STORY-02.13 login lockout redesign | **5** | 1.25 | 10 ACs; changes the login keying and the visible-versus-silent decision in `throttle.ts`; one additive enum migration; NUT-97 tests rewritten on purpose (never loosened); decoy-row equal-work path; reset clear (AC-7) touches NUT-118; three-engine e2e plus axe; ux-spec 4.7.2 correction. Smaller than NUT-97 (8) because the table and UI exist | +0.25 (assumed 1.0) |
+| NUT-220 STORY-01.08c log fields | **3** | 0.75 | AC-3 asks for one completion line per request, which needs a real producer and the architect has not named it (open question on the issue); first user-linked value in a log, so a full security review; the NUT-19 redaction pin changes. If the architect names the NUT-153 error boundary only, AC-3 must be reworded and the story may drop to 2 | +0.25 (assumed 0.5) |
+
+Effect on the re-forecast: new load 2.25 becomes about 2.75 stories; remaining after S2 about **73.25 stories (72.25 if NUT-98 closes on 23 Dec)**. At 1.0 per calendar day from Thu 24 Dec that is about Sat 6 to Sun 7 Mar, roughly half a day later than the re-forecast's Sat 6 Mar; buffer to Mon 8 Mar about 1.5 to 2.5 days. RISK-001 is already triggered (re-forecast section 5, item 1); this adds no new trigger. Reading and any message to Santhosh: master. S3 placement of NUT-220 (Low): product-manager (re-forecast item 5); the PO agrees it can wait beside its producer.
+
+### 8.18.2 Sprint 2 goal as reviewed (reworded)
+
+The goal committed in `sprint-02-plan.md` stays as written. For the review the PO reports it as **partly met (the throttle clause only)** and states the goal in plain language as:
+
+> **Sprint 2 as reviewed:** Make sign-in and sign-up safe and the test mail harmless before testers arrive. Log-in and sign-up now stop repeated guessing (NUT-97). The preview sends mail to test addresses only (NUT-98; pending one final check if the open defect is not closed by 23 Dec 18:00). Forms follow one required-field rule and use readable text on phones (NUT-107, 108, 115), and the build checks are faster and stricter (NUT-114, 149, 211, 214). **Registering with consent, email verification, password reset and the health disclaimer were not reached;** they lead Sprint 3.
+
+Each claim maps to a Done story; nothing is claimed for NUT-98 beyond what QA has recorded on the day.
+
+### 8.18.3 Overflow beyond the logged cut order: ratified (D-021 record)
+
+The logged cut order (sprint-02-plan, "Cut order") was: 1 NUT-118, 2 NUT-120, 3 NUT-153 AC-7 and AC-8 only. What actually carries or is open differs, so each item is ruled here:
+
+| Item | Cut order said | Ruling | Reason |
+|------|----------------|--------|--------|
+| NUT-118, NUT-120 | cut 1 and 2 | **Ratified as logged** | As planned |
+| NUT-117, NUT-119 | not on the list | **Ratified as overflow** | Both are goal stories. Capacity lost to the two pauses (about 8 days, RISK-023) and the serial NUT-98, NUT-116 gate chain removed the room. NUT-117 also needs NUT-98 and NUT-97 on `master`. No value is cut; both lead Sprint 3 |
+| NUT-153 (whole story) | AC-9 to AC-11 stay in S2 | **Ratified as overflow; the AC-7 / AC-8 split is no longer needed** | Jira shows it blocked by NUT-116 and NUT-98, so it could not start. It stays one story, with AC-9 to AC-11 built first. The hard stop (no `production` `APP_ENV` before AC-9 is on `master`) is unchanged and holds, because no production deployment exists |
+| NUT-116 | stays in S2 | **Ratified as carry, an exception** | Built, reviewed and CONDITIONAL GO (D-064); only the P3 second merge is open, not rework. Its points are not credited to S2 |
+| NUT-98 | not cuttable | **Not carried; stays a Sprint 2 story** | Merged, not Done until the AC6-06 defect is closed and master is green (D-023 (1), M4, M5). If QA closes it after 23 Dec 18:00 it is reported as built and awaiting its final check; it does not move into Sprint 3 points |
+
+Rules: this is a re-order inside v1.0, not a cut to v1.1; any cut to v1.1 still needs Santhosh (D-021). Sprint 3 starts with changes and defects (AC6-06 fix and NUT-98 close, NUT-116 second merge), then the carried stories, as in re-forecast section 3. The "Not cuttable" list stands.
+
+### 8.18.4 S2 review package (NUT-148): decision and prerequisites
+
+**Decision.** Send the package **with what is Done**, the goal stated as partly met and the overflow listed plainly. Do not hold it for the Sprint 3 overflow: the customer review is non-blocking (D-003), holding would delay the first customer view of the log-in lock and the preview mail by a sprint, and the customer steers better with an honest partial increment. **The date is not a commitment.** D-063 (3) and D-064 (3) make #94 and C101 conditions that rank above the 23 Dec date; the PO does not waive them. Target: **Wed 23 Dec evening if everything below is met by 16:00; otherwise Thu 24 Dec.** A one-day slip does not stop Sprint 3, which starts Thu 24 Dec regardless (D-003).
+
+**Prerequisites before the package is written** (the PO writes it only after a dated go from the orchestrator):
+
+| # | Prerequisite | Source | Owner | Earliest |
+|---|--------------|--------|-------|----------|
+| 1 | Docs PR **#94** marked ready, checks green, squash-merged (docs-only; carries STD-01, SEC-I2 wording). It does not wait for NUT-116 (T10, D-065 (3)). The ledger continues on a successor branch | D-063 (3), D-064, D-065 | orchestrator | Wed 23 Dec, morning, after this commit |
+| 2 | AC6-06 Bug filed, fix merged, `master` push run green in all jobs, master rules, QA moves **NUT-98 to Done** | D-023 (1), M4, M5 | developer, QA, master | Wed 23 Dec about midday if the fix lands first |
+| 3 | **C101 / DEF-043** (NUT-224, #147): WebKit race in NUT-17 AC2-07 and NUT-14 AC3-12 fixed and on `master`. It changes e2e specs, so D-022 (1) needs one locked three-engine run (about 1.5 to 2 h of the single lock) and CI. It cannot merge until prerequisite 2 is green (no merges to a red master). Recommend it takes the lock before the NUT-116 P3 overlap run | D-064 (3) | developer, QA | Wed 23 Dec afternoon at best; Thu 24 Dec likely |
+| 4 | QA full regression on the integrated increment and a recorded preview commit SHA (C69); QA evidence for Part B | delivery method, C69 | QA, orchestrator | After 2 and 3 |
+| 5 | C86: exploratory charters EXP-1..6 recorded in the NUT-115 test report | D-052 (5) | QA | Before the package |
+| 6 | The scrum-master's 18:00 addendum with the final S2 numbers | re-forecast section 1 | scrum-master | Wed 23 Dec 18:00 |
+
+**With the package (owner actions, not blockers to writing it):** NUT-148 (T5) iPhone check and the C69 Android step, run by Santhosh on the preview, steps written by the PO from NUT-115 AC-8 and the result recorded in the CR record (C62 closes only on pass); C23 hosted checks H-02..H-08 (about 10 minutes, Santhosh; due with this package at the latest); owner-checklist lines C47 re-confirmation, "no READY Production deployment", C59, and the HS-6 line (C70 (c)); the reworded refusal row. The orchestrator publishes the preview link; agents never deploy.
+
+**Timeline.** Tue 22 Dec: this ruling; ledger commit. Wed 23 Dec morning: #94 merges; AC6-06 fix in flight. About midday: fix merged, master green, NUT-98 closed. Afternoon: C101 locked run and merge. 16:00: go or no-go for an evening send, decided by the orchestrator with master. 18:00: SM addendum. Evening, if go: PO writes the package, QA attaches evidence, orchestrator posts the CR request and stops at the CR gate. If no-go: same steps Thu 24 Dec. If C101 is still open at 16:00 Thu 24 Dec, master decides between a further day and sending with DEF-043 listed under "Known issues"; that is master's call, not the PO's.
+
+**Issues for other roles.** master: record the sizing effect and the package conditions (RISK-001 reading). orchestrator: merge #94; Jira sprint 71 carry-over labels; lock order C101 before NUT-116 P3. product-manager: S3 to S9 re-dating with 2.75 new stories. scrum-master: record NUT-219 = 5 and NUT-220 = 3 in the S3 plan.

@@ -235,3 +235,7 @@ It holds only if the team runs at least 1.25 stories per calendar day from 24 De
 3. **product-manager:** release-plan S3 to S9 re-dating once S2 closes; S3 ordering above.
 4. **solution-architect / master (question, not a claim):** the only structural way to raise the rate is less serialised machine time. Could the full three-engine e2e evidence come from the sharded CI runs (STORY-01.11) instead of the single local lock? I have not checked whether the test strategy allows it.
 5. **orchestrator:** start NUT-107+108 in the first free developer slot (C60 blocker); the Jira JQL `sprint = 71` does not list NUT-153 (and sub-task NUT-108), so check its sprint field; the C27, C34 and C35 developer/QA debt chores are not visible as done.
+
+## Close-out pointer (product-owner, 2026-12-22)
+
+The sprint goal above is kept as committed. For the customer review it is reported as **partly met** and restated in plain language, the overflow beyond the cut order above is ratified, and the review-package prerequisites and timeline are set in `consistency-report.md` section 8.18 (with `sprint-02-reforecast.md`).
