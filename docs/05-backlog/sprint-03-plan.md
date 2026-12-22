@@ -2,6 +2,8 @@
 
 Lean profile: the board in `docs/project-state.md` and Jira sprint 72 are the plan; this page holds only what they do not. Written by the scrum-master, 2026-12-22, for C107 under D-068. **Status: PO DoR 7 of 9 READY (consistency-report 8.19); the NUT-171, NUT-219 and STORY-13.03 gaps were closed 22 Dec and re-validation is requested** (see "Validation").
 
+**Added 22 Dec (D-070 (3), architecture v1.0.31): Jira NUT-246, the C109 enabler, is the FIRST Sprint 3 item** (see "C109 effect on load and room" below).
+
 **Sprint goal.** Make the build green and finish Sprint 2: a tester can register with consent and the health disclaimer, verify the email, reset a forgotten password and meet the redesigned login lockout, and the backup workflow (STORY-13.03) is on `master`. Diary (SCR-09) begins only with the room left.
 
 **Dates and capacity.** Thu 24 Dec to Tue 5 Jan, 13 days. Basis: raw measured rate 0.8 stories per calendar day, so 10 stories = 12.5 days (D-068 (1), (2)(a)). Cap 10 stories (`STORIES_PER_SPRINT`). **Capacity, stated plainly (product-owner S3-2, S3-3).** The rows below sum to **8.75 stories** (NUT-225 0.5, NUT-224 0.25, NUT-116 1, NUT-153 0.5, STORY-13.03 0.5, NUT-117 1.25, NUT-119 1.25, NUT-118 1, NUT-219 1.25, NUT-120 0.5, NUT-171 0.5, NUT-215 0.25). Release plan v1.0 says "9.5 fixed + 0.5 Diary"; the 0.75 difference is **not allocated to any row**: the v1.0 figure was counted before STORY-13.03, NUT-171, NUT-215 and the defects were sized row by row, and I cannot reconstruct it. I treat it as **free room, not a hidden row**: S3 holds 8.75 fixed and **1.25 of room** (0.5 plus the 0.75), which is still within the 10-story cap in story units. The Diary start is a **partial story** taken from that room (0.5 to 1.25); it is never a whole eleventh story in sprint 72 (the nine fixed stories 116, 153, 117, 119, 118, 219, 120, 171, 215 plus STORY-13.03 are already ten items at the `STORIES_PER_SPRINT` cap). NUT-98 and the two defects are not counted in the cap. If NUT-98 closes, the room does not change (it was never in the 8.75). Release plan figure to be aligned by the product-manager (their file).
@@ -10,6 +12,7 @@ Lean profile: the board in `docs/project-state.md` and Jira sprint 72 are the pl
 
 | # | Item | Pts | Stories | Note |
 |---|------|-----|---------|------|
+| 0 | **NUT-246 C109 bound the CI Playwright install step and cache apt packages (enabler)** | 1 | 0.25 | **First item of the sprint.** Must merge to `master` before the first other Sprint 3 story merges (D-070 (3)), and by **Wed 30 Dec** at the latest. Own PR, four reviews, QA and story gate. Sub-tasks NUT-247 to NUT-253; GitHub #156; relates to NUT-225. NUT-225 (PR #152) is already gated by D-070 (4) and is not held back by it; NUT-116, NUT-153 and every later story are |
 | 1 | NUT-225 DEF-044 AC6-06 test fix | defect | 0.5 | First lock slot; test-only, D-067 (2) terms. If `master` is red on any day, the red fix goes before everything else |
 | 2 | NUT-98 close (STORY-02.11) | 8 (S2) | in the 0.5 above | Per consistency-report 8.18.3 it is a Sprint 2 story and its points are not Sprint 3 points. In Jira it sits in sprint 72 so it is not lost if it closes after 23 Dec. Dropped from the S3 count when QA closes it |
 | 3 | NUT-224 DEF-043 WebKit test race | defect | 0.25 | Only if not done before the S2 package (C101) |
@@ -27,16 +30,24 @@ Lean profile: the board in `docs/project-state.md` and Jira sprint 72 are the pl
 
 NUT-220 is not here: it is S4 (D-066 (7)(c), D-068 (6)(c)). Jira sprint 73 holds it.
 
-**Critical path.** Green `master` -> NUT-225 -> NUT-116 second merge -> NUT-153 (H6b); and NUT-98 -> NUT-117 -> NUT-118 -> NUT-219 (the S2 goal stories and the lockout redesign; 117 -> 171 beside it). STORY-13.03 is independent of both but competes for the developer slot; it has a fixed day.
+**Critical path.** NUT-246 (C109) merges first; green `master` -> NUT-225 -> NUT-116 second merge -> NUT-153 (H6b); and NUT-98 -> NUT-117 -> NUT-118 -> NUT-219 (the S2 goal stories and the lockout redesign; 117 -> 171 beside it). STORY-13.03 is independent of both but competes for the developer slot; it has a fixed day.
 
-**Anchors this sprint keeps (D-068 (2)(c)).** STORY-13.03 on `master` by Tue 5 Jan. NUT-116 second merge, NUT-153 and the C46 gate on `master` and synced before Wed 13 Jan. No story is planned in the buffer.
+**Anchors this sprint keeps (D-068 (2)(c)).** NUT-246 (C109) on `master` before the first other S3 story merges, by Wed 30 Dec at the latest (D-070 (3)). STORY-13.03 on `master` by Tue 5 Jan. NUT-116 second merge, NUT-153 and the C46 gate on `master` and synced before Wed 13 Jan. No story is planned in the buffer.
+
+## C109 effect on load and room
+
+- **Load:** NUT-246 is 1 point, counted at **0.25 story** by the plan's own points convention (NUT-215 is 1 point and 0.25). The rows now sum to **9.0 stories** (8.75 plus 0.25). **Room falls from 1.25 to 1.0**, so the Diary start is a partial story of 0.5 to 1.0 (was 0.5 to 1.25).
+- **Elapsed time is worse than the number.** The story needs three CI runs (miss, hit, retry), a PR gate and a story gate before it can merge, and nothing else may merge until it does. Plan it for the first Sprint 3 working day, Thu 24 Dec, so the 30 Dec limit has margin. If it slips, every other story waits for it.
+- **Cap question, open for the product-owner and master.** The ten items already at `STORIES_PER_SPRINT` (116, 153, 117, 119, 118, 219, 120, 171, 215 and STORY-13.03) become **eleven Jira stories in sprint 72** with NUT-246. By story units the sprint is inside the cap (9.0 of 10). I do not rule on the count; I propose NUT-246 is counted like the defects, outside the 10-item cap, because it is an enabler with a fixed deadline set by D-070. The Diary start is not a whole story in any case.
+- **Release plan** (product-manager's file) still shows the older 9.5 plus 0.5; not changed here.
 
 ## Risks to the goal
 
 | Risk | Mitigation |
 |------|------------|
-| S3 is full: 8.75 fixed stories leave 1.25 of room, and the Diary start is a partial story (RISK-001, RISK-023) | Overflow first; Diary start slips without a cut. Slip order if time runs out: Diary, NUT-215, NUT-171, NUT-120, then ask master |
+| S3 is full: 9.0 fixed stories (8.75 plus NUT-246) leave 1.0 of room, and the Diary start is a partial story (RISK-001, RISK-023) | Overflow first; Diary start slips without a cut. Slip order if time runs out: Diary, NUT-215, NUT-171, NUT-120, then ask master |
 | `master` stays red and blocks NUT-116 and every PR (D-023) | NUT-225 is the first slot |
+| C109 (NUT-246) is late and holds every other merge (D-070 (3)); a slow-mirror stall in any run first makes it a blocker | Start it on Thu 24 Dec; the interim infrastructure-failure rule (architecture 9.2) covers e2e jobs until it merges; 30 Dec is the latest date, not the target |
 | One more pause (RISK-023), about one story per lost day | Memory guard and build lock; the 2 Jan check reports the pause share |
 | NUT-116 second merge touches `proxy.ts` and the env schema, so a second security delta pass is likely | Budget one day, not half |
 | STORY-13.03 competes with overflow for the same slot | Fixed slot Fri 1 Jan; fallback is a Santhosh proposal (H6a Wed 13 Jan, H6c Tue 19 or Wed 20 Jan) |
@@ -50,6 +61,8 @@ Sat 2 Jan short check (STORY-13.03 Ready; rate and pause share so far, C105); Tu
 DoR check requested for the S3 wave. Stories on file or in Jira: NUT-98, 116, 117, 118, 119, 120, 153, 171, 215, 219, 224, 225 (all exist in Jira, sprint 72). Open points for the product-owner: NUT-171, NUT-215 and NUT-224 are not in the user's list for this task but are in the release plan S3 slice (added to sprint 72); STORY-13.03 is now Jira NUT-226 (created 22 Dec under EPIC-13 NUT-10), so it needs the product-owner's DoR confirmation and Ready For Dev by Sat 2 Jan.
 
 ## Gaps and assumptions
+
+- **NUT-246 (C109)** was created 22 Dec as a Draft (Jira To Do) under EPIC-01 (NUT-2), sprint 72, 1 point, six ACs from architecture 9.2. **It is not Ready For Dev until the product-owner confirms the DoR** (READY comment); the scrum-master then transitions it. Needed before Thu 24 Dec.
 
 - NUT-171 is now 2 pts with sub-tasks NUT-232 to NUT-235; NUT-219 has sub-tasks NUT-236 to NUT-245 (T9 is the ux-expert's doc fix, AC-9). The Jira points field is filled on NUT-98, 116, 117, 118, 119, 120, 153 and 171 (8, 3, 5, 4, 5, 2, 2, 2).
 - NUT-224 keeps priority High, with severity Sev-4, **until C101 closes** (High reflects the C101 deadline, not severity; PO ruling, consistency-report 8.19.7). **At the Sat 2 Jan check, if it is still open, the scrum-master lowers it to Low.**
