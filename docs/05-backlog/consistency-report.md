@@ -874,3 +874,18 @@ AC-1, AC-3, AC-4 and AC-6 and the other rules are unchanged.
 | Owner | Issue | Severity |
 |-------|-------|----------|
 | scrum-master | NUT-248 summary and description and NUT-250 description to the §16 v1.0.33 wording (in progress). Check that the Sub-tasks line in the NUT-246 description still matches the final NUT-248 summary | Minor |
+
+### 8.20.11 NUT-226 AC-6 wording: QA OQ-10 (product-owner, 2026-12-22)
+
+Inputs: `docs/07-qa/NUT-226-test-cases.md` v0.2 (38d7f18) OQ-10, AC1-03, AC6-03; architecture 4.x trust boundary B4 ("the secret is used only in the `backup` job, never on `pull_request`") and the S6 reviewer-security line; Jira comment 15731.
+
+**Ruling: the intent of AC-6 is the secret, not the name. No architecture ruling is needed.** Architecture B4 states the control as "the secret", the `selftest` runs on `pull_request`, and `backup.sh` reads the variable `BACKUP_DATABASE_URL`, so the self-test must set that name to its own service container's loopback URL. A literal loopback URL is not a secret and exposes nothing. The control that matters is that no `secrets.*` reaches a `pull_request` run and that the secret is not inlined into a script.
+
+**AC-6 text now** (Jira; wording only; 9 ACs): "... `permissions: contents: read`; actions pinned to commit SHAs; the secret `secrets.BACKUP_DATABASE_URL` (and any other `secrets.*`) is referenced only in the `backup` job, passed through a step's `env:` and never written into a `run:` text; no step prints it. The `selftest` job may set the variable name `BACKUP_DATABASE_URL` as an `env:` key whose value is its own service container's loopback URL (a literal, not a secret), because `backup.sh` reads that name."
+
+This matches QA's reading in AC6-03 and AC1-03 (a literal loopback value in `selftest` is allowed; any `secrets.*` outside `jobs.backup` fails). The `selftest` still holds no `secrets.*` and no `vars.*`. The Dev Context bullet on the self-test now says so. AC-1 to AC-5 and AC-7 to AC-9 are unchanged; points stay 3. DoR stays **READY**.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| qa-engineer | Close OQ-10 in the test cases: AC1-03 and AC6-03 stand as written (the clarification is now the AC) | Minor |
+| solution-architect | None for OQ-10. OQ-11 (guard list misses `*.yaml`, `compose.yaml`, `*.config.cjs`; zero-offset `GMT`) is still open with the architect | Minor |
