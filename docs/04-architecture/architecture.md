@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.33 (2026-12-22: **C109 attempt budget (D-071 (2) Minor; Jira NUT-246)** in §9.2 "Setup-step bound" rules 3, 4 and 5 and acceptance checks 2 and 5. The 130 s attempt bound of v1.0.31 did not fit the 4m04s `master` install (run 51160736873, `e2e (chromium 2/2)`, 22.2 MB at 94.3 kB/s): attempt 2 deleted attempt 1's `.deb` files and started again, so both attempts would fail. Of 55 install steps in 21 CI runs of 21 and 22 Dec, three took over 120 s (172 s, 244 s, 801 s), and all three would fail both attempts, so about 4 new cache keys in 10 would need an infrastructure re-run. **Rule now:** both attempts share one 260 s budget (attempt 1 at most 130 s, attempt 2 the rest); the network-path delete runs once per step, so attempt 2 continues attempt 1's download; the log line adds `limit=<n>`. The 172 s and 244 s installs now pass; only the 801 s one fails (about 1 key in 7). The step `timeout-minutes: 5`, the 20 min job timeout, the cache key and the worst case are unchanged. No ADR, and no FR, NFR target, scope or date change. The NUT-246 AC-2 and AC-5 text and two sub-task descriptions change (§16)) |
-| Previous | 1.0.32 (2026-12-22: **NUT-226 (STORY-13.03) rulings OQ-5, OQ-8 and OQ-9** (`docs/07-qa/NUT-226-test-cases.md` §16; consistency-report §8.20.1), in the new §9.7 block "NUT-226 rulings". **OQ-5:** the manifest's row counts and latest migration are read in the snapshot that `pg_dump` uses. One `psql` session opens a `REPEATABLE READ READ ONLY` transaction, exports its snapshot, counts inside it, and stays open while `pg_dump --snapshot=<id>` runs. The fallback (count the rows inside the dump) is decided in advance and is used only if Neon refuses the import. **OQ-8:** yes. `backup.sh` refuses a Neon pooled address (`-pooler.` in the value) before it opens any connection, and `restore.sh` refuses one for `--target-url`. Neon's docs require a direct connection for `pg_dump` and `pg_restore`, and the OQ-5 snapshot needs one session. **OQ-9:** option (iii). The `selftest` Postgres service container starts with `TZ: Asia/Kolkata`, so initdb makes that the cluster default. The migrated source database is UTC by rule 1, a newly created second database is not, and the job asserts both before `restore.sh` runs. No third allow-list entry. `TZ` is not a session-zone pattern and does not become one (§5.3 rule 2). One new shared file, `ops/backup/lib.sh`. The AC-1, AC-4, AC-7 and AC-9 wording goes to the product-owner (§16). No ADR. No FR, NFR target, scope or date change) |
+| Version | 1.0.34 (2026-12-22: **NUT-226 OQ-11 ruling** (QA `docs/07-qa/NUT-226-test-cases.md` v0.2 at 38d7f18; Jira NUT-226 comment 15731) in §9.7 "NUT-226 rulings" (new OQ-11 block, OQ-9 points 3 and 5) and §5.3 rule 2. **(a) The guard scope is widened** to what the scope rule already meant: `.github/` recursive and type-blind except Markdown (`.yaml` workflows, subfolders, the Lighthouse configs), root Compose files `{docker-,}compose*.{yml,yaml}` and root `*.config.{ts,mts,cts,js,mjs,cjs}`. JSON configs other than `vercel.json` and `.github/`, configs below the root and `*.bak` stay out on purpose. **(b) The second-database precondition is an exact `Asia/Kolkata`**, not "other than `UTC`", so a zero-offset zone such as `GMT` fails it; the drill and README checks match. **(c) Image risk:** QA AC7-18 is the pre-build check, and there is no design change unless it fails. The NUT-226 AC-7 and AC-9 (b) text changes (§16); no new AC, no re-point, no FR, NFR, scope or date change) |
+| Previous | 1.0.33 (2026-12-22: **C109 attempt budget (D-071 (2) Minor; Jira NUT-246)** in §9.2 "Setup-step bound" rules 3, 4 and 5 and acceptance checks 2 and 5. The 130 s attempt bound of v1.0.31 did not fit the 4m04s `master` install (run 51160736873, `e2e (chromium 2/2)`, 22.2 MB at 94.3 kB/s): attempt 2 deleted attempt 1's `.deb` files and started again, so both attempts would fail. Of 55 install steps in 21 CI runs of 21 and 22 Dec, three took over 120 s (172 s, 244 s, 801 s), and all three would fail both attempts, so about 4 new cache keys in 10 would need an infrastructure re-run. **Rule now:** both attempts share one 260 s budget (attempt 1 at most 130 s, attempt 2 the rest); the network-path delete runs once per step, so attempt 2 continues attempt 1's download; the log line adds `limit=<n>`. The 172 s and 244 s installs now pass; only the 801 s one fails (about 1 key in 7). The step `timeout-minutes: 5`, the 20 min job timeout, the cache key and the worst case are unchanged. No ADR, and no FR, NFR target, scope or date change. The NUT-246 AC-2 and AC-5 text and two sub-task descriptions change (§16)) |
+| Earlier | 1.0.32 (2026-12-22: **NUT-226 (STORY-13.03) rulings OQ-5, OQ-8 and OQ-9** (`docs/07-qa/NUT-226-test-cases.md` §16; consistency-report §8.20.1), in the new §9.7 block "NUT-226 rulings". **OQ-5:** the manifest's row counts and latest migration are read in the snapshot that `pg_dump` uses. One `psql` session opens a `REPEATABLE READ READ ONLY` transaction, exports its snapshot, counts inside it, and stays open while `pg_dump --snapshot=<id>` runs. The fallback (count the rows inside the dump) is decided in advance and is used only if Neon refuses the import. **OQ-8:** yes. `backup.sh` refuses a Neon pooled address (`-pooler.` in the value) before it opens any connection, and `restore.sh` refuses one for `--target-url`. Neon's docs require a direct connection for `pg_dump` and `pg_restore`, and the OQ-5 snapshot needs one session. **OQ-9:** option (iii). The `selftest` Postgres service container starts with `TZ: Asia/Kolkata`, so initdb makes that the cluster default. The migrated source database is UTC by rule 1, a newly created second database is not, and the job asserts both before `restore.sh` runs. No third allow-list entry. `TZ` is not a session-zone pattern and does not become one (§5.3 rule 2). One new shared file, `ops/backup/lib.sh`. The AC-1, AC-4, AC-7 and AC-9 wording goes to the product-owner (§16). No ADR. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
@@ -398,8 +399,11 @@ into a fresh database or a new Neon project would silently shift every instant (
        [#106](https://github.com/sankumar76/Nutrelia-App/issues/106)).** `pg` reads `PGOPTIONS` from the environment
        and libpq tools read `PGTZ`, so every file that sets the environment or startup options of a runtime, test,
        seed or database session is in scope. The same patterns apply to: the values of `package.json` `scripts`
-       (parsed as JSON, so dependency names are not scanned), root `*.config.{ts,mts,mjs,js}`, `.env.example`,
-       `docker-compose.yml`, `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml`. Not scanned:
+       (parsed as JSON, so dependency names are not scanned), root `*.config.{ts,mts,cts,js,mjs,cjs}`, `.env.example`,
+       the root Compose files (`{docker-,}compose*.{yml,yaml}`, overrides included), `docker/postgres-init/`,
+       `vercel.json` and every file under `.github/` except Markdown (recursive and type-blind: `*.yml` and `*.yaml`
+       workflows, the Lighthouse configs, whose `startServerCommand` can set an environment, and any later composite
+       action). The list was widened in v1.0.34 (NUT-226 OQ-11, §9.7). Not scanned:
        `node_modules`, `.next`, lockfiles and Markdown. One flagged fixture per new input kind; the scan floor counts
        them. It is built by the next story that edits `tests/config/session-zone-guard.test.ts`, and by STORY-13.03
        at the latest, not in NUT-149. Until then the rule 2 runtime test catches a zone that reaches the integration
@@ -2868,16 +2872,18 @@ statement at all.
    per-database settings, so it inherits `Asia/Kolkata`.
 3. **Preconditions, as a job step before `restore.sh`, each failing the job:** on a fresh connection, `SHOW TIME ZONE`
    on the source returns `UTC` (rule 1 works under a non-UTC server, which proves the migration on every PR that
-   touches backup files), and `SHOW TIME ZONE` on the second database does **not** return `UTC`. The second check
-   makes AC-7 non-vacuous by assertion, not by assumption. If an image change ever stopped initdb from honouring `TZ`,
-   the job goes red with "the second database is already UTC: AC-7 would be vacuous". It never silently passes. Use
-   `SHOW TIME ZONE` only, which matches no guard pattern.
+   touches backup files), and `SHOW TIME ZONE` on the second database returns **exactly `Asia/Kolkata`**, the
+   service container's `TZ` (v1.0.34, OQ-11 (b); v1.0.32 said "not `UTC`", which a zero-offset `GMT` or `Etc/UTC`
+   would pass). The second check makes AC-7 non-vacuous by assertion, not by assumption. If an image change ever
+   stopped initdb from honouring `TZ`, the job goes red with "the second database reports <value>, expected
+   Asia/Kolkata: AC-7 would be vacuous". It never silently passes. Use `SHOW TIME ZONE` only, which matches no guard
+   pattern.
 4. Then `backup.sh`, `restore.sh` and `verify.sh` run as before. QA probe P-3 holds: if the `ALTER` is removed from
    `restore.sh`, `verify.sh` reads `Asia/Kolkata` and the job goes red.
 5. The local self-test command in `ops/backup/README.md` (OQ-7) starts its throwaway container with the same
    `-e TZ=Asia/Kolkata` and runs the same two checks. **`restore-drill.sh` does the same for its scratch container**
-   (one `-e` flag and the not-UTC check before `restore.sh`), so the H6c drill also proves C41 on real data. This is
-   design inside AC-5 and adds no AC.
+   (one `-e` flag and the check before `restore.sh` that the new database reports exactly `Asia/Kolkata`, v1.0.34),
+   so the H6c drill also proves C41 on real data. This is design inside AC-5 and adds no AC.
 6. Why not the other options. (i) A third path-and-content allow-list entry would be the only allowed statement whose
    purpose is to set a *wrong* zone, in a scanned folder, with its exact text written into the guard as acceptable.
    The guard should allow only statements that set UTC. (ii) A `tests/` SQL file that the workflow feeds to `psql`
@@ -2888,6 +2894,46 @@ statement at all.
    guard with `TZ:` in it. The T6 boundary case is: a workflow fixture with `TZ: Asia/Kolkata` is clean, and the same
    line with `PGTZ` is flagged. That fixture is the `.github/workflows/*.yml` kind's flagged fixture, or one extra
    case next to it.
+
+*OQ-11 (v1.0.34, 2026-12-22; QA `docs/07-qa/NUT-226-test-cases.md` v0.2 §16 at 38d7f18, Jira NUT-226 comment 15731).*
+**(a) Guard scope: widened.** The scope rule is "every file that sets the environment or startup options of a
+runtime, test, seed or database session" (§5.3 rule 2). The v1.0.18 list was written as file names, so it missed files
+of the same kinds. GitHub runs `.yaml` workflows as well as `.yml`. Compose reads `compose.yaml`, `compose.yml` and
+the override files. Node loads `*.config.cjs` and `*.config.cts`. A Lighthouse config's `startServerCommand` can start
+a server with an environment. The list in §5.3 rule 2 is now:
+1. **`.github/`: recursive and type-blind, Markdown excepted**, like `docker/postgres-init/`. This covers `*.yml` and
+   `*.yaml` workflows, subfolders (GitHub does not run them, but scanning them costs nothing and needs no rule about
+   which ones run), `lighthouserc*.json`, `dependabot.yml` and any later composite action. On `master` today that
+   is 5 files (`git ls-tree origin/master`), and this story's `backup.yml` makes 6.
+2. **Root Compose files:** every root file matching `{docker-,}compose*.{yml,yaml}`, which includes `compose.yaml`,
+   `docker-compose.override.yml` and a `docker-compose.ci.yml` passed with `-f`. Today that is `docker-compose.yml`.
+3. **Root configs:** `*.config.{ts,mts,cts,js,mjs,cjs}`.
+4. **Unchanged:** `package.json` `scripts` values, `.env.example`, `docker/postgres-init/` and `vercel.json`.
+
+Not scanned, on purpose:
+- `*.config.json` other than `vercel.json` and the files under `.github/`. A JSON config cannot run a command or
+  set an environment.
+- A config below the root (for example `sub/a.config.ts`) outside the folders already scanned. Root tools load
+  their config from the root, and a `--config` pointing elsewhere appears in a `scripts` value, which is scanned.
+- `*.bak` and other files no tool loads.
+
+QA asserts AC9-07 and AC9-08's boundary fixtures to match this list: `.yaml`, the subfolder workflow, `compose.yaml`,
+the override and `.cjs` are flagged, and `a.config.json`, `sub/a.config.ts` and `a.config.ts.bak` are clean. The
+flagged-fixture rule stays one fixture per input kind, and the new kinds are "`.github/` file" and "Compose file".
+
+**(b) Precondition: an exact value, not "other than `UTC`".** The second database must report exactly
+`Asia/Kolkata`, the value AC7-15 requires on the service container (OQ-9 point 3, as amended). An exact compare
+fails `UTC`, `GMT`, `Etc/UTC` and any other zero-offset zone, and needs no offset arithmetic in shell. The source
+check stays exactly `UTC`. The drill and the README local check use the same exact compare (OQ-9 point 5). If
+AC7-18 shows that the image reports an alias for the same zone (for example `Asia/Calcutta`), the developer uses
+the reported name in both the `TZ` value and the check, and tells the architect. The zone must keep a non-zero
+offset in January and July.
+
+**(c) Image risk (QA AC7-18): accepted as the pre-build check, no design change now.** initdb reads `TZ` for the
+cluster default (PostgreSQL 17 initdb docs, as cited in point 1). The official image runs initdb from its
+entrypoint in the container's environment, so a service-container `env: TZ` reaches it. AC7-18 proves this on
+`postgres:17-bookworm` before any build. If it fails, QA raises the Sev-2 design defect as planned, and the architect
+rules before the developer starts T3. A statement in a workflow or a `tests/` file stays ruled out (point 6).
 
 ## 10. Source tree and conventions
 
@@ -3630,6 +3676,33 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.34 (2026-12-22; Jira NUT-226 comment 15731; QA OQ-11 in `docs/07-qa/NUT-226-test-cases.md` v0.2, 38d7f18;
+  GitHub #106).** The ruling is in §9.7 "NUT-226 rulings", OQ-11, and §5.3 rule 2. Two ACs change in wording. No AC is
+  added, and the count stays at 9.
+  - **product-owner (Jira AC text; please replace as written):**
+    - **AC-7:** replace "and a value other than `UTC` for the newly created second database." with "and exactly
+      `Asia/Kolkata` (the service container's `TZ`) for the newly created second database, so a zero-offset value such
+      as `GMT` or `Etc/UTC` fails it."
+    - **AC-9 (b):** replace "the values of `package.json` `scripts`, root `*.config.{ts,mts,mjs,js}`, `.env.example`,
+      `docker-compose.yml`, `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml` are scanned with the
+      existing patterns (not `node_modules`, `.next`, lockfiles, Markdown)" with "the values of `package.json`
+      `scripts`, root `*.config.{ts,mts,cts,js,mjs,cjs}`, `.env.example`, the root Compose files
+      `{docker-,}compose*.{yml,yaml}`, `docker/postgres-init/`, `vercel.json` and every non-Markdown file under
+      `.github/` (recursive, so `.yml` and `.yaml` workflows and the Lighthouse configs) are scanned with the existing
+      patterns (not `node_modules`, `.next`, lockfiles, Markdown, JSON configs other than `vercel.json` and
+      `.github/`, or configs below the root)".
+    - AC-9 (c) stays as written. "One flagged fixture per new input kind" now includes the `.github/` and Compose kinds.
+  - **scrum-master (sub-task summaries; no re-point, the story stays at 3):** NUT-229 T3: "the second-database
+    precondition is exactly `Asia/Kolkata`". NUT-230 T4: replace "the not-UTC check" with "the exact `Asia/Kolkata`
+    check". NUT-254 T6: add "`.github/` recursive, root Compose glob, `.cts`/`.cjs` configs".
+  - **developer:** build OQ-11 (a) and (b) as written. If AC7-18 shows an alias such as `Asia/Calcutta`, use the
+    reported name in both the `TZ` value and the check, and tell the architect.
+  - **qa-engineer:** turn the OQ-11 boundaries of AC9-07, AC9-08 and EX-6 into assertions, as in OQ-11 (a). In AC7-17,
+    S2 also covers `GMT` and `Etc/UTC`: both must exit non-zero. AC7-18 stays the pre-build check; if it fails, raise
+    the Sev-2 to the architect before T3. AC1-31 (the `AccessShareLock` held during the dump) is accepted as an
+    observation, as QA proposes, with no fail. `pg_dump` takes the same `ACCESS SHARE` locks with or without the
+    exported snapshot, so the OQ-5 rule adds only the count session's few seconds. A migration that runs during one of
+    the two daily backups (02:47 and 14:47 IST) waits for the dump to end.
 - **v1.0.33 (2026-12-22; C109, D-071 (2) Minor; Jira NUT-246; GitHub #156).** The 130 s bound is amended, not
   confirmed: see §9.2 "Setup-step bound" rule 3, "Why the budget is shared".
   - **product-owner / scrum-master (NUT-246; no re-point, it stays at 1 point):** in AC-2, replace "the per-attempt
