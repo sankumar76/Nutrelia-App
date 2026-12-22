@@ -2160,3 +2160,58 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 
 **Risks registered:** none new. RISK-018 applies (M4); RISK-023 applies (P2 adds a dependency to the merge chain).
 **Decisions recorded:** D-062.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-223 · DEF-042 (Bug, Highest) pin `mysql2` under Prisma for GHSA-f763-mv98-7rv9 · PR #146 — 2026-12-21
+
+- **Decision:** **GO**, attempt 1. Merge after M1–M5. No new conditions. **This merge clears the project-wide `npm audit` blocker** (NUT-98 P2, D-062 (7)).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** QA asked for a ruling on the D-022 (1) engine runs, G5 rests on CI evidence, and there are three Minors to place.
+- **Artefacts evaluated:**
+  - [PR #146](https://github.com/sankumar76/Nutrelia-App/pull/146) at head `322fef7`, MERGEABLE (UNSTABLE while CI runs).
+  - Code head `3517626`; `3517626..322fef7` adds only `docs/07-qa/NUT-223-test-report.md`.
+  - The merge base is `4f0e9bd`, which is `origin/master`.
+  - Against `master` the PR changes only `package.json`, `package-lock.json` and the QA report:
+    - `package.json`: `overrides` gains `"prisma": { "mysql2": "3.27.0" }`.
+    - `package-lock.json`: only the `node_modules/mysql2` entry changes (3.24.4 → 3.27.0, `devOptional`), and `named-placeholders` is removed.
+    - Master read both diffs.
+  - `git grep mysql2` finds no import in `src`, `tests`, `e2e`, `prisma` or config.
+  - Reviews are in `docs/06-reviews/NUT-223/` (consolidated `5c94d8a`). QA report at `322fef7`; Jira 15627; architect ruling 15620.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | security APPROVE (`03fa445`); performance APPROVE (`a0ee82e`); quality AWC (`3e02447`); standards AWC (`b0b1404`) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All 0/0/0 |
+| G6-3 | Majors fixed or accepted | | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QA `ci.yml:195-196`; consolidated Minors name the artefact (PR body, #13, architecture §11) |
+| G6-5 | Reviewed code = merged code | | ✅ | All four reviewed `3517626`; after it, the QA report only |
+| G6-6 | Minors | | ✅ | QLT-01 done (CI results in the PR body; text only). QLT-02 and STD-02 → #13. STD-01 is accepted on docs PR #94 (ruling 3) |
+| G5 (on record) | Build, lint, tsc, tests | | ✅ on CI | No locked local chain ran (the build lock was held by NUT-116 QA). CI 50942015051 on `3517626` is the G5 evidence: prettier, lint, `tsc`, migration drift, `npm test` 5,378 passed / 0 failed (192 files) against PostgreSQL 17, build, build trace. CI is the better evidence for a change with no source edit (D-052 (3), D-024 (6)) |
+| G7-1 | Every expected-fix item verified | ✱ | ✅ | EF-1..EF-6 pass. The control audit of `master`'s lockfile fails with 2 high (GHSA-f763-mv98-7rv9), and the head reports 0 locally and in CI, so the change is what clears it. `npx prisma validate` passes; provider is `postgresql`. No audit waiver, and `ci.yml:196` is unchanged |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | No defect raised. DEF-042 is fixed by this PR |
+| G7-3 | Regression recorded and green | ✱ | ✅ | CI 50942015051: all 4 jobs success. Chromium e2e 710 + 710 passed, including the first-load JS budget tests. Security job: Gitleaks, `npm audit` 0, Semgrep. D-022 (1) Firefox and WebKit: not applicable (ruling 1) |
+| G7-4 | Exploratory | | ✅ | 15-minute charter on the override being bypassed, dropped or widened. One hoisted copy; the removal trigger is tracked on #13 |
+| G7-5 | Accessibility | | n/a | No UI |
+| X-1 | Rulings applied | | ✅ | D-022 (1) scope; D-052 (3); D-060 (3); D-062 (7) |
+
+**Rulings (D-063)**
+1. **D-022 (1) does not apply, so no waiver is needed.** D-022 (1) requires the local three-engine run "on any story that changes UI or e2e specs". This PR changes neither: no `src`, `e2e`, `tests` or workflow file. `mysql2` is a Node database client with no import anywhere in the app, so no browser-facing output can change. CI's build-trace and first-load budget tests pass on the head. The `master` push run 50839382749 on the merge base is green in all 11 jobs. M4 runs Firefox and WebKit on the merge commit itself.
+   **Scope (not a precedent):** a dependency change counts as a UI change for D-022 (1) when the package is imported by the app, or ships in the client or server bundle the browser talks to. Examples are `next`, `react`, Radix and shadcn packages, `better-auth`, `@prisma/client` and `pg`. For those, the local three-engine run is required.
+2. **QLT-02 and STD-02 → #13.** Add a config test that fails once `prisma` declares `mysql2` ≥ 3.25.0 (and covers `effect`), and list `mysql2` in the #13 body. Due with the next Prisma bump or before G8, whichever is first. SEC-I3 (the exact pin holds back later `mysql2` fixes) rides on the same trigger.
+3. **STD-01: architecture v1.0.28 §11 is accepted on docs PR #94; no separate docs PR is needed.** This matches the NUT-98 STD-03 handling: the docs branch is where architecture changes live until the sprint docs PR merges, and the override is self-describing in `package.json`. #94 must merge before the Sprint 2 customer review package is written. SEC-I2 / QLT-I1 (the §11 "npm ls single path" wording) is for the architect in the same PR.
+4. **Merge order (D-062 P2).** NUT-223 merges first. NUT-98 then merges `master` and re-runs CI. Under D-062 P2, CI green on its new head is sufficient if `master` gained only NUT-223 and docs. NUT-116 does the same; its gate decides any overlap.
+   - Whichever of NUT-98 and NUT-116 merges second has gained the other's `src` from `master`.
+   - For NUT-98, that is the "anything else" case in D-062 P2, so it comes back to master.
+5. **Developers pull and run `npm ci` after this merge (QLT-I4 / PRF-I2).** The orchestrator restates this with the merge notice. Local worktrees keep the vulnerable 3.24.4 until they reinstall.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** CI run 50945019243 on the exact head `322fef7` is green in all 4 jobs at the moment of merge, with `security` reporting `npm audit` 0 (D-060 (3)). If the head moves, `git diff 3517626 <head> -- . ':!docs'` must stay empty and CI must be green on the new head; otherwise come back to master.
+- **M2:** the consolidated PR comment and the labels `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `fix(deps): pin mysql2 3.27.0 under prisma for GHSA-f763-mv98-7rv9 [NUT-223] (#146)`. The body names D-063, DEF-042 fixed, the D-022 (1) scope ruling, #13 (removal trigger, QLT-02, STD-02) and #94 (architecture §11).
+- **M4:** watch the first `master` push run in all 11 jobs. `security` must show `npm audit` 0. A red Firefox or WebKit job caused by this change means revert the two-file change and raise a Sev-2 against NUT-223.
+- **M5:** QA moves NUT-223 (and the DEF-042 Bug) to Done. The orchestrator tells the NUT-98 and NUT-116 owners to merge `master` (ruling 4) and every agent to run `npm ci` (ruling 5).
+
+**Accepted as Info, no action:** SEC-I1, SEC-I2 / QLT-I1 (→ #94), SEC-I3 (→ #13), QLT-I2, QLT-I3, QLT-I4 / PRF-I2 (ruling 5), STD-03, STD-04, PRF-I1.
+**Risks registered:** none new. RISK-014 / RISK-018: M4 is the all-browser check.
+**Decisions recorded:** D-063.
