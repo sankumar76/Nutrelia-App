@@ -830,3 +830,24 @@ Also edited in Jira, not an AC: Dev Context (new bullet "NUT-226 rulings", `lib.
 **Verdict: READY (re-confirmed).** The condition in 8.20.7 is met and cleared. Story stays at Ready For Dev.
 
 Notes for others: scrum-master, confirm the 3 points and the sub-task summary text (architecture section 16, v1.0.32). qa-engineer, update AC1-12, AC3-13, AC7-12 and AC7-14 and add the static `--snapshot` and `REPEATABLE READ` cases as the architect lists. EPIC-13's AC summary table gets the same four wording changes at the next EPIC-13 pass (Minor).
+
+### 8.20.9 Ruling: how NUT-116, NUT-224 and NUT-225 count under D-071 (1) (product-owner, 2026-12-22)
+
+Numbered 8.20.9 because 8.20.8 is the NUT-226 re-confirmation (the Jira description of NUT-226 cites it). Inputs: `sprint-03-plan.md` (line 13, line 45), D-071 (1), Jira NUT-116, NUT-224, NUT-225 (read 22 Dec), `gh pr view 150` (OPEN).
+
+D-071 (1) says every item in the sprint counts at its points, no item is exempt, an unpointed item counts 0.25 until pointed, and an item Done before the sprint starts leaves the count. It has no "conservative figure" clause, so the plan's own override of NUT-116 is not allowed.
+
+| Item | Jira | Plan has | Ruling | Reason |
+|------|------|----------|--------|--------|
+| NUT-116 (STORY-01.08a, In Review) | 3 points | 1 | **0.75** | Counts at its points (D-071 (1)). Jira is the source for points. If the team thinks the second merge is bigger than 3, that is a re-point by the scrum-master and the plan updates the same day (D-071 (1)(b)); the PO does not estimate it. |
+| NUT-224 (DEF-043, To Do) | unpointed | 0.25 | **0.25 stays** | Unpointed counts 0.25. PR #150 is still OPEN (checked 22 Dec), so it is counted. It leaves on merge, before Thu 24 Dec (D-071 (1)(a)). |
+| NUT-225 (DEF-044, Done 22 Dec) | unpointed | out | **0, correct as is** | Done before the sprint starts, so it left the count. Its unpointed status does not matter. |
+
+**Figures.** Rows now sum to **8.5 units** (8.75 minus 0.25 for NUT-116), room **1.5**. After NUT-224 leaves on merge: **8.25 units, room 1.75**. The Diary start stays a partial story inside that room, never a whole eleventh story, and the freed units are room, not new commitment (D-071 (1)(a)). NUT-226 stays 0.75.
+
+**Issues for other roles**
+
+| Owner | Exact plan edit | Severity |
+|-------|-----------------|----------|
+| scrum-master | `sprint-03-plan.md` row 4 (NUT-116): units column 1 to **0.75**. Line 13: row list "NUT-116 1" to "NUT-116 0.75"; **8.75 units** to **8.5 units**; "1.25 of room today, 1.5 once NUT-224 is out" to "**1.5 of room today, 1.75 once NUT-224 is out**"; "After it leaves: 8.5 units" to "**8.25 units**". Line 43 (load): same totals, **room 1.5 (1.75 after NUT-224)**. Line 45: delete the sentence "NUT-116 is counted at 1 although Jira holds 3 points (0.75) ... flagged for the product-owner" and replace with "NUT-116 counts at its 3 points, 0.75 (PO ruling, consistency-report 8.20.9)". The Diary-start sizing line "0.5 to 1.25 as planned" stays; the ceiling may rise to 1.5. | Minor |
+| scrum-master | When #150 merges, remove NUT-224 from the count and the room goes to 1.75 (D-071 (1)(a)); point NUT-224 at 1 if you want it to count at a figure other than the default | Minor |
