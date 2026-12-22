@@ -22,7 +22,7 @@
 | Overall health     | 🔴 Red — schedule re-planned to ~4 Mar at the measured ~1.0 stories/day (0.9 would give ~16 Mar); RISK-001 🔴; RISK-023 low memory and single test lock 🔴 |
 | Last updated       | 2026-12-21 by orchestrator (resume 03:00; D-053 decision option A; release plan v0.8) |
 
-## ▶ Resume point (updated 2026-12-22 04:11 — PAUSED by coordinator on user request; current state in bullet (18))
+## ▶ Resume point (updated 2026-12-22 11:01 — RUNNING after coordinator RESUME of 2026-12-22; current state in bullet (18))
 
 - **Update 22 Dec (18), 2026-12-22 04:11 — PAUSED (coordinator, user request). Resume only on an explicit dated RESUME from the coordinator.**
   - **Done since (17):** user confirmed P1 for both PRs (Jira 15637/15638). **NUT-98 merged**: #138 squash 66fddf9 (tree identical to 989efa9).
@@ -292,6 +292,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 | orchestrator | RESUME (coordinator, dated 2026-12-22) from Resume point (18). Slow-down lifted (10 GB): 4–6 agents, at most 2 developer worktrees, one locked run. Started: QA files and diagnoses the master-red bug (AC6-06); SM re-forecast (due Wed 23 Dec). | NUT-98 |
 | 2026-12-22 | orchestrator | PAUSED (coordinator, user request). NUT-98 M4 RED: master push run 50957458704 on 66fddf9, e2e chromium 2/2, e2e/nut-98-qa-dev-gate.spec.ts:226 AC6-06 (body lacks QA98_MAILBOX_SUBJECT_MARKER). It failed with its retry and again on the D-023 re-run, while the other 10 jobs passed. The tree is identical to PR head 989efa9, which passed in CI 50949835655. Hypothesis (not verified): the "recent rows" window is time-dependent, since the failing runs were after 02:59 UTC. Under M4 this is Sev-2 against NUT-98 and a known-red master (D-023 (1)), which blocks the next merge. No agent was started (pause). NUT-116 P3 was stopped before merging: wt-s2-dev7 is clean at 61a5a30, nothing pushed. | NUT-98, NUT-116 |
 | 2026-12-21 | orchestrator | RESUME (coordinator): user confirmed P1 for both PRs (Jira 15637/15638). NUT-98 merged: #138 squash 66fddf9 (M1 CI 50949835655 green on 989efa9; M2 labels and consolidated comment). M4 master run being watched. NUT-116 P3 second-merge resolution started (developer, per v1.0.29 §16, T1–T12). | NUT-98, NUT-116 |
 | 2026-12-21 | developer | NUT-116 P2 met: master (NUT-223 only) merged, head 61a5a30. npm audit 0; mysql2 3.27.0 (single copy); @sentry/nextjs 11.27.0; the package diff is only NUT-223 lines. CI 50955099086 green in all 4 jobs. Denial: a combined npm ci + temp-file Bash call under .claude/ was refused; not worked around (npm ci re-run alone). Next for NUT-116: after NUT-98 merges, the P3 resolution (T1–T12 incl. T10). Both PRs wait on user P1. | NUT-116 |
