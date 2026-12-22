@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 17:15 | solution-architect | Arch v1.0.33 (8074071): the C109 bound is now one shared 260 s budget for both attempts, and the .deb delete runs once per step so attempt 2 resumes. Answers the D-071 Minor. PO and SM are applying the NUT-246 AC and sub-task text. | NUT-246 |
 | 2026-12-22 17:05 | orchestrator | #150 (NUT-224) M1: 4 of 4 green on b4e0747; M3 squash-merged as 23556ab (closes #147). M4 push run 51166787858 in progress. | NUT-224 |
 | 2026-12-22 16:45 | product-owner; scrum-master | §8.20.9 (4cb866f): NUT-116 counts 0.75 and NUT-224 0.25 until #150 merges; S3 plan at 8.5 units, room 1.5 (cae846b); NUT-226 sub-tasks NUT-227–230 and NUT-254 updated to v1.0.32. | NUT-1, NUT-226 |
 | 2026-12-22 16:25 | product-owner | NUT-226 AC-1, AC-4, AC-7 and AC-9 updated to arch v1.0.32; still 9 ACs; READY re-confirmed (§8.20.8, 97b8c08). QA asked to update the test cases. | NUT-226 |
