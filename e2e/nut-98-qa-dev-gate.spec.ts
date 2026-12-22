@@ -1,7 +1,8 @@
 import { request as httpRequest } from "node:http";
 import { expect, test } from "@playwright/test";
 import { devPagesAuthorization, E2E_DEV_PAGES_KEY } from "./support/dev-pages-key";
-import { clearOutbox, recentUtc, seedOutbox } from "./support/outbox-db";
+import { recentUtc } from "./support/outbox-db";
+import { createScratch, type Scratch } from "./support/qa-nut13";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 
 // QA e2e, NUT-98 AC-6 / C46 security smoke on a hosted server (APP_ENV=preview, key set), request-only,
@@ -17,17 +18,22 @@ const SUBJECT_MARKER = "QA98_MAILBOX_SUBJECT_MARKER";
 const WRONG_KEY = `${E2E_DEV_PAGES_KEY}-wrong`;
 
 let server: VariantServer;
+let scratch: Scratch | undefined;
 let port: number;
 
 test.beforeAll(async () => {
   test.setTimeout(120_000);
   port = Number(variantPort(BASE_PORT));
+  // DEF-044: under fullyParallel each worker runs this hook, and the other NUT-98 QA spec writes the same
+  // table. A scratch database per worker (migrated, so the outbox starts empty) keeps the rows apart.
+  scratch = await createScratch();
   server = await startVariantServer(String(port), {
     APP_ENV: "preview",
     DEV_PAGES_KEY: E2E_DEV_PAGES_KEY,
+    DATABASE_URL: scratch.url,
+    DATABASE_URL_UNPOOLED: scratch.url,
   });
-  await clearOutbox();
-  await seedOutbox([
+  await scratch.seed([
     {
       to: "qa98@example.test",
       subject: SUBJECT_MARKER,
@@ -37,9 +43,10 @@ test.beforeAll(async () => {
   ]);
 });
 test.afterAll(async () => {
-  // On an engine the file skips, beforeAll never ran, so there is nothing to stop.
+  test.setTimeout(120_000);
+  // On an engine the file skips, beforeAll never ran, so there is nothing to stop or drop.
   (server as VariantServer | undefined)?.stop();
-  await clearOutbox();
+  await scratch?.drop();
 });
 
 interface Raw {
