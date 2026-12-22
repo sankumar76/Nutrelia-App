@@ -2428,3 +2428,62 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **product-owner:** the Sprint 2 review package states the new date (D-068).
 - **business-analyst:** brief release date (C17).
 - **orchestrator:** `project-state.md` Summary "Release target" and the Human actions "Needed by" column per D-068 (3); relay the user-date table to Santhosh.
+
+---
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-224 · DEF-043 (Sev-4, test) WebKit timing races in NUT-17 AC2-07 and NUT-14 AC3-12 (C101) · PR #150 — 2026-12-22
+
+- **Decision:** **CONDITIONAL GO**, attempt 1. Merge only after P1 and P2 and M1–M5 below. New condition C108 (#151).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** "full regression green" is not met at decision time. The `master` push run 50957458704 on `66fddf9` is red on NUT-98 AC6-06 (DEF-044 / NUT-225, a D-023 (1) known failure, D-067), and PR CI `e2e (chromium 1/2)` was still running. The D-022 (1) scope of the engine evidence also needed a ruling.
+- **Artefacts evaluated:**
+  - [PR #150](https://github.com/sankumar76/Nutrelia-App/pull/150) at head `b0cfd97`, MERGEABLE, base `master`. Merge base = `origin/master` = `66fddf9`.
+  - Diff read by master (`git diff origin/master...b0cfd97`): two files only, `e2e/nut-14-qa-components.spec.ts` (+17/-7) and `e2e/nut-17-qa-journey.spec.ts` (+13/-2). It adds an import of the existing `e2e/support/app-ready.ts`, two state waits, a retrying final count and an `expect.poll` with the same predicate and the same `[]`. No `src/`, `e2e/support/`, fixture, global setup, Playwright config, `tests/config/`, workflow or package change. No database write, seed or shared state added.
+  - Reviews in `docs/06-reviews/NUT-224/` (consolidated `295315a`): security `ddce34b`, performance `cf3ce26`, quality `56b1bd1`, standards `5b1f6f4`.
+  - QA report `docs/07-qa/NUT-224-test-report.md` (`a68adf0`; Jira 15692).
+  - PR CI run 51117635824 on `b0cfd97`, read by master with `gh run view`: `security` success 17:04:08Z, `quality` success 17:08:38Z, `e2e (chromium 2/2)` success 17:13:42Z, `e2e (chromium 1/2)` **in progress** at decision time.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | security APPROVE (0/0/0/0/3); performance APPROVE (0/0/0/0/3); quality AWC (0/0/0/2/2); standards AWC (0/0/0/3/4) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four: 0 Blocker, 0 Critical |
+| G6-3 | Majors fixed or accepted | | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-01 `nut-17-qa-journey.spec.ts:133-135,140`; STD-03 `nut-14-qa-components.spec.ts:276`; STD-02 names commit `b0cfd97` |
+| G6-5 | Reviewed code = merge code | | ✅ | All four reviewed `b0cfd97`, the PR head. P2 re-checks this after the update from `master` |
+| G6-6 | Minors placed | | ✅ | QLT-01/STD-01, QLT-02 (+ SEC-I1, PRF-02), STD-03 → #151 (C108). STD-02 → squash message (M3). STD-06 → labels (M2) |
+| G6-7 | Process: denied check | | ✅ | The standards reviewer's `npx prettier --stdin-filepath` was denied and not worked around. Not re-run by anyone (no permission laundering). Equivalent evidence: CI `quality` (prettier check, ESLint, `tsc`) success on the exact head, and the author's locked chain ran `prettier --check` and `eslint` on both specs (QA E6) |
+| G7-1 | Every expected-fix item verified | ✱ | ✅ | C101's four criteria (wait for state in AC2-07, wait for hydration in AC3-12, no assertion weakened, proven by `--repeat-each` on WebKit) are met: QA §2 E1–E8, §3. Master's own diff read confirms no removed or weakened `expect`, no skip/fixme/only, no sleep, no timeout or retry change; AC2-07 is stricter (pins 2, asserts `aria-invalid` and `type="text"`) |
+| G7-2 | No open Sev-1/Sev-2 on this change | ✱ | ✅ | QA raised none. DEF-044 (Sev-2) is open on `master` but belongs to NUT-98 / NUT-225 and is handled by the merge order (P1) |
+| G7-3 | Regression recorded and green | ✱ | ⚠️ → condition | Locked runs on a tree identical to `b0cfd97`, `--workers=1 --retries=0` (shown in the JSON): WebKit `--repeat-each=10` 520/520, Chromium 52/52, Firefox 52/52, 0 flaky, 0 retried, 0 skipped. PR CI Chromium full suite: shard 2/2 green, shard 1/2 running → M1. Firefox and WebKit for the unchanged spec files: ruling 2 |
+| G7-4 | Exploratory | | ✅ | QA §7, 15-minute charter on waits hiding a fault; no finding |
+| G7-5 | Accessibility | | n/a | No UI change; the label and `aria-invalid` intent of both tests is kept |
+| X-1 | Rulings applied | | ✅ | D-022 (1), D-023 (1), D-052 (3) and (4), D-063 (1), D-064 (3), D-067 (2)(g) and (4), D-068 (5) |
+
+**Rulings (D-069)**
+1. **Auto-pass is not available, and the gate is CONDITIONAL GO, not NO-GO.** Every mandatory item is met on the evidence except the regression item, which waits only on facts outside this PR: one running CI shard and a red `master` that another story is fixing. Those become pre-merge steps.
+2. **D-022 (1) for a leaf-spec change: the three-engine run of the changed spec files is the required evidence.** D-022 (1) and D-063 (1) ask for the full suite locally on three engines for any story that changes e2e specs. The purpose of the full run is to catch the effect of a change on code that other specs exercise. Here no shared code moves, so every unchanged spec file runs byte-identical product and test code on all three engines; re-running them would test `master`, which the push matrix does (the D-052 (4) principle: identical code is not re-run). **Leaf-spec scope rule (standing, all of these must hold):** (a) the diff touches only `e2e/**/*.spec.ts` files, and no `e2e/support/`, fixture, global setup, `playwright.config.ts`, `tests/config/`, `src/`, workflow or package file; (b) the changed specs add no database write, seed, cleanup or other state shared across files (master or a reviewer confirms from the diff); (c) the changed spec files run locally on all three engines with `--retries=0` under the build lock, on the exact head or an identical tree; (d) PR CI on the exact head is green (the Chromium full suite, D-052 (3)); (e) M4 is green in all 11 jobs. Any change outside (a) or (b) needs the full three-engine run as written. **This is why NUT-225 still needs the full run** (D-067 (2)(e)): it changes `tests/config/` and the per-worker database harness that every spec uses. PR #150 meets (a) to (c) now; (d) is M1 and (e) is M4. QA's R2 (the proof ran on an idle machine, the failures were under load) is accepted: both fixes wait for state, so load only lengthens the wait, and M4 runs the full suite on Linux WebKit and Firefox. Recommended to qa-engineer: add the rule to `docs/07-qa/test-plan.md`.
+3. **No `--repeat-each=30` run is required.** QA's R1 is correct that 10 of 10 alone leaves about an 11 % chance (0.8^10) of missing a 1-in-5 race. The fix is accepted on cause, not on count: no read is left that can precede the settled state, and four reviewers confirm it from the diff. If either target test fails again in any CI-representative run, DEF-043 reopens and D-023 (1) decides from the measured rate whether it blocks.
+4. **Merge order: NUT-225 first, then #150 (the orchestrator's proposal, confirmed).** D-022 (1) forbids a story merge into a known-red push matrix, and AC6-06 is a D-023 (1) known failure until NUT-225 lands (D-067). This keeps the D-067 (4) lock order. If NUT-225 has not merged with a green push run by the time the Sprint 2 customer review package is due (C101's due point), the orchestrator brings it back to master with options; #150 does not merge into a red `master` to meet a date.
+5. **Minors → one issue, #151 (C108), owner qa-engineer, due with the next change to either spec file or before G8, whichever is first.** It covers QLT-01/STD-01, QLT-02 with SEC-I1 and PRF-02 (the hide-again check), STD-03, and PRF-01/QLT-03 as an optional tidy. Labelled `tech-debt` and `follow-up`. It blocks nothing else. STD-02 is corrected in the squash message (M3).
+6. **C101 and DEF-043 close at M4,** when the first `master` push run after the merge is green in all 11 jobs and both target tests pass on WebKit and Firefox (read by test name). The DEF-043 defect file lives on NUT-116's branch (`083b037`); QA updates its Fix and Verification rows there or at that merge. #147 closes with the PR.
+
+**Pre-merge steps (MERGE_POLICY all-auto)**
+- **P1:** NUT-225 is merged and its first `master` push run is green in all 11 jobs (D-067 (2)(g)).
+- **P2:** update #150 from `master` with a merge commit (no force push, no rebase of the reviewed commit). Then `git diff 66fddf9 <new master> --name-only` must list only `e2e/`, `tests/config/` and `docs/` files (NUT-225 and #94). If so, CI green on the new head is enough (D-067 (4)). If anything else came in (for example NUT-116's `src/`), the two-spec locked run on three engines repeats on the new head and the orchestrator comes back to master. `git diff b0cfd97 <new head> -- e2e/nut-14-qa-components.spec.ts e2e/nut-17-qa-journey.spec.ts` must be empty unless a conflict was resolved, and a conflict resolution goes back to quality and QA as a delta.
+
+**Merge steps**
+- **M1:** PR CI on the exact merge head is green in all 4 jobs, checked by job name (`quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`), not only the roll-up. This applies to run 51117635824 on `b0cfd97` and again to the run on the P2 head. A red shard is read by test name before any judgement (QA R5).
+- **M2:** consolidated PR comment; labels `ai-delivery`, `test`, `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass` (STD-06).
+- **M3:** squash title `test(e2e): wait for settled state in AC2-07 and AC3-12 specs (DEF-043) [NUT-224] (#150)`. The body says `waitForAppReady` is added at the AC3-12 call site, before `waitForHydration` (STD-02), and names D-069, C101, `Closes #147` and #151.
+- **M4:** watch the first `master` push run after the merge in all 11 jobs, with both target tests read by name on WebKit and Firefox. A red engine job caused by this change means revert the two-file change and a Sev-2 against NUT-224 (as every story gate since D-022). A failure of either target test reopens DEF-043 (ruling 3).
+- **M5:** after M4, QA moves NUT-224 (and the DEF-043 Bug) to Done; the orchestrator records C101 and DEF-043 closed.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C108 | qa-engineer | #151; `e2e/nut-17-qa-journey.spec.ts`, `e2e/nut-14-qa-components.spec.ts` | QLT-01/STD-01, QLT-02 + SEC-I1 + PRF-02 (hide-again check), STD-03; PRF-01/QLT-03 optional. Nothing weakened; leaf-spec rule for the evidence | Next change to either spec file, or before G8, whichever is first |
+
+**Accepted as Info, no action:** SEC-I2, SEC-I3, PRF-03 (`workers` not pinned; no effect on these waits), QLT-04, STD-04, STD-05 (file over 400 lines on `master` already; a split here would break D-017), STD-07.
+**Risks registered:** none new. RISK-018: M4 is the all-browser check. Watch item: C101's due point depends on NUT-225 (ruling 4).
+**Decisions recorded:** D-069.
+**Rationale:** the change is two leaf spec files that replace instant reads with state waits and keep every assertion; four clean reviews and an independently checked three-engine run support it. The only gaps are a running CI shard and a red `master` owned by another story, so the gate passes with those as pre-merge steps rather than a round trip.
