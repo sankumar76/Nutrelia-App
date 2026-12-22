@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
-| Previous | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
+| Version | 1.0.32 (2026-12-22: **NUT-226 (STORY-13.03) rulings OQ-5, OQ-8 and OQ-9** (`docs/07-qa/NUT-226-test-cases.md` §16; consistency-report §8.20.1), in the new §9.7 block "NUT-226 rulings". **OQ-5:** the manifest's row counts and latest migration are read in the snapshot that `pg_dump` uses. One `psql` session opens a `REPEATABLE READ READ ONLY` transaction, exports its snapshot, counts inside it, and stays open while `pg_dump --snapshot=<id>` runs. The fallback (count the rows inside the dump) is decided in advance and is used only if Neon refuses the import. **OQ-8:** yes. `backup.sh` refuses a Neon pooled address (`-pooler.` in the value) before it opens any connection, and `restore.sh` refuses one for `--target-url`. Neon's docs require a direct connection for `pg_dump` and `pg_restore`, and the OQ-5 snapshot needs one session. **OQ-9:** option (iii). The `selftest` Postgres service container starts with `TZ: Asia/Kolkata`, so initdb makes that the cluster default. The migrated source database is UTC by rule 1, a newly created second database is not, and the job asserts both before `restore.sh` runs. No third allow-list entry. `TZ` is not a session-zone pattern and does not become one (§5.3 rule 2). One new shared file, `ops/backup/lib.sh`. The AC-1, AC-4, AC-7 and AC-9 wording goes to the product-owner (§16). No ADR. No FR, NFR target, scope or date change) |
+| Previous | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.28 (2026-12-21: NUT-223 / DEF-042 ruling. CI `npm audit --audit-level=high` fails on GHSA-f763-mv98-7rv9 (mysql2 ≤ 3.24.6, high), reached only through `prisma` 7.10.1, which pins `mysql2` **exactly** `3.24.4`. **Fix: a scoped npm override `"prisma": { "mysql2": "3.27.0" }`, no audit exception, no Prisma bump.** No stable Prisma above 7.10.1 exists (8.x is RC only, and npm audit's `prisma@6.19.3` is a major downgrade), so a bump is not available. The override is safe outside Prisma's pin: `mysql2` is loaded only by a lazy `import("mysql2/promise")` in the `prisma` CLI's Studio MySQL executor; `@prisma/client` and `@prisma/adapter-pg` never reference it, and `prisma` is a devDependency. Recorded in §11 next to the `effect` exception, with its removal trigger and verification list; tracked with #13. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.27 (2026-12-21: NUT-116 rulings before its story gate (PR #125 at `e4a10a6`; `docs/06-reviews/NUT-116/security.md`, `standards.md`, `quality.md`; GitHub #140; Jira comment 15605). **#140 item 1 = SEC-02 = QLT-05:** release-health sessions are **switched off**. S3 gains one required `integrations` key with one exact shape (drop `ProcessSession`, replace `Http` by `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`); T5 and T7 are amended to allow exactly that and nothing more; the C54 (b) proof runs with a release known. In NUT-116, before H6b. **#140 item 2 = QLT-03:** the product-owner's AC-6 wording is confirmed, including the characterisation test (bypassed init plus `SENTRY_TRACES_SAMPLE_RATE=1` does trace). **SEC-01:** `transaction` and `fingerprint` leave the S4 allow-list; in NUT-116. **SEC-03:** the request ID is always generated; `x-vercel-id` is never read (§9.3); in NUT-116; AC-1 wording to the product-owner. **PO 15605 (b), (c):** §9.3 gains the email and health log events, and keeps `route`, `durationMs` and an opaque user ID as the target set (NUT-220). **STD-04:** §10 lists the NUT-116 files. **SEC-I3:** the FSL-1.1 licence of the build-time `sentry` CLI is accepted (§11). No FR, NFR target, scope or date change) |
@@ -387,6 +388,11 @@ into a fresh database or a new Neon project would silently shift every instant (
      - Scan roots are `src/`, `prisma/` and `scripts/` (whole folders), skipping only `src/generated`, plus the
        root config inputs below. `ops/backup/` joins with
        STORY-13.03, and the `ALTER DATABASE` in `restore.sh` (rule 3) becomes a second path-and-content entry.
+       **There is no third entry (v1.0.32, NUT-226 OQ-9).** The `selftest` job makes its second database non-UTC
+       through the service container's server default (`TZ`, §9.7 "NUT-226 rulings"), not through a statement. `TZ`
+       is not a session-zone pattern. initdb reads it once to write the cluster default, and rule 1 overrides that
+       default for each database. libpq and `pg` read `PGTZ`, never `TZ`. A guard case pins this boundary: a workflow
+       fixture with `TZ: Asia/Kolkata` is clean, and the same fixture with `PGTZ: Asia/Kolkata` is flagged.
      - **Root config inputs join (v1.0.18; NUT-149 SEC-03, QLT-05; GitHub
        [#106](https://github.com/sankumar76/Nutrelia-App/issues/106)).** `pg` reads `PGOPTIONS` from the environment
        and libpq tools read `PGTZ`, so every file that sets the environment or startup options of a runtime, test,
@@ -2671,22 +2677,24 @@ No ADR: the design is one workflow and four scripts, cheap to reverse.
 **Files (S6 enabler):** `.github/workflows/backup.yml`; `ops/backup/backup.sh` (dump, check, manifest, encrypt);
 `ops/backup/restore.sh` (decrypt, restore into a target URL, verify); `ops/backup/verify.sh` (compares the row count of every table
 and the latest migration with the manifest); `ops/backup/restore-drill.sh` (owner's one-command drill);
+`ops/backup/lib.sh` (v1.0.32: the pooled-host refusal, the excluded-table list and the latest-migration query, sourced by
+the other scripts, so each rule exists once);
 `ops/backup/README.md` (role script, H6a switch-on, H6c drill, real recovery). Bash plus PostgreSQL client tools
 only: the scheduled job needs no `npm ci`, which keeps it short.
 
 | Trigger | Job | Behaviour |
 |---------|-----|-----------|
-| `pull_request`, `paths: [ops/backup/**, .github/workflows/backup.yml]` | `selftest` | Postgres 17 service container → `prisma migrate deploy` + synthetic seed → throwaway key pair from `age-keygen` → `backup.sh` → `restore.sh` into a second database → `verify.sh`. Fails on any mismatch. No secrets; about 3 min, and only when the backup files change |
+| `pull_request`, `paths: [ops/backup/**, .github/workflows/backup.yml]` | `selftest` | Postgres 17 service container started with `TZ: Asia/Kolkata` (v1.0.32, OQ-9) → `prisma migrate deploy` + synthetic seed → zone preconditions (source UTC, new second database not UTC) → throwaway key pair from `age-keygen` → `backup.sh` → `restore.sh` into a second database → `verify.sh`. Fails on any mismatch. No secrets; about 3 min, and only when the backup files change |
 | `schedule: '17 9,21 * * *'` (14:47 and 02:47 IST, 12 h apart, off the hour) and `workflow_dispatch` | `backup` | `if: vars.BACKUP_ENABLED == 'true' && github.event_name != 'pull_request'`: skipped, so it uses no minutes and sends no failure mail until H6a. `container: postgres:17-bookworm` (`pg_dump` major version must be ≥ the Neon server's, 17); `apt-get install --no-install-recommends age`; `backup.sh`; `actions/upload-artifact` with name `backup-<UTC timestamp>`, `retention-days: 35`, `if-no-files-found: error`; `timeout-minutes: 10` |
 
 Workflow-wide: `permissions: contents: read`; `concurrency: backup` (no cancel-in-progress); actions pinned to commit
 SHAs; `set -euo pipefail` in every script; no step echoes the connection string. **`backup.sh`:** `pg_dump
 --format=custom --no-owner --no-privileges --exclude-table-data=email_outbox` over the direct (non-pooled) connection
-(v1.0.9, C42: the table's structure is kept so a restore matches the migrations, but test-mailbox links never reach
+(enforced from v1.0.32, OQ-8). (v1.0.9, C42: the table's structure is kept so a restore matches the migrations, but test-mailbox links never reach
 an artifact; the manifest lists it as "data excluded") → `pg_restore --list` must succeed and
 list `_prisma_migrations` (this catches an empty or truncated dump) → plaintext `manifest.txt` with the UTC time,
 `pg_dump --version`, the latest applied migration and the exact row count per table (classification internal, no personal
-data) → `age -r "$BACKUP_AGE_RECIPIENT"` → plaintext dump deleted → warning if the encrypted file is > 5 MB (§9.4 storage
+data), both read in the dump's own snapshot (v1.0.32, OQ-5) → `age -r "$BACKUP_AGE_RECIPIENT"` → plaintext dump deleted → warning if the encrypted file is > 5 MB (§9.4 storage
 row). Any failure fails the job, and GitHub emails the failure to the account that last changed the schedule (`sankumar76`, which is Santhosh).
 
 **Read-only role** (in `ops/backup/README.md`; Santhosh runs it once in the Neon SQL Editor as the owner role that also runs
@@ -2764,6 +2772,89 @@ Proposed ACs:
 - **H6c (drill) on Tue 12 or Wed 13 Jan** leaves 14 and 15 Jan for one retry, so S9 stays free.
 - **H6b (Sentry, monitor, alert test) stays at Wed 13 Jan.** It depends on STORY-01.08 (NUT-116), not on NUT-220
   (§9.3 "H6b and the target set", v1.0.30).
+
+**NUT-226 rulings (v1.0.32, 2026-12-22; QA open questions OQ-5, OQ-8, OQ-9 in `docs/07-qa/NUT-226-test-cases.md` §16;
+consistency-report §8.20.1).** These are binding for the developer. The AC wording that follows from them goes to the
+product-owner (§16). Facts checked in the PostgreSQL 17 docs (`pg_dump --snapshot`, `pg_export_snapshot`, initdb
+environment `TZ`, the `TimeZone` default) and in Neon's connection-pooling docs (PgBouncer transaction mode: no
+session `SET`; "Always use a direct connection for `pg_dump`"; "Avoid using `pg_dump` over a pooled connection string.
+Use an unpooled connection string when you run `pg_dump` or `pg_restore`"), all through Context7 on 2026-12-22.
+
+*OQ-5: the counts come from the dump's own snapshot.* If `backup.sh` counted in a separate transaction, a write between
+the count and the dump's snapshot would leave a permanent mismatch on that backup. The mismatch would not be seen until
+`verify.sh` runs at drill time, and it could also hide a real gap (QA AC1-12). The rule:
+1. `backup.sh` opens **one** `psql` session (`-X -q -A -t -v ON_ERROR_STOP=1`) on `BACKUP_DATABASE_URL`. It runs
+   `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;` and then `SELECT pg_export_snapshot();`. In `REPEATABLE READ` the
+   whole transaction uses that one snapshot.
+2. In that same transaction it reads (a) the table list from `pg_catalog` for schema `public`, (b) `count(*)` for each
+   table, generated with `format('… %I …')` and `\gexec` so no table name passes through the shell, and (c) the latest
+   applied migration. The `email_outbox` count is skipped (data excluded, C42). The query for (c) and the excluded-table
+   list live once in `ops/backup/lib.sh`. `backup.sh` uses the list for `--exclude-table-data` and for the manifest, and
+   `verify.sh` uses the same migration query: `finished_at IS NOT NULL AND rolled_back_at IS NULL`, highest
+   `migration_name` (QA AC1-13).
+3. While that transaction is still open, `pg_dump --snapshot=<id>` runs with the flags above. The session commits only
+   after `pg_dump` has exited 0. Any non-zero exit fails the job. So does an exporting session that ends early, because
+   `pg_dump` then fails with an invalid snapshot. The script never sleeps for timing. The open session is kept as a
+   bash `coproc` or a named pipe (the developer chooses). Bash 5 is in `postgres:17-bookworm`, and `restore-drill.sh`
+   under Git Bash does not take this path.
+4. Rejected: counting before and after the dump and retrying until the two agree. It false-fails, or retries for ever,
+   on a busy database. Rejected as the primary method: deriving the counts from the dump itself (`pg_restore
+   --data-only -f -`, one `COPY` line per row). It always agrees with itself, so it cannot catch a dump that lost a
+   table's data, for example through a wrong `--exclude-table-data` pattern. **Fallback, decided now:** if the first
+   hosted run after H6a shows that Neon refuses the snapshot import for `nutrelia_backup`, `backup.sh` switches to the
+   count-the-dump method with a README note, and the developer or QA tells the architect. No AC changes in that case.
+5. Cost: one extra connection held for the length of the dump, a few seconds on synthetic data. No new tool, and no
+   Actions minutes beyond the existing budget (§9.2, RISK-014).
+
+*OQ-8: refuse a pooled host. Yes.* Neon's pooler is PgBouncer in transaction mode. It drops the session `SET`s that
+`pg_dump` and `pg_restore` issue, and the OQ-5 snapshot depends on one session that stays open. A pooled URL is
+therefore a misconfiguration, not a preference. A refusal is about five lines, and it turns a confusing failure at
+H6a, or a backup that silently works only in part, into one clear message.
+1. `ops/backup/lib.sh` defines `refuse_pooled_url <VARIABLE NAME>`. It lower-cases the value and fails if the value
+   contains `-pooler.` anywhere. Neon's pooled host is `<endpoint>-pooler.<region>…`, and matching the whole value
+   also covers a `host=` query parameter. It runs before any connection is opened. The message names the variable and
+   says to use the direct (unpooled) connection string from the Neon console (§9.7 H6a). It never prints the value
+   (§9.3). A password that happens to contain `-pooler.` is also refused, which fails closed, and the message tells
+   the owner why.
+2. `backup.sh` calls it for `BACKUP_DATABASE_URL`, and `restore.sh` calls it for `--target-url`. A real recovery uses
+   the owner's direct URL (runbook step 2), and `pg_restore` over the pooler has the same `SET` problem.
+   `restore-drill.sh` restores into a local container, so it never calls it.
+3. The README's H6a step keeps the owner check (QA O-5: no `-pooler`, `sslmode=require`), so the owner still learns
+   the rule before the first run.
+
+*OQ-9: how the self-test poisons the second database. Option (iii), the server default.* Rule 1 sets the zone per
+database, so a database created on a server whose own default is not UTC starts in that zone. This is the realistic
+failure: a fresh Neon project, or a local server in another zone (DEF-015). The self-test can reproduce it with no
+statement at all.
+1. In `backup.yml`, the `selftest` job's Postgres 17 service container has `env: TZ: Asia/Kolkata`. initdb runs on the
+   container's first start and writes that zone as the cluster default (PostgreSQL 17 docs: initdb environment `TZ`
+   "Specifies the default time zone of the created database cluster"). Use `Asia/Kolkata` (+05:30, the DEF-015 zone).
+   Never use a zero-offset zone such as `GMT` or `Etc/UTC`: it would hide an instant shift in QA AC7-11.
+2. The source database is migrated by `prisma migrate deploy`, whose rule 1 migration stores `UTC` for that database,
+   and is then seeded. The second database is created with `createdb`, and `CREATE DATABASE` never copies
+   per-database settings, so it inherits `Asia/Kolkata`.
+3. **Preconditions, as a job step before `restore.sh`, each failing the job:** on a fresh connection, `SHOW TIME ZONE`
+   on the source returns `UTC` (rule 1 works under a non-UTC server, which proves the migration on every PR that
+   touches backup files), and `SHOW TIME ZONE` on the second database does **not** return `UTC`. The second check
+   makes AC-7 non-vacuous by assertion, not by assumption. If an image change ever stopped initdb from honouring `TZ`,
+   the job goes red with "the second database is already UTC: AC-7 would be vacuous". It never silently passes. Use
+   `SHOW TIME ZONE` only, which matches no guard pattern.
+4. Then `backup.sh`, `restore.sh` and `verify.sh` run as before. QA probe P-3 holds: if the `ALTER` is removed from
+   `restore.sh`, `verify.sh` reads `Asia/Kolkata` and the job goes red.
+5. The local self-test command in `ops/backup/README.md` (OQ-7) starts its throwaway container with the same
+   `-e TZ=Asia/Kolkata` and runs the same two checks. **`restore-drill.sh` does the same for its scratch container**
+   (one `-e` flag and the not-UTC check before `restore.sh`), so the H6c drill also proves C41 on real data. This is
+   design inside AC-5 and adds no AC.
+6. Why not the other options. (i) A third path-and-content allow-list entry would be the only allowed statement whose
+   purpose is to set a *wrong* zone, in a scanned folder, with its exact text written into the guard as acceptable.
+   The guard should allow only statements that set UTC. (ii) A `tests/` SQL file that the workflow feeds to `psql`
+   would stretch the "tests may open a zoned session" exemption from test processes to files that a workflow runs,
+   and the same workflow file holds the `backup` job. Option (iii) needs neither, so the allow-list stays at two
+   entries.
+7. **Guard consequence (AC-9):** no third entry, and `TZ` is not a pattern (§5.3 rule 2). `backup.yml` passes the
+   guard with `TZ:` in it. The T6 boundary case is: a workflow fixture with `TZ: Asia/Kolkata` is clean, and the same
+   line with `PGTZ` is flagged. That fixture is the `.github/workflows/*.yml` kind's flagged fixture, or one extra
+   case next to it.
 
 ## 10. Source tree and conventions
 
@@ -2881,7 +2972,7 @@ scripts/                     reference/convert-*.ts, vercel-build.ts (called by 
                              check-js-budget.ts (#35, not built yet)
 docker/postgres-init/        local and CI database init SQL (shadow database for the drift check)
 vercel.json                  function region sin1
-ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh, README.md (bash; §9.7)
+ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh, lib.sh (sourced), README.md (bash; §9.7)
 tests/                       tests that have no single source file to sit next to:
   integration/               real Postgres (setup.ts refuses non-local hosts)
   acceptance/<story-key>/    QA acceptance tests per story (qa-engineer); for the Sentry tripwire: nut-19/ (C73 cases,
@@ -3506,6 +3597,52 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.32 (2026-12-22; Jira NUT-226; QA OQ-5, OQ-8, OQ-9; consistency-report §8.20.1; GitHub #106).** The rulings are
+  in §9.7 "NUT-226 rulings". Four ACs change in wording. No AC is added, and the count stays at 9.
+  - **product-owner (Jira AC text; please replace as written):**
+    - **AC-1** Given a pull request that changes `ops/backup/**` or `.github/workflows/backup.yml`, when the `selftest`
+      job runs, then it restores a synthetic dump made with a throwaway `age` key into a second database and
+      `verify.sh` passes; the job fails on any row-count or latest-migration mismatch. The manifest's row counts and
+      latest migration are read in the same snapshot as the dump (`pg_dump --snapshot`, architecture 9.7 OQ-5), so
+      rows written while the backup runs never cause a mismatch.
+    - **AC-4 (negative)** Given an empty or truncated dump, an unreachable database, or a `BACKUP_DATABASE_URL` that is
+      Neon's pooled address (`-pooler.` in the value), when `backup.sh` runs, then the job fails (the
+      `pg_restore --list` check must show `_prisma_migrations`; the pooled-address refusal comes before any connection
+      and names the variable, never its value) and GitHub's failure mail goes to the account that last changed the
+      schedule.
+    - **AC-7 (C41)** Given a restore, when `restore.sh` runs, then it sets the target database time zone to UTC
+      (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture 5.3) before `pg_restore`; the `selftest` job covers it
+      non-vacuously: its Postgres service container starts with `TZ: Asia/Kolkata`, and before `restore.sh` runs the
+      job fails unless `SHOW TIME ZONE` on a fresh connection returns `UTC` for the migrated source database and a
+      value other than `UTC` for the newly created second database.
+    - **AC-9 (guard, GitHub #106)** Given `tests/config/session-zone-guard.test.ts`, when this story adds `ops/backup/`
+      and the root config inputs to its scan, then (a) `ops/backup/` is scanned and the `ALTER DATABASE` statement in
+      `restore.sh` is the second and last allow-list entry, matched on path and content (the self-test's non-UTC zone
+      comes from the service container's `TZ`, which is not a session-zone pattern, so it needs no entry), while
+      `backup.sh`, `verify.sh`, `restore-drill.sh`, `lib.sh` and `backup.yml` carry no session-zone pattern; (b) the
+      values of `package.json` `scripts`, root `*.config.{ts,mts,mjs,js}`, `.env.example`, `docker-compose.yml`,
+      `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml` are scanned with the existing patterns (not
+      `node_modules`, `.next`, lockfiles, Markdown); (c) there is one flagged fixture per new input kind, red before and
+      green after, the scan floor counts the new inputs, and one case shows that a workflow line `TZ: Asia/Kolkata` is
+      clean while `PGTZ: Asia/Kolkata` is flagged; (d) negative: a session-zone pattern in any new input, or a changed
+      `restore.sh` statement, fails the test and names the file. Test-only change; no app code.
+    - Dev Context: add "Architecture 9.7 'NUT-226 rulings' (OQ-5 snapshot, OQ-8 pooled-host refusal, OQ-9 server-default
+      poison) and the new `ops/backup/lib.sh`". In AC-5, nothing changes. The drill's scratch container also starts
+      with `TZ=Asia/Kolkata` and checks that its zone is not UTC (9.7 OQ-9 point 5), but that is design inside AC-5.
+  - **scrum-master (sub-task summaries; please confirm the points):** NUT-227 T1 adds "manifest counts and latest
+    migration in the dump's exported snapshot; pooled-host refusal; `lib.sh`". NUT-228 T2 adds "`restore.sh` refuses
+    a pooled `--target-url`". NUT-229 T3 adds "`selftest` service `TZ: Asia/Kolkata` and the two zone preconditions".
+    NUT-230 T4 adds "drill scratch container `TZ` and the not-UTC check". NUT-254 T6 adds "the `TZ` / `PGTZ` boundary
+    case". By my estimate this adds less than 1 point, so the story stays at 3. Re-point only if the developer
+    disagrees.
+  - **developer:** build §9.7 "NUT-226 rulings" as written. If Neon refuses the snapshot import on the first hosted run
+    after H6a, switch to the fallback that is decided in advance (OQ-5 point 4), add a README note and tell the
+    architect. Do not move the zone poison into a statement or into `tests/`.
+  - **qa-engineer:** AC1-12 stays as designed, and the snapshot rule is its expected pass. AC3-13 is now firm: a URL
+    with `-pooler.` fails `backup.sh` and `restore.sh --target-url` with a message that contains no part of the value.
+    AC7-12 checks the service `TZ` and both preconditions, and P-3 is unchanged. AC7-14 adds `lib.sh` to the clean files
+    and the `TZ` / `PGTZ` case. Add a static case that `pg_dump` is called with `--snapshot`, and that the count
+    session's `BEGIN` uses `REPEATABLE READ`.
 - **v1.0.31 (2026-12-22; C109, D-070 (3); GitHub #156; NUT-225 PRF-03).**
   - **scrum-master:** create the C109 chore as its **own Jira Story** (an enabler, as the sharding enabler was
     STORY-01.11 / NUT-114), not a sub-task. It changes `ci.yml` and the shape tests, so it needs its own PR, the four
