@@ -792,3 +792,20 @@ What changes: the Jira count is 11 stories in sprint 72, which is not a breach b
 | scrum-master | NUT-246 status line text and "Done only after T7" on the board; sprint-03-plan room figure 1.25 to 0.75 | Minor |
 | qa-engineer | Update AC5-06 cases for the PASS/FAIL rule (FAIL at 24 h 01 min, PASS at 24 h 00 min, PASS at 8 to 13 runs, FAIL at 1 run), AC7-12 as a firm AC, AC7-14 as AC-9 cases | Minor |
 | product-manager | Release plan S3 figure (already routed by the architect's session) | Minor |
+
+### 8.20.7 NUT-226 DoR re-confirmed after T6 and the re-point (product-owner, 2026-12-22)
+
+Checked in Jira (description updated 15:37, NUT-254, points field) and `sprint-03-plan.md` (6207f7c).
+
+| DoR item | Result |
+|----------|--------|
+| Business clarity, trace | Yes (NFR-08, NFR-17, EAC-1, EAC-6, C41, #106) |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Yes (9; AC-5 verdict, AC-7 non-vacuous clause and AC-9 match 8.20.1; negatives AC-2, AC-4, AC-8, AC-9 (d)) |
+| Technical: Dev Context, dependencies, open questions | Yes. OQ-5, OQ-8, OQ-9 are with the architect (due Wed 30 Dec) and are not DoR gaps: they change how, not whether, an AC is met |
+| UX | n/a |
+| Sizing and tasks | Yes: 3 points (0.75 story); NUT-227 to NUT-231 and NUT-254 cover AC-1 to AC-9 (NUT-254 = AC-9; NUT-231 now reads AC-1 to AC-9) |
+| **Verdict** | **READY** |
+
+**Cap holds.** 8.75 (plan rows, NUT-226 at 0.5) + 0.25 (NUT-246) + 0.25 (NUT-226 2 to 3 points) = **9.25 of 10**; Diary room 0.75. The plan (6207f7c) says the same; no double count. The decision-log line on story units is still pending with master.
+
+**Condition:** if the architect's OQ-9 or OQ-5 ruling changes AC-7, AC-9 or another AC, that returns to me and I re-confirm before 1 Jan.
