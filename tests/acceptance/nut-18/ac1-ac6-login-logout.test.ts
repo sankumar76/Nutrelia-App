@@ -7,7 +7,7 @@ import type * as AuthServiceModule from "../../../src/server/services/auth-servi
 import { Prisma } from "../../../src/generated/prisma/client";
 import { routeIdentifier } from "../../../src/lib/login-identifier";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../../support/adult-registration";
-import { TEST_AUTH_SECRET } from "../../support/auth-secret";
+import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "../../integration/setup";
 import messages from "../../../src/messages/en.json";
 
@@ -144,6 +144,7 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", database.url);
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
+  vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
   actions = await import("../../../src/actions/auth");
   argon = await import("@node-rs/argon2");
   const service = await import("../../../src/server/services/auth-service");
@@ -166,7 +167,10 @@ afterAll(async () => {
   vi.unstubAllEnvs();
   await database.drop();
 });
-beforeEach(() => {
+beforeEach(async () => {
+  // Each test starts with an empty throttle (NUT-97): the cases fail log-ins for the same few
+  // accounts far past the limit of five in 15 minutes.
+  await database.db.authAttempt.deleteMany();
   jar.clear();
   requestHeaders.current = new Headers();
   vi.mocked(argon.hash).mockClear();
@@ -486,8 +490,9 @@ describe("AC2-01 case variants at registration (both orders)", () => {
       }),
     ).toEqual({ ok: false, failure: "username_taken" });
   });
-  it("10 parallel case variants of one User ID give one account and nine refusals (AC2-03)", async () => {
-    const variants = Array.from({ length: 10 }, (_, i) =>
+  // Five, not ten: the sign-up throttle (NUT-97) answers a sixth attempt on one User ID within the hour.
+  it("5 parallel case variants of one User ID give one account and four refusals (AC2-03)", async () => {
+    const variants = Array.from({ length: 5 }, (_, i) =>
       "race_user"
         .split("")
         .map((ch, j) => ((i >> (j % 4)) & 1 ? ch.toUpperCase() : ch))
@@ -499,7 +504,7 @@ describe("AC2-01 case variants at registration (both orders)", () => {
       ),
     );
     expect(results.filter((r) => r.ok)).toHaveLength(1);
-    expect(results.filter((r) => !r.ok && r.failure === "username_taken")).toHaveLength(9);
+    expect(results.filter((r) => !r.ok && r.failure === "username_taken")).toHaveLength(4);
     const rows = await q<{ n: number }>(
       Prisma.sql`SELECT count(*)::int AS n FROM app_user WHERE username = 'race_user'`,
     );

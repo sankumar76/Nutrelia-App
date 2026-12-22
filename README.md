@@ -31,8 +31,11 @@ DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 DATABASE_URL_UNPOOLED=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia
 SHADOW_DATABASE_URL=postgresql://nutrelia:nutrelia_local_only@localhost:55432/nutrelia_shadow
 # Fill in at least 32 random characters, one per environment (openssl rand -hex 32). Left empty,
-# the server refuses to start. Never commit a real value.
+# blank, or made of one repeated character, the server refuses to start. Never commit a real value.
 BETTER_AUTH_SECRET=
+# Keys the sign-in and sign-up throttle (NUT-97): another random value of 32 or more characters,
+# never equal to BETTER_AUTH_SECRET.
+RATE_LIMIT_HMAC_SECRET=
 ```
 
 | Command              | What it does                                                                                  |
@@ -66,8 +69,25 @@ at most 20,000 characters. A caller may add an `idempotencyKey` (one value per l
 twice only once. It must be an opaque, non-secret id such as `verify/<token row id>`, never the token value, an email
 address or other personal data.
 
-`deleteOutboxOlderThan(days)` in `src/server/repositories/email-outbox.ts` purges old rows (7-day retention); the daily
-job that calls it arrives with EPIC-02/13.
+Every message written to the outbox also purges rows older than 7 days (`deleteOutboxOlderThan(7)`, called from
+`src/server/services/email.ts` after the insert; there is no scheduler), and `/dev/outbox` never lists a row older than
+7 days. A failed purge is logged as one fixed line and never fails the send. The purge uses the query builder, which is
+correct only because every database session is UTC (C41): never change a session's time zone.
+
+**The preview holds test data only (C45).** On `APP_ENV=preview` a message to a real-looking address is dropped (no send,
+no row, a typed `VALIDATION` failure) and the register form accepts only test addresses: `example.com`, `.net` and
+`.org` (and subdomains), any domain under `.test`, `.example`, `.invalid` or `.localhost`, and Resend's test
+sinks (`delivered`, `bounced`, `complained` or `suppressed`, with an optional `+label`, at `resend.dev`). With
+`EMAIL_TRANSPORT=resend` only the Resend sinks are sent through Resend; a reserved domain goes to the outbox alone.
+**Never set `RESEND_DEBUG` or `RESEND_BASE_URL` on the preview** (SEC-05): they redirect or log provider traffic.
+
+### Developer pages key (`DEV_PAGES_KEY`, C46)
+
+Every `/dev/*` route (`/dev/outbox`, `/dev/components`, and any future one) is guarded in `src/proxy.ts` by HTTP Basic:
+the user name is ignored and the password is `DEV_PAGES_KEY`. The variable is **required on the preview** (at least 43
+characters, `openssl rand -base64 32`; the build and the boot refuse a preview without it) and optional on `local` and
+`ci`, where leaving it unset keeps the pages open as before. Without the key, or with a wrong one, the answer is an
+empty `401` with a Basic challenge. Never commit a real key or print it.
 
 Two probe routes (architecture section 6), both public and uncached:
 
@@ -175,7 +195,7 @@ A row has this shape (all fields are documented in `e2e/routes.ts`):
 
 These two rules come from UX spec section 4.5 (C58). A new form follows both.
 
-1. **Required fields (R-1).** Each required input exposes `aria-required="true"` (not native `required`: the forms are `noValidate`), and a form whose fields are all required says so once, in a plain visible line "All fields are required." above its first field, inside the form, that is not a live region. `required-fields.spec.ts` checks every row that has `requiredFields` (one test for the inputs, one for the line) and proves with fixtures that it can fail. **A new form meets R-1 from the start.** **Known gap, the one named exception:** only Register and Log in do not do this yet (NUT-19 QA OBS-1). The code change is NUT-107 (STORY-02.12, the line) and NUT-108 (`aria-required`), hard limit G8, and is not part of this harness. Until then those two paths are listed in `R1_ARIA_GAP_PATHS` and `R1_LINE_GAP_PATHS` (`e2e/routes.ts`) and their test is marked `test.fail`: when a form is fixed its test passes unexpectedly and the run fails until its path is removed from the set. A unit test pins both sets to those two paths. The row-lookup check always runs.
+1. **Required fields (R-1).** Each required input exposes `aria-required="true"` (not native `required`: the forms are `noValidate`), and a form whose fields are all required says so once, in a plain visible line "All fields are required." above its first field, inside the form, that is not a live region. `required-fields.spec.ts` checks every row that has `requiredFields` (one test for the inputs, one for the line) and proves with fixtures that it can fail. **A new form meets R-1 from the start.** Register and Log in meet R-1 since NUT-107 (the line) and NUT-108 (`aria-required`), condition C60. The spec has no expected-failure marker and no skip keyed on a path, and none may be added without a master ruling (D-035); `tests/e2e-harness/routes.test.ts` pins that. In the UI, `AuthTextField` and `PasswordField` take a `required` prop (default true) that sets `aria-required="true"` on the input, and `AllFieldsRequired` renders the line from `Auth.allFieldsRequired` in `src/messages/en.json`. A form that mixes required and optional fields shows no line and no asterisk: each optional label ends with "(optional)" and each required input still carries `aria-required="true"`. The line check rejects text that only a screen reader gets (a box of 1 px or less, or clipped), so an `sr-only` line fails it.
 2. **Keeping focus on press (R-2).** Use `keepFocusOnPress` (`src/components/auth/keep-focus-on-press.ts`) only on a button or link that sits below a field whose message appears on blur, and only through that helper. Never on an input, select, checkbox, tab or menu item: they need focus to work. A new form first asks whether its messages can move a target; if not, it does not use the helper. The held-press tests are the standing check for any form that shows messages on blur: `nut-17-qa-pointer-shift-links.spec.ts` (DEF-021), `nut-18-login.spec.ts` (DEF-019) and `nut-19-age-gate.spec.ts` (DEF-019, DEF-021). Do not remove or weaken them.
 
 To run the specs locally, build and start the database first, then run them for the row:
@@ -189,7 +209,7 @@ A failure names the row and width, for example `AC-1 matrix: Register ... Regist
 The axe failures list every rule (`button-name (critical): ...`) with the selector and markup of each node; the full axe
 result of each scan is attached to the test report. Helpers live in `e2e/support/` (`registry`, `overflow`, `axe`, `theme`,
 `keyboard`, `motion`, `forms`, `guest`, `viewports`); do not copy their code into a spec, and never silence a violation with
-`disableRules`, `exclude` or a test marker, except the one named gap `R1_ARIA_GAP_PATHS` / `R1_LINE_GAP_PATHS` (NUT-107, NUT-108).
+`disableRules`, `exclude` or a test marker.
 
 ## Continuous integration
 

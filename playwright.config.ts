@@ -17,6 +17,10 @@ export { LOCAL_DATABASE_URL };
 // generated value. Exported so the specs that start a second server use this one copy.
 export const E2E_AUTH_SECRET = "e2e-only-auth-secret-not-a-real-secret-0000";
 
+// The same for RATE_LIMIT_HMAC_SECRET, which keys the throttle rows (NUT-97). Different from the
+// auth secret, because the environment refuses two equal values.
+export const E2E_RATE_LIMIT_SECRET = "e2e-only-rate-limit-secret-not-a-real-secret-1111";
+
 /**
  * Runs against a production build (`npm run build` first), as CI does. Chromium only unless
  * E2E_ALL_BROWSERS=true (pushes to master).
@@ -60,6 +64,7 @@ export default defineConfig({
       DATABASE_URL: process.env["DATABASE_URL"] ?? LOCAL_DATABASE_URL,
       DATABASE_URL_UNPOOLED: process.env["DATABASE_URL_UNPOOLED"] ?? LOCAL_DATABASE_URL,
       BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
+      RATE_LIMIT_HMAC_SECRET: process.env["RATE_LIMIT_HMAC_SECRET"] ?? E2E_RATE_LIMIT_SECRET,
     },
   },
 });

@@ -73,6 +73,7 @@ export interface ScratchProject {
 const SEED_DEPENDENCIES = [
   "scripts/vercel-build.ts",
   "src/server/config/env-schema.ts",
+  "src/server/config/dev-pages-config.ts",
   "src/server/auth/argon2-core.ts",
   "src/lib/contracts/auth-fields.ts",
   "src/lib/zod-config.ts",

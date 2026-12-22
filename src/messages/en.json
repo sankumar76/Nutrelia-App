@@ -35,6 +35,7 @@
     "empty": "Nothing is logged for this day yet."
   },
   "Auth": {
+    "allFieldsRequired": "All fields are required.",
     "register": {
       "documentTitle": "Create account",
       "title": "Create account",
@@ -76,6 +77,7 @@
         "usernameInvalid": "Use 3 to 20 letters, numbers or underscores.",
         "usernameTaken": "That User ID is taken. Try another.",
         "emailInvalid": "Enter an email like name@example.com.",
+        "previewEmail": "This is a test version of Nutrelia, so it only accepts test email addresses, such as name@example.com. We have not saved your address.",
         "dateOfBirthInvalid": "Enter a valid date of birth.",
         "passwordRules": "Use at least 8 characters with a letter and a number.",
         "passwordTooLong": "Use 128 characters or fewer.",
@@ -83,6 +85,7 @@
         "underAge": "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.",
         "validation": "Check the fields below and try again.",
         "conflict": "We could not create your account. Check your details and try again.",
+        "rateLimited": "Too many sign-up attempts for now. We have not created an account. Please wait a while and try again.",
         "internal": "Something went wrong on our side. Please try again in a moment."
       }
     },
@@ -110,6 +113,7 @@
         "passwordRequired": "Enter your password.",
         "validation": "Check the fields below and try again.",
         "invalidCredentials": "That ID or password is not right. Check both and try again.",
+        "rateLimited": "Too many tries. For your safety, log in is paused for 15 minutes.",
         "internal": "Something went wrong on our side. Please try again in a moment."
       }
     }
@@ -124,7 +128,8 @@
     "sendFailed": "The email could not be sent. Please try again.",
     "rateLimited": "Too many emails were sent. Please try again shortly.",
     "invalidMessage": "The email could not be sent because its address, subject or text is not valid.",
-    "fieldInvalid": "This value is not valid."
+    "fieldInvalid": "This value is not valid.",
+    "recipientNotAllowed": "This is a test version of Nutrelia, so email can only be sent to test addresses."
   },
   "Outbox": {
     "title": "Test mailbox",

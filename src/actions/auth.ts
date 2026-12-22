@@ -11,6 +11,8 @@ import type { FieldErrors } from "@/lib/errors";
 import { todayInZone } from "@/lib/dates";
 import { fail, type Result } from "@/lib/result";
 import { LOGIN_PATH, postLoginPath } from "@/lib/safe-next";
+import { RETRY_AFTER_SECONDS } from "@/config/rate-limits";
+import { readClientIp } from "@/server/rate-limit/request-ip";
 import { registerUser, type RegisterFailure } from "@/server/services/auth-service";
 import { loginUser, logoutUser, type LoginFailure } from "@/server/services/login-service";
 
@@ -39,14 +41,27 @@ function refusal(failure: RegisterFailure, t: Translate): Result<never> {
   switch (failure) {
     case "underage":
       return underAge(t);
+    case "email_not_allowed":
+      // The preview accepts test addresses only (NUT-98 AC-4). One field error on Email, nothing
+      // else: no other check ran, so no other message can come with it (PO ruling 15534).
+      return fail("VALIDATION", t("validation"), {
+        fieldErrors: { email: [t("previewEmail")] },
+      });
     case "password_common":
-      return fail("VALIDATION", t("validation"), { password: [t("passwordCommon")] });
+      return fail("VALIDATION", t("validation"), {
+        fieldErrors: { password: [t("passwordCommon")] },
+      });
     case "username_taken":
-      return fail("VALIDATION", t("validation"), { username: [t("usernameTaken")] });
+      return fail("VALIDATION", t("validation"), {
+        fieldErrors: { username: [t("usernameTaken")] },
+      });
     case "account_conflict":
       // One code, one status, one text, no field: the same for an email that already has an account
       // and for any rejection that belongs to no field.
       return fail("CONFLICT", t("conflict"));
+    case "rate_limited":
+      // One text, one fixed `retryAfter`, whichever key tripped (AC-9, AC-15).
+      return fail("RATE_LIMITED", t("rateLimited"), { retryAfter: RETRY_AFTER_SECONDS.SIGNUP });
     case "internal":
       return fail("INTERNAL", t("internal"));
     default: {
@@ -58,7 +73,7 @@ function refusal(failure: RegisterFailure, t: Translate): Result<never> {
 
 /** The block message (AC-2): form-level text, also on the date field so a client can tell it apart. */
 function underAge(t: Translate): Result<never> {
-  return fail("VALIDATION", t("underAge"), { dateOfBirth: [t("underAge")] });
+  return fail("VALIDATION", t("underAge"), { fieldErrors: { dateOfBirth: [t("underAge")] } });
 }
 
 /** The submitted date of birth as the schema will read it, without trusting the input's shape. */
@@ -94,10 +109,10 @@ export async function registerAction(input: unknown): Promise<Result<never>> {
       errors["dateOfBirth"] === undefined && check === "invalid"
         ? { ...errors, dateOfBirth: [t("dateOfBirthInvalid")] }
         : errors;
-    return fail("VALIDATION", t("validation"), withDate);
+    return fail("VALIDATION", t("validation"), { fieldErrors: withDate });
   }
 
-  const outcome = await registerUser(parsed.data, today);
+  const outcome = await registerUser(parsed.data, today, { clientIp: await readClientIp() });
   if (!outcome.ok) return refusal(outcome.failure, t);
 
   // Outside any try/catch: `redirect` works by throwing.
@@ -111,6 +126,9 @@ function loginRefusal(failure: LoginFailure, t: Translate): Result<never> {
       // One code, one text, no field: an unknown ID, a wrong password and a malformed value are
       // indistinguishable, and neither input is marked on its own.
       return fail("UNAUTHENTICATED", t("invalidCredentials"));
+    case "rate_limited":
+      // The locked state of AUTH-06 (AC-1): the same answer for the account, IP and unknown keys.
+      return fail("RATE_LIMITED", t("rateLimited"), { retryAfter: RETRY_AFTER_SECONDS.LOGIN });
     case "internal":
       return fail("INTERNAL", t("internal"));
     default: {
@@ -129,14 +147,12 @@ export async function loginAction(input: unknown): Promise<Result<never>> {
   const t = await getTranslations("Auth.login.errors");
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(
-      "VALIDATION",
-      t("validation"),
-      toTexts(zodFieldErrors(parsed.error), t, isLoginErrorKey),
-    );
+    return fail("VALIDATION", t("validation"), {
+      fieldErrors: toTexts(zodFieldErrors(parsed.error), t, isLoginErrorKey),
+    });
   }
 
-  const outcome = await loginUser(parsed.data);
+  const outcome = await loginUser(parsed.data, { clientIp: await readClientIp() });
   if (!outcome.ok) return loginRefusal(outcome.failure, t);
 
   // Outside any try/catch: `redirect` works by throwing.

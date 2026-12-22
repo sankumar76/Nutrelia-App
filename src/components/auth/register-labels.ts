@@ -20,6 +20,8 @@ export interface RegisterFormLabels {
     /** "Strength: {level}" with the level word already inserted for each level. */
     readonly text: Readonly<Record<StrengthLevel, string>>;
   };
+  /** "All fields are required." (UX 4.5 R-1), shown once above the first field. */
+  readonly allRequired: string;
   readonly submit: string;
   readonly submitting: string;
   readonly summaryTitle: string;
@@ -29,5 +31,7 @@ export interface RegisterFormLabels {
   readonly underAge: string;
   readonly validation: string;
   readonly conflict: string;
+  /** The sign-up throttle refused the attempt (NUT-97); nothing was created. */
+  readonly rateLimited: string;
   readonly internal: string;
 }

@@ -1,4 +1,12 @@
 import { z } from "../../lib/zod-config.ts";
+import { isHostedEnv, isVercelDeployment, MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
+
+export {
+  devPagesGateConfig,
+  isHostedEnv,
+  isVercelDeployment,
+  MIN_DEV_PAGES_KEY_LENGTH,
+} from "./dev-pages-config.ts";
 
 // Pure and free of `server-only`, so `scripts/vercel-build.ts` can validate the same contract the
 // runtime does (architecture section 9.2, rule 2). Everything that reads `process.env` lives in
@@ -10,8 +18,34 @@ export const EMAIL_TRANSPORTS = ["outbox", "resend"] as const;
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
-/** Shortest accepted `BETTER_AUTH_SECRET`: 32 characters, as in the Better Auth guidance (256 bits as hex). */
+/**
+ * Shortest accepted `BETTER_AUTH_SECRET` and `RATE_LIMIT_HMAC_SECRET`: 32 characters, as in the
+ * Better Auth guidance (256 bits as hex).
+ */
 export const MIN_AUTH_SECRET_LENGTH = 32;
+
+/**
+ * Fewest different characters in a secret: refuses "aaaa..." and a repeated short word, which pass
+ * a length check but are no key. A random 32-digit hex string has about 14 different characters.
+ */
+const MIN_DISTINCT_SECRET_CHARACTERS = 8;
+
+/**
+ * True for a secret that is long once surrounding spaces are removed and has enough different
+ * characters (NUT-97 SEC-02). It only says yes or no: the issue names the variable, never the value.
+ */
+function isStrongSecret(value: string): boolean {
+  return (
+    value.trim().length >= MIN_AUTH_SECRET_LENGTH &&
+    new Set(value).size >= MIN_DISTINCT_SECRET_CHARACTERS
+  );
+}
+
+/** The rule a refinement of the base object reports, so the error can say which two names clash. */
+const KEY_SEPARATION_RULE = "key-separation";
+
+/** The rule reported for a Vercel deployment whose `APP_ENV` is not hosted (NUT-98 SEC-02). */
+const VERCEL_HOSTED_RULE = "vercel-hosted";
 
 /**
  * Longest `EMAIL_FROM` value: the 254-character address limit of RFC 5321 plus room for a display
@@ -40,21 +74,52 @@ const senderAddress = z
  * Environment contract. Variables owned by later stories are not listed here and become required
  * in the story that first uses them.
  */
-const envSchema = z.object({
-  APP_ENV: z.enum(APP_ENVS),
-  EMAIL_TRANSPORT: z.enum(EMAIL_TRANSPORTS),
-  /** Pooled connection, used by the runtime client (src/server/db.ts). */
-  DATABASE_URL: postgresUrl,
-  /** Direct connection, used by migrations and the seed. Never by the runtime. */
-  DATABASE_URL_UNPOOLED: postgresUrl,
-  /** Signs and encrypts what Better Auth issues (STORY-02.01). Never logged or printed. */
-  BETTER_AUTH_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH),
-  // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
-  // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
-  VERCEL_URL: z.string().optional(),
-  VERCEL_BRANCH_URL: z.string().optional(),
-  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
-});
+const envSchema = z
+  .object({
+    APP_ENV: z.enum(APP_ENVS),
+    EMAIL_TRANSPORT: z.enum(EMAIL_TRANSPORTS),
+    /** Pooled connection, used by the runtime client (src/server/db.ts). */
+    DATABASE_URL: postgresUrl,
+    /** Direct connection, used by migrations and the seed. Never by the runtime. */
+    DATABASE_URL_UNPOOLED: postgresUrl,
+    /** Signs and encrypts what Better Auth issues (STORY-02.01). Never logged or printed. */
+    BETTER_AUTH_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH).refine(isStrongSecret),
+    /**
+     * Keys the HMAC of every throttle row (NUT-97, architecture section 8 "The HMAC key"). Required on
+     * every environment, because the identifier keys run everywhere and a built-in fallback would be a
+     * hard-coded secret. Never logged or printed; never equal to `BETTER_AUTH_SECRET` (key separation).
+     */
+    RATE_LIMIT_HMAC_SECRET: z.string().min(MIN_AUTH_SECRET_LENGTH).refine(isStrongSecret),
+    /**
+     * The HTTP Basic password for every `/dev/*` route (C46). Optional here: it is required on the
+     * preview by `previewSchema` below, and an unset key on `local` and `ci` leaves the gate off. At
+     * least 43 characters when set. Never logged, printed or echoed in an error.
+     */
+    DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH).optional(),
+    // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
+    // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
+    /**
+     * Set by Vercel itself. Not enumerated: `scripts/vercel-build.ts` already polices their values, and
+     * this file only reads them to tell a deployment from a developer machine (`isVercelDeployment`).
+     */
+    VERCEL: z.string().optional(),
+    VERCEL_ENV: z.string().optional(),
+    VERCEL_URL: z.string().optional(),
+    VERCEL_BRANCH_URL: z.string().optional(),
+    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
+  })
+  .superRefine((env, context) => {
+    // A Vercel deployment is reachable by other people, so `local` and `ci` (which relax the throttle
+    // and leave `/dev/*` open without a key) are refused there. Names only, never a value (SEC-02).
+    if (isVercelDeployment(env) && !isHostedEnv(env.APP_ENV)) {
+      context.addIssue({ code: "custom", path: ["APP_ENV"], params: { rule: VERCEL_HOSTED_RULE } });
+    }
+    if (env.RATE_LIMIT_HMAC_SECRET !== env.BETTER_AUTH_SECRET) return;
+    // One issue per variable, so both names are reported; no value is ever part of the issue.
+    for (const name of ["BETTER_AUTH_SECRET", "RATE_LIMIT_HMAC_SECRET"]) {
+      context.addIssue({ code: "custom", path: [name], params: { rule: KEY_SEPARATION_RULE } });
+    }
+  });
 
 /**
  * Required only when `EMAIL_TRANSPORT=resend` (NUT-13 AC-7). No provider-specific prefix is
@@ -66,8 +131,18 @@ const resendSchema = z.object({
   EMAIL_FROM: senderAddress,
 });
 
+/**
+ * Required only when `APP_ENV=preview`, which other people can reach: without the key `/dev/*` would
+ * be open (C46). A separate check, like the Resend settings, so a missing key is reported together with
+ * any other missing variable (NUT-98 QLT-01); a refinement of the base object would be skipped then.
+ */
+const previewSchema = z.object({ DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH) });
+
 /** Variables whose blank value (spaces only) is reported as missing, like an empty one. */
-const BLANK_IS_MISSING: ReadonlySet<string> = new Set(Object.keys(resendSchema.shape));
+const BLANK_IS_MISSING: ReadonlySet<string> = new Set([
+  ...Object.keys(resendSchema.shape),
+  "DEV_PAGES_KEY",
+]);
 
 type BaseEnv = z.infer<typeof envSchema>;
 
@@ -88,11 +163,18 @@ export type EnvSource = Readonly<Record<string, string | undefined>>;
 export class EnvValidationError extends Error {
   readonly variables: readonly string[];
 
-  constructor(variables: readonly string[], missing: readonly string[]) {
+  constructor(
+    variables: readonly string[],
+    missing: readonly string[],
+    notes: readonly string[] = [],
+  ) {
     const detail = variables
       .map((name) => `${name} (${missing.includes(name) ? "missing" : "invalid"})`)
       .join(", ");
-    super(`Invalid environment configuration: ${detail}. See .env.example for the expected names.`);
+    const extra = notes.map((note) => ` ${note}`).join("");
+    super(
+      `Invalid environment configuration: ${detail}.${extra} See .env.example for the expected names.`,
+    );
     this.name = "EnvValidationError";
     this.variables = variables;
   }
@@ -104,6 +186,26 @@ function isBlank(name: string, value: string): boolean {
 
 function issueNames(error: z.ZodError): string[] {
   return error.issues.map((issue) => String(issue.path[0] ?? "(root)"));
+}
+
+/** True when the base check failed on the refinement named `rule`. */
+function failedRule(base: ReturnType<typeof envSchema.safeParse>, rule: string): boolean {
+  return (
+    !base.success &&
+    base.error.issues.some((issue) => issue.code === "custom" && issue.params?.["rule"] === rule)
+  );
+}
+
+/** The variables behind every issue of the base check and, when they ran, the sender and preview checks. */
+function invalidNames(
+  base: ReturnType<typeof envSchema.safeParse>,
+  resend: ReturnType<typeof resendSchema.safeParse> | undefined,
+  preview: ReturnType<typeof previewSchema.safeParse> | undefined,
+): string[] {
+  const issues = [base, resend, preview].flatMap((result) =>
+    result === undefined || result.success ? [] : issueNames(result.error),
+  );
+  return [...new Set(issues)];
 }
 
 /**
@@ -120,15 +222,27 @@ export function parseEnv(source: EnvSource): Env {
   const resend =
     cleaned["EMAIL_TRANSPORT"] === "resend" ? resendSchema.safeParse(cleaned) : undefined;
 
-  if (!base.success || (resend !== undefined && !resend.success)) {
-    const names = [
-      ...new Set([
-        ...(base.success ? [] : issueNames(base.error)),
-        ...(resend === undefined || resend.success ? [] : issueNames(resend.error)),
-      ]),
-    ];
+  // The preview needs the `/dev/*` key (C46).
+  const preview = cleaned["APP_ENV"] === "preview" ? previewSchema.safeParse(cleaned) : undefined;
+
+  if (
+    !base.success ||
+    (resend !== undefined && !resend.success) ||
+    (preview !== undefined && !preview.success)
+  ) {
+    const names = invalidNames(base, resend, preview);
     const missing = names.filter((name) => cleaned[name] === undefined);
-    throw new EnvValidationError(names, missing);
+    const notes = [
+      ...(failedRule(base, KEY_SEPARATION_RULE)
+        ? ["RATE_LIMIT_HMAC_SECRET must not equal BETTER_AUTH_SECRET."]
+        : []),
+      ...(failedRule(base, VERCEL_HOSTED_RULE)
+        ? [
+            "APP_ENV must be a hosted environment on a Vercel deployment (see VERCEL and VERCEL_ENV).",
+          ]
+        : []),
+    ];
+    throw new EnvValidationError(names, missing, notes);
   }
 
   const { EMAIL_TRANSPORT, ...rest } = base.data;

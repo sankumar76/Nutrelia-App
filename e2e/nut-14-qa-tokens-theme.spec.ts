@@ -545,33 +545,66 @@ test.describe("Inter, no third party, scales", () => {
     ).toEqual([]);
   });
 
+  // D-038 / C62 (NUT-115): the one deliberate exception to "the scale never changes with width" is
+  // the text typed in a field: 16 px below 768 px, 14 px from 768 px (UX 4.6). It is checked for
+  // the inputs below; every other element must still be one of the four sizes at both widths, and a
+  // field at the wrong size for its width is an offender like any other.
   for (const viewport of [PHONE, DESKTOP]) {
-    test(`AC2-03 the gallery uses only 12, 14, 18 and 24 px and weights 400, 600, 700, inputs included, at ${String(viewport.width)} px`, async ({
+    test(`AC2-03 the gallery uses only 12, 14, 18 and 24 px and weights 400, 600, 700, with filled inputs at the field size of their width, at ${String(viewport.width)} px`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
       await page.goto(GALLERY);
-      const used = await page.evaluate(() => {
+      const fieldSize = viewport.width < 768 ? "16px" : "14px";
+      const used = await page.evaluate((expectedFieldSize) => {
         const sizes = new Set<string>();
         const weights = new Set<string>();
         const offenders: string[] = [];
+        let fields = 0;
+        const NOT_FIELD_TYPES = [
+          "checkbox",
+          "radio",
+          "hidden",
+          "range",
+          "color",
+          "file",
+          "button",
+          "submit",
+          "reset",
+          "image",
+        ];
         for (const element of document.querySelectorAll("main *")) {
           const own = [...element.childNodes].some(
             (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
           );
-          const isField = element instanceof HTMLInputElement && element.value !== "";
+          // The hidden input of a checkbox or radio has a value too ("on") but no field text. These
+          // types carry none, so every other input type stays a field and stays pinned.
+          const isField =
+            element instanceof HTMLInputElement &&
+            !NOT_FIELD_TYPES.includes(element.type) &&
+            element.value !== "";
           if (!own && !isField) continue;
           const css = getComputedStyle(element);
-          sizes.add(css.fontSize);
           weights.add(css.fontWeight);
+          if (isField) {
+            fields += 1;
+            if (css.fontSize !== expectedFieldSize || css.fontWeight !== "400")
+              offenders.push(`input ${css.fontSize}/${css.fontWeight}`);
+            continue;
+          }
+          sizes.add(css.fontSize);
           if (
             !["12px", "14px", "18px", "24px"].includes(css.fontSize) ||
             !["400", "600", "700"].includes(css.fontWeight)
           )
             offenders.push(`${element.tagName.toLowerCase()} ${css.fontSize}/${css.fontWeight}`);
         }
-        return { sizes: [...sizes].sort(), weights: [...weights].sort(), offenders };
-      });
+        return { sizes: [...sizes].sort(), weights: [...weights].sort(), offenders, fields };
+      }, fieldSize);
+      expect(
+        used.fields,
+        "the gallery has filled inputs, so the field check is not vacuous",
+      ).toBeGreaterThan(0);
       expect(used.offenders).toEqual([]);
       expect(used.sizes).toEqual(["12px", "14px", "18px", "24px"]);
     });

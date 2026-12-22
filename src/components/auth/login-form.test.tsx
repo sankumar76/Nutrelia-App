@@ -14,6 +14,7 @@ const t = messages.Auth.login;
 const labels: LoginFormLabels = {
   identifier: { label: t.fields.identifier.label },
   password: { label: t.fields.password.label, show: t.fields.password.show },
+  allRequired: messages.Auth.allFieldsRequired,
   submit: t.submit,
   submitting: t.submitting,
   summaryTitle: t.summaryTitle,
@@ -22,6 +23,7 @@ const labels: LoginFormLabels = {
     passwordRequired: t.errors.passwordRequired,
   },
   invalidCredentials: t.errors.invalidCredentials,
+  rateLimited: t.errors.rateLimited,
   internal: t.errors.internal,
 };
 
@@ -92,5 +94,34 @@ describe("LoginForm, first render", () => {
     expect(html).not.toContain('role="meter"');
     expect(html).not.toMatch(/forgot|href=/i);
     expect(html).not.toMatch(/sonner|role="status"/i);
+  });
+});
+
+describe("LoginForm, required-field convention (NUT-107, UX 4.5 R-1)", () => {
+  it("marks each of the 2 inputs aria-required and uses no native required", () => {
+    const inputs = [...html.matchAll(/<input[^>]*>/g)].map((match) => match[0]);
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) expect(input).toContain('aria-required="true"');
+    expect(html.match(/aria-required/g)).toHaveLength(2);
+    expect(html).not.toMatch(/\srequired(=|\s|>)/i);
+  });
+
+  it("says once, in a plain paragraph directly above the first field, that all fields are required", () => {
+    const line = messages.Auth.allFieldsRequired;
+    expect(line).toBe("All fields are required.");
+    expect(html.split(line)).toHaveLength(2);
+    const paragraph = /<p[^>]*>All fields are required\.<\/p>/.exec(html);
+    expect(paragraph).not.toBeNull();
+    expect(html.indexOf(line)).toBeLessThan(html.indexOf('name="identifier"'));
+    // Nothing but the line sits between the form tag and the first field (no summary on first paint).
+    const between = html.slice(html.indexOf("<form"), html.indexOf('data-slot="field"'));
+    expect(between).not.toMatch(/<(input|button|a)[\s>]/);
+  });
+
+  it("is not a live region, not focusable and has no asterisk", () => {
+    const paragraph = /<p[^>]*>All fields are required\.<\/p>/.exec(html)?.[0] ?? "";
+    expect(paragraph).not.toMatch(/role=|aria-|tabIndex/);
+    // The visible text only: Tailwind class names such as `*:w-full` are not shown to anyone.
+    expect(html.replaceAll(/<[^>]*>/g, " ")).not.toContain("*");
   });
 });

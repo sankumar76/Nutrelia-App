@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { waitForAppReady } from "./support/app-ready";
 import { startServer, type RunningServer } from "./support/next-server";
-import { clearOutbox, seedOutbox } from "./support/outbox-db";
+import { clearOutbox, recentUtc, seedOutbox, shownUtc } from "./support/outbox-db";
 
 // NUT-13 AC-4 and AC-5 against a production build: the mailbox page on the default server
 // (APP_ENV=ci, EMAIL_TRANSPORT=outbox) and the closed gate on a second server (resend on ci).
@@ -40,24 +40,26 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
   test("AC-4 lists newest first with to, subject, time and body, and says it is capped", async ({
     page,
   }) => {
+    // Computed once: seed and assertion must name the same day even if the run crosses 00:00 UTC.
+    const newest = recentUtc(1, 8);
     await seedOutbox([
       {
         to: "old@example.test",
         subject: "Oldest",
         text: "one",
-        createdAt: new Date("2026-12-01T08:00:00Z"),
+        createdAt: recentUtc(3, 8),
       },
       {
         to: "new@example.test",
         subject: "Newest",
         text: "three",
-        createdAt: new Date("2026-12-03T08:00:00Z"),
+        createdAt: newest,
       },
       {
         to: "mid@example.test",
         subject: "Middle",
         text: "two",
-        createdAt: new Date("2026-12-02T08:00:00Z"),
+        createdAt: recentUtc(2, 8),
       },
     ]);
     await page.goto("/dev/outbox");
@@ -66,7 +68,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
     await expect(rows).toHaveCount(4);
     await expect(rows.nth(1)).toContainText("new@example.test");
     await expect(rows.nth(1)).toContainText("Newest");
-    await expect(rows.nth(1)).toContainText("3 Dec 2026, 08:00 UTC");
+    await expect(rows.nth(1)).toContainText(shownUtc(newest));
     await expect(rows.nth(2)).toContainText("Middle");
     await expect(rows.nth(3)).toContainText("Oldest");
     await expect(page.getByRole("columnheader")).toHaveText([
@@ -112,7 +114,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
         to: "bulk@example.test",
         subject: `Message ${String(index + 1)}`,
         text: "b",
-        createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)),
+        createdAt: new Date(recentUtc(2, 0).getTime() + index * 60_000),
       })),
     );
     await page.goto("/dev/outbox");

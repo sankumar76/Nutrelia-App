@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { waitForAppReady } from "./support/app-ready";
+import { recentUtc, shownUtc } from "./support/outbox-db";
 import { createScratch, type Scratch } from "./support/qa-nut13";
 import type { RunningServer } from "./support/next-server";
 
@@ -29,21 +30,21 @@ test.beforeEach(async () => {
   await scratch.clear();
 });
 
-const D = (iso: string): Date => new Date(iso);
+// NUT-98 AC-3: only rows from the last 7 days are listed, so every fixture is dated relative to now.
 const bodyCell = (page: Page) => page.locator("tbody tr td:nth-child(4)");
 
 test("AC4-02 shuffled rows appear newest first; equal timestamps keep a stable order across loads", async ({
   page,
 }) => {
   await scratch.seed([
-    { to: "t2@example.test", subject: "T2", text: "b", createdAt: D("2026-12-02T08:00:00Z") },
-    { to: "t3@example.test", subject: "T3", text: "b", createdAt: D("2026-12-03T08:00:00Z") },
-    { to: "t1@example.test", subject: "T1", text: "b", createdAt: D("2026-12-01T08:00:00Z") },
+    { to: "t2@example.test", subject: "T2", text: "b", createdAt: recentUtc(2, 8) },
+    { to: "t3@example.test", subject: "T3", text: "b", createdAt: recentUtc(1, 8) },
+    { to: "t1@example.test", subject: "T1", text: "b", createdAt: recentUtc(3, 8) },
     ...["tieA", "tieB", "tieC"].map((subject) => ({
       to: "tie@example.test",
       subject,
       text: "b",
-      createdAt: D("2026-12-02T08:00:00Z"),
+      createdAt: recentUtc(2, 8),
     })),
   ]);
   const order = async (): Promise<string[]> => {
@@ -62,12 +63,13 @@ test("AC4-02 shuffled rows appear newest first; equal timestamps keep a stable o
 test("AC4-03 / AC4-16 / AC4-22 each row shows to, subject, <time>, body; semantic table; nothing else", async ({
   page,
 }) => {
+  const sentAt = recentUtc(5, 14, 5);
   await scratch.seed([
     {
       to: "ana@example.test",
       subject: "Hello",
       text: "Body text",
-      createdAt: D("2026-11-18T14:05:00Z"),
+      createdAt: sentAt,
     },
   ]);
   await page.goto(url());
@@ -86,11 +88,8 @@ test("AC4-03 / AC4-16 / AC4-22 each row shows to, subject, <time>, body; semanti
   await expect(cells).toHaveCount(4);
   await expect(cells.nth(0)).toHaveText("ana@example.test");
   await expect(cells.nth(1)).toHaveText("Hello");
-  await expect(cells.nth(2).locator("time")).toHaveAttribute(
-    "datetime",
-    "2026-11-18T14:05:00.000Z",
-  );
-  await expect(cells.nth(2)).toHaveText("18 Nov 2026, 14:05 UTC");
+  await expect(cells.nth(2).locator("time")).toHaveAttribute("datetime", sentAt.toISOString());
+  await expect(cells.nth(2)).toHaveText(shownUtc(sentAt));
   await expect(cells.nth(3)).toHaveText("Body text");
   const html = await page.content();
   expect(html).not.toMatch(/data-id=|\bid="\d+"/);
@@ -226,7 +225,7 @@ test("AC4-06 / AC4-07 / SEC-01 hostile text in subject, address and body is show
       to: `${v}@example.test`,
       subject: v,
       text: `${v}\nline ${String(i)}`,
-      createdAt: new Date(Date.UTC(2026, 11, 1, 0, i)),
+      createdAt: new Date(recentUtc(3, 0).getTime() + i * 60_000),
     })),
   );
   const dialogs: string[] = [];

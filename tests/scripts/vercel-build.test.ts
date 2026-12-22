@@ -3,7 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { TEST_AUTH_SECRET } from "../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../support/auth-secret";
 import {
   BUILD_STEPS,
   decideBuild,
@@ -24,6 +28,8 @@ const validEnv = {
   DATABASE_URL: "postgresql://user:password@host-pooler.example.test/app",
   DATABASE_URL_UNPOOLED: "postgresql://user:password@host.example.test/app",
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
+  RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
+  DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
 } as const;
 
 function recorder(results: readonly (number | null)[] = []) {
@@ -224,6 +230,35 @@ describe("runVercelBuild: order, guards, fail-fast (AC-3, AC-4)", () => {
       expect(runVercelBuild(env, execute, log)).toBe(1);
       expect(calls).toEqual([]);
       expect(messages.join("\n")).toContain(`${name} (missing)`);
+    },
+  );
+
+  // NUT-98 AC-6 (C46): a preview without the developer pages key would serve /dev/* open.
+  it.each([undefined, "", "   ", "too-short"])(
+    "AC-6 a preview build with DEV_PAGES_KEY=%j stops before any step and names only the variable",
+    (value) => {
+      const { calls, execute, log, messages } = recorder();
+      const env: Record<string, string | undefined> = { ...validEnv, DEV_PAGES_KEY: value };
+      expect(runVercelBuild(env, execute, log)).toBe(1);
+      expect(calls).toEqual([]);
+      const text = messages.join("\n");
+      expect(text).toContain("DEV_PAGES_KEY (");
+      if (value !== undefined && value.trim() !== "") expect(text).not.toContain(value);
+    },
+  );
+
+  // NUT-98 SEC-02: a Vercel deployment is hosted whatever APP_ENV says.
+  it.each(["ci", "local"])(
+    "SEC-02 a Vercel build with APP_ENV=%s stops before any step and names the variables only",
+    (appEnv) => {
+      const { calls, execute, log, messages } = recorder();
+      const env = { ...validEnv, VERCEL: "1", VERCEL_ENV: "preview", APP_ENV: appEnv };
+      expect(runVercelBuild(env, execute, log)).toBe(1);
+      expect(calls).toEqual([]);
+      const text = messages.join("\n");
+      expect(text).toContain("APP_ENV (invalid)");
+      expect(text).toContain("VERCEL");
+      expect(text).toContain("VERCEL_ENV");
     },
   );
 

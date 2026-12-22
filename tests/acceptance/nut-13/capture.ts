@@ -4,7 +4,9 @@ import { vi } from "vitest";
 // build the sentinel values. Secrets are assembled at run time so no committed text looks like a
 // provider key (design section 14).
 
-export const ADDR = "sentinel.addr@example.test";
+// NUT-98 AC-2 contract change: on the preview Resend sends only to a provider test sink, so the
+// sentinel recipient is a sink address (valid in every environment). It still never appears in a log.
+export const ADDR = "delivered+sentinel.addr@resend.dev";
 export const SUBJECT = "SENTINEL_SUBJECT_91c2";
 export const TOKEN = "SENTINEL_TOKEN_0b13";
 export const BODY = `SENTINEL_BODY_5d7e https://example.test/verify?token=${TOKEN}`;

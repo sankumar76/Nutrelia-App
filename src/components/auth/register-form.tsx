@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { AllFieldsRequired } from "./all-fields-required";
 import { AuthErrorSummary } from "./auth-error-summary";
 import { AuthSubmitButton } from "./auth-submit-button";
 import { AuthTextField } from "./auth-text-field";
@@ -34,6 +35,8 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         />
       ) : null}
 
+      <AllFieldsRequired>{labels.allRequired}</AllFieldsRequired>
+
       <AuthTextField
         control={form.control}
         name="username"
@@ -62,8 +65,8 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
         blockedBy={form.summary === "underage" ? form.summaryId : undefined}
       />
       <PasswordField
-        // A new key after each 18+ block puts show/hide back to hidden (AC-8).
-        key={form.blocks}
+        // Every server refusal puts show/hide back to hidden (AC-8, UX 4.7.3).
+        hideSignal={form.refusals}
         control={form.control}
         name="password"
         label={labels.password.label}

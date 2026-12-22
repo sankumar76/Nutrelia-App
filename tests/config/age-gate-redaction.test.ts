@@ -1,9 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROOT, readJson } from "../support/files";
-import { sentryContractProblems, type Repository } from "../support/sentry-contract";
-import type { SourceFile } from "../support/sentry-source";
+import { ROOT } from "../support/files";
+import { sentryContractProblems } from "../support/sentry-contract";
+import { readRepository } from "../support/sentry-snapshot";
 
 // NUT-19 AC-7 (NFR-04): the date of birth is never logged, reported or echoed. This is the source
 // half of the check; the runtime half (captured output of real registrations, and the action's
@@ -47,7 +47,8 @@ describe("AC-7: nothing on the register path logs or reports", () => {
     const names = [...read("src/server/log/log-event.ts").matchAll(/readonly (\w+)\??:/g)].map(
       (match) => match[1],
     );
-    expect(names.sort()).toEqual(["code", "reason", "status"]);
+    // NUT-97 adds `key_type` (a fixed key-type word); it is typed as the enum, so it holds no value.
+    expect(names.sort()).toEqual(["code", "key_type", "reason", "status"]);
   });
 
   it("the profile hook throws an error with no cause and no database message", () => {
@@ -83,44 +84,13 @@ describe("AC-7: nothing on the register path logs or reports", () => {
 // exists yet, so the check is dormant and passes (T1); it fails the moment Sentry appears without
 // the contract. STORY-01.08 owns the runtime proof (C54 (b)): this is a source-level tripwire only.
 
-const SOURCE_FILE = /\.(c|m)?(t|j)sx?$/;
-const TEST_FILE = /\.test\./;
-/** Directories without hand-written source, never entered during the walk (PRF-01). */
-const SKIPPED_DIRECTORIES = new Set(["generated", "node_modules"]);
-const RUNTIME_PROOF = "tests/integration/sentry-envelope.test.ts";
 const FAILURE_MESSAGE =
   'Sentry is present without the architecture section 8 "Sentry contract" controls (rules T1 to T8, ' +
   "NFR-04, GitHub #82). Fix each problem listed; merge only with the STORY-01.08 runtime test (C54 (b)).";
 
-/** Non-test source files below `directory`, as forward-slash paths; prunes SKIPPED_DIRECTORIES. */
-function sourcePaths(directory: string): string[] {
-  return readdirSync(join(ROOT, directory), { withFileTypes: true }).flatMap((entry) => {
-    const path = `${directory}/${entry.name}`;
-    if (entry.isDirectory()) return SKIPPED_DIRECTORIES.has(entry.name) ? [] : sourcePaths(path);
-    return SOURCE_FILE.test(entry.name) && !TEST_FILE.test(entry.name) ? [path] : [];
-  });
-}
-
-/** What the tripwire scans: `src/` and the source files in the repository root (Next.js configs). */
-function sentryCandidateFiles(): SourceFile[] {
-  const rootFiles = readdirSync(ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && SOURCE_FILE.test(entry.name))
-    .map((entry) => entry.name);
-  return [...sourcePaths("src"), ...rootFiles].map((path) => ({ path, source: read(path) }));
-}
-
-function repositorySnapshot(): Repository {
-  return {
-    manifest: readJson("package.json"),
-    lock: existsSync(join(ROOT, "package-lock.json")) ? readJson("package-lock.json") : undefined,
-    files: sentryCandidateFiles(),
-    runtimeProof: existsSync(join(ROOT, RUNTIME_PROOF)) ? read(RUNTIME_PROOF) : undefined,
-  };
-}
-
 describe("AC-7 (Sentry half, C54 (a)): the Sentry contract tripwire", () => {
   it("any Sentry in the repository follows architecture section 8 (T1 to T8)", () => {
-    expect(sentryContractProblems(repositorySnapshot()), FAILURE_MESSAGE).toEqual([]);
+    expect(sentryContractProblems(readRepository(ROOT)), FAILURE_MESSAGE).toEqual([]);
   });
 
   it("the failure message points to section 8 and never to sendDefaultPii", () => {
