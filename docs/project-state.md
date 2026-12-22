@@ -279,6 +279,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-21 | orchestrator | NUT-223 merged: PR #146 squash 0ef617f on master. M1 CI 50945019243 green in all 4 jobs; M2 labels and the consolidated comment are posted. M4: watching the master push run (11 jobs, npm audit 0). Next: QA M5, then NUT-98 and NUT-116 merge master in and re-run CI (D-062 P2). Every worktree runs npm ci. | NUT-223 |
 | 2026-12-21 | master | NUT-223 story gate: GO, D-063 (6eca664; Jira 15628). D-022 (1) does not apply because the change is dependency-only with no runtime import. This is not a precedent for runtime dependencies. QLT-02 and STD-02 go to #13. STD-01 is accepted on #94, which must merge before the S2 review package. Merge after CI 50945019243 on 322fef7 is green. Then NUT-98 and NUT-116 merge master in. | NUT-223 |
 | 2026-12-21 | qa-engineer, reviewers | NUT-223: performance APPROVE (a0ee82e); consolidated written (5c94d8a; 0 B/C/M). QA ACCEPT (322fef7, docs only; Jira 15627; a control audit on master shows 2 high). QA recommends master waive the D-022 (1) local FF/WK runs for this dependency-only change. QLT-01 done in the PR body. Story gate requested from master. | NUT-223 |
 | 2026-12-21 | reviewer-standards | NUT-223: APPROVE WITH COMMENTS (b0b1404; STD-01 Minor: architecture v1.0.28 §11 is only on docs PR #94, so sync it to master with or before #146; STD-02 Info: list mysql2 in the #13 body). QA verification started (no engine runs until master rules). | NUT-223 |
