@@ -889,3 +889,25 @@ This matches QA's reading in AC6-03 and AC1-03 (a literal loopback value in `sel
 |-------|-------|----------|
 | qa-engineer | Close OQ-10 in the test cases: AC1-03 and AC6-03 stand as written (the clarification is now the AC) | Minor |
 | solution-architect | None for OQ-10. OQ-11 (guard list misses `*.yaml`, `compose.yaml`, `*.config.cjs`; zero-offset `GMT`) is still open with the architect | Minor |
+
+### 8.20.12 NUT-226 re-confirmed after architecture v1.0.34, QA OQ-11 (product-owner, 2026-12-22)
+
+Inputs: architecture v1.0.34 (6a985d0), section 9.7 "NUT-226 rulings" OQ-11, section 5.3 rule 2, section 16 v1.0.34; Jira NUT-226 comments 15731, 15733. Follows 8.20.8 and 8.20.11.
+
+The architect ruled QA's OQ-11: the second-database precondition is an exact match, and the guard's input list is wider. The Jira description now carries the architect's exact text for two ACs; the count stays at 9 and the points at 3.
+
+| AC | Change | Source |
+|----|--------|--------|
+| AC-7 | "a value other than `UTC`" replaced by "exactly `Asia/Kolkata` (the service container's `TZ`) for the newly created second database, so a zero-offset value such as `GMT` or `Etc/UTC` fails it" | OQ-11 |
+| AC-9 (b) | Input list widened: root `*.config.{ts,mts,cts,js,mjs,cjs}`, root Compose files `{docker-,}compose*.{yml,yaml}`, and every non-Markdown file under `.github/` (recursive), with the exclusions restated. (c) stays as written; its "one fixture per new input kind" now covers the `.github/` and Compose kinds | OQ-11 |
+
+Also edited in Jira, not ACs: status line, Source line, Dev Context (OQ-11; the alias rule: if the image reports `Asia/Calcutta`, the developer uses the reported name in both the `TZ` value and the check and tells the architect) and Testing Notes (a second database reporting `GMT` or `Etc/UTC` must fail). The sub-task issues and the Sub-tasks line are the scrum-master's and were not touched.
+
+**DoR re-check.** Business clarity and trace: yes. ACs: 9, G/W/T, negatives AC-2, AC-4, AC-8, AC-9 (d), both edited ACs still testable (AC-7 by the precondition step, AC-9 by fixtures). Technical: yes, no open question; the alias case has a decided handling. UX: n/a. Sizing: 3 points holds; the architect's estimate is no re-point (one `-e` flag, one exact check, a wider glob and more fixtures inside T6). Cap unchanged. Minor: the AC-9 (a) parenthesis still says "non-UTC zone"; it describes the container's `TZ` and stays true, so I left the architect's text as is.
+
+**Verdict: READY (re-confirmed).** Story stays at Ready For Dev.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Sub-task summaries: NUT-229 "exactly `Asia/Kolkata`", NUT-230 "exact `Asia/Kolkata` check", NUT-254 add "`.github/` recursive, root Compose glob, `.cts`/`.cjs` configs" (architecture section 16 v1.0.34); then refresh the Sub-tasks line in the description | Minor |
+| qa-engineer | Turn the OQ-11 boundaries of AC9-07, AC9-08, EX-6 into assertions; AC7-17 S2 adds `GMT` and `Etc/UTC` (must exit non-zero); AC7-18 stays the pre-build check | Minor |
