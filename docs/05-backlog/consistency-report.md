@@ -712,3 +712,83 @@ Checked in Jira and in `sprint-03-plan.md` (b5ba158).
 **S3-1 closed** (plan order is now 117, 118, 219; the 219 note says "after NUT-118 on master"). **S3-2 accepted from my side:** treating the 0.75 as unallocated room is correct and conservative (Diary room 1.25, never an eleventh story); the 9.5 figure is routed to the product-manager. **S3-3** is stated in the plan row 14. The Jira points field is filled.
 
 **NUT-224 priority ruling: leave High, no change.** The playbook maps severity to priority (Sev-4 to Low) for defects, but this defect also gates the S2 review package: D-064 (3) and C101 rank it above the 23 Dec date. Jira priority is the backlog-order signal the product-owner sets (duty E), and High reflects that order; the Sev-4 severity stays on the `sev-4` label and in the defect text, so QA's severity record is intact. When C101 closes (merged, or the package sent with DEF-043 listed as known), the defect is not an ordering question any more and the priority should drop to Low if it is still open. Owner: scrum-master on the 2 Jan check. This is a recorded, time-boxed deviation from the playbook mapping, not a reclassification of severity.
+
+## 8.20 NUT-226 QA open questions, EPIC-13 file, NUT-246 DoR, story cap (product-owner, 2026-12-22)
+
+Inputs: `docs/07-qa/NUT-226-test-cases.md` (25606f1) section 16; Jira NUT-226 (AC-1 to AC-8, sub-tasks NUT-227 to NUT-231, comments 15678, 15707); architecture 5.3 rule 2 and 9.7; GitHub #106; NUT-246 (scrum-master comment 15708).
+
+### 8.20.1 Rulings on QA's open questions
+
+| QA OQ | Ruling | Effect |
+|-------|--------|--------|
+| **OQ-2** (AC-5 gap above 24 h, fewer than 14 runs) | **A gap above 24 h changes the verdict to FAIL; fewer than 14 runs does not.** The report ends in PASS only when (1) the restore and `verify.sh` pass, (2) at least 2 successful runs exist (one gap), (3) the largest gap is at most 24 h 00 min. Otherwise FAIL, naming the reason: restore, verify, gap over 24 h, or fewer than 2 runs. 24 h 00 min passes; 24 h 01 min fails. Reason: architecture 9.7 step 5 says the largest gap "must be at most 24 h, which is the RPO evidence", and EAC-1 needs one honest verdict at S8. The report shows "N of 14". | **AC-5 text changed** (Jira) |
+| **OQ-3** (is a drill on about 10 runs EAC-1 evidence) | **Yes, when N is at least 8.** About 10 runs exist at the start of S8 by design (EAC-6), so demanding 14 would fail the plan. 8 runs at 12 h span 3.5 days and tolerate two missed runs. With fewer than 8, re-drill before G8 or record an exception at G8. Master may tighten this at G8; it is a PO ruling on the epic's own AC, not a PRD change (NFR-08 says RPO at most 24 h, unchanged). | **EAC-1 changed** (EPIC-13 v1.2) |
+| **OQ-4** (session-zone guard extension) | **In scope for NUT-226. New AC-9.** Architecture 5.3 rule 2 says "by STORY-13.03 at the latest, not in NUT-149", #106 says the same, and no earlier S3 story edits the guard. Both halves belong here: (a) `ops/backup/` joins the scan and `restore.sh`'s `ALTER` becomes the second allow-list entry (a direct consequence of AC-7); (b) the root config inputs of #106 (`package.json` scripts, root `*.config.*`, `.env.example`, `docker-compose.yml`, `docker/postgres-init/`, `vercel.json`, `.github/workflows/*.yml`), one flagged fixture per kind, scan floor counts them. Closes #106. Test-only change in `tests/config/session-zone-guard.test.ts`. **Sequencing:** built last, in the same PR. If 5 Jan is at risk the solution-architect re-rules #106 (the "at the latest" is theirs); it is never dropped silently. | **AC-9 added** (Jira); sub-task T6 requested; re-point requested |
+| **OQ-1** (self-test must poison the second database's zone) | **Agreed; AC-7 amended** to say the second database's zone is first set to a non-UTC value, so AC-7 is not vacuous. QA's default (a non-poisoned self-test means AC-7 not met) becomes the AC. The mechanism is the architect's (OQ-9). | **AC-7 text changed** |
+| **OQ-9 (new, from OQ-1 and OQ-4)** | Poisoning the zone in `backup.yml` or an `ops/backup/` script (a `-c timezone=` option, `ALTER DATABASE ... SET timezone TO 'Asia/Kolkata'`) is exactly what the AC-9 guard flags, and rule 2 has no allow-list entry for it. **Route to solution-architect, due Wed 30 Dec** (before the 1 Jan slot): choose one of (i) a third path-and-content allow-list entry for the named self-test poison step, (ii) poison from a place the guard does not scan, (iii) another way. PO position: (i) keeps the guard strict and the self-test non-vacuous. | architect |
+| **OQ-5** (counts and dump from one snapshot) | **Route to solution-architect.** Without one snapshot a write between the dump and the count query makes a permanent false mismatch on that backup, found only at drill time. PO position: AC-1 and AC-5 require counts that match the dump, so the manifest counts must come from the dump's own snapshot. Method (exported snapshot, or count in a repeatable-read transaction) is the architect's; due with OQ-9. | architect |
+| **OQ-6** (5 MB) | Warning only, not an AC. Developer picks 5,242,880 or 5,000,000 bytes, states the constant in the README; QA tests outside both. | none |
+| **OQ-7** (running the self-test locally) | Developer documents the one command (Compose service, image, `age` source) in `ops/backup/README.md`; covered by NUT-231 and the Testing Notes. No AC change. | none |
+| **OQ-8** (refuse a pooled host) | **Route to solution-architect**, non-blocking. Architecture 9.7 already requires the direct (non-pooled) URL and H6a names it. PO position: a refusal is a cheap safeguard but not an AC; default is a README warning, no guard. | architect |
+
+QA's non-blocking note on `selftest` triggers: written into the Dev Context (`pull_request` only, never `schedule` or `workflow_dispatch`).
+
+### 8.20.2 NUT-226 AC changes and DoR
+
+Jira description edited (AC-5 verdict rule, AC-7 non-vacuous clause, AC-9 added, Dev Context and Testing Notes updated; 9 ACs, within 3 to 10; all Given/When/Then; negatives AC-2, AC-4, AC-8, AC-9 (d)).
+
+| DoR item | Result |
+|----------|--------|
+| Business clarity, trace | Yes (NFR-08, NFR-17, EAC-1, EAC-6, C41, #106) |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Yes (9) |
+| Technical: Dev Context, dependencies, no open question | **Open items route to the architect (OQ-9, OQ-5, OQ-8); none blocks the start**: OQ-5 and OQ-9 are due Wed 30 Dec, before the Fri 1 Jan slot |
+| UX | n/a |
+| Sizing and tasks | **No: AC-9 has no sub-task.** NUT-227 to 231 cover AC-1 to AC-8. T6 is needed, and the points figure (2) was for 8 ACs; PO expects +1, the scrum-master confirms |
+
+**Verdict: NOT READY on one item (sub-task for AC-9) until the scrum-master adds T6 and re-points; I re-confirm READY the same day.** The story stays at Ready For Dev in Jira (no content gap blocks an early start; the slot is 1 Jan); the scrum-master need not move it back.
+
+### 8.20.3 EPIC-13 file
+
+`docs/05-backlog/epics/EPIC-13-release-readiness.md` v1.2 now matches Jira: STORY-13.03 is NUT-226 in Sprint 3 (S6 text removed from release, status, scope, story table, EAC-6, load), AC list is AC-1 to AC-9 as a summary table (Jira is the source), EAC-1 carries the OQ-2 and OQ-3 rulings, EAC-6 says on `master` by Tue 5 Jan.
+
+### 8.20.4 NUT-246 (C109 enabler, EPIC-01 NUT-2, sprint 72) DoR, requested by the architect's session
+
+Checked in Jira (6 ACs, sub-tasks NUT-247 to NUT-253) against architecture v1.0.31 section 9.2 "Setup-step bound".
+
+| DoR item | Result |
+|----------|--------|
+| Business clarity (form, trace, MoSCoW, BR) | Yes: enabler story form; trace D-070 (3), C109, #156, RISK-018; no FR, BR or UX |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Yes in substance (6; AC-1 to AC-6 are the architect's six acceptance checks; negative path is AC-5, the retry run; the time bound is the NFR). **Minor:** AC-1 to AC-4 and AC-6 state Given and Then with the action implied; I do not rewrite architect-authored checks |
+| Technical: Dev Context, data, dependencies, no open question | Yes: rules 1 to 7 quoted, files and lines named, security paragraph, no dependency |
+| UX | n/a |
+| Sizing and tasks | Yes: 1 point (0.25 story); T1 to T7 cover AC-1 to AC-6 (T7 is AC-6) |
+| **Verdict** | **READY** |
+
+Two notes for the scrum-master and QA: (1) **AC-6 is after the merge** and does not block it (the story itself says so); NUT-246 is Done only when T7 (NUT-253) records the first and next `master` push runs, so the board must not show Done at merge. (2) The "Status: Draft" line in the description should read Ready For Dev when moved (hygiene, as in 8.19.7). Order rule: it merges before every other S3 story (D-070 (3)); it edits `ci.yml`, which AC-9 of NUT-226 will scan, and adds no session-zone pattern, so the two do not conflict. EPIC-01's file does not list it; I add it at the next EPIC-01 pass (Minor).
+
+### 8.20.5 Ruling: story cap and NUT-246
+
+**NUT-246 is inside the cap; no exemption is created.** `STORIES_PER_SPRINT = 10` is a capacity limit, and capacity in this project is counted in story units (D-068 (1): 0.8 stories per calendar day, 4 points = 1 story; STORY-13.03 already counts 0.5). NUT-246 is 1 point = 0.25. Counting it "outside, like defects" would set a precedent that any fixed-deadline enabler is free, and it is not needed: the sprint is inside the cap in the unit that defines it.
+
+| | Story units |
+|---|---|
+| Plan rows (sprint-03-plan, line 9) | 8.75 |
+| + NUT-246 | 0.25 |
+| + NUT-226 AC-9 (PO expects +1 point, scrum-master confirms) | 0.25 |
+| **Committed** | **9.25 of 10** |
+| Room left for the Diary start | **0.75** (down from 1.25; the earlier 0.75 gap is still unallocated, so it is not extra) |
+
+What changes: the Jira count is 11 stories in sprint 72, which is not a breach because the cap is in units. The Diary start stays a partial story, now at most 0.75, never a whole one. If the scrum-master or the team re-points NUT-226 above 3, the room shrinks by the difference.
+
+**Escalated to master for a one-line decision-log entry** (not a PO call to record, and it fixes a reading of a CLAUDE.md setting for every sprint): "the cap `STORIES_PER_SPRINT` is measured in story units (4 points = 1 story), not in Jira item count; defects and enablers count at their points". If master prefers an item count, then NUT-246 is the eleventh item and the Diary start moves out of S3.
+
+### 8.20.6 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Add sub-task T6 (AC-9 session-zone guard) under NUT-226, re-point (PO expects 3), update NUT-231's AC range in the summary to AC-1 to AC-9, then ask me to re-confirm | Major (blocks DoR re-confirmation, due before 1 Jan) |
+| solution-architect | OQ-9 (poison mechanism vs the AC-9 guard) and OQ-5 (one snapshot) by Wed 30 Dec; OQ-8 non-blocking | Major (OQ-9, OQ-5), Minor (OQ-8) |
+| master | Decision-log line on how the story cap is counted (8.20.5) | Minor |
+| scrum-master | NUT-246 status line text and "Done only after T7" on the board; sprint-03-plan room figure 1.25 to 0.75 | Minor |
+| qa-engineer | Update AC5-06 cases for the PASS/FAIL rule (FAIL at 24 h 01 min, PASS at 24 h 00 min, PASS at 8 to 13 runs, FAIL at 1 run), AC7-12 as a firm AC, AC7-14 as AC-9 cases | Minor |
+| product-manager | Release plan S3 figure (already routed by the architect's session) | Minor |
