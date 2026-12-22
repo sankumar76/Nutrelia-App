@@ -292,6 +292,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 | qa-engineer, scrum-master | C101: PR #150 (NUT-224, head b0cfd97) is test-only (2 specs). Locked evidence with --retries=0: WebKit repeat-each=10 520/520, Chromium 52/52, Firefox 52/52; Jira 15684. CI running. The 4 reviews have started. SM (Jira 15686): NUT-226, 171, 219 and 215 are Ready for Dev. BA is doing brief v0.5 (OQ-02 date, 59 FRs). | NUT-224, NUT-226 |
 | 2026-12-22 | product-owner, ux-expert | PO (07d740f, §8.19.7; Jira 15681): NUT-171, 219 and 226 READY, NUT-226 confirmed, NUT-224 priority stays High until C101. ux-spec 0.9.14 (2cc34ec): 4.7.2 lock wording corrected, NUT-244 Done; it lands on master with #94. SM is setting the stories Ready; PM is aligning the S3 figure and the brief items. | NUT-1 |
 | 2026-12-22 | scrum-master | PO follow-ups done (Jira 15677): STORY-13.03 = NUT-226 (EPIC-13 NUT-10, sprint 72, AC-1–8, sub-tasks 227–231); NUT-171 and NUT-219 have sub-tasks; plan order 117, 118, 219; points filled. Open: release-plan "9.5 fixed" vs 8.75 (PM). PO re-validating; ux-expert fixing ux-spec 4.7.2 line 343 (NUT-244). | NUT-226 |
 | 2026-12-22 | product-owner | S3 DoR (a08dbe6, §8.19; Jira 15667): 7 of 9 READY; NUT-171 and NUT-219 not ready (SM). S3-1 Major: plan order must be NUT-117, then 118, then 219. S10 order confirmed. STORY-13.03 content is ready (EPIC-13 AC-1–6 plus C41 AC-7/8), but the Jira story is still to be created by the SM by Sat 2 Jan. NUT-98 is reported as a Sprint 2 story. SM resumed with these fixes. | NUT-1 |
