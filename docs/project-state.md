@@ -293,6 +293,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 19:20 | orchestrator | S2 package (NUT-148): prerequisites 1 to 3 met. QA started on 4 (full locked regression on master 23556ab, preview SHA C69) and 5 (C86 EXP-1..6). Go/no-go Wed 23 Dec 16:00. | NUT-148 |
 | 2026-12-22 19:10 | master | C101 closed in gate-log and decision-log (D-069 (6) met; DEF-043 Closed; C108 #151 still open), 32d1222; Jira 15740. | NUT-224, NUT-1 |
 | 2026-12-22 19:05 | housekeeper | Changed nothing and respected the coordinator guard: housekeeping.sh --apply would delete the held build-lock-3 and has no exclude option. A person must clean .claude/tmp, remove 5 worktrees (wt-check94 commits checked on origin) and drop 3 e2e DBs; nothing blocks. | NUT-1 |
 | 2026-12-22 18:50 | qa-engineer | NUT-224 M5: AC2-07 and AC3-12 passed on Firefox and WebKit in 51166787858, with no retries; NUT-224 Done; DEF-043 Verified and Closed (491c739). C101 CLOSED. Note: the DEF-043 file clashes add/add with the NUT-116 branch; keep the wt-status version. | NUT-224 |
