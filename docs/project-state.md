@@ -294,6 +294,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 | product-owner; qa-engineer | Fork sync confirmed at 23556ab (user screenshot plus QA re-read); package wording (1a0723e; Jira 15766) and QA regression §5 (06800e3; Jira 15765) corrected. Preview blocked by C112, so the C69 SHA waits for a Preview. | NUT-148 |
 | 2026-12-23 | product-owner | S2 package updated (39fae1c; Jira 15764): P-1, P-2 and C86 closed; DEF-045 and DEF-046 in Known issues; Part B now "CI green; local full regression done, with 2 Sev-4 findings". | NUT-148 |
 | 2026-12-23 | qa-engineer | S2 reruns: (a) 4 of 4 pass (port clash, no defect); (b) the WebKit pair passes, a sibling times out, DEF-045 = NUT-255 / #157 (Sev-4 test). C86 EXP-1..6: 22 pass, 2 skipped, DEF-046 = NUT-256 / #159 (Sev-4 product, tablet font jump), C86 met. QA recommends ACCEPT for 23556ab (3d06ad6; Jira 15762). C69 still pending. PO is updating the package. | NUT-148 |
 | 2026-12-22 20:40 | master; product-owner; solution-architect | D-073 (458409b): HS-4 Vercel Production build incident; provisionally not breached; C112 (a)–(e) for Santhosh; RISK-025. Package amended (1bda689, P-8 to P-12, pre-sync check). Arch v1.0.35 §9.5 (14a38cf): the log-reading rule for the refusal line. PO Node heredoc denied, done via Edit instead. | NUT-148 |
