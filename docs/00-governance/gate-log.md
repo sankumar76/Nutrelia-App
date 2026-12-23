@@ -2783,3 +2783,46 @@ Error: [BUILD_UTILS_SPAWN_1] Command "npm run vercel-build" exited with 1
 | (d) record | qa-engineer | `c23-hosted-checks.md` | A CANCELED Production entry with no `vercel-build` line is the expected (d) result, recorded under C112 | With the S3 package |
 
 **Risks:** RISK-025 stays at 12 today; the re-scoring steps are noted in the register.
+
+## Governance record (no gate) — C112 (b) met, HS-4 confirmed held; cause A ruled out, (f1) lapses (D-077) — 2026-12-23
+
+- **Recorded by:** master. **Evidence:** Santhosh, relayed by the coordinator, reports that Vercel Deployments filtered to Environment = Production shows **4 deployments, all Error, none READY**. Master did not see Vercel (D-002a). **Decision:** D-077, which amends D-076 (3).
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | C112 (b) | ✅ **Met.** No READY Production deployment |
+| 2 | HS-4 | ✅ **Confirmed held.** (a), (b) and (e) are met. The D-075 (3) item is met |
+| 3 | Database question for the other Error records | Settled by C23 H-08 ("no DB vars for Production"). Only if H-08 fails are the 4 logs read (D-073 (2) (ii)) |
+| 4 | What still stops a sync | **C112 (c) only.** The stop is the delivery lead's own rule |
+| 5 | Cause A | **Ruled out:** 4 Production records exist and were not deleted. The (f1) lift of D-076 (3) **lapses unused** |
+| 6 | Cause B | **Leading**, not confirmed. **(e) Vercel support** is the next step; (d) stays recommended now |
+| 7 | Test sync | **Optional, his choice:** one sync after (d) is verified and the owner checklist is ticked. Outcomes are decided in D-077 (4) |
+| 8 | RISK-025 | Unchanged (12). A "Production CANCELED" test result meets the P2 step |
+
+**Steps for Santhosh (plain language, replaces Step 3 of D-076):**
+1. **Step 1 is unchanged:** switch on Ignored Build Step "Only build pre-production", Save, reload, and check that it held.
+2. **Step 2:** you have answered question 1 for Production (4 entries, all Error). Questions 2 to 5 are still wanted: Branch Tracking after a reload; any Save error; any Git disconnect or reconnect; the connected repository; and Redeploy or sync on 22 Dec. **Do not delete the 4 Error entries.**
+3. **Step 3 (old) is cancelled:** do **not** use Create Deployment.
+4. **Contact Vercel support** (vercel.com/help). Say that Branch Tracking is set to `release` (a branch that does not exist), yet `master` is still built and offered as Production. Give the facts from Step 2.
+5. **Optional test, once, only after Step 1 held:**
+   - Before the sync, tick the owner checklist (Vercel Authentication on; no links, exceptions or bypass; the HS-6 line).
+   - When a new `master` commit exists upstream, sync the fork once.
+   - If the new deployment is **Preview, Ready**: send us the commit. The preview is working again.
+   - If it is **Production, Canceled**: the switch worked, but the branch setting is still wrong. Stop and tell support.
+   - If it is **Production, Error**: copy the `vercel-build refuses…` line, stop, and tell us.
+   - If it is **Production, Ready**: note the time and commit, remove it, and tell us at once.
+6. **C23 H-08:** check that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production. Never paste the values.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (b) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | 4 Production entries, all Error, none READY | **Closed 2026-12-23** |
+| C112 (c) | Santhosh | Test sync (optional) or support outcome | Unchanged definition | Open; the stop rests on (c) only |
+| C112 (d) second half | Santhosh | — | Informational | Open; closed as not determinable if he cannot recall |
+| C23 H-08 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | Now also settles the database question for the 4 Production Error records | Open; hard limit G8 |
+| D-076 (3) (f1) | — | — | **Lapsed unused** (cause A ruled out) | Closed |
+
+**Issues for other roles:**
+- **solution-architect:** re-rank the §9.5 causes with this evidence: A is ruled out, B leads. Check whether Vercel's Create Deployment dialog shows the environment from Branch Tracking, or always targets Production. If it always targets Production, the 2026-12-23 dialog observation is not evidence for B, and the D-077 (4) test sync is the better test of (c). Docs only, next pass. Do not wait for it before relaying the steps.
+- **qa-engineer:** record C112 (b) (4 Production Error, none READY, relayed 2026-12-23) in `c23-hosted-checks.md` with the S3 package.
+- **product-owner:** the next package's owner checklist reflects D-076 (5) and D-077 (4).
