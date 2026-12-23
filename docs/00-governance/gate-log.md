@@ -2645,3 +2645,38 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **product-owner:** in the package's Pending lines, name the carried items and their new due points (D-074 (4), (6)).
 - **solution-architect:** D-074 (3).
 - **qa-engineer:** record C112 answers as they arrive.
+
+## Customer Review (CR) — Sprint 2 — APPROVED — 2026-12-23
+
+- **Decided by:** Santhosh, the customer reviewer. **Recorded by:** master (delivery-methods §4); D-075.
+- **Answer:** "Sprit 2 review decision - Approved". He gave it in the coordinator session, and the coordinator posted it on his behalf as NUT-148 comment 15769, which master read. No problems, change requests or new ideas.
+- **Increment:** `master` at `23556ab`. CI run 51166787858 is green in 11 of 11 jobs. QA regression `3d06ad6` says ACCEPT. There was no hosted preview (D-074).
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| CR-1 | The customer's answer is on record | ✅ | NUT-148 15769: APPROVED. The feedback file is a blank template (not needed) |
+| CR-2 | Review package and QA evidence attached | ✅ | `sprint-02-review.md`; `sprint-02-regression.md` `3d06ad6` (ACCEPT) |
+| CR-3 | No open Sev-1 or Sev-2 | ✅ | Jira JQL: no open Bug at High or Highest (read at recording) |
+| CR-4 | Customer-accepted stories | ✅ 7 of 8 | NUT-97, NUT-98, NUT-107 (with NUT-108), NUT-114, NUT-149, NUT-211 and NUT-214 |
+| CR-5 | NUT-115 | ⚠️ Done, not Customer-accepted | Waits for AC-8 (iPhone, Android tablet; C69). C86 met |
+| CR-6 | HS-4 | ⚠️ PROVISIONAL | C112 (b) open. Due before the S3 CR request; hard limit G8 (D-074 (5)) |
+| CR-7 | Triage of feedback | ✅ nothing to triage | No CHANGES items |
+| CR-8 | Next sprint may be planned | ✅ | Order: open defects (DEF-045, DEF-046, NUT-96), then the 6 carried stories, then new stories (D-075 (5)) |
+
+**Carried items**
+| # | Owner | Change / what is needed | Due |
+|---|-------|--------------------------|-----|
+| C112 (a), (d) second half, (e) | Santhosh (answers); qa-engineer (records) | Refusal line; push or Redeploy; no migration and Neon on Preview/Development only | With the Sprint 3 package; hard limit G8 |
+| C112 (b) | Santhosh; qa-engineer; master | No READY Production deployment | **Before the S3 CR request is posted**; hard limit G8. Master re-rules if it is still open when the S3 package is opened |
+| C112 stop | Santhosh | No fork sync, Create Deployment, Redeploy or Promote until (b) and (c) hold | Standing |
+| C69 | Santhosh (runs); qa-engineer (records); product-owner | Preview SHA; NUT-115 AC-8 on the iPhone and the Android tablet (confirms DEF-046) | First Preview after C112 (b), (c) and the D-074 (3) fix (or AC-8 on a local build over his network) |
+| C23 | Santhosh runs; qa-engineer records | H-02..H-08 | Before or with the first Preview that carries an S2 migration; hard limit G8 |
+| D-036 Safari ring | Santhosh | Date-field focus ring in Safari | Next package that can be tried in Safari; hard limit G8 |
+
+**NUT-246 (#158) merge:** this record blocks nothing. The CR hold ends now. Its story gate, G5, CI on the exact head (D-024 (7)) and D-022 still apply (D-075 (7)).
+**Risks:** none new. RISK-025 is 12 and RISK-008 is 12, both unchanged since D-074. RISK-006 (rework from a non-blocking CR) is not triggered: the answer is APPROVED.
+**Follow-ups for other roles:**
+- **orchestrator:** mark the 7 stories Customer-accepted on the board, and NUT-115 "Done, AC-8 pending". Optionally note "APPROVED, Jira 15769" in `sprint-02-feedback.md`. Start Sprint 3 planning.
+- **scrum-master:** `sprint-03-plan.md` in the D-075 (5) order.
+- **product-owner:** carry the Pending lines into the S3 package.
+- **solution-architect:** D-074 (3) before the S3 package.
