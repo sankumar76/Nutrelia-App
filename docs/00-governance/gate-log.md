@@ -3146,3 +3146,82 @@ The merge deploys nothing, because the fork is stopped under D-078 and D-079.
 | C59 | Santhosh | — | The end condition is met at a READY Step 8 Preview. The `EMAIL_TRANSPORT` switch needs its own instruction | Open |
 
 **Risks:** RISK-025 is now 2 × 4 = 8 🟡.
+
+
+## Governance record (no gate) — D-080 Step 8 result: Preview READY at `01f4dcf`; C112 and C59 closed; C69 SHA `01f4dcf`; final hosted, gate and device check steps (D-081) — 2026-12-23
+
+- **Decided by:** master, 2026-12-23 06:58. Evidence: Santhosh's Step 8 report, relayed by the coordinator (the deployment from the single Step 8 sync is **Preview, READY, commit `01f4dcf`**); product-owner after-sync tick (`0d553f1`, NUT-148 comment 15818). Nothing was seen first-hand in Vercel (NFR-20, D-002a).
+- **Master's own checks (read-only, git):** `01f4dcf` is the NUT-116 squash merge on `master`, push CI run 51319540024 green 11/11 (recorded in D-080). `git diff --name-only 23556ab 01f4dcf` touches no page, component, stylesheet, message file, `next.config`, Tailwind or PostCSS file. The changes are server-side only (`src/server/**`, the `src/actions/auth.ts` server action, `src/proxy.ts` request ID, `src/app/api/health`, `src/instrumentation.ts`, `src/sentry.server.config.ts`), plus CI, e2e, README and docs (NUT-246, NUT-116). `vercel.json` sets `regions: ["sin1"]`. `prisma/migrations` holds 6 migrations at `01f4dcf` (4 at `fa4ef99`), the newest `20261215190000_database_timezone_utc`. `/api/health` still answers `{"status":"ok","db":"ok"}` (`src/app/api/health/route.ts:21`). The `/dev/*` gate (C46) and the preview test-address rule (C45) are in `src/proxy.ts` and `src/actions/auth.ts` at `01f4dcf`.
+
+| # | Ruling | Result |
+|---|--------|--------|
+| 1 | C112 (c): a fork sync builds `master` as Preview | ✅ **Met.** C112 is **closed** ((a)–(e) all met). The D-074 (2) fork-sync stop ends |
+| 2 | Standing checks around every fork sync, until G8 | ✅ Confirmed (list below) |
+| 3 | RISK-025 | Stays **2 × 4 = 8 🟡**. P1 (4 🟢) after the next clean sync |
+| 4 | C69 preview SHA | ✅ **`01f4dcf`**. Device checks on this Preview count for NUT-115 AC-8, DEF-046 and D-036 and stand for the S2 increment `23556ab` (no client-side change between them) |
+| 5 | C59 end condition (C45 and the C42 purge on `master` and on a READY Preview) | ✅ **Met. C59 closed.** `EMAIL_TRANSPORT` stays `outbox` until a separate master instruction |
+| 6 | H6b monitor bypass | **Allowed** under D-026 (3), D-031 (2) and D-040 HS-6 **once check B1 (C46 on the Preview) is reported Pass**; monitor only, `/api/live` only. Not needed before Wed 13 Jan |
+
+**Standing checks (D-073 (5), D-076 (5), D-079, D-080 (5)), confirmed for every fork sync until G8:**
+- **Before each sync:** Branch Tracking reads `release`; Ignored Build Step is "Only build pre-production"; `release` is at `23556ab` and locked; Deployments filtered to Production shows no READY entry; the Preview variables needed by the build are there, `EMAIL_TRANSPORT` is `outbox`, and no variable name starts with `SENTRY_` until the H6b step says so; the owner checklist is ticked (C47 and HS-6: Vercel Authentication on, no Shareable Links or Protection Exceptions, automation bypass only for the monitor and only after B1, login and reset only behind Vercel Authentication).
+- **After each sync:** the new deployment is a Preview; Production shows no READY entry. Any Production entry is handled as in D-080 Step 13 (Canceled: leave it and tell us; Error: copy the `vercel-build refuses` line; Ready: note time and commit, remove it at once, tell us).
+- **Always:** never delete a Canceled or Error deployment; never Promote; never push to, unlock or build `release`; Create Deployment and Redeploy only where a master ruling names them.
+- A fork sync is no longer stopped. Each sync still follows these checks, one sync per orchestrator request.
+
+**Ruling 4 detail (PO question on the "Build to try" row):** the accepted Sprint 2 increment stays `master` at `23556ab` (D-075). The hosted checks and the device checks use the Preview at `01f4dcf`. A device result from a local run of `23556ab` also counts. The product-owner rewords the "Build to try" row of `sprint-02-review.md` to say this. NUT-246 and NUT-116 are on the Preview but are not part of the Sprint 2 review. NUT-116 is shown in the Sprint 3 package.
+
+**Ruling 5 detail:** C59's rules continue under other conditions. `EMAIL_TRANSPORT=outbox` stays until master issues a separate instruction for the H3 switch. Test addresses only is now enforced in code (C45, check B2). No Shareable Link, Protection Exception or custom domain (C47, HS-6). `release` follows D-079.
+
+**Ruling 6 detail:** C46 is on `master` since the NUT-98 merge and is now synced (`01f4dcf`, READY Preview). It **closes when B1 is reported Pass**. The H6b monitor bypass may then be created: only Vercel's Protection Bypass for Automation, used only by the uptime monitor, only on `/api/live` (never `/api/health`, which wakes the database). Its secret is stored in the monitor and never pasted. No Shareable Link and no Protection Exception. Login and reset stay behind Vercel Authentication (HS-6; the bypass is "not by itself a trigger", D-040). It is done with the architect's H6b steps (architecture §9.5), with `SENTRY_DSN` at the same time, by Wed 13 Jan.
+
+### Steps for Santhosh (approved by master for relay, 2026-12-23)
+
+**Before you start**
+1. In Vercel, open **Deployments** and find the entry marked **Preview** and **Ready** for commit `01f4dcf`. Open it with its **Visit** button, in a browser where you are signed in to Vercel. On a phone or tablet, sign in to Vercel in that browser first.
+2. Never paste or send a password, key, connection string or the preview's web address. Send only Pass or Fail and the short notes asked for. No screenshots are needed; if you send one, crop out the address bar.
+3. Still not allowed: Create Deployment, Redeploy or Promote; deleting deployments; touching `release`; another sync before we answer. Keep `EMAIL_TRANSPORT` at `outbox`.
+
+**Part A: hosted checks (C23), about 15 minutes**
+- **A1 (H-02).** Vercel, Settings, Build and Deployment, Build Command. Pass: the Override switch is off. Then open the `01f4dcf` Preview, Build Logs. Pass: `Running "npm run vercel-build"`, then three lines in this order: `vercel-build: prisma migrate deploy`, `vercel-build: prisma db seed`, `vercel-build: next build`. In a Preview build these lines are expected. Also write down the migration names the log says it applied (names only), or "none listed".
+- **A2 (H-03).** Settings, Functions. Pass: the function region is Singapore (`sin1`) and nothing else. A note that `vercel.json` sets it is fine.
+- **A3 (H-04).** Add `/api/health` to the end of the preview address and open it. Pass: the page shows exactly `{"status":"ok","db":"ok"}` and nothing else.
+- **A4 (H-05).** Close every tab of the preview and wait at least 6 minutes in which nobody opens it. Then open `/api/health` again. Pass: the same text. Note "slower: yes or no"; up to about a second is normal. Do A4 before Part B and Part C or after them, not in between.
+- **A5 (H-06).** Nothing to do now. We read it from the build log of your next sync that adds no database change: it must say "No pending migrations to apply". Do not Redeploy to test it.
+- **A6 (H-07).** Neon console, project `nutrelia-preview`, branch `preview/master`, Tables, `_prisma_migrations`. Pass: 6 rows; every row has a value in `finished_at`; `rolled_back_at` is empty in every row; the newest `migration_name` ends with `_database_timezone_utc`. Send the row count and Pass or Fail.
+- **A7 (H-08).** Vercel, Settings, Environment Variables. Look at the names and the environments each is set for. Pass: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for Preview. Pass: neither is set for Production. Pass: no variable name starts with `SENTRY_`. Only if Vercel lets you reveal `DATABASE_URL`: look only at the part after the `@` sign; Pass if it contains `-pooler`. Do not copy it, and hide it again. If Vercel will not show it, write "hidden".
+
+**Part B: gate checks on this Preview (C46, C45), about 5 minutes**
+- **B1 (C46).** Open `/dev/outbox` on the preview. Pass: the browser asks for a user name and password (it may say "Nutrelia dev pages"). Press **Cancel**. Pass: no outbox page is shown. Open it again, type any user name and, as the password, your `DEV_PAGES_KEY` from where you keep it. Pass: the outbox page opens.
+- **B2 (C45).** Open `/register`. Fill it in with made-up details (a made-up User ID, an adult's date of birth, a password you do not use anywhere) and the email `name@gmail.com`, typed exactly like that, not your own address. Submit. Pass: the Email box says "This is a test version of Nutrelia, so it only accepts test email addresses, such as name@example.com. We have not saved your address." Change only the email to `name@example.com` and submit. Pass: the form accepts it. Open `/dev/outbox` again. Pass: any message there is addressed to `name@example.com` only.
+
+**Part C: device checks (C69), about 20 minutes**
+For each device, write down first: the model, the system version, and the browser. On the iPhone, set Page Zoom to 100 % in Safari's "aA" menu. You do not need to submit any form in Part C.
+- **C1 (NUT-115 AC-8), iPhone, Safari; Chrome for iOS as a second pass if you have it.**
+  1. Hold the phone upright. Open `/register` and tap each box in turn: User ID, Email, Date of birth, Password. Pass: the page never zooms in.
+  2. Open `/login` and tap both boxes. Pass: no zoom.
+  3. Turn the phone sideways, reload the page, and repeat 1 and 2. Pass: no zoom.
+  Send: upright Pass or Fail and sideways Pass or Fail, for each browser. On a Fail, say which page and which box.
+- **C2 (DEF-046, NUT-256), Android tablet held sideways, Chrome.**
+  1. Open `/login`. Tap the User ID box so the on-screen keyboard opens, and type `abc`.
+  2. Close the keyboard with the back or down button and watch the text in the box. Pass: the text does not change size when the keyboard closes, and the box does not jump.
+  3. Repeat on `/register` in the Email box.
+  Send: Pass or Fail per page, the tablet model, the Android version and the browser. A Fail does not block anything.
+- **C3 (D-036), Mac, Safari.**
+  1. Open `/register`. Click in the User ID box, then press Tab until you reach Date of birth. If Tab skips it, turn on Safari, Settings, Advanced, "Press Tab to highlight each item", and try again. Pass: a clear ring is drawn around the whole Date of birth box, and it stays while you move through its day, month and year parts.
+  2. Click into the Date of birth box with the mouse. Pass: the ring shows too.
+  Send: Pass or Fail for 1 and 2, the macOS version and the Safari version. If you have no Mac, write "no Mac".
+
+**What to send back (one message):** A1 to A7 (A5 "later"), B1 and B2, C1 to C3, each Pass or Fail with the notes asked for. If anything fails, stop that part, change nothing, and tell us. Nothing in these checks is a reason to Redeploy, Promote or delete anything.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 | — | — | (c) met by the Step 8 Preview | **Closed** 2026-12-23 |
+| C59 | — | — | End condition met | **Closed** 2026-12-23; `EMAIL_TRANSPORT` stays `outbox` until a separate instruction |
+| C69 | Santhosh runs; qa-engineer records | `NUT-115-test-report.md`, CR record | SHA `01f4dcf`; Part C | Open until C1 passes (C62 closes only on pass); C2 Fail = defect against AC-12, not blocking |
+| C23 | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` | Part A; H-07 now expects 6 migrations; H-06 from the next sync's log | Open; hard limit G8 |
+| C46 | Santhosh | — | On `master` and synced at `01f4dcf` | Closes when B1 is reported Pass |
+| D-036 | Santhosh; qa-engineer records | gate-log D-036 record | C3 | Open |
+| PO | product-owner | `sprint-02-review.md` | Reword the "Build to try" row per ruling 4; replace the P-5 and P-6 step texts with a pointer to this record | With the next package update; not a blocker for the relay |
+
+**Risks:** RISK-025 stays 2 × 4 = 8 🟡. RISK-008 goes from P4 to P3, so 3 × 3 = 9 🟡: the Preview is READY again, and the S2 fallback is no longer needed.
