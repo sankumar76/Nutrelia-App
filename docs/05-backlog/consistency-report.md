@@ -110,3 +110,605 @@ Severity: Critical blocks G4; Major must be fixed before the affected sprint's s
 
 ## 5. Issues for other roles
 See the Open rows in §2 (ux-expert F-15, product-manager F-05, F-08, F-16, business-analyst F-06, master F-07, scrum-master F-09 and the S6 slot for STORY-13.03). Nothing in other roles' files was edited.
+
+## 6. Sprint 2 wave 1 (update 3, 2026-12-15)
+
+| Field | Value |
+|-------|-------|
+| Scope | NUT-114, NUT-97, NUT-98, NUT-107 (+ sub-task NUT-108), NUT-115 (21 points). Inputs: PRD 0.9, UX 0.9.4 (sections 4.5 to 4.7), architecture 1.0.13, `sprint-02-plan.md`, conditions C42, C45, C46, C48, C49, C54, C59, C60, C62 |
+| Result | **0 Critical.** 2 Major found and fixed in the stories by the PO (G-1, G-2); 1 Major open with an owner (G-3, gates NUT-97 T7 only); Minors open. **All five stories READY**; one DoR exception (NUT-97 AC count) for master at G4 |
+
+### 6.1 Cross-artefact checks for the wave
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Must FRs covered | PASS | AUTH-06 (Must) in NUT-97. No FR, scope or date change in PRD 0.8/0.9, UX 0.9.1 to 0.9.4 or architecture 1.0.10 to 1.0.13, so the v1.0 map (59/59) is unchanged. Enablers NUT-114 and NUT-98 trace to NFRs, not FRs |
+| 2 | User-facing FR has a UX screen | PASS with one gap | SCR-04 locked state and SCR-02 form exist. **G-3:** no copy for the SCR-02 sign-up throttle refusal (the ux-spec 4.4 "a few seconds" line is for the disabled library limiter, not our 60-minute throttle) |
+| 3 | Architecture coverage | PASS | `auth_attempt` (5.1), throttle (section 8), CI time budget (9.2), C45/C46/C42 (section 8) present; NFR-07 row names the sharding |
+| 4 | Terminology | PASS, 1 Minor | EPIC-02 still called OQ-ARCH-13 the limits blocker (it is A-ARCH-13; OQ-ARCH-13 was closed by D-030). **Fixed** in EPIC-02 |
+| 5 | UX and architecture agree | 1 Major fixed | **G-1** below. The `registerAction` order is now one sentence across UX 4.7.1, architecture section 8, NUT-97 AC-14 and NUT-98 AC-4: Zod, throttle, preview address check, common-password, lookups, hash. Architecture rule 3 (Better Auth `rateLimit` off) leaves UX 4.4's "library limiter 429" row without a producer once NUT-97 lands (G-4) |
+| 6 | Sequencing | PASS, 1 Minor | Jira links: 114 blocks 97 and 107; 97 blocks 98, 02.03, 02.07; 115 blocks 107; 107 blocks 02.07; 98 blocks 02.03. Matches the plan. G-5: the plan table ranks 02.12 (2) before 01.10 (3) while Jira and plan rule 2 run 01.10 first |
+| 7 | NFR allocation | PASS | NFR-03 and 04 (NUT-97), NFR-04 and 20 (NUT-98), NFR-05 (NUT-115, NUT-107), NFR-07 (NUT-114), NFR-10 (en.json strings), each with measurable ACs |
+
+### 6.2 Findings
+
+| ID | Sev | Finding | Owner | Needed by | Status |
+|----|-----|---------|-------|-----------|--------|
+| G-1 | Major | NUT-97 AC-3 (email and User ID share ONE account key) cannot hold with AC-4 and AC-5 ("counted before any account lookup"): the account must be resolved to share a key | product-owner (fixed), solution-architect (confirm) | before NUT-97 T4 | **Fixed in Jira**: one indexed account read without hashing; IP attempt before it, account attempt after it, both before any password verification; unknown identifier keyed on its normalised form. Architect confirmation requested (informational) |
+| G-2 | Major | NUT-97 AC-1 promised a "Reset my password" button whose page (STORY-02.04, first cut candidate) may not exist | ux-expert (ruled), product-owner (fixed) | before T7 | **Fixed**: AC-1 is text only (ux-spec 4.7.2); the button and the "Forgot your password?" link are NUT-118 AC-A to AC-C |
+| G-3 | Major | SCR-02 refused text for the sign-up throttle (NUT-97 AC-15) is not in the UX spec | ux-expert | before NUT-97 T7 (NUT-128) | Open; working copy in AC-15; does not block Ready |
+| G-4 | Minor | UX 4.4 "429 from the library limiter" row is dead once the throttle is ours | ux-expert | with G-3 | Open |
+| G-5 | Minor | Plan rank order vs execution order of 02.12 and 01.10 | scrum-master | next plan edit | Open (Jira links govern) |
+| G-6 | Minor | Duplicate sub-tasks: NUT-99..106 repeat NUT-131..138 (NUT-98); NUT-109 and NUT-110 repeat NUT-139 and NUT-140 (NUT-107) | scrum-master | before Ready | Open |
+| G-7 | Minor | NUT-97 has 20 ACs (DoR allows 3 to 10) | product-owner (exception), master (confirm) | G4 | Exception requested: grouped A, B, C; the split rule is the fallback |
+| G-8 | Minor | NUT-115 AC-8 (real iPhone) cannot run at a story gate | product-owner, master | G4 | Ruled: checked at the customer review; the gate passes on AC-1..7, 9, 10 |
+| G-9 | Minor | Stories carried no MoSCoW and, for NUT-114 and NUT-107, no NFR ID | product-owner | now | **Fixed** (NUT-97, NUT-98 in the description; NUT-114, NUT-107, NUT-115 by binding comment) |
+
+Owner inputs, not defects: A-ARCH-13 sign-up limits (product-manager, Thu 17 Dec, config only); `RATE_LIMIT_HMAC_SECRET` (NUT-97) and `DEV_PAGES_KEY` (NUT-98) in Preview before the first sync with the code that requires them (Santhosh; the env schema requires both on preview, so the preview does not start without them); C54 (a) on `master` before the first S2 branch (developer, #82).
+
+### 6.3 DoR per story (Y = pass, X to Y = failed, fixed by the PO amendment)
+
+| DoR item | NUT-114 | NUT-97 | NUT-98 | NUT-107 (+108) | NUT-115 |
+|----------|---------|--------|--------|----------------|---------|
+| Story form | Y | Y | Y | Y | Y |
+| FR/NFR and epic trace | X to Y: NFR-07, NFR-18 | Y (AUTH-06, NFR-03, 04) | Y (NFR-04, 20) | X to Y: NFR-05, AUTH-01/10 | Y (DS-01, NFR-05) |
+| Value and MoSCoW | X to Y: Must | X to Y: Must | X to Y: Must | X to Y: Must (G8) | X to Y: Must (CR) |
+| BR-IDs | n/a | n/a (D-013, D-032) | D-002, D-005 | n/a | n/a |
+| 3 to 10 ACs with IDs | Y (5) | **X: 20, exception G-7** | Y (7) | Y (5, +2 added) | Y (10) |
+| Given/When/Then, testable | Y | Y | Y | Y | X to Y: criteria measurable; QA writes G/W/T |
+| Negative paths | Y (failing shard) | Y | Y | Y | X to Y: disabled and error states added |
+| NFRs measurable | Y (12 min band) | Y (AC-17, 19) | Y | Y (axe 0 serious) | Y |
+| Dev Context cites sections and files | Y | Y | Y | X to Y: tactic 2 added | Y |
+| Data model / API change | none | Y (`auth_attempt`) | Y (no schema) | none | token only |
+| Dependencies | Y | Y | Y (97 then 98) | Y (114, 115) | Y |
+| No blocking open question | Y | Y (A-ARCH-13, secret; G-3 gates T7 only) | Y (copy final; `DEV_PAGES_KEY` input) | Y | Y |
+| UX link, states, a11y | n/a | Y (4.7.2) | Y (4.7.1) | Y | Y |
+| Sized and tasks | Y (1, 3) | Y (8, 9) | Y (8, 8) | Y (2) | Y (2, 5) |
+| **Verdict** | **READY** | **READY (exception G-7)** | **READY** | **READY** | **READY** |
+
+### 6.4 Carried conditions in the stories
+
+| Condition | Where | Check |
+|-----------|-------|-------|
+| C49, C48/HS-5 exit | NUT-97 AC-1..AC-20, exit AC-20, PRF-02 `transaction: true`, #74 list-size in Dev Context and T9 | present |
+| C45 | NUT-98 AC-1 to AC-3, AC-7 | present |
+| C42 purge | NUT-98 AC-5 | present |
+| C46 | NUT-98 AC-6, T7, T8 | present |
+| C59 | NUT-98 Dev Context (exit), sprint plan | added |
+| C60 | NUT-107 and NUT-108 DoD; NUT-107 AC-6, AC-7 | added as ACs |
+| C62, D-038 | NUT-115 AC-1..AC-10 (= Q29-AC-1..10 of ux-spec 4.6) | present |
+| NUT-114 architect AC1 to AC4 | NUT-114 AC-1 to AC-4 (+ AC-5 per-shard artifact) | match architecture 9.2 |
+| C54 (a) | not a story: on `master` before the first S2 branch | open (developer, #82) |
+
+### 6.5 Issues for other roles
+solution-architect: confirm the G-1 ruling. ux-expert: G-3, G-4. scrum-master: G-5, G-6; transition the five stories after master G4; NUT-118 now carries AC-A to AC-C and still needs its full AC set and DoR. master: confirm G-7 and G-8.
+
+## 7. Sprint 2 pre-start: C63 to C65 (product-owner, 2026-12-15)
+
+Closes the three product-owner conditions of the Sprint 2 G4 CONDITIONAL GO (D-039). Source of every rule: architecture v1.0.14 (section 5.3 "Database time zone", section 6 "Setting the optional fields", section 8, section 16 "Issues for other roles"), ux-spec 0.9.4 section 4.7.3, D-039. The scrum-master pastes the text below into Jira (NUT-97, NUT-98, the new enabler) and posts the DoR comment. **No new AC IDs; NUT-97 stays at 20 ACs (cap, D-039 (1)).** Text that was not touched stays as it is in Jira. "Replace" means: delete the old sentence, insert the new one.
+
+### 7.1 C63: NUT-97 (STORY-02.05) replacement text
+
+**Header paragraph, "Config values live in ..." line.** Replace with: "Config values live in `src/config/rate-limits.ts`, including `retryAfter` per action (`LOGIN` 900, `SIGNUP` 3600) as named constants. Keys are HMAC-SHA256 with `RATE_LIMIT_HMAC_SECRET`; no raw IP, email or User ID is stored or logged. Table `auth_attempt` (action LOGIN/SIGNUP, key_type ACCOUNT/EMAIL/USERNAME/IP/GLOBAL, key_hash, success, attempted_at)."
+
+**Scope note (add under "Condition lifted ..."):** "The C41 database-time-zone work is **not** in this story. It is the separate 1-point enabler STORY-01.12 (section 7.3, D-039 (4)), which must be on `master` before this story's story gate. This story's `ErrorDetails` refactor (AC-18) stays here."
+
+| AC | Replacement text (the rest of the AC is unchanged) |
+|----|----------------------------------------------------|
+| AC-1 | Replace "the response is `RATE_LIMITED` with `retryAfter`" with "the response is `RATE_LIMITED` with `retryAfter` 900". The locked-state text, disabled controls, no countdown and focus rule stay. |
+| AC-2 | Append: "The answer, including `retryAfter` 900, is identical to AC-1." |
+| AC-8 | Replace the last clause with: "and the same answer is returned whichever key tripped (ACCOUNT, IP or the unknown-identifier key), including `retryAfter` 900; the tests assert the exact value for each key." |
+| AC-9 | Replace "with `retryAfter` in whole seconds rounded up to the next minute" with "with `retryAfter` 3600, identical whichever key tripped". Delete "rounded up to the next minute" everywhere in this story (also in the Dev Context bullet "Architecture section 8"). |
+| AC-10, AC-11 | "refused the same way" now includes `retryAfter` 3600. No text change. |
+| AC-12 | Append: "When the GLOBAL key trips, `retryAfter` is still 3600 (the action's window, never the 24 h value; architecture section 8 Response)." |
+| AC-13 | Replace with: "Given the client IP, then the first value of `x-forwarded-for` is trimmed and parsed with `node:net` `isIP`; `::ffff:a.b.c.d` counts as IPv4; IPv6 is cut to /64; a value that is not an IP counts as missing. On `preview` a missing IP falls into one shared IP key (fail closed); on `local`/`ci` a missing IP yields no IP key and IP-limit e2e specs send their own header." |
+| AC-14 | No change (order is already Zod, throttle, preview address check, common-password, lookups, hash; confirmed by the architect in v1.0.14 section 8). |
+| AC-15 | Replace the copy sentences (from "The copy comes from `en.json`" to the end) with: "The copy comes from `en.json` and is final (ux-spec 4.7.3): **\"Too many sign-up attempts for now. We have not created an account. Please wait a while and try again.\"** It is used for every `RATE_LIMITED` result of the register action, whichever key tripped. It names no duration, `retryAfter` is not shown, no countdown. Place: form-level Alert at the top of the form (`role=\"alert\"`, icon plus text, announced once), never a field error or toast; the button is enabled again at once, typed values are kept, focus stays on Create account. Precedence: Zod errors (the under-18 block wins alone) first, then this text, which wins over the preview address message of NUT-98 AC-4. **Library-limiter string removed (G-4):** the old en.json string \"Too many tries in a short time. Wait a few seconds and try again.\" and every test or e2e spec that asserts it are deleted in this story (verify with a search of `src/` and `e2e/`); a 429 that is not one of our results shows the 500 text of ux-spec 4.4, never JSON or a code. The G-3 working copy and the note about T7 waiting on NUT-128 are void." |
+| AC-17 | Replace the first sentence with: "Rows older than 24 h are deleted on write by the shared helper through the Prisma query builder with a `Date` cutoff computed from an injectable `now` (no raw SQL, no raw `timestamptz` SQL); `attempted_at` defaults to `now()`. This is correct only because database sessions are UTC (C41, STORY-01.12), which must be on `master` first." The rest (no scheduler, no raw IP/email/User ID, DB test) stays. |
+| AC-18 | Replace with: "(a) The `auth_attempt` table (new: not in `prisma/schema.prisma` at e3c4df7) and its enums are added by this story's migration, following coding-standards section 10 SQL (D-018). (b) `RATE_LIMIT_HMAC_SECRET` is in the **base** env schema, required on **every** `APP_ENV`, at least `MIN_AUTH_SECRET_LENGTH` (32) characters, refused when equal to `BETTER_AUTH_SECRET` with a message that names both variables and never a value; `env.test.ts` changes its missing-variable list on purpose; CI creates a throwaway value per job as `ci.yml` and `nfr.yml` do for `BETTER_AUTH_SECRET`; Playwright, `e2e/support/next-server.ts` and Vitest use labelled non-secret constants (as `tests/support/auth-secret.ts`). (c) `src/lib/result.ts` exports `ErrorDetails = { fieldErrors?, reason?, retryAfter?, requestId? }`; `fail(code, message, details?)` and `AppError` take it, copy only keys that are set (no `undefined` keys, existing `toEqual` stays valid), and the about six call sites in `src/actions/auth.ts` and `src/server/email/email-sender.ts` change to `{ fieldErrors: { ... } }`; `reason` may be left out of the type (NUT-119 adds it); `result.test.ts` pins each field. (d) `retryAfter` is a constant per action in `src/config/rate-limits.ts`, a positive whole number, set only with `RATE_LIMITED`, never computed from the tripped key's rows." |
+| AC-19, AC-20 | No change. |
+
+**Dev Context replacements (architecture section 16, v1.0.14):**
+1. Replace the "Timestamps" bullet with: "Purge and window counts use the query builder with a `Date` cutoff from an injectable `now`. Correct because the C41 migration (STORY-01.12) is on `master` first. No raw SQL."
+2. Replace the "Verified in the repo" sentence about `ResultError` having no `retryAfter` with: "`ResultError` already declares `retryAfter?` and `requestId?`; what is missing is a way to set them: AC-18 (c)." Replace the `RATE_LIMIT_HMAC_SECRET` clause "required on `preview` and `ci`, minimum length like `BETTER_AUTH_SECRET`" with "AC-18 (b)".
+3. Delete "section 8 'Sign-up throttle' (v1.0.9)" wording about rounding up to the next minute; cite v1.0.14 ("retryAfter fixed per action").
+4. Dependencies line: add "STORY-01.12 (C41 enabler) on `master` before the story gate; A-ARCH-13 is decided (v1.0.14), values are config, no product-manager confirmation is needed for Ready (replaces the Thu 17 Dec confirmation wording)". Open items line: remove the SCR-02 copy item (G-3 closed by ux-spec 0.9.4 4.7.3).
+5. Tasks: T1 stays `auth_attempt` migration only (AC-18 (a)); the time-zone migration is not a NUT-97 task. T3 adds `retryAfter` constants (AC-1, AC-9, AC-18 (d)); T2 adds the env-schema, `.env.example` and CI wiring of AC-18 (b); T3 also carries the `ErrorDetails` refactor and call-site updates (AC-18 (c)); T7 deletes the library-limiter string and its tests (AC-15). T7 no longer waits for NUT-128. T6 asserts the exact `retryAfter` for every key.
+6. Add the C41 ordering rule: NUT-97 may start; T6 (integration tests) starts only when STORY-01.12 is Ready; the story gate needs it on `master` (C64).
+
+**Closed by this text:** G-3, G-4 (UX 0.9.4), the Dev Context gaps of architecture section 16 (items 2 to 7 of its NUT-97 list; item 1 moves to STORY-01.12).
+
+### 7.2 C65: NUT-98 (STORY-02.11) replacement text
+
+| Where | Replacement text |
+|-------|------------------|
+| Dev Context "Sources" line | Replace "architecture v1.0.13 ... unchanged since v1.0.10 for this story" with "architecture v1.0.14 (section 5.3 'Database time zone' point 5 and section 8 'Sign-up throttle' order changed for this story; C45 and C46 unchanged)". |
+| AC-5 (C42 purge) | Replace the first sentence with: "Given a send on the preview, when `OutboxStore.add` (`src/server/services/email.ts`) inserts a row, then it calls `deleteOutboxOlderThan(7)` afterwards, and `deleteOutboxOlderThan` in `src/server/repositories/email-outbox.ts` is rewritten with the query builder: `emailOutbox.deleteMany({ where: { createdAt: { lt: cutoff } } })`, returning `count`, with the existing `days` and `now` validation kept and no raw SQL." Rest of AC-5 (failure logged, never fails the send; README and `.env.example` SEC-05 line; `proxy.ts` option withdrawn) unchanged. |
+| AC-7 (tests), **DEF-015 contract change (recorded)** | Add: "In `tests/integration/email-outbox.test.ts` the three-zone DEF-015 case (`America/Los_Angeles`, `Asia/Kolkata`, UTC) is **replaced**, not deleted, by the same boundary rows under the enforced default: a row exactly at the cutoff is kept and a row 1 ms older is deleted. The root cause (a non-UTC session) is guarded by the C41 invariant test `tests/integration/database-timezone.test.ts` in STORY-01.12, so the contract of the DEF-015 test changes from 'correct in every zone' to 'correct because sessions are UTC'. QA records this change in the NUT-98 test design and test report; it is not a weakened assertion." |
+| D-025 (2) (d) | Add to Dev Context: "The D-025 (2) exception (d) (the outbox retention raw `DELETE`) **lapses when this story merges** (architecture section 5.3 point 5). No raw `timestamptz` SQL remains in `src/`." |
+| C44 allow-list | Add to Dev Context: "After this story merges, the C44 raw-SQL call-site allow-list is exactly `src/server/health.ts` and `prisma/seed/preview.ts`. In the same PR remove `src/server/repositories/email-outbox.ts` from it, if the C44 guard is already on `master`; if it is not, the guard is written with these two files only." The standards text change (delete clause (d), add the query-builder and UTC sentence) is Santhosh's, requested by the orchestrator (architecture section 16). |
+| Register order (AC-4 order bullet) | Already reads Zod, throttle, preview address check, common-password, lookups, hash; add: "Confirmed by the architect (v1.0.14 section 8). The attempt row holds only HMACs, so a refused preview address is still 'not saved' (D-030)." |
+| Sequencing | T4 (NUT-134, purge rewrite) starts only after STORY-01.12 and NUT-97 are on `master` (the query-builder `lt` filter is only right under UTC sessions). Dependencies line: "Blocked by NUT-97 (same `registerAction`), STORY-01.12 (C41, for T4) and NUT-114." T1 to T3 and T5 to T8 are not held by STORY-01.12. |
+
+No AC IDs added; 7 ACs. Points stay 8 (the rewrite replaces a raw statement and a test case, no net growth).
+
+### 7.3 C64: new enabler story STORY-01.12
+
+| Field | Value |
+|-------|-------|
+| Title | **STORY-01.12 Database sessions are UTC, enforced (C41, enabler)** |
+| Epic | EPIC-01 Foundation and design system (database migrations are in its goal) |
+| Points | 1 |
+| Sprint, lane | Sprint 2, lane A, rank before NUT-97's T6 (order: after #95 is merged in, in parallel with NUT-97 T1 to T5) |
+| MoSCoW, trace | Must (enabler). NFR-04 (data integrity of time-based retention and throttle windows), NFR-20; C41, QLT-R2-03, DEF-015, GitHub #61; D-025 (2), D-039 (4); architecture section 5.3 "Database time zone". No FR |
+| Splitting pattern | Enabler split out of NUT-97 (D-039 (4)), by data variation: one migration plus its test and guard; isolates the A-ARCH-14 failure mode (Neon owner rights) from the throttle story |
+| Labels | `ai-delivery`, `aiid-STORY-01.12`, `sprint-02`, `agent-product-owner` |
+
+**Story:** As the delivery lead, I want every database session to start in UTC on every environment, enforced by a migration and a test, so that every query-builder `timestamptz` window, expiry and purge compares the instant it means to, and a wrong server or restore zone cannot silently shift data.
+
+**Acceptance criteria**
+
+* **AC-1 Migration.** Given a migrated database, when `prisma migrate deploy` has run, then `prisma/migrations/<timestamp>_database_timezone_utc/migration.sql` holds only the statement `DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'UTC'); END $$;`, follows coding-standards section 10 SQL (D-018), and `prisma migrate diff --exit-code` shows no drift. A role that does not own the database makes `migrate deploy` fail, so the preview build fails closed and the previous deployment keeps running (A-ARCH-14); the fallback (Santhosh runs the statement once as owner, the developer runs `prisma migrate resolve --applied`) is written in the story's Dev Record.
+* **AC-2 `database-timezone` integration test.** Given a database migrated by `createMigratedDatabase`, when `tests/integration/database-timezone.test.ts` runs, then `SHOW TIME ZONE` through `getDb()` returns exactly `UTC`, the same through a second direct connection, and `pg_db_role_setting` for `current_database()` holds `timezone=UTC` (so a server that is merely UTC by default does not pass by accident).
+* **AC-3 Round trip and boundary.** Given the same test, when a `Date` is written through the query builder into a `timestamptz` column, then it reads back as the same instant (`to_char(col AT TIME ZONE 'UTC', ...)` equals the ISO text), and a query-builder `lt` filter on that column keeps the exact boundary row (equal kept, 1 ms older deleted).
+* **AC-4 Session-zone guard.** Given `tests/config/` (next to the C44 raw-SQL guard), when the guard runs, then it fails if any file in `src/`, `prisma/` or `scripts/` contains `SET TIME ZONE`, `SET timezone`, `set_config('timezone'`, or a `TimeZone` or `options=` connection parameter; tests may still open a zoned session on purpose (the guard's own failing example is proved by a fixture string, not by editing source).
+* **AC-5 Local and CI.** Given the CI and local Docker databases, when the full suite runs, then AC-2 and AC-3 pass on both, and no existing test changes behaviour (DEF-015's three-zone case in `email-outbox.test.ts` is left alone until NUT-98 replaces it, section 7.2).
+
+**Dev Context (quote, do not re-derive):** architecture v1.0.14 section 5.3 "Database time zone" points 1 to 4 and section 16 NUT-97 item 1 (which named this scope under NUT-97 T1; D-039 (4) moves it here). Neon's pooler cannot take a connection-string option and `ALTER ROLE` differs per environment, so both are rejected. Files: new migration, `tests/integration/database-timezone.test.ts`, one guard file in `tests/config/`. No `src/` change. The C54 (a) rule applies (merge `origin/master` containing #95 before the PR merges).
+
+**Out of scope, noted for STORY-13.03 (S6 backup enabler):** `restore.sh` sets the database time zone before `pg_restore`, and `verify.sh` fails unless `SHOW TIME ZONE` = `UTC` (architecture section 16, product-owner item). The scrum-master adds these two ACs to the STORY-13.03 notes.
+
+**Tasks:** T1 migration (AC-1); T2 integration test (AC-2, AC-3, AC-5); T3 guard and fixture (AC-4).
+
+**Dependencies:** needs #95 (C54 (a)) merged for its PR; no story dependency otherwise. Blocks: NUT-97 story gate, NUT-98 T4, STORY-02.03 (NUT-117). Risk: A-ARCH-14 (owner rights on Neon; C67 note for Santhosh).
+
+**DoR (product-owner, self-validated 2026-12-15):** story form Y; epic and NFR trace Y; value and MoSCoW Y; 5 ACs with IDs (3 to 10) Y; Given/When/Then and testable Y; negative path (non-owner role fails closed, guard failure) Y; NFR measurable (exact `UTC`, exact boundary) Y; Dev Context cites sections and files Y; data model change: migration only, no table Y; dependencies Y; no blocking open question Y (A-ARCH-14 has a written fallback); UX n/a (no user-facing change); sized (1) and tasked (3 tasks) Y. **Verdict: READY**, subject to the scrum-master creating the Jira story, linking "blocks" NUT-97 (gate), NUT-98 and NUT-117, and adding it to Jira Sprint 2 (id 71). Sprint capacity moves from 41 to 42 points (C68).
+
+### 7.4 Issues for other roles
+- **scrum-master:** paste 7.1 to 7.3 into Jira; create STORY-01.12; C68; update `sprint-02-plan.md` (42 points) and the board.
+- **solution-architect:** architecture section 16 still says the C41 migration "lands in NUT-97" and the v1.0.14 version line says "It lands in NUT-97 (STORY-02.05)". D-039 (4) overrules this: the migration, test and guard land in STORY-01.12. Please correct the wording in the next edit (Minor, not blocking: D-039 is the later ruling).
+- **qa-engineer:** NUT-98 test design records the DEF-015 contract change (7.2); NUT-97 test design asserts the exact `retryAfter` per key (900 login, 3600 sign-up for all four keys including GLOBAL).
+- **master:** nothing new; G-7 stays within D-039 (1) (20 ACs, no new IDs).
+
+## 8. NUT-97 rulings (QA-OQ-1, OQ-ARCH-15) (product-owner, 2026-12-15)
+
+Answers the product questions in the QA test design of NUT-97 (`qa/NUT-97-test-design`, `docs/07-qa/NUT-97-test-cases.md` v0.1, section 2). **No new AC IDs; NUT-97 stays at 20 ACs (D-039 (1)).** Each ruling is a clarification of the AC text named in it. The scrum-master transcribes 8.1 and 8.2 into the NUT-97 description and posts the DoR note; QA-OQ-2, QA-OQ-3 and QA-OQ-4 belong to the architect and developer and are not decided here (8.3).
+
+### 8.1 QA-OQ-1: what counts toward each limit (clarifies AC-1, AC-2, AC-5, AC-6, AC-8)
+
+**Ruling: QA's assumption A-1 is adopted. Failures only, no reset, on every key.**
+
+| # | Rule | Reason |
+|---|------|--------|
+| 1 | **Counted rows.** For a given action, key type and key hash, the rows counted are those inside the window whose `success` is **not true**: earlier failures, refused attempts, rows still unresolved from requests in flight, and the attempt being decided (the row just inserted). A row with `success = true` is never counted. | AUTH-06 is "5 failures". Unresolved rows are counted so that parallel requests over-count and never under-count (insert-then-count, architecture section 8). |
+| 2 | **The limit.** An attempt is refused when that count is **greater than 5** for the `ACCOUNT` key or for the `IP` key (login), so the 6th failure-class attempt in the window is refused and the 5th is still verified. `F` = failure, `S` = success: `F F F F` then a correct password succeeds; `F F F F F` then a correct password is refused; `F F F F S F` verifies the 6th attempt. | AC-1, AC-2, AC-6 |
+| 3 | **A success never resets, removes or discounts anything**, on the `ACCOUNT` key and on the `IP` key. Ten correct log-ins in a row never lock anyone. | A reset on the `IP` key would let a person with one account of their own interleave a success between guesses and try other people's accounts without limit. A reset on the `ACCOUNT` key is not needed (only the account holder can succeed) and would add a rule that AUTH-06 does not ask for. The window is the only thing that ends a lock. |
+| 4 | **A refused attempt stays a non-success row.** Its row is written as AC-5 requires and counts in later decisions. A correct password sent while locked is refused and is not a success. | Sliding-window behaviour of the design (QA AC6-07). Hammering keeps a lock alive; this is accepted for NUT-97 and is the effect OQ-ARCH-15 (8.4) addresses. |
+| 5 | **Sign-up.** AC-9 to AC-12 are unchanged: they count as written there, and only the `GLOBAL` key counts successful sign-ups (AC-12). The exact race-safe mechanism for `GLOBAL` is QA-OQ-2 (architect). | Out of scope for this ruling. |
+
+**Defect classes for QA (confirming the two traps):** counting successes toward the limit (every attempt row counted, so ten correct log-ins lock a person) = **Sev-2**. Any reset or removal on the `IP` key after a success = **Sev-2 (security)**. A reset of the `ACCOUNT` key only = **Sev-3**, a behaviour outside the ACs, raised to the product-owner. Tests AC1-02 and AC6-03 assert rules 1 to 3; AC6-07 stays record-only for hammering (rule 4).
+
+### 8.2 Product questions in QA-OQ-6 to QA-OQ-9
+
+| QA question | Ruling (product view) |
+|-------------|----------------------|
+| **QA-OQ-6** exactly 900 s (3600 s) old | **A row exactly one window old is outside the window.** A row counts only while its age is strictly less than the window (900 s login, 3600 s sign-up). Reason: `retryAfter` promises a wait of that many seconds; someone who waits exactly that long must be able to try again. 899 s inside, 901 s outside, exactly 900 s (3600 s) outside. A mismatch at the exact second is a **Sev-4** note, not a blocker. Developer: record the comparison operator in the Dev Record. |
+| **QA-OQ-7** refused before the throttle | **Agreed with QA: not counted and not hashed.** Empty fields, over-length identifier or password and whitespace-only input are refused at the Zod step, which AC-14 puts before the throttle, so they write no row and make no Argon2id call. The key derivation never receives a string longer than `IDENTIFIER_MAX_LENGTH`. The #74 list-size decision stays in the Dev Record. |
+| **QA-OQ-8** "429 semantics", `Retry-After` | **Typed code and result only.** `RATE_LIMITED` maps to 429 in `src/lib/errors.ts` and `retryAfter` is a field of the result. **No HTTP `Retry-After` header is delivered or tested in NUT-97**, because Server Actions cannot set one. The wording "result and header" in ux-spec 4.7.3 is not a requirement of this story (ux-expert to correct, Minor, section 8.5). If a later story adds a route handler that can set the header, it gets its own AC. |
+| **QA-OQ-9** `retryAfter` only with `RATE_LIMITED` | **Not a product question, passed to the developer and architect.** Product need: no other result carries `retryAfter` (AC-18 (d)). Enforcing it by type or by convention plus a test over every result is their call; QA's AC18-18 test stands either way. |
+| QA-OQ-2 (`GLOBAL` race), QA-OQ-4 (store failure) | Architect. Product view for the record: a store failure must not turn the throttle off silently, so fail closed with the generic `INTERNAL` result is acceptable to product. The architect rules. |
+| QA-OQ-3 (HMAC input), QA-OQ-5 (User ID field when locked) | Developer Dev Record and ux-expert; no product impact. Product accepts QA's proposed handling (property tests; record the field state). |
+
+### 8.3 AC text clarifications for NUT-97 (no new IDs)
+
+- **AC-6** append: "A request counts toward a limit only if its row's `success` is not true; a successful log-in never counts and never resets or removes any row, on the account key or the IP key (consistency-report 8.1). A row exactly one window old is outside the window."
+- **AC-1** append: "The limit is exceeded when the count, including the attempt being decided, is greater than 5; the 5th failure is still verified."
+- **AC-9** append the same boundary rule: "A sign-up row exactly 3600 s old is outside the window."
+- **AC-18 (d)** append: "No HTTP `Retry-After` header is set by this story; `RATE_LIMITED` maps to 429 in `errors.ts` only."
+- Dev Context: add "Pre-throttle refusals (Zod) write no row (AC-14)."
+
+### 8.4 OQ-ARCH-15 (lockout denial of service): decided
+
+**Decision: adopt the architect's recommendation. An `IP` key that is already over its limit is refused before the account read, so a locked IP adds no further `ACCOUNT` rows. Target story: STORY-02.04 "Forgot and reset password" (NUT-118, Sprint 2 lane B). NUT-97 ships as written; no AC is added to it.**
+
+Rules for the STORY-02.04 text (the scrum-master turns them into ACs and re-sizes; ACs in that story are not under the NUT-97 cap):
+1. Login order becomes: Zod, record and count the `IP` attempt, **if the IP is over the limit refuse at once** (`RATE_LIMITED`, `retryAfter` 900, same answer and same text as today), otherwise read the account, record and count the `ACCOUNT` attempt, decide. The refused attempt still writes its `IP` row (so hammering keeps the IP locked) but writes **no** `ACCOUNT` row and makes no account read and no Argon2id call.
+2. It reveals nothing about whether an account exists, because no account has been read when the IP is refused (architecture section 8, OQ-ARCH-15 text).
+3. The shared helper applies the same order to the reset-request action, so the new flow does not start with the weakness.
+4. The NUT-97 tests that pin the old order (QA AC5-06 and the AC-4/AC-8 timing-class tests for an IP trip) are rewritten in the same story. Their change is the expected result of this decision, not a regression. The answers stay identical across keys; only the internal path of an IP trip changes.
+
+**Why STORY-02.04:** it is the story that reuses the helper and adds the "Reset my password" path next to the locked state, so the lockout and its recovery are decided together; it comes after NUT-97 in the sprint order; it is not blocked by NUT-97's 20-AC cap. A follow-up story would delay the fix and leave the reset flow exposed. **Cost note for the scrum-master:** the change is small (one early return and test updates), but 02.04 is 3 points, so re-size it (expected +1) before it is marked Ready.
+
+**Security view (updated C71, 2026-12-15).** reviewer-security's NUT-118 design review (`docs/06-reviews/NUT-118-design/security.md`, 5181c46) confirmed rules 1 to 4 with conditions, which architecture v1.0.16 (c0282d4) and D-040 apply. They replace the earlier text of this section (a residual of "5 or more IPs, reviewed before any public launch" was wrong and is withdrawn).
+
+**Rule 5: `RESET_REQUEST` counting (SEC-03, architecture section 8 "Reset-request throttle").** For the reset-request action (rule 3), the order is Zod, `IP` row recorded and counted, refuse if over (no `EMAIL` row, no read, no mail), `EMAIL` row recorded and counted, refuse if over, and only then the `app_user` read and the mail. The `EMAIL` key is the HMAC of the submitted email, trimmed and lower-cased, never an account id. Every request that passed Zod counts on each key it reaches, whether or not the email exists or the mail was sent: the count is every row of the action and key in the sliding 60-minute window, **`success` is not read** (unlike `LOGIN`, which counts `success` not true only, 8.1 rule 1). Limit 5 per key, refused when the count is greater than 5; the refusal is the identical `RATE_LIMITED` with `retryAfter` 3600 whichever key tripped, and an accepted request answers the same for a known and an unknown email. A row exactly 3600 s old is outside the window (8.2).
+
+**Residual risk (binding wording, D-040 (1), RISK-022; architecture v1.0.16):**
+- **Until NUT-118 AC-D is on `master`** (from the merge of NUT-97): every attempt writes its `ACCOUNT` row, so one IP can keep the login of **any number** of known accounts locked for as long as it keeps sending.
+- **After AC-D:** one IP can lock at most **one** account per window, but it can keep that one known account's **login (5 per 15 min) and its reset request (5 per hour, `RESET_REQUEST`) locked indefinitely**. The victim's own refused attempts extend the lock (8.1 rule 4). **k IPs or IPv6 /64 ranges lock k accounts**; one /56 or /48 makes k cheap.
+- Related, pre-existing (SEC-08): with 2 IPs, alternating attempts can show that a User ID and an email belong to one account, at the cost of locking it.
+- The effect is availability only: no read, no takeover, no existence oracle (SEC-07). A lock ends only when the window slides after the attack stops.
+- **Accepted for v1.0 only while every deployment that runs login or reset request is reachable only through Vercel Authentication** (Standard Protection, no bypass, Shareable Link or Exception; D-031; today the preview only, production has no deployment, HS-4). **HS-6** is the hard stop: before any such deployment becomes reachable without Vercel Authentication (production or custom domain, Shareable Link, Exception, scope change, protection off), reviewer-security re-reviews this residual and master re-rules. "Public launch" is not the trigger. **HS-6 does not lift with C48.**
+
+**C72 (b), open decision (owner product-owner):** whether the account+IP pair-key design (architecture section 16 `ACCOUNT_IP` option) enters v1.0 is decided **before the Sprint 3 plan is Ready**; any date effect goes to Santhosh. No decision is needed now. C72 (c): if NUT-118 is cut, AC-D becomes a 1-point enabler and is never dropped.
+
+### 8.5 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Transcribe 8.3 into NUT-97; post the DoR note; put 8.4 into STORY-02.04 (NUT-118), re-size it, and add "reviewer-security confirmation of OQ-ARCH-15 rules" to its DoR. | Major (before 02.04 Ready) |
+| solution-architect | Close OQ-ARCH-15 in section 16 with "decided: STORY-02.04, rules in consistency-report 8.4" and change "the architecture default is NUT-97 as written" to the decided order for 02.04. Rule QA-OQ-2 and QA-OQ-4. Confirm 8.1 rule 1 counts unresolved in-flight rows. | Major |
+| reviewer-security | Confirm the OQ-ARCH-15 rules (8.4) when 02.04 is refined. | Major (gate for 02.04 Ready) |
+| ux-expert | ux-spec 4.7.3 "result and header": no `Retry-After` header is delivered; reword. | Minor |
+| qa-engineer | Update QA-OQ-1, 6, 7, 8 to "answered by consistency-report 8"; Sev-2/Sev-2/Sev-3 classes as in 8.1; exact-boundary expectation = outside; keep section 9 (OQ-ARCH-15) out of NUT-97 tests, with AC5-06 flagged to flip in 02.04. | Minor |
+| master | Add the OQ-ARCH-15 residual risk and the decision to the registers. | Minor |
+
+### 8.6 NUT-149 (STORY-01.12) rulings: QA OQ-1, OQ-2 (product side), OQ-4 (product-owner, 2026-12-15)
+
+Source: `docs/07-qa/NUT-149-test-cases.md` section 11 (branch `qa/NUT-149-test-design`). Jira NUT-149 AC-4 and AC-5 are clarified in place (see "Jira edit").
+
+1. **OQ-1 (comment lines): allowed.** "Holds only the statement" (AC-1) means no other SQL: no second statement, no `SET LOCAL`, no `ALTER ROLE`. `--` comment lines are not statements. After removing `--` lines and normalising whitespace, the file must equal the expected `DO` block exactly. A short comment saying why (A-ARCH-14: owner rights, the fallback in the Dev Record) is welcome (coding-standards: comments explain why). A migration with no comments also passes; the developer's assumption is allowed, not required. LF only, final newline.
+2. **OQ-2 (guard coverage): yes, extend AC-4.** The product intent of AC-4 is "nothing in `src/`, `prisma/` or `scripts/` can change the session zone away from the database default". The guard therefore also fails on `SET LOCAL` / `SET SESSION` forms of `TIME ZONE` and `timezone`, `RESET TIME ZONE`, `RESET timezone`, and the environment forms `PGTZ` and `PGOPTIONS` (and `-c TimeZone` in an `options` value). Tests stay exempt. The migration itself contains `SET timezone`, so the guard needs an allow-list for exactly that file; whether the allow-list compares path only or also content (QA OQ-3) is a technical form left to solution-architect, with my preference for content (an edit of the allowed migration must not carry a second zone statement). A miss on a pattern outside the five named in the original AC-4 is a Sev-4 observation, not a failed AC; the listed patterns are AC-4 itself.
+3. **OQ-4 (nut-19 AC9-04): confirmed with one condition.** AC9-04 asserts `_profile` is the newest migration (`migrations.at(-1)`), which is red by construction after any later migration. Finding `_profile` by name, with the same assertions, is a necessary adaptation, not a behaviour change, and is compatible with AC-5. Condition: no assertion is dropped or loosened (QA verifies the same four assertions). Ownership: whichever of NUT-97 and NUT-149 merges second resolves the conflict, keeping the by-name form; if NUT-97 merges first its version stands and NUT-149 drops its edit. Neither PR may merge with a red AC9-04. Merge order is the orchestrator's call; no product preference.
+4. **Migration timestamp (QA OQ-6):** unique 14 digits, different from NUT-97's `20261215180000_auth_attempt`; either order deploys. No product rule beyond AC1-01.
+
+**Jira edit (NUT-149):** AC-4 gains the extra patterns and the migration allow-list; AC-5 gains "except the by-name adaptation of nut-19 AC9-04 (same assertions)". AC-1 unchanged (comments allowed per 1).
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| solution-architect | Fix the technical form of the AC-4 guard regexes and the allow-list (path plus content, QA OQ-3). | Minor |
+| developer | Implement per 1 to 4; keep AC9-04 assertions intact. | Minor |
+| qa-engineer | Mark OQ-1, OQ-2, OQ-4 answered by 8.6; verify AC9-04 not weakened. | Minor |
+
+## 8.7 NUT-116 (STORY-01.08) DoR and split (product-owner, 2026-12-15)
+
+Sources: Jira NUT-116 (full write-up), ux-spec 0.9.7 section 4.8.1 (61070e5, Jira 15274), architecture v1.0.17 section 8, sprint-02-plan "Wave 2 readiness".
+
+### 8.7.1 DoR result
+
+| DoR item | Original NUT-116 (10 ACs) | After the split and PO amendments |
+|----------|---------------------------|-----------------------------------|
+| Story form, FR/NFR and epic trace, MoSCoW | Y (NFR-13, 04, 03; EPIC-01; Must) | Y (both parts) |
+| BR-IDs | n/a (D-033 (1), D-005) | n/a |
+| 3 to 10 ACs with IDs, Given/When/Then, testable | Y at the limit (10); AC-10 bundled two unrelated checks | Y: 01.08a 6 ACs, 01.08b 5 ACs (AC-10 split into AC-10 and AC-11) |
+| Negative paths | Y (client-supplied ID, `SENTRY_*` refusals, closed gates) | Y |
+| NFRs measurable | Y (axe, 44 px, first-load JS figure) | Y |
+| Dev Context cites sections and files | Y | Y |
+| Dependencies identified and unblocked | X: NUT-97 missing (AC-1 `ErrorDetails.requestId`, AC-2 `key_type`, AC-3 four event names); the Jira links for NUT-19 and NUT-97 did not exist | Y: links created (NUT-19 and NUT-97 block NUT-116; NUT-116 and NUT-98 block 01.08b). Gates are start or merge gates owned and scheduled, as for NUT-98 after NUT-97: **NUT-97 merged before T1; #101 (C73) merged before T6 (the `@sentry/*` pin)** |
+| No blocking open question | Y: both UX questions answered (4.8.1); A-01 is non-blocking, architect confirms in the PR | Y |
+| UX link, states, accessibility | X: AC-8 lacked the UX rulings | Y: AC-8 (01.08b) now carries reload button, no request ID in the DOM, one source for strings, dark mode statement; AC-1 (01.08a) carries "request ID never shown" |
+| Sized and tasks | X: 10 ACs, 13 tasks, 5 points, no headroom | Y: 01.08a 8 tasks, 01.08b 6 tasks; scrum-master sets points and creates sub-tasks |
+| **Verdict** | not Ready | **01.08a (NUT-116): READY. 01.08b (NUT-153): READY.** Start order: 01.08a first |
+
+### 8.7.2 Split decision (pattern: dependency order, with a pre-agreed cut line)
+
+Split yes: ten ACs over thirteen tasks with no sprint headroom cannot be cut cleanly inside one story. Result:
+* **STORY-01.08a = NUT-116:** AC-1 to AC-6 (request ID, redacting logger, auth event names C53, Sentry contract C54 (b) and (c), env S6). Must for the sprint.
+* **STORY-01.08b = NUT-153** (labels `ai-delivery`, `aiid-STORY-01.08b`, `sprint-02`; searched first, none existed; parent NUT-2): AC-7 `/dev/fail`, AC-8 `global-error`, AC-9 closed pages (C36, C40), AC-10 boot-check warning (C21), AC-11 WebKit banner checks (C52). AC IDs are kept so existing references hold ("no production `APP_ENV` before C40 = AC-9").
+* **Cut line (amends sprint-02-plan cut-order item 3):** the original "AC-7 and AC-8 move to Sprint 3" stands, but AC-9, AC-10 and AC-11 stay in Sprint 2 (C36 and C40 were already "stay"; C21 and C52 are small debt). Build order inside 01.08b: AC-9, AC-10, AC-11, then AC-7, AC-8. If the midpoint (Mon 21 Dec) shows a slip, AC-7 and AC-8 become STORY-01.08c in Sprint 3, logged by the product-owner (D-021). Rank: 01.08b directly after 01.08a. Note: AC-7 needs AC-9's behaviour for the closed gate and 01.08a for Sentry, hence the order.
+* **Points:** the scrum-master sets them; the sum of the two parts should stay within the original 5. Jira sub-tasks for both stories are the scrum-master's.
+* One mechanical overlap: 01.08a puts the S6 boot check in `register()` as it stands; 01.08b (AC-10) later moves the boot check into `src/instrumentation-node.ts`.
+
+### 8.7.3 NUT-117 (STORY-02.03) assumption A-02: confirmed
+
+No diary-writing action exists in Sprint 2, so 02.03 AC-7 delivers only `requireVerifiedUser` with unit and integration tests and a documentation line. **New condition C75:** the first story that adds a diary-writing action carries an AC that it calls `requireVerifiedUser` plus the end-to-end `EMAIL_UNVERIFIED` test. NUT-117 remains Draft until the architect rules OQ-1, OQ-2 and Q30 and NUT-149, NUT-97, NUT-98 are merged; its AC-8 drops "Open my email app" (ux-spec 4.8.2).
+
+### 8.7.4 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Transition NUT-116 and NUT-153 to Ready for Dev; set points; create sub-tasks (T numbers in each description); rank NUT-153 after NUT-116; update sprint-02-plan row 5 and the cut order (8.7.2); copy C75 into the first diary-writing story | Major |
+| solution-architect | Confirm A-01 (request ID format) in the 01.08a PR; confirm if AC-9 needs a `src/proxy.ts` rewrite; OQ-1, OQ-2, Q30 for NUT-117 | Minor (A-01); Major (NUT-117 rulings) |
+| developer | #101 (C73) on `master` before 01.08a T6; NUT-97 merged before 01.08a T1 | Major (gate) |
+| master | Add C75 to the conditions register | Minor |
+
+## 8.8 NUT-115 (STORY-01.10): QA OQ-1 and the landscape ruling (product-owner, 2026-12-15)
+
+1. **AC-10 two-half reading (QA OQ-1): confirmed.** Half A at NUT-115's own head (no touch to `aria-required`, the line or R-1; R-1 tests green; no cross-asserting) is PASS or FAIL on its own. Half B (`aria-required="true"`, the line present, not live) is "pending combined run" until NUT-107/108 land. Same for the "All fields are required." check in AC-5 (AC5-04). Jira text edited minimally, IDs unchanged.
+2. **Landscape (QA OQ-2; ux-spec 0.9.8 section 4.6.1): AC-11 and AC-12 added, AC-8 gains a landscape pass criterion.** `--fs-input` is also 16 px under `(pointer: coarse) and (max-height: 500px)`; tablets and desktops stay 14 px. **Assumption A-PO-115:** this widens Santhosh's Q29 Option A by one condition, so it is an ASSUMPTION until he confirms (at the Sprint 2 review or sooner). Fallback: drop AC-11 and AC-12, landscape stays 14 px, AC-8 portrait only, zoom in landscape accepted as a known limit. Points stay 2 (one media condition, two test rows); scrum-master may re-size.
+3. NUT-107: UX found no axe conflict; R-1 stands (no AC change).
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| master | Record A-PO-115 in the decision log and conditions register (rule 6; the product-owner cannot write there) | Minor |
+| product-manager / delivery lead | Santhosh to confirm or decline the landscape condition | Minor |
+| qa-engineer | Mark OQ-1 and OQ-2 answered by 8.8; add AC-11 and AC-12 cases; landscape step becomes a pass criterion in section 8 | Minor |
+| solution-architect | None | n/a |
+
+## 8.9 NUT-117 (STORY-02.03) after architecture v1.0.18 and ux-spec 0.9.9 (product-owner, 2026-12-15)
+
+1. **ACs reworded in Jira (NUT-117):** AC-1 (no session cookie because `autoSignIn: false`; one constant `Result`; hash on both paths), AC-2 ("issuing and using a link writes no `auth_verification` row"; `storeIdentifier: "hashed"` still set; fake timers; `after()`), AC-3 (token in the URL fragment, `verifyEmailAction` without headers, "Checking your link..." state, "Go to my diary" or "Log in"), AC-6 (no "one live link": earlier links still verify the same address; no text says only the newest works), AC-7 (a real unverified sign-in replaces the fixture, EAC-1 is a live state), AC-8 (ux-spec 4.8.2 controls), new **AC-10** (unverified banner and disabled Add food on the Diary, EAC-1 live state). 10 ACs.
+2. **Q30 step: split out as STORY-02.03b (NUT-171, parent NUT-3, labels `ai-delivery`, `aiid-STORY-02.03b`, `sprint-03`; searched first, none existed).** Pattern: workflow step. Reasons: an action, a form step and their tests (login path reuse, two throttles, taken-address equality) would push 02.03 well past 5 points in the sprint's critical lane; it is not needed for the sprint goal (workaround: register again with another User ID); it can ship alone once 02.03a has merged. Until it ships, "Wrong email? Change it" is not rendered (ux-spec 4.8.2). NUT-117 blocks NUT-171 (link created). **Proposed for Sprint 3; the sprint choice goes to the C8 re-forecast on Thu 17 Dec.**
+3. **(b) purge never-verified accounts: not added to Sprint 2.** The change-email step removes the squat motive for honest users, a purge needs a retention number and an export/purge test (EAC-7), and no Sprint 2 story needs it. **Backlog candidate C76** (EPIC-02, data-rights wave): "unverified accounts are deleted after N days with their profile rows". Owner product-manager (N and the privacy page line), then a story. Not created in Jira until N is decided (no silent drop, D-021).
+4. **Re-size (scrum-master sets the points).** PO view: 02.03a stays near 5 only if the Diary banner reuses existing shell components; it gained the fragment client page, the Checking state and the banner. 02.03b is small (about 2). **Schedule risk for C8 (Thu 17 Dec):** with 02.03b in Sprint 3 the sprint total is unchanged except the banner growth (0 to 1 point); with 02.03b in Sprint 2 the sprint is over the proven 43.
+5. **DoR for NUT-117 (after UX 0.9.9):** all items Y except **UX states for AC-10**: ux-spec has only "Warning banner; Add food disabled with hint 'Confirm your email first'" (SCR-09, SCR-28); no banner copy, role, focus or resend text. **Verdict: NOT READY on that one item (owner ux-expert).** Fallback decided now: if it is not ruled by Thu 17 Dec, AC-10 splits out as STORY-02.03c and 02.03a is validated without it (EAC-1 stays guarded by AC-7). Start gates (NUT-149, NUT-97, NUT-98 merged) are scheduled as for NUT-98.
+
+## 8.10 NUT-115: landscape box height (QA R-13 / OQ-8) (product-owner, 2026-12-15)
+
+At 844 x 390 with touch, 16 px text has a 24 px line; with `py-2` the box is 42 px (44 invalid) against the 40 px width-rule height. **Decision: reduce the vertical padding under the same `(pointer: coarse) and (max-height: 500px)` condition so the box equals the width-rule height; AC-6's height clause is not relaxed.** It follows ux-spec 4.6 ("vertical padding is reduced to fit, never added") and 4.6.1 ("the 24 px text line fits in 40 px"), so no new UX ruling. AC-11 now checks box height at 844x390, 932x430 (40 px) and 667x375 (44 px); AC-12 checks heights at its three contexts. Noted under A-PO-115. The invalid-state baseline difference (QA F-2 / OQ-7) stays a pre-existing observation. Master records it with A-PO-115.
+
+## 8.11 NUT-119 and NUT-120 DoR; NUT-118 AC count (product-owner, 2026-12-15)
+
+| DoR item | NUT-119 (02.07, 5 pts) | NUT-120 (03.02, 2 pts) |
+|----------|------------------------|-------------------------|
+| Story form, trace, MoSCoW, BR | Y (NFR-14, D-010, C55, C57) | Y (PROF-03, BR-013 fixed) |
+| 3 to 10 ACs, G/W/T, negative paths, NFRs | Y (9 ACs; AC-1 refactor, AC-4 crafted request, AC-8 budget) | Y (7 ACs) |
+| Dev Context, data model | Y (no migration: columns exist) | Y |
+| Dependencies | Y: NUT-97, NUT-107, NUT-115 merged; #83 first; start gates | Y: NUT-119, NUT-107 merged |
+| No blocking open question | **X: (1) privacy policy draft text has no owner; (2) UX copy for the consent label, link, error line and `/privacy` structure missing** | **X: (1) disclaimer wording owner (health and safety content); (2) UX label, text and placement with 119's consent block missing** |
+| UX link, states, a11y | **X: no consent notice or privacy page in ux-spec** (a11y rules stated in ACs) | **X: only the field row exists** (default error line and "text above the checkbox" proposed) |
+| Sized, tasks | Y | Y |
+| **Verdict** | **NOT READY** (2 items) | **NOT READY** (2 items) |
+
+Owners and dates: product-manager decides who drafts the privacy text and the disclaimer wording (D-010 says the team drafts; the developer must not invent legal text); ux-expert supplies copy and layout for both in one pass (they share the register form: one block or two). Needed by **Thu 17 Dec** so lane B (01.08, then 02.07) is not blocked. Dependent ACs to mark pending copy: NUT-119 AC-3, AC-6, AC-7; NUT-120 AC-1, AC-2, AC-6. AC-1, AC-2 (C55), AC-4, AC-5, AC-8, AC-9 of NUT-119 and AC-3, AC-4, AC-5, AC-7 of NUT-120 can proceed.
+
+**NUT-118 (02.04): 12 ACs (A to L) against the DoR limit of 10. Decision: no split now; merge to 9 ACs.** Merge AC-A, AC-B, AC-C into one AC "entry points" (link on the log-in form, locked-state button, both open `/forgot-password`; keyboard, 44/40 px, focus unchanged) and fold AC-J (`outputFileTracingIncludes` and the `.nft.json` test) into AC-G (set a new password). AC-D (cases a to d), AC-E, AC-F, AC-H, AC-I, AC-K, AC-L stay. Reason for not splitting: AC-D rule 3 and cases (d) are shared with the reset action, and at 4 points one story is cheaper than two. **Pre-agreed cut line (no silent drop, D-021):** if 02.04 is cut at the midpoint, the login half of AC-D (cases a to c, `auth.throttle.ip_fallback` for `LOGIN`, the rewritten NUT-97 tests) is carved out as STORY-02.04a and stays in Sprint 2 because it needs only NUT-97, closing the "one IP locks any number of accounts" window; the reset flow becomes 02.04b in Sprint 3. DoR validation waits for: architect (reset link shape and `revokeSessionsOnPasswordReset` in 1.7.30), ux-expert (SCR-05 copy, the C29 toast conflict), my re-acceptance of the corrected residual in 8.4 (done at DoR), C56 (confirmed by scope in AC-L). Jira description fold of comment 15294 happens at that DoR.
+
+### 8.11.1 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| ux-expert | Unverified banner copy, role, focus, resend text and disabled Add food hint (NUT-117 AC-10); consent and disclaimer copy and layout (NUT-119, NUT-120); SCR-05 copy and the toast conflict (NUT-118) | Major (blocks three Ready checks) |
+| product-manager | Owner and text of the privacy draft and the disclaimer wording; retention N for C76 | Major (blocks NUT-119 and NUT-120 Ready) |
+| scrum-master | Re-size NUT-117 and NUT-171, sub-tasks, plan rows, cut line for 02.04a; fix links NUT-171 | Minor |
+| master | Add C76, A-PO-115 height note and the 02.04a cut line to the registers; C8 inputs: schedule risk in 8.9 point 4 | Minor |
+
+## 8.12 Re-validation after ux-spec 0.9.10 and PRD v0.10 (product-owner, 2026-12-15)
+
+Inputs: ux-spec 0.9.10 (f1df40f) sections 4.9.1 to 4.9.3; PRD v0.10 section 12.1 (31de5ae: Santhosh owns legal and health wording; placeholders merge for the preview only, new G8 condition). Both items that failed in 8.9 and 8.11 are closed.
+
+| DoR item | NUT-117 (02.03a) | NUT-119 (02.07, 5 pts) | NUT-120 (03.02, 2 pts) |
+|----------|------------------|------------------------|-------------------------|
+| No blocking open question | Y (banner copy ruled) | Y (owner named, PRD 12.1) | Y |
+| UX link, states, a11y | Y (4.9.1; AC-10 now quotes copy, role, blocked controls) | Y (4.9.2, 4.9.3, SCR-32) | Y (4.9.2) |
+| All other items | Y (unchanged from 8.9) | Y | Y |
+| **Verdict** | **READY** | **READY** | **READY** |
+
+Changes made to the stories: NUT-117 AC-10 rewritten to the ruled copy; NUT-119 ACs 3, 6, 7 and a new AC-9 (placeholder guard: one `en.json` group, a unit test listing PLACEHOLDER strings, so the G8 review sees them); NUT-120 ACs 1, 2, 8 likewise (two separate checkboxes, own errors, placeholder group). NUT-119 now has 10 ACs (the DoR limit).
+
+**NUT-118:** the architect ruled in v1.0.19 (5a211d0: fragment, `after()`, `revokeSessionsOnPasswordReset` true), but the description in Jira is still the one-line entry (not yet folded). DoR is deferred until the scrum-master folds it (9 merged ACs per 8.11) and SCR-05 per ux-spec 4.9.4 is cited.
+
+**Follow-up C77 (backlog candidate, Should):** no "Change my email" in the unverified banner (ux-spec 4.9.1 gap); a person who mistyped and reloaded cannot fix it. Proposed home: NUT-171 or a Settings item. Raised on NUT-171.
+
+Start-gate reminder: legal wording is a G8 and production blocker (PRD 12.1), not a Sprint 2 blocker.
+
+## 8.13 NUT-118 (02.04) DoR after architecture v1.0.19 and ux-spec 0.9.10 (product-owner, 2026-12-15)
+
+**Residual re-accepted.** The corrected OQ-ARCH-15 residual in 8.4 (D-040 (1), RISK-022) is accepted by the PO: one IP keeps one known account's login and reset locked indefinitely; k IPs lock k accounts; accepted only behind Vercel Authentication, with the HS-6 re-review trigger. The pair-key option (C72) is not needed for this story.
+
+**AC-G aligned with ux-spec 4.9.4:** in-place "Your password is changed" page with a Log in link; no toast, no redirect, no session. The earlier "lands on Log in with a line" wording is withdrawn. Architecture v1.0.19 rule 3 says "the person lands on Log in (AC-G)"; read it as "reaches Log in from the success page" (architect to tidy the wording; Minor).
+
+**AC fold:** 9 ACs, lettering kept for QA (AC-A holds old A, B, C; AC-G holds old AC-J; no AC-B, C, J). Description in Jira is now the full PO text; comment 15294 is superseded.
+
+| DoR item | Result |
+|----------|--------|
+| Form, trace, MoSCoW | Y |
+| 3 to 10 ACs, G/W/T, negatives, NFRs | Y (9) |
+| Dev Context, data model | Y (no migration; v1.0.19 quoted) |
+| Dependencies and start gates | Y (NUT-97, NUT-117 merged; NUT-98) |
+| C56 | Y (AC-L, by scope) |
+| Security design review | Y (5181c46, D-040: no second pass) |
+| Sized, tasks | Y (4 points; 5 if NUT-117's hook is not reusable) |
+| **UX copy and states** | **X: SCR-05 step 1 to 3 strings are not written** (step 2 neutral confirmation, `RATE_LIMITED` text, step 3 labels, hints, strength text). Owner ux-expert, by Thu 17 Dec. |
+| **Verdict** | **NOT READY (one item)** |
+
+If the strings are ruled the story is READY with no further PO work. Fallback if not by Thu 17 Dec: the story is first in the cut order anyway; the 02.04a carve-out (login half of AC-D) needs no SCR-05 copy and stays in Sprint 2.
+
+## 8.14 NUT-118 (02.04) re-validation: READY (product-owner, 2026-12-15)
+
+ux-spec 0.9.11 section 4.9.4 (c325a9c) supplies the SCR-05 step 1 to 3 strings, states and testable list. The only failing item of 8.13 is closed: **NUT-118 is READY** (all other items passed in 8.13). Decision recorded: the reset password schema sets the same maximum as Register (`PASSWORD_MAX_LENGTH` 128), so "Use 128 characters or fewer." applies; the success text gains "For your safety, we have signed you out on every device." (matches AC-I). The amendments are in Jira comment on NUT-118 and read with the description (AC-G, AC-E, AC-H).
+
+## 8.15 NUT-116 AC-3 aligned to the architecture 9.3 auth-event catalogue (product-owner, 2026-12-15)
+
+Architecture v1.0.22 (a453a55) adds section 9.3 "Auth log events" (13 events). AC-3 now says the constant set equals that catalogue exactly, including the two new members `auth.throttle.fault` (fields `{ key_type }` or `{}`, never the caught error) and `auth.throttle.ip_fallback` (constant only; NUT-118 builds the emission). The source-scan test also fails when a catalogue name is missing or the set holds an unlisted name; a new auth event goes into 9.3 first. Only `login.failed` and `logout.failed` are renamed; `register.failed` keeps its catalogue name. No size change (3 points: one more constant and a stricter scan); T3 and the testing notes updated. DoR re-confirmed: **NUT-116 stays READY / Ready For Dev.** Minor for the architect: `register.failed` is the one catalogue name without an `auth.` prefix; no change asked.
+
+## 8.16 NUT-211 (C82) DoR and Sprint 2 capacity (product-owner, 2026-12-16)
+
+### 8.16.1 DoR result: READY (after two AC corrections)
+
+NUT-211 (Sentry tripwire v1.0.21 rules, test-only, 3 points, blocks NUT-116 T6) passes every DoR item. Two defects in the scrum-master's draft were fixed on the issue:
+
+| Item | Result | Note |
+|------|--------|------|
+| Story form, FR/NFR + epic trace, MoSCoW | Pass | NFR-04, architecture 8 S6/T4, C54 (c), D-046 (2); Must (hard stop); parent NUT-2 (EPIC-01) |
+| BR-IDs | Pass | None apply (enabler); the issue now says so |
+| 3 to 10 ACs, IDs, Given/When/Then | Pass after fix | The draft had 11 ACs. Old AC-9 (split) and AC-10 (scope) merged into AC-9 (a to d); old AC-11 is now AC-10. Trace to architecture v1.0.21 checked line by line against 8 T4 (guard shapes, getEnv statement, binding, instrumentation-node) and section 16 v1.0.21 (must-fail list R3d to R3g, `if (false)`, comma guard, `!== "edge"`) |
+| Negative paths, NFR | Pass | AC-2, AC-5, AC-7 are must-fail; fail-closed messages in AC-10; mutation check in Dev Context |
+| Dev Context, contract changes, dependencies | Pass after fix | Files re-verified on `master` 3def068; no API or data change; blocked by nothing (architecture 1.0.21 on `master`, #118) |
+| UX | n/a | Test-only, no screen |
+| Sizing, tasks | Pass | 3 points, T1 to T9 mapped to ACs (T7, T8, T9 re-pointed to the new AC-9 and AC-10) |
+
+**Defect 1 (wrong file).** The draft said `c73-boot.test.ts` has 465 lines. On `master` it has 186. The 465-line file is `tests/config/sentry-contract-init.test.ts` (standards-r2 STD-C73-13); the two describes to move start at lines 287 and 395. AC-9, the Files list and T7 now name it, so the developer does not split a file that is already under the limit.
+
+**Defect 2 (untestable "the four tests").** AC-8 did not name the four `c73-boot` node-module tests. It now names them: "accepts src/instrumentation-node.ts as the one boot module (NUT-116 AC-10 layout)" and the three "fails %s in src/instrumentation-node.ts" cases (QA report `NUT-19-c73-test-report.md` line 127). The "two boot modules" test must keep passing with a stated reason.
+
+**Issue for scrum-master:** NUT-211 is in Sprint 71 and Ready For Dev; no change needed beyond the plan edits in 8.16.2. **Issue for solution-architect:** none; v1.0.21 text is consistent with the ACs.
+
+### 8.16.2 Capacity recommendation: accept the overrun, no pre-emptive cut
+
+Facts: the plan is 43 points, 12 items (the 42 in the C68 note is the ten stories; plus the C41 enabler STORY-01.12 at 1 point = 43). NUT-211 makes it **46 points, 13 items**, 7 % over the 43 that S1 delivered with 4 days lost. If C8 (Thu 17 Dec) pulls NUT-171 (2 points) in, it is 48.
+
+**Recommendation (decision for the product-owner, logged here, D-021):**
+1. **Accept the +3 for now; do not move NUT-153 AC-7 and AC-8 today.** Reasons: (a) NUT-211 is a hard stop (C54 (c), G8) and not cuttable, so it enters the "Not cuttable" list; (b) it is test-only, has no dependency and runs in the free slot B while NUT-116 does T1 to T5, so it adds parallel work, not a new critical-path link (critical path stays 02.03 -> 02.04, about 25 points); (c) cutting AC-7 and AC-8 recovers about 1 point, not 3 (NUT-153 is 2 points and AC-9 to AC-11 stay), so it would not offset the addition and would defer the `/dev/fail` and `global-error` surfaces for no net capacity; (d) the cut order already holds the buffer, and its first item is bigger.
+2. **Keep the cut order, with a trigger.** At the midpoint check (Mon 21 Dec), if NUT-211 is not merged or the forecast is below 46 points, cut in the written order: STORY-02.04 / NUT-118 (4 points, which alone covers the +3) first, then STORY-03.02, then NUT-153 AC-7 and AC-8 as STORY-01.08c. Do not skip item 1 to protect NUT-118: the 02.03 -> 02.04 chain is the likeliest slip already.
+3. **Sequencing:** C82 starts in the next free developer slot and must be merged before NUT-116 T6; if slot B is blocked past Fri 18 Dec, NUT-116 T6 moves behind NUT-153 AC-9 to AC-11 (no stall).
+4. **Effect on the dates (estimate, not a commitment):** about 0.6 day by points (3 of 4.8 per effective day) to 1 day by items; the proven-rate outer limit moves from Sat 26 Dec to about Sun 27 Dec. The Jira sprint ends 23 Dec 12:30; the plan's own caveat (target Wed 23 Dec, outer limit after it) stands.
+
+**For scrum-master (plan edits, not made here):** `sprint-02-plan.md` header and totals 43 -> 46 and 12 -> 13 items; add NUT-211 to slot B order before NUT-116 T6; add NUT-211 to "Not cuttable"; fix the risk-table line "42 points ... (43 with 01.12)" to read 43 + 3.
+
+## 8.17 NUT-214 (C83) DoR, NUT-215 refinement and Sprint 2 capacity at 48 points (product-owner, 2026-12-16)
+
+### 8.17.1 NUT-214 (C83, test-only, 2 points): READY, with one explicit dependency
+
+Passes every DoR item. Wording fixes made on the issue: AC-1 now states the `const` pass case; AC-2 names file and line in the failure, one must-fail case per declaration kind, and carries the v1.0.23 dependency inside the AC; AC-3 names the test files in scope and requires the count of must-fail cases to equal the count that assert a reason (the reason set GUARD, MISSING, UNBOUND is for the developer to re-verify); AC-4 adds the 400-line limit and a per-rule mutation record. BR-IDs "none" and the 2-point estimate (confirmed) are now stated. Trace NFR-04, architecture 8 T4, C54 (c), D-047; no UX (test-only).
+
+**Dependency (not a DoR failure, D-047 (1)):** AC-2 needs architecture v1.0.23 section 8 T4 (the `process` binding rule) on `master`. Checked today: `master` and the ledger both show 1.0.22, so v1.0.23 is not in yet. T1 and T3 can start without it; the PR must not merge until it is on `master`. Owner: solution-architect. Fallback already in the plan: if it is not on `master` by Fri 18 Dec, NUT-116 T6 moves behind NUT-153 AC-9 to AC-11.
+
+### 8.17.2 NUT-215 (Q29 ellipsis follow-up, 1 point): refined, NOT Ready
+
+ACs reworded from ux-spec 4.6.2 as AC-1 to AC-4 (= Q29-AC-13, 14, excluded controls, 15). Changes: AC-2 says how it is verified (class plus the utility's CSS declaration in a unit test, because jsdom does not compute Tailwind, plus one Playwright computed-style check); new AC-3 covers the negative paths (Textarea, labels, helper and error text, `type=date`, focused field); AC-4 adds a 200-character value test and axe (NFR-05). Trace NFR-05, NFR-06, NFR-10; MoSCoW Should; screens SCR-02, 04, 05. It is not Ready because NUT-115 (In Review) must be merged first so the `field-text` utility is on `master`. **Recommended sprint: Sprint 3, first week.** It stays outside the 48 points.
+
+### 8.17.3 Capacity: accept 48 points, 14 items; no cut today
+
+Facts: 43 (S1 delivered 43 with 4 days lost) + NUT-211 (3, already merged, #120) + NUT-214 (2) = 48 points, 14 items, 12 % over the S1 rate. If C8 (Thu 17 Dec) also pulls in NUT-171 (2 points), the total would be 50 (the 48 in 8.16.2 counted that case, not C83).
+
+Ruling (D-021, logged here): **accept 48, name no cut now.** Reasons: (a) NUT-214 is a hard stop (C54 (c), C83) and joins the "Not cuttable" list; (b) it is test-only, has no dependency except the architect's text, and runs in slot B before NUT-116 T6, so it adds parallel work and not a critical-path link (critical path stays 02.03 -> 02.04, about 25 points); (c) NUT-211 (3 of the 5 added points) is already merged, so the added work still to do is 2 points; (d) the written cut order still holds a larger buffer than the addition.
+
+**Cut order stays as in 8.16.2** and is triggered at the Mon 21 Dec midpoint check if NUT-214 is not merged, the forecast is below 48, or NUT-171 is pulled in: (1) STORY-02.04 / NUT-118 (4 points, alone covers +2 or +4), (2) STORY-03.02, (3) NUT-153 AC-7 and AC-8 as STORY-01.08c. Never cut NUT-214, NUT-116 or NUT-153 AC-9 to AC-11. Date effect: about 0.4 day (2 of 4.8 points per effective day); the target Wed 23 Dec and the outer limit near Sun 27 Dec stand as estimates, not commitments. The Jira sprint ends 23 Dec 12:30.
+
+**Issues for other roles:** solution-architect: land architecture v1.0.23 section 8 T4 on `master` by Fri 18 Dec (blocks NUT-214 merge). scrum-master: set NUT-214 Ready; add NUT-214 to "Not cuttable" and the NUT-215 Sprint 3 note in `sprint-02-plan.md`.
+
+## 8.18 Sprint 2 close-out rulings: sizing, goal, overflow, review package (product-owner, 2026-12-22)
+
+Answers items 6 and 7 of `sprint-02-reforecast.md` (72eb099; Jira NUT-1 15652). Docs and Jira only. No scope, date or quality-bar change; the date effect goes to master and the product-manager.
+
+### 8.18.1 Sizing of the two new stories (points set in Jira, field "Story point estimate")
+
+Basis: delivered rate about 4 points per story (S1 43 / 9, S2 19 / 7 = 62 / 16); reference stories NUT-118 = 4 (reset flow), NUT-116 = 3, NUT-153 = 2. The scrum-master and team may re-size at Sprint 3 planning; these are the PO's figures for the re-forecast.
+
+| Story | Points | In stories | Reason | Difference to SM assumption |
+|-------|--------|-----------|--------|------------------------------|
+| NUT-219 STORY-02.13 login lockout redesign | **5** | 1.25 | 10 ACs; changes the login keying and the visible-versus-silent decision in `throttle.ts`; one additive enum migration; NUT-97 tests rewritten on purpose (never loosened); decoy-row equal-work path; reset clear (AC-7) touches NUT-118; three-engine e2e plus axe; ux-spec 4.7.2 correction. Smaller than NUT-97 (8) because the table and UI exist | +0.25 (assumed 1.0) |
+| NUT-220 STORY-01.08c log fields | **3** | 0.75 | AC-3 asks for one completion line per request, which needs a real producer and the architect has not named it (open question on the issue); first user-linked value in a log, so a full security review; the NUT-19 redaction pin changes. If the architect names the NUT-153 error boundary only, AC-3 must be reworded and the story may drop to 2 | +0.25 (assumed 0.5) |
+
+Effect on the re-forecast: new load 2.25 becomes about 2.75 stories; remaining after S2 about **73.25 stories (72.25 if NUT-98 closes on 23 Dec)**. At 1.0 per calendar day from Thu 24 Dec that is about Sat 6 to Sun 7 Mar, roughly half a day later than the re-forecast's Sat 6 Mar; buffer to Mon 8 Mar about 1.5 to 2.5 days. RISK-001 is already triggered (re-forecast section 5, item 1); this adds no new trigger. Reading and any message to Santhosh: master. S3 placement of NUT-220 (Low): product-manager (re-forecast item 5); the PO agrees it can wait beside its producer.
+
+### 8.18.2 Sprint 2 goal as reviewed (reworded)
+
+The goal committed in `sprint-02-plan.md` stays as written. For the review the PO reports it as **partly met (the throttle clause only)** and states the goal in plain language as:
+
+> **Sprint 2 as reviewed:** Make sign-in and sign-up safe and the test mail harmless before testers arrive. Log-in and sign-up now stop repeated guessing (NUT-97). The preview sends mail to test addresses only (NUT-98; pending one final check if the open defect is not closed by 23 Dec 18:00). Forms follow one required-field rule and use readable text on phones (NUT-107, 108, 115), and the build checks are faster and stricter (NUT-114, 149, 211, 214). **Registering with consent, email verification, password reset and the health disclaimer were not reached;** they lead Sprint 3.
+
+Each claim maps to a Done story; nothing is claimed for NUT-98 beyond what QA has recorded on the day.
+
+### 8.18.3 Overflow beyond the logged cut order: ratified (D-021 record)
+
+The logged cut order (sprint-02-plan, "Cut order") was: 1 NUT-118, 2 NUT-120, 3 NUT-153 AC-7 and AC-8 only. What actually carries or is open differs, so each item is ruled here:
+
+| Item | Cut order said | Ruling | Reason |
+|------|----------------|--------|--------|
+| NUT-118, NUT-120 | cut 1 and 2 | **Ratified as logged** | As planned |
+| NUT-117, NUT-119 | not on the list | **Ratified as overflow** | Both are goal stories. Capacity lost to the two pauses (about 8 days, RISK-023) and the serial NUT-98, NUT-116 gate chain removed the room. NUT-117 also needs NUT-98 and NUT-97 on `master`. No value is cut; both lead Sprint 3 |
+| NUT-153 (whole story) | AC-9 to AC-11 stay in S2 | **Ratified as overflow; the AC-7 / AC-8 split is no longer needed** | Jira shows it blocked by NUT-116 and NUT-98, so it could not start. It stays one story, with AC-9 to AC-11 built first. The hard stop (no `production` `APP_ENV` before AC-9 is on `master`) is unchanged and holds, because no production deployment exists |
+| NUT-116 | stays in S2 | **Ratified as carry, an exception** | Built, reviewed and CONDITIONAL GO (D-064); only the P3 second merge is open, not rework. Its points are not credited to S2 |
+| NUT-98 | not cuttable | **Not carried; stays a Sprint 2 story** | Merged, not Done until the AC6-06 defect is closed and master is green (D-023 (1), M4, M5). If QA closes it after 23 Dec 18:00 it is reported as built and awaiting its final check; it does not move into Sprint 3 points |
+
+Rules: this is a re-order inside v1.0, not a cut to v1.1; any cut to v1.1 still needs Santhosh (D-021). Sprint 3 starts with changes and defects (AC6-06 fix and NUT-98 close, NUT-116 second merge), then the carried stories, as in re-forecast section 3. The "Not cuttable" list stands.
+
+### 8.18.4 S2 review package (NUT-148): decision and prerequisites
+
+**Decision.** Send the package **with what is Done**, the goal stated as partly met and the overflow listed plainly. Do not hold it for the Sprint 3 overflow: the customer review is non-blocking (D-003), holding would delay the first customer view of the log-in lock and the preview mail by a sprint, and the customer steers better with an honest partial increment. **The date is not a commitment.** D-063 (3) and D-064 (3) make #94 and C101 conditions that rank above the 23 Dec date; the PO does not waive them. Target: **Wed 23 Dec evening if everything below is met by 16:00; otherwise Thu 24 Dec.** A one-day slip does not stop Sprint 3, which starts Thu 24 Dec regardless (D-003).
+
+**Prerequisites before the package is written** (the PO writes it only after a dated go from the orchestrator):
+
+| # | Prerequisite | Source | Owner | Earliest |
+|---|--------------|--------|-------|----------|
+| 1 | Docs PR **#94** marked ready, checks green, squash-merged (docs-only; carries STD-01, SEC-I2 wording). It does not wait for NUT-116 (T10, D-065 (3)). The ledger continues on a successor branch | D-063 (3), D-064, D-065 | orchestrator | Wed 23 Dec, morning, after this commit |
+| 2 | AC6-06 Bug filed, fix merged, `master` push run green in all jobs, master rules, QA moves **NUT-98 to Done** | D-023 (1), M4, M5 | developer, QA, master | Wed 23 Dec about midday if the fix lands first |
+| 3 | **C101 / DEF-043** (NUT-224, #147): WebKit race in NUT-17 AC2-07 and NUT-14 AC3-12 fixed and on `master`. It changes e2e specs, so D-022 (1) needs one locked three-engine run (about 1.5 to 2 h of the single lock) and CI. It cannot merge until prerequisite 2 is green (no merges to a red master). Recommend it takes the lock before the NUT-116 P3 overlap run | D-064 (3) | developer, QA | Wed 23 Dec afternoon at best; Thu 24 Dec likely |
+| 4 | QA full regression on the integrated increment and a recorded preview commit SHA (C69); QA evidence for Part B | delivery method, C69 | QA, orchestrator | After 2 and 3 |
+| 5 | C86: exploratory charters EXP-1..6 recorded in the NUT-115 test report | D-052 (5) | QA | Before the package |
+| 6 | The scrum-master's 18:00 addendum with the final S2 numbers | re-forecast section 1 | scrum-master | Wed 23 Dec 18:00 |
+
+**With the package (owner actions, not blockers to writing it):** NUT-148 (T5) iPhone check and the C69 Android step, run by Santhosh on the preview, steps written by the PO from NUT-115 AC-8 and the result recorded in the CR record (C62 closes only on pass); C23 hosted checks H-02..H-08 (about 10 minutes, Santhosh; due with this package at the latest); owner-checklist lines C47 re-confirmation, "no READY Production deployment", C59, and the HS-6 line (C70 (c)); the reworded refusal row. The orchestrator publishes the preview link; agents never deploy.
+
+**Timeline.** Tue 22 Dec: this ruling; ledger commit. Wed 23 Dec morning: #94 merges; AC6-06 fix in flight. About midday: fix merged, master green, NUT-98 closed. Afternoon: C101 locked run and merge. 16:00: go or no-go for an evening send, decided by the orchestrator with master. 18:00: SM addendum. Evening, if go: PO writes the package, QA attaches evidence, orchestrator posts the CR request and stops at the CR gate. If no-go: same steps Thu 24 Dec. If C101 is still open at 16:00 Thu 24 Dec, master decides between a further day and sending with DEF-043 listed under "Known issues"; that is master's call, not the PO's.
+
+**Issues for other roles.** master: record the sizing effect and the package conditions (RISK-001 reading). orchestrator: merge #94; Jira sprint 71 carry-over labels; lock order C101 before NUT-116 P3. product-manager: S3 to S9 re-dating with 2.75 new stories. scrum-master: record NUT-219 = 5 and NUT-220 = 3 in the S3 plan.
+
+## 8.19 Sprint 3 wave: DoR, S10 order, STORY-13.03, NUT-98 reporting (product-owner, 2026-12-22)
+
+Answers the scrum-master hand-off on Jira NUT-1 comment 15666 (`sprint-03-plan.md`, `sprint-10-split.md`, f285cd1) for C107 under D-066 (6) and D-068. Inputs read: `definition-of-ready.md`; Jira state of the 12 items and sprint 72 on 2026-12-22; 8.7 to 8.18 of this report; `epics/EPIC-13-release-readiness.md`; `pending-story-notes.md` (C41 additions). Docs and Jira comments only. No scope, date or quality-bar change.
+
+### 8.19.1 DoR per item
+
+Columns follow the DoR sections: B business clarity, A acceptance criteria, T technical clarity, U UX clarity, S sizing and tasks. Y = pass, X = fail, n/a = not applicable. "Unblocked" means the dependency is scheduled inside the sprint order and is not a DoR failure (D-047 (1)).
+
+| Item | B | A | T | U | S | Verdict | Basis |
+|------|---|---|---|---|---|---------|-------|
+| NUT-116 STORY-01.08a (3) | Y | Y | Y | n/a | Y* | **READY** (built, In Review, second merge open) | 8.7, 8.15; D-064 |
+| NUT-153 STORY-01.08b (2) | Y | Y | Y | n/a | Y* | **READY** (Ready For Dev) | 8.7; after NUT-116, AC-9 to AC-11 first |
+| NUT-117 STORY-02.03a (5) | Y | Y (10) | Y | Y | Y* | **READY** | 8.9, 8.12; needs NUT-98 closed and NUT-97 on `master` |
+| NUT-118 STORY-02.04 (4) | Y | Y (9) | Y | Y | Y* | **READY** | 8.13, 8.14; after NUT-117 |
+| NUT-119 STORY-02.07 (5) | Y | Y (10) | Y | Y | Y* | **READY** | 8.11, 8.12; legal wording is a G8 condition (PRD 12.1), not an S3 blocker |
+| NUT-120 STORY-03.02 (2) | Y | Y (7) | Y | Y | Y* | **READY** | 8.11, 8.12; first S3 slip (cut order) |
+| NUT-215 Q29 ellipsis (1) | Y | Y (4) | Y | Y | Y | **READY** (new) | The one open item of 8.17.2 is closed: NUT-115 is Done and `field-text` is on `master` (79e1209). T1 to T5 are in the description |
+| **NUT-171 STORY-02.03b (2)** | Y | Y (6) | Y | Y | **X** | **NOT READY (1 item)** | No points in Jira, no sub-tasks (T1 to T4 only listed in text); status is still Draft. Everything else passes (UX 4.8.3 exists; Q30 closed). Owner: scrum-master. Becomes READY when points (plan: 2) and sub-tasks exist |
+| **NUT-219 STORY-02.13 (5)** | Y | Y (10) | Y | Y | **X** | **NOT READY (1 item)** | Points are set (5, 8.18.1) but the description has no Tasks or sub-tasks. Dependency NUT-118 on `master` is scheduled (see 8.19.2 order fix). AC-9 is a documentation correction by ux-expert (ux-spec 4.7.2 line 343 still says "the lock is per account"): it must land before the story gate. Owner: scrum-master (tasks), ux-expert (AC-9). Becomes READY when tasks exist |
+| NUT-98 STORY-02.11 (8, S2) | n/a | n/a | n/a | n/a | n/a | not a DoR subject | Merged (#138, 66fddf9); open only for DEF-044. See 8.19.4 |
+| NUT-225 DEF-044, NUT-224 DEF-043 | n/a | n/a | n/a | n/a | n/a | defects | Have repro and expected or actual; fix terms are D-067 (2). No story DoR. NUT-224 carries Sev-4 with priority High: scrum-master to align (Minor) |
+
+\* Y for sizing in the plan and in 8.7 to 8.17, but the Jira "Story point estimate" field is empty on NUT-98, 116, 117, 118, 119, 120, 153 and 171 (set only on NUT-215 and NUT-219). Minor: the DoR is met by the sizes in `sprint-03-plan.md` (3, 2, 5, 4, 5, 2, 2), but the Jira sprint 72 report will show no points. Owner: scrum-master.
+
+**Result: 7 of 9 stories READY; NUT-171 and NUT-219 each fail one item, both in the scrum-master's lane.** Only READY stories may be moved to Ready For Dev. Neither failure affects the first week: neither starts before NUT-117 and NUT-118 merge.
+
+### 8.19.2 Findings on the S3 plan
+
+| ID | Severity | Finding | Owner |
+|----|----------|---------|-------|
+| S3-1 | **Major** | Order table puts NUT-219 (row 9) before NUT-118 (row 10). NUT-219 depends on NUT-118 on `master` (AC-D `IP` short-circuit; reset action for AC-7). The critical-path line says "98 -> 117 -> 118". Fix: execute 117 -> 118 -> 219, and make row 9 and 10 read that way; row 9's note "after or with it" becomes "after" | scrum-master |
+| S3-2 | Minor | The plan's rows sum to 8.75 stories (0.5 + 0.25 + 1 + 0.5 + 0.5 + 1.25 + 1.25 + 1.25 + 1 + 0.5 + 0.5 + 0.25), not the 9.5 stated as "fixed" in the capacity line. Either 0.75 is unexplained slack (then the Diary room is 1.25, not 0.5) or a row is under-sized. State which | scrum-master |
+| S3-3 | Minor | S3 holds 10 stories (116, 153, 117, 119, 219, 118, 120, 171, 215 and STORY-13.03) which is the `STORIES_PER_SPRINT` cap. The Diary start must be a partial story and may not be pulled into sprint 72 as an eleventh | scrum-master |
+| S3-4 | Minor | STORY-13.03 is missing from Jira sprint 72 (no issue). See 8.19.3 | scrum-master |
+
+Sequencing otherwise holds: green `master` and NUT-225 first; NUT-116 then NUT-153; 117 -> 171; 119 and 120 in parallel after NUT-97 and NUT-116 (both on or near `master`). Slip order in the plan (Diary, 215, 171, 120, then master) is accepted; it is a re-order inside v1.0, not a cut (D-021).
+
+### 8.19.3 STORY-13.03 (backup job): ruling and request
+
+- **Jira search:** label `aiid-STORY-13.03`, summary `13.03` and `backup` in project NUT: **no issue exists** (searched 2026-12-22 with the scrum-master's result).
+- **Epic and ACs exist:** `docs/05-backlog/epics/EPIC-13-release-readiness.md` (v1.1; candidate row 3 and "STORY-13.03 acceptance criteria", AC-1 to AC-6, from architecture section 9.7) and the C41 additions in `pending-story-notes.md` (from 7.3, D-039 (4)).
+- **PO validation of the content:** 6 ACs plus the two C41 ACs = **8 ACs** (within 3 to 10), Given/When/Then, negatives AC-2 and AC-4, security AC-6, NFR-08 and NFR-17 traced. Trace: no FR; enabler, EPIC-13; MoSCoW Must for G8 (NFR-08); no BR. UX n/a (no screen). Dev Context: architecture 9.2, 9.3, 9.7. Dependencies: S1 enablers are Done (CI, Prisma, Docker Compose, synthetic seed); AC-3 and AC-5 can be proven against Neon only after H6a (Wed 6 Jan), so the gate rests on the self-test and Compose runs, as architecture 9.7 states; no agent holds Neon credentials (D-002). **Content verdict: READY once the four items below exist; they are the scrum-master's.**
+- **Request to the scrum-master (owner of story creation):**
+  1. Create the Jira Story under the EPIC-13 Epic (create the Epic first if `aiid-EPIC-13` does not exist; search `aiid-EPIC-13` first). Summary: `STORY-13.03 Daily encrypted backup job and restore tooling (enabler)`. Labels `ai-delivery`, `aiid-STORY-13.03`, `enabler`, `sprint-03`, `agent-scrum-master`. Put it in sprint 72. Link "relates to" NUT-1.
+  2. Description from the template: Story line (suggested: "As the operator of Nutrelia, I want an encrypted backup of the database taken every day and a one-command restore drill, so that I can recover from data loss within RPO 24 h and RTO 8 h"); ACs AC-1 to AC-6 copied from the epic; **AC-7** `restore.sh` sets the database time zone to UTC (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture 5.3) before `pg_restore`; **AC-8 (negative)** `verify.sh` fails unless `SHOW TIME ZONE` is `UTC` (C41); Dev Context (architecture 9.2, 9.3, 9.7; files `.github/workflows/backup.yml`, `ops/backup/{backup,restore,verify,restore-drill}.sh`; no app code); testing notes (self-test on synthetic data, throwaway `age` key, Docker Compose); dependencies and the H6a note above.
+  3. Points: PO figure **2** (0.5 story at about 4 points a story); sub-tasks one per script and one for the workflow with AC IDs in the summary.
+  4. Then post the DoR request to me; I confirm the same day. Status to Ready For Dev must be set **by Sat 2 Jan** (the plan's check) and the story must hold the first developer slot on **Fri 1 Jan**. Without the issue today, the Fri 1 Jan start has no ticket for a branch (`feat/<KEY>-<slug>`) or PR title; creating it needs no date change.
+- **Anchors unchanged:** Fri 1 Jan first slot, on `master` by Tue 5 Jan, H6a Wed 6 Jan (D-068 (2)(c), (3)(e)). A red `master` on 1 Jan puts the fix first, then this story.
+
+### 8.19.4 NUT-98: how to report Sprint 2
+
+Ruling 8.18.3 stands: NUT-98 is a Sprint 2 story (8 points, built and merged, #138) even though Jira sprint 72 holds it so it is not lost. Reporting rules:
+
+1. **Sprint 2 as of the 23 Dec 18:00 addendum:** count what is Done on that clock. If NUT-98 is not Done then, report "7 stories, 19 points Done; NUT-98 (8 points) built and merged, awaiting its final check (DEF-044)".
+2. **When QA closes it (any date):** Sprint 2 becomes **8 stories, 27 points**, reported once as "closed on <date>, after the sprint end". Do not reopen the 23 Dec numbers; append a line.
+3. **Sprint 3 numbers exclude it:** not in the S3 delivered count, S3 points, or the S3 raw rate (0.8 per calendar day). Its closing does lower the **remaining** load by one (73.25 to 72.25, D-068 (1)); that is a remaining-work change, not S3 throughput.
+4. **Source of truth:** the Done list in `docs/project-state.md` and the plan, not the Jira sprint report. The sprint 72 Jira report will show NUT-98 as an S3 item and sprint 71 will show it as incomplete; the scrum-master notes this on the 2 Jan check so nobody reads the Jira velocity chart as S3 velocity.
+5. **Reporting S3 against the cap:** S3's 10 stories do not include NUT-98 or the two defects.
+
+### 8.19.5 S10 order: confirmed
+
+**Confirmed as proposed: LOG-UI-09, LOG-UI-05, LOG-UI-08, CAL-05, CAL-06.** Reasons: (1) LOG-UI-09 has the least user consequence of the D-011 four and is the only non-L1 item, so it goes first; (2) the L1 items follow by size and dependency: LOG-UI-05 and LOG-UI-08 are small, independent presentation changes; CAL-05 needs CAL-01 (S9, so it can start the day S10 opens); (3) CAL-06 is last because it is the largest L1 item and carries the axe gate (0 serious), which needs the most elapsed time, and the sprint has no buffer inside it; (4) it matches D-068 (2)(b)/(c): L1 last, buffer clear, order only, no cut.
+- **NUT-98 branch confirmed:** if NUT-98 closes (72.25 stories), **LOG-UI-09 stays in S9** and S10 is the four L1 items in the same order.
+- **One rule added:** if CAL-06 is not green by the end of Wed 24 Mar, that is a date or scope question for master (D-021), not a move into the buffer Fri 26 to Sun 28 Mar. CAL-06 is the item master would look at first, because the keyboard and bottom-sheet picker carries accessibility value that LOG-UI-05 and LOG-UI-08 do not; the order itself does not change.
+- Story entries and Jira sprint 79 are created at the S9 plan, per the scrum-master. No FR in S10 has a Jira story yet; each needs its ACs and UX link before its sprint, with the same DoR as above.
+
+### 8.19.6 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Create STORY-13.03 in Jira per 8.19.3 (with AC-7, AC-8) and set Ready For Dev by Sat 2 Jan | Major (anchor D-068 (2)(c)) |
+| scrum-master | Reorder S3 rows to 117 -> 118 -> 219 (S3-1); explain the 0.75 gap (S3-2); add NUT-171 points and sub-tasks; add NUT-219 tasks; fill the Jira points field on the eight stories; align NUT-224 severity and priority | Major (S3-1), Minor (rest) |
+| ux-expert | Correct ux-spec 4.7.2 line 343 ("the lock is per account") before the NUT-219 story gate (its AC-9) | Minor |
+| master | Record the NUT-98 reporting rule (8.19.4) with the S2 close-out; read 8.19.2 S3-3 as the cap note | Minor |
+| product-owner (me) | Re-validate NUT-171, NUT-219 and STORY-13.03 within the day the scrum-master reports the gaps closed | n/a |
+
+### 8.19.7 Re-validation: NUT-171, NUT-219, NUT-226 (product-owner, 2026-12-22, after scrum-master NUT-1 15677)
+
+Checked in Jira and in `sprint-03-plan.md` (b5ba158).
+
+| DoR item | NUT-171 (2) | NUT-219 (5) | NUT-226 STORY-13.03 (2) |
+|----------|-------------|-------------|-------------------------|
+| Business clarity (form, trace, MoSCoW, BR) | Y | Y | Y (operator story; NFR-08, NFR-17; no FR, no BR stated) |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Y (6) | Y (10) | Y (8: negatives AC-2, AC-4, AC-8; security AC-6) |
+| Technical: Dev Context, data, dependencies, no open question | Y | Y (NUT-118 on master is T1's first step, NUT-236) | Y (architecture 9.2, 9.3, 9.7; S1 enablers Done; H6a noted) |
+| UX | Y (ux-spec 4.8.3) | Y (4.7.4; AC-9 correction tracked in NUT-244) | n/a |
+| Sizing and tasks | Y (2 points; NUT-232 to 235 cover T1 to T4 and AC-1 to AC-6) | Y (5 points; NUT-236 to 245 cover T1 to T10, AC-1 to AC-10) | Y (2 points; NUT-227 to 231 cover AC-1 to AC-8) |
+| **Verdict** | **READY** | **READY** | **READY** |
+
+**Stale "Draft" text in the descriptions does not block the DoR.** The DoR tests content (ACs, Dev Context, tasks), not the wording of a status line. The sub-tasks now exist and map to the ACs, so the "tasks pending" sentence is out of date, not a missing item. It is a Minor hygiene point: the scrum-master replaces the status line in NUT-171, NUT-219 and NUT-226 with "Ready For Dev" when it transitions them, so nobody reads "Draft" as the state. NUT-219 stays gated by order (after NUT-118 on master) and by NUT-244 (ux-expert) before its story gate; neither is a DoR failure.
+
+**NUT-226 confirmed.** The scrum-master may set it to Ready For Dev now, well before the Sat 2 Jan check. Fixed first slot Fri 1 Jan, on `master` by Tue 5 Jan. AC-3, AC-5 and the failure-mail half of AC-4 can be proven against Neon only after H6a, so the story gate rests on the self-test and Compose runs (Testing Notes say so).
+
+**S3-1 closed** (plan order is now 117, 118, 219; the 219 note says "after NUT-118 on master"). **S3-2 accepted from my side:** treating the 0.75 as unallocated room is correct and conservative (Diary room 1.25, never an eleventh story); the 9.5 figure is routed to the product-manager. **S3-3** is stated in the plan row 14. The Jira points field is filled.
+
+**NUT-224 priority ruling: leave High, no change.** The playbook maps severity to priority (Sev-4 to Low) for defects, but this defect also gates the S2 review package: D-064 (3) and C101 rank it above the 23 Dec date. Jira priority is the backlog-order signal the product-owner sets (duty E), and High reflects that order; the Sev-4 severity stays on the `sev-4` label and in the defect text, so QA's severity record is intact. When C101 closes (merged, or the package sent with DEF-043 listed as known), the defect is not an ordering question any more and the priority should drop to Low if it is still open. Owner: scrum-master on the 2 Jan check. This is a recorded, time-boxed deviation from the playbook mapping, not a reclassification of severity.

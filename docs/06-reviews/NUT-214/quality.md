@@ -1,0 +1,67 @@
+# Review Report — NUT-214 (C83) — Quality
+
+| Field | Value |
+|-------|-------|
+| Reviewer | reviewer-quality |
+| Review round | 1 |
+| Base…branch | `origin/master...test/NUT-214-c83-tripwire-v1023` (PR #127) |
+| Commit reviewed | `103e774` |
+| Date | 2026-12-16 |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+## Summary
+The three C83 gaps are closed as architecture §8 T4 (v1.0.23) states them. The `const`-only destructuring rule (AC-1), the `process` binding rule (AC-2, checked first) and the reason labels (AC-3) are correct for every listed must-fail shape, and the real `src/instrumentation.ts` still passes. The R3e local-arrow case now fails with UNBOUND only. I read each rule against its fixtures in place of the waived mutation run: every new sub-rule has at least one must-fail case that goes green if that sub-rule is removed. Two Minor findings. (1) A parenthesised or cast spelling of the listed `globalThis.process = …` shape is not detected. (2) The reason requirement can still be bypassed through the old reason-less helpers, and two boot-reference cases do use them. No Blocker, Critical or Major findings.
+
+| Severity | Count |
+|----------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 2 |
+| Info | 4 |
+
+## Checks Run
+| Check | Command | Result |
+|-------|---------|--------|
+| Targeted unit (C82/C83 config files) | `npx vitest run --maxWorkers=1 --coverage.enabled=false tests/config/sentry-contract-{process,const,env,boot,guard}.test.ts` at `103e774` | 5 files, **214 passed**, 0 failed |
+| Targeted acceptance | `npx vitest run --maxWorkers=1 --coverage.enabled=false tests/acceptance/nut-211` | 3 files, **208 passed**, 0 failed |
+| Age-rules timeout check | `npx vitest run --maxWorkers=1 --coverage.enabled=false tests/acceptance/nut-19/ac3-age-rules.test.ts` (verbose) | 38 passed in 38.2 s, alone on a quiet machine; slowest test 27.1 s (AC3-02 exhaustive sweep), next 11.5 s (oracle O1/O2) |
+| Read-only detector probes | 17 fixtures run with the worktree's `jiti` against the unchanged `tests/support` modules (script in the session scratchpad, nothing written to the worktree) | Results under QLT-01, QLT-02, QLT-03 and QLT-04 |
+| Scope (AC-4) | `git diff --stat origin/master...103e774 -- src package.json package-lock.json`; removed `it(`/`test(` lines; `wc -l` | Empty; no test removed; largest touched file 352 lines |
+| PR CI | `gh pr view 127` | quality, security, e2e chromium 1/2 and 2/2: SUCCESS |
+| Full suite / mutation run | Not run: full runs are locked (brief), and the user waived the mutation run (decision 2). Replaced by the reading audit below | — |
+
+## AC conformance
+| AC | Implemented in | Tested by | Result |
+|----|----------------|-----------|--------|
+| AC-1 `const`-only destructuring | `tests/support/sentry-boot-env.ts` `isPlainConst` (`BlockScoped & ~Const` must be 0; TS 6.0.3 flags: Let 1, Const 2, Using 4, AwaitUsing 6), `destructuring()`; any assignment to `getEnv` → UNBOUND in `isBoundFromEnvModule` via `isAssignedTo` | `sentry-contract-const.test.ts`: 3 pass cases (both guard shapes, real-file form); 14 must-fail cases, each asserting UNBOUND (let + reassign, let, var, let + `({ getEnv } = …)`, using, await using, then-branch let, const + object/array/renamed/plain assignment, static import + plain/compound/for-of); the line + v1.0.23 test | **Met.** All three architecture must-fail cases are present. Each sub-rule is isolated: the "nothing reassigns" let/var/using cases go green without `isPlainConst`, and the const + assignment cases go green without the assignment check |
+| AC-2 no binding named `process` | `tests/support/sentry-boot-process.ts` (`declares`, `isAssignedTo`, `isGlobalMember`); run first in `sentry-boot.ts:86-87` | `sentry-contract-process.test.ts`: 65 must-fail cases, each asserting PROCESS, at module level and in `register()` for every listed kind (variable, `declare const`, parameter incl. default, destructured and `register(process)`, catch variable, function/class decl. and named expr., all 7 import forms incl. type-only, object/renamed/array patterns, enum, namespace, plain/compound/destructuring/for-of/`++` assignments, `globalThis.process`, `globalThis["process"]`, `global.process`); "fails first" (one problem only); one problem per binding; line + v1.0.23 test; real file + import passes (read from disk); 5 false-positive guards | **Met** (QLT-01 is a residual spelling outside the listed text). Every case sits beside a valid guard, check and import, so PROCESS is the only possible reason, and removing any of the three predicates turns its group green |
+| AC-3 reasons asserted; R3e | `REASON` labels on every T4 boot-order message (`sentry-contract-core.ts:40-54`); `BootCase` with a required `reason` (`sentry-assertions.ts`); `expectFailsClosed(booted, reason)` (`c82-fixtures.ts`) | `sentry-contract-env.test.ts:265-273`: the import now sits inside the block that holds the local `getEnv`, so placement is valid and the case fails with UNBOUND. It goes green if line 201 of `sentry-boot-env.ts` (`if (reach === undefined) return false`) is removed. Guard, env, boot, const and process tables and nut-211 assert the label | **Met** for the declared scope (PR decision 6, 318 = 318). See QLT-02: two boot-reference cases outside that scope, and the old helpers stay available |
+| AC-4 scope, no regression | whole diff | No `src/`, manifest or lockfile change; no test deleted; existing assertions were tightened (each `"T4"` was replaced by a label, and the regexes gained `GUARD:` / `MISSING:` / `NOT_BOOT:`); largest file 352 lines | **Met.** The mutation record was waived by the user and replaced by the reading audit above |
+
+## Findings
+| ID | Severity | File:line | Rule / AC | Issue | Impact | Suggested fix | Test that catches it |
+|----|----------|-----------|-----------|-------|--------|---------------|----------------------|
+| QLT-01 | Minor | `tests/support/sentry-boot-process.ts:21-37` (`isGlobalMember`, the `ts.isIdentifier(target)` test at :34) | AC-2, §8 T4 v1.0.23 "assignment that rebinds the name" | The target of the member access must be a bare identifier. Probes: `(globalThis as any).process = {};`, `(globalThis).process = …` and `globalThis.globalThis.process = …` in a boot module beside a valid boot function are all **CLEAN**. `(globalThis as any).process` is the usual TypeScript way to write the listed must-fail shape `globalThis.process = …`. | Fail-open for a deliberate rewrite: the guard is always true and the exit is a no-op, while T4 stays green. Only deliberate, and the C54 (b) run-time S6 case is still a backstop. This is the same class and severity as NUT-211 QLT-01/02. | Unwrap the target before the identifier test: `const target = … ? unwrap(node.expression) : undefined`, where `unwrap` also strips `as`, `satisfies` and `!` (a local helper; `sentry-source.ts` `unwrap` strips parentheses only). Optionally, also treat `X.globalThis` for `X` in `GLOBAL_OBJECTS` as a global object. | Add to the process table: `both("a cast globalThis.process assignment", "(globalThis as any).process = {} as never;")` and `both("a parenthesised globalThis.process assignment", "(globalThis).process = {} as never;")` |
+| QLT-02 | Minor | `tests/config/sentry-contract-boot.test.ts:176-183`; `tests/support/sentry-assertions.ts:14,25` | AC-3 ("not only T4 + file") | (a) "an escaped alias import of the init file" and "an escaped relative import of the init file" are boot-reference must-fail cases. The probe shows that both fail with `NOT_BOOT` from `importerProblems`, but they still assert only `"T4"` + file through `expectEveryCaseToFail`. PR decision 6 excludes this group as "T4 second `init`, T5, T7", which does not describe these two cases. (b) The reason is required only in the new helpers. `expectEveryCaseToFail` and `expectProblem` still accept `"T4"` with no reason, so a future boot-order case can skip AC-3 and nothing fails. | A regression that moved these two cases to another T4 problem would go unnoticed. The "required by the type checker" guarantee in the PR body holds only for cases that use the new helpers. | Move the two cases into an `expectEveryBootCaseToFail` table with `REASON.notBoot, "src/lib/x.ts"`. In `expectEveryCaseToFail`/`expectProblem`, reject `rule === "T4"` when the matched message carries a boot-order label: `if (rule === "T4" && /: (PROCESS|GUARD|MISSING|UNBOUND|STATIC|PLACEMENT|NOT_BOOT): /.test(match)) throw new Error("use expectEveryBootCaseToFail")`. This makes the rule enforced rather than a convention. The C73 importer cases in `sentry-contract-init.test.ts:108-139` are out of AC-3 scope; the same guard would flag them for tech-debt #119. | The two moved cases then assert `NOT_BOOT`; the guard makes any reason-less T4 boot case red |
+| QLT-03 | Info | `tests/support/sentry-boot.ts:86` | AC-2 scope | The PROCESS check runs only when the boot module references the init file (PR decision 3). Probe: `const process = {}; export async function register() {}` is CLEAN. This is right while T4 is dormant (no init file is reached, so there is nothing to protect). A computed `import()` specifier also skips the check, but that is the existing SEC-03 residual. | None today. | **solution-architect:** state the scope in §8 T4 ("applies to a boot module that reaches the init file"), so NUT-116 does not read the rule as file-unconditional. | — |
+| QLT-04 | Info | `tests/support/sentry-boot-env.ts:65` (`checkCall`) | §8 T4 SEC-05 (optional) | `checkCall` tests only the `Const` bit, so `await using x = getEnv();` (flags 6) counts as the check. Probe: CLEAN. The call still runs, so this opens no bypass. It is optional in the architecture, and the developer declined it on purpose (PR decision 4). | Inconsistency only: the same file has `isPlainConst`. | Optional: use `isPlainConst(list)` in `checkCall` as well. | — |
+| QLT-05 | Info | `tests/acceptance/nut-19/ac3-age-rules.test.ts` (unchanged) | Regression evidence | **The timeout is not caused by this PR.** The file imports only `src/lib/age`, `src/lib/dates` and `./age-oracle`, and none of them is in the diff (the diff is `tests/support/sentry-*`, `tests/config/sentry-contract-*` and `tests/acceptance/nut-211/` only). Alone it passes in 38.2 s; two CPU-bound exhaustive sweeps (more than 700,000 pairs) take 27.1 s and 11.5 s against `testTimeout: 60_000` (`vitest.config.ts:17`). Under parallel load the 27 s test can pass 60 s. The developer's full `npm test` run passed it. | A pre-existing risk of false red runs under load, not a defect of NUT-214. | **orchestrator:** open a `follow-up` issue (origin NUT-19). Give the two sweep tests an explicit per-test timeout (for example `it(…, …, 180_000)`), or reduce the seeded days in the unit tier and keep the full sweep in a nightly run. | — |
+| QLT-06 | Info (praise) | `sentry-boot-process.ts`, `sentry-boot-names.ts`, `sentry-assertions.ts` | — | A good design. `declares()` is shared by the `getEnv` and `process` rules, so they cannot drift apart. The `BootCase` tuple makes the reason a compile-time requirement. Every process fixture sits beside a valid boot function, so PROCESS is the only possible reason. The "fails first" test pins the ordering. The real-file pass case reads `src/instrumentation.ts` from disk. False-positive guards cover property, method, renamed destructuring, `globalThis.process` read and `process.exit` call. The probes also confirmed that `for (process in …)` and `({ process = 1 } = …)` are caught, and that `import { process as p }`, a `process:` label and `export * as process` are not flagged. | — | Optional: add those five probe shapes as cases. They are not required by §8. | — |
+
+### Residuals outside the §8 must-fail list (for the architect, not findings against this PR)
+Probes: `Object.defineProperty(globalThis, "process", …)`, `Object.assign(globalThis, { process })` and `Reflect.set(globalThis, "process", …)` in a boot module are all CLEAN. §8 T4 lists `Object.defineProperty(process, …)` (a member of the real global) as a known residual, but not these writes, which replace the global itself. **solution-architect:** add them to the "Not covered" list, or to the rule if wanted. The C54 (b) run-time case still catches them.
+
+## Mutation-by-reading audit (replaces the waived mutation run)
+| Rule removed | Cases that turn green (so they are red today) |
+|--------------|-----------------------------------------------|
+| `isPlainConst` in `destructuring()` | const: let, var, using, await using, then-branch let ("nothing reassigns") |
+| assignment check in `isBoundFromEnvModule` | const: const + object/array/renamed/plain assignment; static import + plain/compound/for-of |
+| "any other declaration fails" (`sentry-boot-env.ts:201`) | env: R3e local arrow beside a valid destructuring (and the other R3e cases) |
+| `processProblems` as a whole | all 65 process cases |
+| `declares` branch / `isAssignedTo` branch / `isGlobalMember` branch | the declaration cases / the assignment cases / the 6 `globalThis` and `global` cases, separately |
+| PROCESS before the other checks | "fails first: a bad guard beside a binding reports PROCESS and nothing else" |
+
+## Issues for other roles
+- **solution-architect:** QLT-03 scope wording; the residuals above; decide on the three extra labels STATIC, PLACEMENT and NOT_BOOT (PR decision 1); add the new support and test files to the §10 tree.
+- **orchestrator:** QLT-05 follow-up issue.

@@ -82,3 +82,10 @@ Final wording after the ux-expert spec lands (UX §7 rule "type sizes never chan
 - C23 / SEC-12 line: write the Vercel setting by its current name, **"Enable access to System Environment Variables"** (Settings, Environment Variables), not "Automatically expose System Environment Variables". Santhosh answered "Yes" to the old wording; the Sprint 1 package keeps the old text as history.
 - Keep the C47, C48 and C59 owner checklist lines until C48 and C59 lift.
 - When asking for a refusal message, quote the exact expected line, so the answer can be compared (see the triage note on the Production build message).
+
+## STORY-13.03 (S6 backup enabler): C41 additions (from consistency-report section 7.3, D-039 (4))
+Two ACs to add when the story is written: (1) `restore.sh` sets the database time zone (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture section 5.3) before `pg_restore`; (2) `verify.sh` fails unless `SHOW TIME ZONE` = `UTC`. The migration, test and guard themselves are STORY-01.12 (NUT-149, Sprint 2).
+
+## C75 (product-owner, consistency-report 8.7.3, 2026-12-15): first diary-writing story, add before DoR
+
+The first story that adds a server action writing a diary row (EPIC-07 text names STORY-07.03 (LOG-18) as the first to write diary rows, `epics/EPIC-07-free-text-logging-matching.md` line 27, while its table puts the snapshot write in STORY-07.04; whichever is written first carries this, and the epic should be reconciled by the product-owner) must have an AC: **Given an unverified account, when the diary-writing action is called, then it calls `requireVerifiedUser` (STORY-02.03 AC-7, `src/server/auth/guards.ts`), the server answers `EMAIL_UNVERIFIED` and nothing is written; an end-to-end test proves it** (EPIC-02 EAC-1, AUTH-03). Neither story exists in Jira yet (searched 2026-12-15), so there is nothing to comment on; this note is the carrier.
