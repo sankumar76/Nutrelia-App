@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 06:00 | orchestrator | PO pre-sync/removal lines (eb7e8ca, NUT-148 15783; template line still unowned); architecture v1.0.38 §9.5 HS-4 controls (c8be509, 15784) | NUT-148 |
 | 2026-12-23 05:40 | orchestrator | D-077 Jira 15781 and D-078 (7ca951e, 15782) verified; QA C112 record (7af08c3, 15780); D-078 final owner steps relayed to coordinator; test sync waits for next gated master commit; nutrelia-db container restarted (lost port mapping), NUT-246 G5 rerun queued | NUT-148, NUT-246 |
 | 2026-12-23 | master | D-078: C112 (d) closed (the 22 Dec Production build was a push build from Sync fork; no Redeploy). The stop rests on (c) only, and (c) is tested by a push, not the Create Deployment dialog. The single test sync is still allowed after a new gated upstream commit. Final owner steps approved for relay (gate-log). | gate-log, decision-log; NUT-148 |
 | 2026-12-23 05:20 | orchestrator | RESUMED (coordinator RESUME 05:12, memory 13 GB); master, NUT-116 developer resumed; QA C112 record started; NUT-246 G5 locked rerun queued | NUT-1, NUT-148, NUT-116, NUT-246 |
