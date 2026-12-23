@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 06:20 | orchestrator | NUT-116 M1 green on 6eef788 (run 51317337433, 4/4), master green (D-022); squash-merged #125 as 01f4dcf; M4 master push run running (also the next NUT-253 AC-6 run) | NUT-116, NUT-253 |
 | 2026-12-23 06:12 | orchestrator | Master: NUT-116 C100 + C98 email part MET, cleared to merge after M1 (b49aa51, 15806); PR #125 consolidated comment + labels (M2). Architecture v1.0.40 per D-079 (e619a52, NUT-148 15807) | NUT-116, NUT-148 |
 | 2026-12-23 | master | NUT-116 (PR #125): D-064 P1–P3 met. C100 and the C98 email-line part met, closing at the squash merge (D-065); C54 also closes then. Cleared to merge once M1 holds (CI green on the exact final head, 6eef788 or later; no src change since efe1a94). New P3 Minors on #148 (C103). SEC-P3-I8 to the architect. | gate-log; NUT-116 |
 | 2026-12-23 06:11 | orchestrator | PO package lines per D-079 (2d78943, NUT-148 15805); C59 rule column aligned to D-079 | NUT-148 |
