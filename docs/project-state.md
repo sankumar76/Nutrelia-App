@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 | solution-architect | D-074 (3) (arch v1.0.36 88e7407, v1.0.37 4603dd7; Jira 15776): likely cause A, no deployments left so the first deployment is Production; or B, Branch Tracking does not persist. Recommended: Ignored Build Step "Only build pre-production", read-only checks, then (f1) a CANCELED Production deploy or Vercel support. Master is ruling. §9.5 point 3 wording narrowed. | NUT-148 |
 | 2026-12-23 | master | C112 (a) and (e) CLOSED (4d76e6e; Jira 15775): a single script line, the production refusal; no migration; D-073 (2)(ii) ruled out; HS-4 provisional only on (b). Open: (b), (c) and the second half of (d). The Neon scope goes to C23 H-08. After the WARN: QA records it in c23-hosted-checks.md. | NUT-148 |
 | 2026-12-23 | master | C112 (a) and (e) closed: the relayed `23556ab` Production build log passes the §9.5 point 3 rule (one script line, the production refusal, byte-identical to the code; no `vercel-build: ` line). D-073 (2) (ii) ruled out; HS-4 provisional only on (b). C23 H-08 gains "no DB vars for Production". Architect to narrow the point 3 wording. | gate-log; NUT-148 |
 | 2026-12-23 | orchestrator | Coordinator WARN (4.4 GB): at most 2 light agents at a time; 3 running (NUT-116 developer, architect, master) finish, nothing new until one ends. Master is closing C112 (a) and (e) from the pasted log (one guard line, the production refusal; no "vercel-build: " line). | NUT-148 |
