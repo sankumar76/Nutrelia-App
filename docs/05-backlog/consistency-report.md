@@ -912,6 +912,16 @@ Also edited in Jira, not ACs: status line, Source line, Dev Context (OQ-11; the 
 | scrum-master | Sub-task summaries: NUT-229 "exactly `Asia/Kolkata`", NUT-230 "exact `Asia/Kolkata` check", NUT-254 add "`.github/` recursive, root Compose glob, `.cts`/`.cjs` configs" (architecture section 16 v1.0.34); then refresh the Sub-tasks line in the description | Minor |
 | qa-engineer | Turn the OQ-11 boundaries of AC9-07, AC9-08, EX-6 into assertions; AC7-17 S2 adds `GMT` and `Etc/UTC` (must exit non-zero); AC7-18 stays the pre-build check | Minor |
 
+### 8.20.13 NUT-246 AC-6 reworded for the dpkg-state variants, PRF-01 (product-owner, 2026-12-23)
+
+Inputs: `docs/06-reviews/NUT-246/performance.md` PRF-01 and PRF-04/05; `docs/07-qa/NUT-246-test-report.md` residual risk 1; architecture §9.2 "Setup-step bound" rule 4 (exact key) and "After C109 lands"; Jira NUT-246 comment 15792; GitHub #161.
+
+| Story | AC | Change | Reason | Source |
+|-------|----|--------|--------|--------|
+| NUT-246 | AC-6 only (AC-1 to AC-5 unchanged; 6 ACs; 1 point; still closes C109 and still post-merge, not blocking the merge) | "The next `master` push shows the hit path on every job" replaced. First `master` push: all 9 jobs green, every setup step 5 min or less, network path expected. Later pushes: every job whose key (engine and dpkg state) an earlier `master` push saved must show `path=cache attempt=1 result=ok`; a job with an unsaved key takes the network path (not a failure, still 5 min or less). Up to 3 further `master` pushes (4 in all) for each engine and key to warm. Met when every engine (Chromium, Firefox, WebKit) shows the hit path on at least one job and no job with an already saved key took the network path (that is a cache defect, to solution-architect, QLT-01). D-070 evidence term kept: reviewer-performance records setup-step time and path per job for one PR run and one `master` push run; QA carries it into the Sprint 3 regression | The key follows the cloud (AWS and Azure jobs get different keys), so "every job hits on the next push" passes by chance about 42% of the time; Firefox and WebKit have never run with the change. The "up to 3 further pushes" is my assumption: with p(AWS) about 0.4 an engine's variant is still unsaved after 3 more pushes with a chance under 5% for the rarer variant (estimate); the architect may rule a different count | PRF-01 (Minor, owner product-owner); QA residual risk 1; GitHub #161 |
+
+Not changed here: PRF-02 (fallback-trigger count) and PRF-03 (browser step wording) stay with solution-architect. Issue for scrum-master (Minor): NUT-253 summary says "first and next `master` push runs"; align it to the new AC-6 ("first push, then up to 3 further pushes").
+
 ## 8.21 Package wording: pre-sync, post-sync and removal lines (product-owner, 2026-12-23, D-076, D-078, NUT-148)
 
 Applied in `docs/08-sprint-reviews/sprint-02-review.md` (docs only; nobody touches Vercel).
