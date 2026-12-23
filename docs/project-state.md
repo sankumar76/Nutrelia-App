@@ -176,7 +176,7 @@
 | STORY-01.10 · NUT-115 | Field text 16 px below 768 px, Q29 (2) | Done · **AC-8 pending** (not Customer-accepted until the iPhone/Android AC-8 check passes, C69, D-075) | developer | | ❌ NO-GO attempt 1 2026-12-16 at cfba968, recorded conversion E1–E6 (D-052): 4 reviews AWC/APPROVE, 0 B/C/M | ❌ NO-GO (G7-3: D-022 all-browser suite, 42 of 62 files not run on Firefox/WebKit); QA ACCEPT otherwise, CI 49813667789 green | C62; G-8: AC-8 real iPhone at the S2 customer review, recorded "pending human check" (D-039 (2), C69); on conversion: C69 amended, C84–C86 |
 | STORY-02.11 · NUT-98 | Preview outbox hardening, enabler (8) | Done 2026-12-22 · **Customer-accepted** 2026-12-23 (D-075) | developer | | | | C45, C42, C46, C59 exit; In Progress only after C65; T4 after the C41 enabler is on master; C67 `DEV_PAGES_KEY` before sync |
 | S2 · NUT-149, NUT-211, NUT-214 | Other Sprint 2 Done items (sprint-02-reforecast §7) | Done · **Customer-accepted** 2026-12-23 (D-075) | — | | | | Carried to S3: NUT-116, 117, 118, 119, 120, 153 (21 pts) |
-| C109 · NUT-246 | Bound CI Playwright setup + apt cache, enabler (1) | **Merged** 1d4b355 (#158), not Done: AC-6 / NUT-253 post-merge | orchestrator | ✅ a86d596 | ✅ auto-pass 738bd2e | ✅ QA ACCEPT fae50a9 | S3 first item; Minors #161; AC-6 run 1 met (c317c87), run 2 judging |
+| C109 · NUT-246 | Bound CI Playwright setup + apt cache, enabler (1) | **Done** 2026-12-23 (squash 1d4b355, #158; AC-6 met run 51319540024; QA 4552883, Jira 15812) | orchestrator | ✅ a86d596 | ✅ auto-pass 738bd2e | ✅ QA ACCEPT fae50a9 | S3 first item; Minors #161; build warning #162; C109 close with master |
 | STORY · NUT-116 | Observability core: request ID, redacting logger, Sentry contract (S2 carry-over) | **Done** 2026-12-23 (squash 01f4dcf, M4 51319540024 green 11/11; QA M5 e4e802a, Jira 15810) | qa-engineer | ✅ | ✅ D-064 + P3 (b49aa51) | ✅ | C54, C100, C98 email part closed; open: C102, C103/#148, NUT-220, C98 rest #145 |
 
 ## Open Questions
@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 06:39 | orchestrator | QA M5: NUT-253 and NUT-246 Done (4552883, Jira 15812); master asked to close C109 | NUT-246 |
 | 2026-12-23 06:38 | orchestrator | NUT-253 AC-6 MET on run 2 (51319540024: 9/9 cache hit, 2–32 s; a473297, Jira 15811); QA closing NUT-253 + NUT-246 (M5); Edge Runtime build warning to #162; C109 closure to master next | NUT-246, NUT-253 |
 | 2026-12-23 06:36 | orchestrator | QA M5: NUT-116 Done, sub-tasks NUT-154–161 Done (e4e802a, Jira 15810); story board rows for NUT-246 and NUT-116; housekeeper running under the coordinator guard | NUT-116 |
 | 2026-12-23 06:35 | orchestrator | NUT-116 M4 master push run 51319540024 green 11/11 on 01f4dcf; M5 (QA Done) and NUT-253 run-2 AC-6 evidence started; npm ci per worktree before its next use (M5 rule) | NUT-116, NUT-253 |
