@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 07:03 | product-owner | S2 package aligned to D-081: Build-to-try row (23556ab accepted, checks on Preview 01f4dcf), P-5/P-6 point to D-081, P-8..P-12 C112/C59 CLOSED; consistency-report 8.23 (1f943b4) | NUT-148 15822 |
 | 2026-12-23 07:01 | orchestrator | Step 8: Preview READY 01f4dcf (Santhosh). D-081 (41b6834, NUT-148 15821): C112 and C59 closed, fork-sync stop ended (standing checks until G8), RISK-025 8, RISK-008 9, C69 SHA 01f4dcf; C23/B1/B2/C69 owner steps relayed to coordinator; PO aligning package (0d553f1 + rewording) | NUT-148 |
 | 2026-12-23 06:58 | master | D-081: Step 8 Preview READY at `01f4dcf`; C112 and C59 closed; fork-sync stop ends under standing checks; RISK-025 stays 8; RISK-008 → 9; C69 SHA `01f4dcf` (device checks count, `23556ab` stays the accepted increment); H6b bypass allowed after C46 check B1; final owner steps A1–A7, B1–B2, C1–C3 in the gate-log | NUT-148 |
 | 2026-12-23 06:44 | orchestrator | D-080 (d405dc9, NUT-148 15815): Step 8 GO, expected Preview 01f4dcf; RISK-025 → 8; C112 (c) met only at a Preview from Step 8; Step 8 text relayed to coordinator | NUT-148 |
