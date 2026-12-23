@@ -231,6 +231,9 @@ test.describe("AC9-07 / AC9-08 the login page layout, axe and contrast across wi
       test(`axe, ${scheme}, ${String(width)} px: default, empty errors, wrong credentials, password shown`, async ({
         page,
       }) => {
+        // Four states of /login, each followed by an axe run, in one page: 27 to 35 s on WebKit even
+        // with one worker (DEF-045, NUT-255). The states build on each other, so the test is not split.
+        test.slow();
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 800 });
         await openLogin(page);

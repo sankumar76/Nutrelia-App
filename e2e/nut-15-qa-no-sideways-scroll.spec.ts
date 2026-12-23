@@ -20,15 +20,17 @@ import {
 // stay under the file-size limit, STD-19).
 
 test.describe("AC10 no sideways scroll, ever", () => {
+  // One test per theme and path (9 page loads each): a single test over all three paths loaded 27
+  // pages and ran out of its 30 s on Firefox and WebKit with two workers (DEF-023, NUT-96).
   for (const theme of THEMES) {
-    test(`${theme}: Diary, not-found and unknown URL at every boundary width`, async ({ page }) => {
-      for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15"]) {
+    for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15"]) {
+      test(`${theme}: ${path} at every boundary width`, async ({ page }) => {
         for (const width of BOUNDARY_WIDTHS) {
           await open(page, width, 800, path, theme);
           expect(await noSidewaysScroll(page), `${path} @${String(width)}`).toBe("");
         }
-      }
-    });
+      });
+    }
   }
 
   test("a fluid sweep 320 to 1600 keeps exactly one navigation and no overlap (AC10-02)", async ({
