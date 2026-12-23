@@ -2826,3 +2826,79 @@ Error: [BUILD_UTILS_SPAWN_1] Command "npm run vercel-build" exited with 1
 - **solution-architect:** re-rank the §9.5 causes with this evidence: A is ruled out, B leads. Check whether Vercel's Create Deployment dialog shows the environment from Branch Tracking, or always targets Production. If it always targets Production, the 2026-12-23 dialog observation is not evidence for B, and the D-077 (4) test sync is the better test of (c). Docs only, next pass. Do not wait for it before relaying the steps.
 - **qa-engineer:** record C112 (b) (4 Production Error, none READY, relayed 2026-12-23) in `c23-hosted-checks.md` with the S3 package.
 - **product-owner:** the next package's owner checklist reflects D-076 (5) and D-077 (4).
+
+## Governance record (no gate) — C112 (d) closed; final owner steps approved for relay (D-078) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's RESUME (05:12). **Evidence (relayed):** the failed Production build appeared by itself after Sync fork on GitHub, and no Redeploy was clicked. Create Deployment still does not offer `master` as Preview. **Decision:** D-078.
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | C112 (d) | ✅ **Closed.** A push build from Sync fork; the setting in force was `master` (cause B). The Redeploy hypothesis is ruled out |
+| 2 | What the stop rests on | **C112 (c) only.** (a), (b), (d) and (e) are closed; HS-4 is confirmed held |
+| 3 | Test of (c) | A **Git push** (fork sync) that builds `master` as Preview. The Create Deployment dialog is not the test |
+| 4 | Optional test sync | **Still allowed, once**, with preconditions (i)–(v) of D-078 (4). It waits for a new gated upstream commit (`origin/master` = fork = `23556ab` today) |
+| 5 | Vercel support | In parallel, with the facts below |
+
+### Final owner steps (approved by master for relay, 2026-12-23)
+
+**What you must not do until we say otherwise:**
+- no Create Deployment, Redeploy or Promote in Vercel;
+- no deleting deployments;
+- no new branches on the fork;
+- no Sync fork, except the one test in Step 4.
+
+**Step 1: turn on the Production safety switch** (a setting; nothing is deployed)
+1. In Vercel, open project `nutrelia` > **Settings > Build and Deployment > Ignored Build Step**.
+2. Choose **"Only build pre-production"** and click **Save**.
+3. Reload the page (Ctrl+Shift+R). Check that it still says "Only build pre-production". If it has gone back, tell us.
+4. Check that **"Enable access to System Environment Variables"** is still on.
+
+**Step 2: look and report back** (read-only; change nothing)
+1. **Settings > Environments > Production > Branch Tracking**, after a reload: what does it say? When you saved `release`, did any error appear?
+2. Has **Settings > Git** ever been disconnected and reconnected, or the project imported again?
+3. **Settings > Git > Connected Git Repository**: does it say `sanprojects76/Nutrelia-App`?
+4. **Settings > Environment Variables:** are `DATABASE_URL` and `DATABASE_URL_UNPOOLED` set **only** for Preview (and Development), and **not** for Production? Answer yes or no. Never paste the values. This is hosted check H-08.
+
+**Step 3: ask Vercel support** (vercel.com/help). Include these facts, and no passwords, keys or variable values:
+- Project `nutrelia` (Hobby plan), connected to `sanprojects76/Nutrelia-App`.
+- We want `master` to build as **Preview** only. Production Branch Tracking is set to `release`, a branch we have not created yet on purpose.
+- Before I reset it on 23 Dec, Branch Tracking showed `master`. I had set it to `release` on 15 Dec.
+- On 15 Dec and 22 Dec, a GitHub "Sync fork" push to `master` started a **Production** build by itself. I did not click Redeploy.
+- After setting `release` again and hard-reloading, Create Deployment still offers `master` only as Production.
+- The project has 4 Production deployments, all Error. None was deleted.
+- Questions:
+  - Why does `master` stay Production?
+  - Does the Production branch have to exist in the repository for the setting to hold?
+  - Does Ignored Build Step "Only build pre-production" also apply to Create Deployment and Redeploy?
+
+**Step 4: optional, one test sync only.** Do this only when **all** of these are true:
+- Step 1 still shows "Only build pre-production" after a reload.
+- Branch Tracking shows `release` after a reload. If not, set it to `release` and reload first.
+- You have ticked the owner checklist for this sync:
+  - Vercel Authentication is on;
+  - no Shareable Links, Protection Exceptions or automation bypass;
+  - the login and reset protection line (HS-6).
+- We have told you that a new `master` commit is ready upstream. Today there is none, so there is nothing to sync yet.
+
+Then:
+1. On GitHub, click **Sync fork** once. Do not click it again.
+2. Open the new deployment in Vercel and wait until it stops:
+   - **Preview, Ready:** send us the commit. The preview works again.
+   - **Preview, Error:** copy the build-log lines that start with `vercel-build`, and send them with the variable names they mention, never the values.
+   - **Production, Canceled:** the switch worked, but the branch setting is still wrong. Tell us, and add it to your support request.
+   - **Production, Error:** copy the line that starts `vercel-build refuses…` and tell us.
+   - **Production, Ready:** note the time and commit, remove that deployment, and tell us at once.
+
+**From then on, before every sync:** Branch Tracking says `release`, and Ignored Build Step says "Only build pre-production". **After every sync:** the new deployment is Preview, and Production has no Ready deployment. Never delete a Canceled or Error deployment.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (d) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | Push build from Sync fork, no Redeploy | **Closed 2026-12-23** |
+| C112 (c) | Santhosh | Step 4 or the support outcome | Met when a fork sync builds `master` as Preview | Open; the stop rests on it alone |
+| C23 H-08 | Santhosh runs, qa-engineer records | Step 2.4 | Unchanged (D-077) | Open; hard limit G8 |
+
+**Issues for other roles:**
+- **orchestrator:** tell Santhosh when a gated commit is on upstream `master` (the Step 4 precondition). Until (c) is met, no other Vercel step is relayed.
+- **qa-engineer:** record C112 (b) and (d) in `c23-hosted-checks.md` with the S3 package.
+- **solution-architect:** the D-077 issue (whether the dialog follows Branch Tracking) and §9.5, which records that the test of (c) is a push. Docs only, next pass.
