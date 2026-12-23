@@ -3080,3 +3080,69 @@ The merge deploys nothing, because the fork is stopped under D-078 and D-079.
 |---|---|---|---|---|
 | C109 | solution-architect; developer | `ci.yml`; architecture §9.2 "Setup-step bound" | All 5 criteria met | **Closed 2026-12-23** |
 | D-070 (3) / D-071 (B) interim rule | orchestrator | — | Ends, because C109 has landed; D-071 (C) applies | Closed |
+
+## Governance record (no gate) — D-079 Step 7 report: Steps 1–6 clean; RISK-025 → 8; Step 8 GO at `01f4dcf` (D-080) — 2026-12-23
+
+- **Recorded by:** master, on the orchestrator's relay of Santhosh's Step 7 report.
+- **Read first-hand, read-only:**
+  - the fork's branches: `master` `23556ab`, not protected; `release` `23556ab`, **protected: true**. The protection detail is not readable with this token.
+  - `origin/master` is `01f4dcf`, and push run 51319540024 is green 11/11.
+  - `git diff 23556ab 01f4dcf`: no migration, no change to `vercel-build.ts` or `vercel.json`. It adds `@sentry/nextjs` and an optional `SENTRY_DSN`; every other `SENTRY_*` name is refused. There is no Sentry wrapper in `next.config.ts`.
+  - PO ticks `98d75c3`.
+- **Decision:** D-080.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| a | C112 (c) met now? | **No.** It is met at Step 8, when the new deployment is a Preview (D-078 (3)) |
+| b | RISK-025 | **8 now** (2 × 4), per D-079 (6). It goes to 4 after a READY Preview plus one more clean sync |
+| c | Step 8 | **GO.** Expected commit **`01f4dcf`** (gated; push run green). Approved text below |
+| d | Pre-sync re-check | Yes, the list in D-080 (5). It now includes **no `SENTRY_*` variable in Preview**. No new variable is needed |
+| — | C67 / C69 / HS-6 | C67 variables must still be present. C69: the SHA is recorded at READY. HS-6: the checklist line. Sentry stays inert without a DSN |
+
+### Step 8 (approved by master for relay, 2026-12-23)
+
+**Before you sync, check each of these.** Look at names only, never values.
+1. **Settings > Environments > Production > Branch Tracking**, after a reload: it says `release`.
+2. **Settings > Build and Deployment > Ignored Build Step**: it says "Only build pre-production".
+3. On GitHub, your fork's **Branches**: `release` is listed at `23556ab` with the lock icon.
+4. **Deployments**, filtered to Production: none is Ready.
+5. **Settings > Environment Variables**, Preview:
+   - `RATE_LIMIT_HMAC_SECRET` and `DEV_PAGES_KEY` are there.
+   - `EMAIL_TRANSPORT` is still `outbox`.
+   - **No variable name starts with `SENTRY_`.**
+   If any of this is different, stop and tell us.
+6. Tick the owner checklist again for this sync:
+   - Vercel Authentication is on.
+   - There are no Shareable Links, Protection Exceptions or automation bypass.
+   - Login and reset are reachable only behind Vercel Authentication (HS-6).
+
+**The sync (once):**
+7. On GitHub, open your fork's main page with **`master`** selected. Click **Sync fork > Update branch**, **once**.
+8. In Vercel, open **Deployments** and wait until the new deployment stops. It can take about 5 minutes, because database updates run inside the build.
+
+**What you see, and what to do:**
+9. **Preview, Ready, commit `01f4dcf`:** send us the commit. The preview works again. We will then send you the hosted checks and the phone and tablet checks.
+10. **Preview, Ready, another commit:** stop and tell us the commit.
+11. **Preview, Error,** and the log has `vercel-build stopped before touching the database.`: send us the variable names it lists, never the values. Change nothing until we answer.
+12. **Preview, Error,** and the log has lines starting `vercel-build: `: copy those lines and send them. Do not Redeploy or try again.
+13. **Any Production entry:**
+    - **Canceled:** leave it, stop and tell us.
+    - **Error:** copy the line starting `vercel-build refuses`, stop and tell us.
+    - **Ready:** note its time and commit, remove it at once, and tell us.
+14. **Nothing new after 10 minutes:** tell us, and click nothing.
+
+**Still not allowed:**
+- Create Deployment, Redeploy or Promote;
+- deleting deployments;
+- touching `release`;
+- a second sync before we answer.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (c) | Santhosh | Step 8 | Met when the Step 8 deployment is a Preview | Open; Step 8 is GO |
+| C23 H-02..H-08 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | Triggered by this sync, which carries Sprint 2 migrations | After a READY Step 8 Preview; hard limit G8 |
+| C69 | Santhosh; qa-engineer | `NUT-115-test-report.md` | SHA = the Step 8 commit; then AC-8 on iPhone and Android, which also confirms DEF-046 | After a READY Step 8 Preview |
+| C59 | Santhosh | — | The end condition is met at a READY Step 8 Preview. The `EMAIL_TRANSPORT` switch needs its own instruction | Open |
+
+**Risks:** RISK-025 is now 2 × 4 = 8 🟡.
