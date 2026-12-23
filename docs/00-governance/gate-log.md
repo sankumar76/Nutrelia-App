@@ -2623,3 +2623,25 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **orchestrator:** relay C112 to Santhosh with the steps already given; relay his answers to master; no Vercel action by any agent.
 - **qa-engineer:** record C112 (a)–(e) in `c23-hosted-checks.md` when they arrive; file a NUT-12 defect under D-073 (2) (ii) if the line is not the production refusal.
 - **product-owner, solution-architect:** D-073 (5).
+
+## Governance record (no gate) — D-073 follow-up: no hosted preview for Sprint 2; the CR goes ahead with items carried (D-074) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's relay of the user's report and decision. **Decision:** D-074, the delivery lead's decision, recorded. This is not a gate decision. The Sprint 2 CR gate (NUT-148, request 15756) stays open until Santhosh answers (D-003).
+- **Evidence read first-hand:** CI run 51166787858 (11 of 11 jobs on `23556ab`, as cited in D-072); `sprint-02-regression.md` at `3d06ad6`: §8 **ACCEPT**, no Sev-1 or Sev-2; `06800e3` (C69 note corrected); `NUT-115-test-report.md` (C86 EXP-1..6); DEF-046 (Sev-4); architecture v1.0.35 §9.5, action 6 step 0; `sprint-02-review.md` (P-5 AC-8 steps, which allow a local build over the user's network; the D-036 Safari line). **Relayed only:** the reset, the hard reload, what Create Deployment offers, and that Branch Tracking showed `master`. Agents did not touch Vercel.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 | Santhosh (answers); qa-engineer (records); master (confirms) | `c23-hosted-checks.md`; NUT-148 | (c) **not met**: after a reset and a hard reload, `master` is still offered only as Production. (d) first half answered: `master`; second half (push or Redeploy) open. (a), (b) and (e) open. Hard stop worded as: no fork sync, Create Deployment, Redeploy or Promote until (b) and (c) hold (D-074 (2)) | Open. **(b) is the re-ruling item** (D-074 (5)): if it is open at the CR answer, the CR is recorded with HS-4 provisional, and (b) must be met before the Sprint 3 CR request is posted; hard limit G8 |
+| C69 | Santhosh (runs); qa-engineer (records); product-owner | `NUT-115-test-report.md`; `sprint-02-review.md` | The preview SHA cannot be recorded for Sprint 2. Carried to the first Preview deployment after C112 (b), (c) and the D-074 (3) fix. AC-8 (iPhone and Android tablet; the Android step also confirms DEF-046) is carried with it. NUT-115 is not Customer-accepted until it passes | Open; carried past the Sprint 2 CR |
+| C23 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | H-02..H-08 due point moved to "before or with the first Preview deployment that carries a Sprint 2 migration" (the sync has happened; no deployment was built) | Open; hard limit G8 unchanged |
+| D-036 Safari ring | Santhosh | `sprint-02-review.md` | Carried unchanged | Open |
+| D-074 (3) (new, one-off) | solution-architect | architecture §9.5 | Check the cause against Vercel's documentation (hypothesis: a Production branch that does not exist falls back to the default branch). List the fix options with their HS-4 effect. Creating `release` needs a master ruling first | Before the Sprint 3 review package |
+
+**CR recording rule (D-074 (4)):** the Sprint 2 CR decision may be recorded with C112 (a), (b), (d) second half and (e), C69, C23 and D-036 carried. Only NUT-115's Customer-accepted mark waits, on AC-8.
+**Risks:** RISK-025 is 3 × 4 = 12 🟡 (was 8). RISK-008 is 4 × 3 = 12 🟡 (was 9). Both triggers fired.
+**Follow-ups for other roles:**
+- **orchestrator:** relay to Santhosh that C112 (a), (b) and the second half of (d) are still wanted; no Vercel action by any agent.
+- **product-owner:** in the package's Pending lines, name the carried items and their new due points (D-074 (4), (6)).
+- **solution-architect:** D-074 (3).
+- **qa-engineer:** record C112 answers as they arrive.
