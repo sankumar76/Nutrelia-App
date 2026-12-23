@@ -2564,3 +2564,32 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Still standing (D-069 (3)):** if either target test fails again in a CI-representative run, DEF-043 reopens and D-023 (1) decides from the measured rate whether it blocks.
 **Risks:** none new. RISK-018: the C101 watch item (due point dependent on NUT-225, D-069 (4)) is resolved; score unchanged.
 **Follow-ups for other roles:** orchestrator — drop C101 from the "Still open" line of the resume point in `docs/project-state.md`; qa-engineer — the DEF-043 file add/add clash with the NUT-116 branch keeps the closed (wt-status) version, as QA noted.
+
+## Governance record (no gate) — Sprint 2 review package (NUT-148): write now, post with pending items (D-072) — 2026-12-22
+
+- **Recorded by:** master, on the orchestrator's brief (NUT-148 15747) after the coordinator relayed the user's RESUME. **Decision:** D-072, GO to write the package now. The CR request may be posted once P1 to P5 hold. Not a gate decision; the CR gate opens when the request is posted and stays open until Santhosh answers (D-003).
+- **Evidence read first-hand:** `consistency-report.md` §8.18.4 and §8.19.4; `docs/07-qa/sprint-02-regression.md` (8d368f4); `NUT-115-test-report.md` C86 section; gate-log C69 (amended) and C86 (2026-12-16); `gh pr view 94` (MERGED 17:39Z, `92e683b`); `origin/master` tip `23556ab`; Jira: NUT-98, NUT-224 and NUT-225 Done, NUT-96 (DEF-023) open at Low, and no open Bug at High or Highest other than these; NUT-148 comments 15741, 15743 and 15747.
+
+| # | Prerequisite (§8.18.4) | Result | Evidence |
+|---|---|---|---|
+| 1 | #94 merged | ✅ | `92e683b`, 2026-12-22 17:39Z |
+| 2 | NUT-98 Done | ✅ | Jira status Done |
+| 3 | C101 closed | ✅ | Governance record "C101 closed", 2026-12-22 |
+| 4 | Regression on the increment + C69 SHA | ⚠️ partly | CI 51166787858 green in 11 of 11 jobs on `23556ab`. Local run: 4 e2e cases unclassified, re-runs (a) and (b) pending. No SHA: the fork is at `fa4ef99` |
+| 5 | C86 EXP-1..6 | ⚠️ not run | Charters defined; waiting on the user's hold-file action |
+| 6 | SM addendum | ⚠️ in progress | Becomes P1 before posting |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C86 (amended) | qa-engineer | `NUT-115-test-report.md` | Due point moved from "package issued" to "before master records the Sprint 2 CR decision" (D-072 (6)) | Open |
+| C69 (amended) | Santhosh; product-owner; qa-engineer | `sprint-02-review.md`; CR record | The package says "preview not yet synced; the build to try is `master` at `23556ab`". Santhosh records the SHA at sync, before the AC-8 steps | Open; at the Sprint 2 CR |
+| S2-PKG P1–P5 (new, one-off) | scrum-master (P1); product-owner (P2, P5); qa-engineer (P3); orchestrator (P4) | `sprint-02-review.md`; the CR request | D-072 (4) | Before the CR request is posted |
+| S2-PKG re-runs | qa-engineer; product-owner | `sprint-02-regression.md` §4; package Pending lines | (a) and (b) run after the hold is cleared; the D-072 (5) trigger applies | After the user action; before the CR decision |
+
+**Risks:** none new. RISK-006 (rework from a non-blocking CR) unchanged. The pending items are tracked as conditions, not risks.
+**Follow-ups for other roles:**
+- **product-owner:** write `sprint-02-review.md` now, following D-072 (3).
+- **scrum-master:** P1.
+- **qa-engineer:** attach the regression evidence as PARTIAL; run (a), (b) and C86 when the hold is cleared.
+- **orchestrator:** check P1 to P5, then post the CR request and stop at the CR gate. Drop the 16:00 Wed checkpoint from the resume point.
