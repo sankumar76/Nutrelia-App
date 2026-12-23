@@ -963,3 +963,27 @@ Supersedes the `release` and pre-sync wording of 8.21 (commit `eb7e8ca`). Applie
 | Line | Wording now |
 |------|-------------|
 | `sprint-02-review.md` "Build to try", P-5, P-6, P-8 to P-12, C59 line | Increment stays `23556ab` (D-075); hosted and device checks use the Preview at `01f4dcf`, which also carries NUT-246 and NUT-116 (not in this review); device results stand for `23556ab`; P-5 and P-6 point to the D-081 gate-log record; C112 and C59 shown closed; fork syncs allowed again under the standing checks. Docs only; no Critical or Major issue |
+
+## 8.24 QA answers for NUT-255 / NUT-96 and NUT-256, and the review-template note (product-owner, 2026-12-23, NUT-255, NUT-256)
+
+Read: QA test design `d3376de` (`NUT-255-test-cases.md`, `NUT-256-test-cases.md`), UX 4.6.1 v0.9.15 (`c82ff89`), D-082 (`d3ff9c2`), template sync note (`a296e05`). Docs only; no Critical or Major issue. QA's and UX's files are not edited.
+
+| Ref | Question | Answer |
+|-----|----------|--------|
+| A-1 (NUT-255 / NUT-96) | Is "well inside 30 s" two thirds of the effective timeout? | **Confirmed.** PC-1 stands: at most 20 s at the default 30 s, 60 s under `test.slow()` (90 s), 80 s at a scoped 120 s. The 60 to 67 % band is a report note, not a fail. Keep the rule "no global timeout raise" (PC-5). No PO change to the number |
+| OQ-2 (NUT-256 / DEF-046) | Wording for "tablet, keyboard open" | **No new AC ID.** The criterion is the NUT-115 AC-12 extension that UX 4.6.1 v0.9.15 already carries (Q29-AC-12 and Q29-AC-11 gain the boundary cases). QA traces N-cases to `Q29-AC-12 (as extended, DEF-046)`. Wording below. QA's suggested "14 px at every height from 300 px up" is **too wide**: it contradicts the ruled gray zone (touch, 933 to 1023 px wide, at most 500 px high is 16 px). It must carry the width condition |
+| Template | Is the sync note in `docs/templates/sprint-review-package.md` (`a296e05`) wanted? | **Yes, keep as is.** It matches 8.22 and D-079 / D-081 (one sync at a time, only when the orchestrator asks; pre-sync checks named, never valued; post-sync Preview and no READY Production entry; agents never deploy). This closes the 8.22.1 issue to scrum-master / orchestrator. No change requested |
+
+### 8.24.1 Acceptance criterion wording for DEF-046 (extends Q29-AC-12 and Q29-AC-11)
+
+- **AC-12a (tablet, keyboard open).** Given a touch device whose viewport is **1024 px wide or more**, when the viewport is any height from 300 px up (including 500 px or less, as with a soft keyboard or a short split-screen window), then every in-scope field control computes `font-size: 14px`, line height 21 px and box height 40 px, with 8 px padding.
+- **AC-12b (tablet, narrower).** Given a touch device 768 to 932 px wide and **taller than 500 px**, the same control computes 14 px.
+- **AC-11a (phones keep 16 px).** Given a touch device at most **1023 px wide** and at most 500 px high (for example 844 x 390, 932 x 430, 956 x 440), then the control computes 16 px, 24 px line, 40 px box, unchanged from NUT-115 AC-11.
+- **Boundary and accepted gray zone (UX W = 1023).** 1023 x 500 is 16 px; 1024 x 500 is 14 px; 1023 x 501 is 14 px. A touch viewport 933 to 1023 px wide and at most 500 px high stays 16 px by ruling; it is accepted, not a defect.
+- **Negative.** No other size, line height, box height or padding changes in any cell; the 500 px height bound is unchanged.
+
+### 8.24.2 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| qa-engineer | Reword OQ-2 in `NUT-256-test-cases.md` to trace to Q29-AC-12 / Q29-AC-11 as extended; drop "from 300 px up" without the 1024 px width condition. Add a TB cell for 933 to 1023 px wide at most 500 px high expecting 16 px if not present | Minor |
