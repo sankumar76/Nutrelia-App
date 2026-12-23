@@ -2722,3 +2722,64 @@ Error: [BUILD_UTILS_SPAWN_1] Command "npm run vercel-build" exited with 1
 | §9.5 point 3 wording (one-off) | solution-architect | architecture §9.5 | Narrow "lines that contain `vercel-build`" to the lines the script prints | Next architecture pass |
 
 **Risks:** RISK-025 is unchanged at 3 × 4 = 12 🟡. The guard has now been proven twice on hosted Production builds, but P is driven by the setting not holding (C112 (c)), which is unchanged.
+
+## Governance record (no gate) — Rulings on the D-074 (3) findings: Ignored Build Step, the one-time (f1) lift, option (a) (D-076) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's brief. **Read first-hand:** architecture §9.5 and §16 at v1.0.36 (`88e7407`) and v1.0.37 (`4603dd7`), and NUT-148 15776 (the architect's hand-off). Master did not re-read Vercel's docs (low-memory WARN). The rulings are built so that HS-4 holds even if those docs are wrong. **Decision:** D-076. Master's fallback hypothesis is withdrawn.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| 1 | May (d) be switched on now, under the D-074 (2) stop? | **Yes.** It is a setting, not a deployment. Reload and confirm it held |
+| 2 | Does a CANCELED Production deployment hold HS-4? | **Yes**, like a refused build. It must never be Redeployed or Promoted, and Production must have no READY deployment |
+| 3 | One-time lift for (f1)? | **Yes, once**, if: (d) on and verified; the Deployments list is empty (cause A); Git shows the fork; System Environment Variables on; fork `master` ≥ `23556ab`. CANCELED or a point 3 refusal is expected. READY or a `vercel-build: ` line means stop |
+| 4 | Option (a)? | **Conditions set, not approved.** Only if B is confirmed and support fails or gives no answer within 7 days, then master confirms in writing. (d) on, branch locked, never pushed |
+| 5 | (d) standing; pre-sync line; C59 (d)? | **Yes**, until G8. The pre-sync line is extended. C59 (d) and the package removal line are amended: remove only READY; never delete CANCELED or ERROR |
+| 6 | RISK-025 | No change now (12). 8 when (d) is verified and the first Production attempt shows CANCELED. 4 when (c) holds and two syncs are clean |
+
+**Steps for Santhosh (plain language, for relay):**
+
+*Step 1, allowed now (a setting only, nothing is deployed).*
+1. Vercel, project `nutrelia`, **Settings > Build and Deployment > Ignored Build Step**: choose **"Only build pre-production"** and click Save.
+2. Reload the page (Ctrl+Shift+R). Check that it still says "Only build pre-production". If it has gone back, tell us.
+3. Check that **"Enable access to System Environment Variables"** is still on.
+4. Do **not** click Create Deployment, Redeploy or Promote, and do **not** sync the fork.
+
+*Step 2, read-only, allowed now. Please answer:*
+1. **Deployments** (all environments, all statuses): is the list empty? If not, list each entry: Production or Preview, Ready / Error / Canceled, and the commit. Have you ever deleted deployments? Which ones?
+2. **Settings > Environments > Production > Branch Tracking**, after a reload: what does it say? Did Save ever show an error?
+3. Has **Settings > Git** ever been disconnected and reconnected, or the project imported again?
+4. **Settings > Git > Connected Git Repository**: does it say `sanprojects76/Nutrelia-App`?
+5. On 22 Dec, did you click **Redeploy**, or did the build start by itself after Sync fork?
+- If a **Production** deployment shows **Ready**: note its time and commit, remove it, and tell us at once. Leave Canceled and Error entries alone.
+
+*Step 3, only if Step 1 held **and** the Deployments list is empty. This is allowed once only.*
+1. Deployments > **Create Deployment** > branch `master` > Create. Do this **once**.
+2. Wait until it stops. **Expected: "Canceled".** Also fine: "Error" with the build-log line `vercel-build refuses to run when VERCEL_ENV is production…`. If so, copy that line.
+3. **Never delete this deployment, and never Redeploy or Promote it.**
+4. If it shows **Ready**, or the log has a line starting `vercel-build: `, stop and tell us at once. If it is Ready, note its time and commit, then remove it.
+5. Reload, then open Create Deployment for `master` again. **If it now offers Preview:**
+   - tick the owner checklist lines (Vercel Authentication on, no links, exceptions or bypass; the HS-6 line);
+   - create the Preview of `master`;
+   - check that it is listed as **Preview** and **Ready**, and that Production has no Ready deployment;
+   - send us the commit (C69).
+6. **If it still offers only Production:** stop. Do not try again. Go to Step 4.
+
+*Step 4, if the setting will not stay set (cause B), or Step 3 did not help.* Contact Vercel support (vercel.com/help) with the facts from Step 2. Change nothing else. Do not create a `release` branch unless master confirms in writing.
+
+*From now on, before every fork sync:*
+- Branch Tracking says `release`.
+- Ignored Build Step says "Only build pre-production".
+
+*After every sync:* the new deployment is Preview, and Production has no Ready deployment. Never delete a Canceled or Error deployment, and never empty the Deployments list.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (b) | Santhosh | Step 2.1 | Met if no Production entry is Ready | Open; before the S3 CR request; hard limit G8 |
+| C112 (c) | Santhosh | Step 3.5 or a reload check | Met when Branch Tracking reads `release` and `master` is offered or built as Preview | Open; the D-074 (2) stop ends when (b) and (c) hold |
+| C112 (d) second half | Santhosh | Step 2.5 | If he cannot recall, closed as not determinable | Open |
+| C59 (d) (amended text) | product-owner | next package; `sprint-02-review.md` line "If you find one, remove it" | Remove only a READY Production deployment; never delete CANCELED or ERROR | Next package |
+| Pre-sync line (extended) | product-owner; solution-architect | package owner checklist; architecture §9.5 action 6 step 0 | Adds "Ignored Build Step reads 'Only build pre-production'; never delete a Canceled or Error deployment, never empty the list" | Next package / next architecture pass |
+| (d) record | qa-engineer | `c23-hosted-checks.md` | A CANCELED Production entry with no `vercel-build` line is the expected (d) result, recorded under C112 | With the S3 package |
+
+**Risks:** RISK-025 stays at 12 today; the re-scoring steps are noted in the register.
