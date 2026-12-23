@@ -6,8 +6,8 @@
 | Severity | Sev-3 Moderate |
 | Priority | P3 |
 | Type | Product |
-| Status | New |
-| Tracking | Jira NUT-170, GitHub #109 |
+| Status | Verified / Closed (fixed in 4edf0c7, verified 2026-12-21, on `master` in 08eb44b) |
+| Tracking | Jira NUT-170 (Done 2026-12-21), GitHub #109 (closed, completed) |
 | Found by / date | qa-engineer, 2026-12-15 |
 | Build / commit | bd16fd0 / 7109b35 |
 | Environment | Local, `APP_ENV=preview`, real services on a throwaway migrated database; fault injected one level below Prisma (the `pg` client) |
@@ -32,6 +32,8 @@ INTERNAL, zero Argon2, no user (correct), but the reservation row stays `true` f
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | QA case above |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-15 | 4edf0c7 on PR #100: `countWithinLimit` in `throttle.ts` releases the GLOBAL reservation when a later count throws after the insert, also when the release itself fails (logged, still fail-closed) |
+| Regression test added | developer | 2026-12-15 | `throttle-signup.test.ts` (three cases); QA case AC12-09 / QLT-03 with the `it.fails` marker removed (no `.fails` left in `qa-nut-97-signup-hosted.test.ts` on `master`) |
+| Verified | qa-engineer | 2026-12-21 | AC12-09 passes as a normal test: hosted file 239 of 239 on 075bebe, 596-test targeted set at ab95635, full unit regression at cee6011 4776 passed, 0 failed; the later fail-closed `isHostedEnv` change (7d553f2) keeps it green; PR #100 head 52cdd01 CI green (`docs/07-qa/NUT-97-test-report.md`) |
+| Merged to `master` | orchestrator | | 08eb44b (PR #100 squash) |
+| Status reconciled | qa-engineer | 2026-12-22 | file was still "New" after the 2026-12-21 verification; Jira NUT-170 and GitHub #109 were already closed |
