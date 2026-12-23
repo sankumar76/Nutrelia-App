@@ -72,6 +72,7 @@ DoR check requested for the S3 wave. Stories on file or in Jira: NUT-98, 116, 11
 ## Gaps and assumptions
 
 - **NUT-246 (C109)** was created 22 Dec under EPIC-01 (NUT-2), sprint 72, 1 point, six ACs from architecture 9.2; PO READY (consistency-report 8.20.4) and moved to Ready For Dev the same day. Done only after T7 (NUT-253). **NUT-226** is now 3 points with T6 NUT-254 for AC-9; the PO re-confirms READY.
+- **23 Dec: NUT-246 (C109) is merged** (squash 1d4b355, PR #158; master push run 51311835241 green 11/11). It stays not Done until T7 NUT-253 closes; NUT-253 is aligned to the reworded AC-6 (consistency-report 8.20.13): up to 3 further master pushes per engine and dpkg key to warm the cache, met when every engine has hit at least once and no job with a saved key took the network path.
 
 - NUT-171 is now 2 pts with sub-tasks NUT-232 to NUT-235; NUT-219 has sub-tasks NUT-236 to NUT-245 (T9 is the ux-expert's doc fix, AC-9). The Jira points field is filled on NUT-98, 116, 117, 118, 119, 120, 153 and 171 (8, 3, 5, 4, 5, 2, 2, 2).
 - NUT-224 keeps priority High, with severity Sev-4, **until C101 closes** (High reflects the C101 deadline, not severity; PO ruling, consistency-report 8.19.7). **At the Sat 2 Jan check, if it is still open, the scrum-master lowers it to Low.**
