@@ -911,3 +911,23 @@ Also edited in Jira, not ACs: status line, Source line, Dev Context (OQ-11; the 
 |-------|-------|----------|
 | scrum-master | Sub-task summaries: NUT-229 "exactly `Asia/Kolkata`", NUT-230 "exact `Asia/Kolkata` check", NUT-254 add "`.github/` recursive, root Compose glob, `.cts`/`.cjs` configs" (architecture section 16 v1.0.34); then refresh the Sub-tasks line in the description | Minor |
 | qa-engineer | Turn the OQ-11 boundaries of AC9-07, AC9-08, EX-6 into assertions; AC7-17 S2 adds `GMT` and `Etc/UTC` (must exit non-zero); AC7-18 stays the pre-build check | Minor |
+
+## 8.21 Package wording: pre-sync, post-sync and removal lines (product-owner, 2026-12-23, D-076, D-078, NUT-148)
+
+Applied in `docs/08-sprint-reviews/sprint-02-review.md` (docs only; nobody touches Vercel).
+
+| Line | Wording now |
+|------|-------------|
+| Pre-sync check | Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; never delete a Canceled or Error deployment, never empty the Deployments list |
+| Post-sync check | The new deployment is Preview, and Production has no Ready deployment |
+| C59 (d), amended | Remove only a READY Production deployment, after noting its time and commit. Never delete a Canceled or Error one |
+| Line 38 ("Before you sync") | Now says first that no fork sync is made now (D-074, D-078) and that the one allowed test sync has its own steps; the C67 variable-name check applies "before any sync" |
+
+Also aligned: owner-checklist "no READY Production deployment" line and P-9 carry the same removal rule.
+
+### 8.21.1 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master / orchestrator | `docs/templates/sprint-review-package.md` pre-sync line has no owner and still carries the old wording; templates are copied, never edited in place. Update the template to the lines above before the Sprint 3 package is copied | Minor |
+| solution-architect | Architecture §9.5 action 6 step 0 still needs the extended pre-sync line (gate-log D-076 condition table) | Minor |
