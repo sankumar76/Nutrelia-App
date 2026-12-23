@@ -10,12 +10,12 @@
 | ID | Check | Expected | Observed | Source | Result |
 |----|-------|----------|----------|--------|--------|
 | H-01 | Build log order on the Preview build of `fa4ef99` | `prisma migrate deploy`, then `prisma db seed`, then the Next.js build; build Ready; no connection string or password in the log | Log order correct; no secrets in the log; Preview deployment READY (also in D-034). The feedback row reads "Same as described" | Santhosh 2026-12-15; feedback form row "H-01 log order"; D-034 for "READY" | **Pass** for log order and no secrets. Not separately reported: that the `..._enable_pg_trgm` migration line shows as applied (covered by H-07) |
-| H-02 | Settings, Build and Deployment: Build Command is the default (no Override); log shows `vercel-build` ran | `vercel-build` script runs, not plain `build` | No row in the feedback form and nothing reported. Indirect support only: the H-01 order and the Production refusal both come from `vercel-build`. Indirect support is not the check | none | **Not recorded** |
+| H-02 | Settings, Build and Deployment: Build Command is the default (no Override); log shows `vercel-build` ran | `vercel-build` script runs, not plain `build` | **Answered 2026-12-23 (D-081 A1), owner-reported, on the Preview at `01f4dcf`:** Override is off; log shows `Running "npm run vercel-build"`, then `vercel-build: prisma migrate deploy`, `vercel-build: prisma db seed`, `vercel-build: next build`, in that order. Details in section 6. (On 2026-12-15 there was no row in the feedback form and nothing was reported.) | Santhosh, relayed by the coordinator 2026-12-23 (D-081 Part A, A1) | **Pass** (owner-reported). Supersedes the 2026-12-15 "Not recorded" |
 | H-03 | Settings, Functions: region Singapore (`sin1`) | `sin1` | Not reported | none | **Not recorded** |
 | H-04 | `<preview>/api/health` while signed in to Vercel | `{"status":"ok","db":"ok"}` and nothing else | Not reported | none | **Not recorded** |
 | H-05 | `/api/health` again after more than 5 minutes idle (Neon scale-to-zero) | Still `ok`; first call may be 0.5 to 1 s slower | Not reported | none | **Not recorded** |
 | H-06 | Second build with no new commits | "No pending migrations to apply"; seed finishes; build succeeds | Not reported | none | **Not recorded** |
-| H-07 | Neon console, `nutrelia-preview` / `preview/master`: `_prisma_migrations` has one migration, no other tables | As stated | Not reported | none | **Not recorded** |
+| H-07 | Neon console, `nutrelia-preview` / `preview/master`: `_prisma_migrations` has one migration, no other tables (**D-081 A6 now expects 6 rows**, newest `_database_timezone_utc`; see section 6.2) | As stated | Not reported | none | **Not recorded** |
 | H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | Not reported. Indirect support only: the migration step ran and the build is READY, which needs the direct URL. The variable list was not checked | none | **Not recorded** |
 | H-09 | Do not create a Production deployment or `release` branch to test the guard | n/a; guard tested locally by QA | Santhosh did not run a test. A Production build happened by accident (Production Branch was `master`) and the guard refused it. Per D-034 (rejected alternative c) this does not close H-09: it is a do-not-test instruction, not a check | D-034; gate-log addendum 3 | **n/a** (see Production refusal row) |
 | QLT-10 | `Generated Prisma Client` appears in the Vercel build log (install part) | Text present | Yes | Santhosh 2026-12-15; feedback form row | **Pass** |
@@ -27,7 +27,7 @@
 
 - **C19:** the HSTS gap that SEC-10 expected on a self-hosted `next start` is not present on the Vercel preview. Not recorded: the header value, whether it was added by Vercel's edge or by the app, and whether the other static headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`) are on the 308. The condition asks for HSTS only. The preview needs a Vercel sign-in, so the exact preview address is not written here.
 - **H-01:** the feedback row says "Same as described". The description is log order plus no secrets. The `pg_trgm` migration line was not reported on its own.
-- **H-02..H-08:** the feedback form has no row for them, so they were never asked in the review package and have no evidence. They are not failures.
+- **H-02..H-08:** the feedback form has no row for them, so they were never asked in the review package and had no evidence on 2026-12-15. They are not failures. **H-02 was answered on 2026-12-23 (section 6); H-03..H-08 remain pending.**
 - **Environment note:** the Sprint 1 "C23 hosted checks" table asks "Refusal message text from the first build that ran as Production". The `NEXT_NO_VERSION` answer there came from a different, misconfigured build. Product-owner may want to reword the row. The guard's own message is defined in `scripts/vercel-build.ts` (`vercel-build refuses to run...`).
 - **Defects:** none raised. No check failed.
 - **C112 (Vercel Production build incident, 2026-12-22/23):** recorded in section 4.
@@ -96,6 +96,45 @@ Recognition rule (architecture §9.5 point 3), as applied by master in the `4d76
 ## 5. Updates for other roles
 
 - **orchestrator / project-state:** C112 (a), (b), (e) closed and (d) answered (second half pending master's ruling), recorded here 2026-12-23. C112 (c) stays Open and is the only item that stops a fork sync. QA's record obligation under D-073 (4), `4d76e6e` ruling 5 and D-077 is met by section 4.
-- **orchestrator / project-state:** C19 to Closed 2026-12-15 (QA, this file). C23 stays Open, narrowed to H-02..H-08.
+- **orchestrator / project-state:** C19 to Closed 2026-12-15 (QA, this file). C23 stays Open, narrowed to H-02..H-08. Update 2026-12-23: H-02 passed (section 6), so C23 is narrowed to H-03..H-08.
 - **product-owner:** the review package row "Refusal message text from the first build that ran as Production" invited the wrong build; reword or mark the item answered by D-034. Use the new setting name "Enable access to System Environment Variables" next to the old name.
 - **QA:** `NUT-12-test-report.md` still says H-01..H-09 are not run. Left unchanged here; the update belongs with the C23 close.
+
+## 6. D-081 Part A hosted checks (Preview `01f4dcf`): results as they arrive, 2026-12-23
+
+- **Recorded by:** qa-engineer, 2026-12-23. Documentation only: nothing was run, QA did not touch Vercel or Neon and read no environment files.
+- **Evidence from:** Santhosh (delivery lead), relayed by the coordinator on 2026-12-23. Owner-reported: QA has no access to the Vercel project or Neon (NFR-20, D-002a), so nothing here was seen first-hand. Migration names only; no values, connection strings or log bodies are recorded.
+- **Step texts:** D-081 record in `docs/00-governance/gate-log.md`, Part A. This section records only what has been reported. Anything not listed as reported is **Pending**, not failed.
+
+| D-081 | Maps to | Result | Notes |
+|-------|---------|--------|-------|
+| A1 | H-02 | **Pass** (owner-reported) | See 6.1 |
+| A2 to A4 | H-03 to H-05 | **Pending** | Not reported yet |
+| A5 | H-06 | **Pending, "later" by design** | Read from the build log of the next sync that adds no database change; do not Redeploy to test it |
+| A6 | H-07 | **Pending** | See 6.2 |
+| A7 | H-08 | **Pending** | Not reported yet |
+
+### 6.1 A1 (H-02): reported result
+
+| Item | Expected (D-081 A1) | Reported |
+|------|---------------------|----------|
+| Settings, Build and Deployment, Build Command | Override switch off | Off |
+| Build log, build step | `Running "npm run vercel-build"` | Present |
+| Step lines, in order | `vercel-build: prisma migrate deploy`, then `vercel-build: prisma db seed`, then `vercel-build: next build` | Present, in that order |
+| Migrations applied (names only) | Write down the names, or "none listed" | `20261215180000_auth_attempt` and `20261215190000_database_timezone_utc` |
+| Migrate result line | Not asked by A1 | "All migrations have been successfully applied.", followed by `vercel-build: prisma db seed` |
+
+- **Reading (QA):** the Override is off and the build ran the `vercel-build` script, not plain `build`, so H-02 passes as owner-reported. The order matches the H-01 order. A Preview build is the case where the three step lines are expected; this is not the Production refusal case of section 4.
+- **Not shown by A1:** the final result of `next build` and the deployment status. READY at `01f4dcf` is recorded elsewhere (D-080 Step 8, D-081), not by this check.
+
+### 6.2 A6 (H-07): note, still Pending
+
+- The two applies in 6.1 mean the Preview database was **2 migrations behind** before this build: it had not received `20261215180000_auth_attempt` or `20261215190000_database_timezone_utc` until the `01f4dcf` build.
+- A6 still expects **6 rows**, every row with `finished_at` set, `rolled_back_at` empty, and the newest `migration_name` ending `_database_timezone_utc`. The 6 comes from `prisma/migrations` at `01f4dcf` (D-081 record). It supersedes the "one migration" in the 2026-12-15 H-07 row.
+- The A1 log is consistent with the newest-row part but does not replace A6: a log line is not the table. A6 stays Pending until the Neon row count is reported.
+
+### 6.3 Updates for other roles
+
+- **orchestrator / project-state:** C23 narrowed from H-02..H-08 to H-03..H-08 (H-02 Pass, owner-reported, 2026-12-23). C23 stays Open, hard limit G8.
+- **master:** no ruling needed for A1. For the A6 reading, note that the Preview database was 2 migrations behind before the `01f4dcf` build.
+- **Defects:** none raised. No check failed.
