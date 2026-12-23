@@ -115,3 +115,48 @@ Environment for the e2e runs: `E2E_PORT=3516`, `E2E_QA116_PORT=3616`, `APP_ENV=c
 ## Hand-off notes
 - Servers and browsers started by QA are stopped; the lock is released by the wrapper.
 - Story status is not changed by QA (verdict only; master's G7 decision moves it).
+
+## 10. P3 overlap run (C100 / D-065)
+
+Scope: the second merge of `master` (NUT-98 squash `66fddf9`) into the branch, merge commit `efe1a94` (head `efe1a94b04b057f81f392c611121ac1f303267fc`, the head did not move during any run below). D-064 P3 asks for the overlap run on the three engines, locally and locked (D-022 (1), D-055); PR CI (run 51308203038, 4 of 4 green) is Chromium evidence only. Environment as in section 9 (private database `nutrelia_e2e_qa116`, `APP_ENV=ci`, `next build` then `next start` on 3516, spawned servers on 3616 and 3598, `--workers=1 --retries=0`). Each run was one separate `locked3.sh` command under build-lock-3, from the helper `.claude/tmp/qa116-p3.sh`. No file of the application was changed; no spec was edited by QA.
+
+**Recommendation for the P3 delta: ACCEPT.** 0 failed on the three engines, 0 flaky, 0 open defects; the 41 touched unit and integration files pass (1,520 of 1,520 tests).
+
+### 10.1 Runs
+
+| Run | Command (from `wt-s2-dev7`) | Result | Log |
+|-----|-----------------------------|--------|-----|
+| Unit and integration | `npx vitest run <33 test files changed since 81d367a under src/ and tests/> tests/acceptance/nut-116 --maxWorkers=1 --coverage.enabled=false` (41 distinct files; includes `src/proxy.test.ts`, `src/proxy-request-id.test.ts`, `src/server/config/env.test.ts`, the email and outbox files, `tests/integration/email-outbox.test.ts`, `qa-nut-98-sender.test.ts`, `tests/acceptance/nut-116/*`, `tests/acceptance/nut-98/*`) | **40 files, 1,512 of 1,512 tests pass.** The run exited 1 because of one pool error, not a test failure: vitest could not start a worker for `tests/config/auth-events.test.ts` ("Timeout waiting for worker to respond", plus a terminating-worker timeout on `ac3-events.test.ts`, which passed). The run took 1,055 s on a loaded machine. | `qa116-p3-unit.log` |
+| Unit, re-run of the file that did not start | `npx vitest run tests/config/auth-events.test.ts --maxWorkers=1 --coverage.enabled=false` (the T10 test) | **1 file, 8 of 8 pass**, exit 0, 1.9 s | `qa116-p3-unit2.log` |
+| Build | `npm run build` | exit 0 | `qa116-p3-build.log` |
+| Chromium | `playwright test <12 specs> --project=chromium --workers=1 --retries=0` | **128 passed, 0 skipped, 0 failed, 0 flaky**, 5.2 min | `qa116-p3-chromium.log`, `.json` |
+| Firefox | `E2E_ALL_BROWSERS=true E2E_BROWSER=firefox playwright test <12 specs> --workers=1 --retries=0` | **35 passed, 93 skipped, 0 failed, 0 flaky**, 2.3 min | `qa116-p3-firefox.log`, `.json` |
+| WebKit | same with `E2E_BROWSER=webkit` | **35 passed, 93 skipped, 0 failed, 0 flaky**, 2.0 min | `qa116-p3-webkit.log`, `.json` |
+
+The 12 e2e specs: the four named in the brief (`nut-98-dev-gate`, `nut-98-qa-dev-gate`, `nut-116-qa-server`, `nut-116-qa-request-id`), plus `nut-116-request-id` (developer, proxy and request ID), and the other specs the NUT-98 merge brought in or changed that go through the `/dev` gate or the proxy: `nut-98-preview-register`, `nut-98-qa-a11y`, `nut-98-qa-dev-render`, `nut-13-dev-outbox`, `nut-13-qa-gate`, `nut-13-qa-page`, `nut-15-app-shell-preview`.
+
+### 10.2 What each engine proves (read this before relying on the counts)
+
+The skips are by design, the same rule as section 1 (request-level specs and spawned servers need one engine only, architecture 9.2). On Firefox and WebKit **19 of `nut-98-dev-gate`, 9 of `nut-98-qa-dev-gate`, all 14 of `nut-116-qa-server`, 7 of `nut-116-request-id`, 11 of `nut-116-qa-request-id`, 8 of `nut-13-dev-outbox`, 22 of `nut-13-qa-gate` and 3 of `nut-15-app-shell-preview` skip**. So the proxy order, the 401 with its request ID (T2, T3) and the spawned-server checks (T11) are proven on **Chromium only**, locally (128 of 128) and in CI. The engines that do run in a real browser engine and pass on Firefox and WebKit: `nut-116-qa-request-id` QA-E2 (3), `nut-13-qa-page` (20), `nut-98-qa-a11y` (5), `nut-98-qa-dev-render` (4), `nut-98-preview-register` (2), `nut-15-app-shell-preview` (1): 35 each. That is the part of the delta that depends on the engine (the `/dev` pages rendered and keyboard-checked, the register flow with a failed action still carrying an ID). The request-level behaviour does not depend on the engine.
+
+### 10.3 Resolution checks (D-065 conditions)
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Merged `proxy.ts` matches architecture section 8 (nonce and CSP, then `generateRequestId()`, then the `/dev/*` gate; the 401 carries `x-request-id`) | PASS | T1 and T4 in the unit run (`src/proxy.test.ts`, `src/proxy-request-id.test.ts` pass); T2 and T3 on Chromium: `nut-98-dev-gate` and `nut-98-qa-dev-gate` AC6-15 (none, wrong and garbage credentials each get a well-formed ID and the three differ) |
+| AC-1 still holds on the refused path (never an input, never echoed) | PASS | T1 in the unit run (client `x-request-id` and `x-vercel-id` not echoed); `ac1-request-id` QA-1.2 and QA-1.3 pass with the new `APP_ENV=ci` pin; QA-E1 (`nut-116-qa-request-id`, unchanged as ruled) 14 of 14 on Chromium |
+| C98 email-line part: all email-module log calls use `OPS_EVENTS`, no allow-list entry added | PASS | `ac3-events` QA-3.2 and QA-3.3 and the nut-13 static scan pass in the unit run (T8 catalogue has the two new names); T5, T6, T7 pass (`create-email-sender.test.ts`, `email-outbox.test.ts`, `qa-nut-98-sender.test.ts`) |
+| T10 auth-catalogue end bound | PASS | `tests/config/auth-events.test.ts` 8 of 8 (re-run, section 10.1) |
+| T9, T11, T12 (S6 and preview fixtures, `VERCEL_ENV: "development"` for QA-E5, preview parse) | PASS | `ac6-environment`, `vercel-build-sentry-env`, `env.test.ts` in the unit run; QA-E3 to QA-E6 of `nut-116-qa-server` 14 of 14 on Chromium |
+| No NUT-98 assertion weakened by the disclosed edits (T1, T2, T3, T5, T6, T7) | PASS as run | Every edited spec passes; AC6-15 keeps its status, body, `WWW-Authenticate` and `Cache-Control` checks (the spec is read by the reviewers for the diff) |
+
+### 10.4 Not done, observations
+
+- The full default e2e suite and the full unit suite were not re-run on `efe1a94`: the brief asked for the overlap specs and the touched files, and PR CI (Chromium, full chain) is green on the head. The two merged stories touch nothing in the page or component code.
+- **Environment note, not a defect:** the vitest worker-start timeout above is a load symptom of the 1,055 s run (the same family as the pool timeouts seen on this machine before); the file passes alone in 1.9 s. No product or test failure behind it.
+- DEF-043 (Sev-4, test) is untouched by this delta and is not in the 12 specs; its status is not changed here.
+- All servers and browsers started by these runs have exited (no listener on 3516, 3616, 3598, 3198); the lock was released by the wrapper. The untracked `.claude-npmci.log` and the reviewers' `docs/06-reviews/NUT-116/` were left alone.
+
+### 10.5 Defects from this run
+
+Sev-1: 0, Sev-2: 0, Sev-3: 0, Sev-4: 0.
