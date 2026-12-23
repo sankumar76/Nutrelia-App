@@ -295,7 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
-| 2026-12-23 05:40 | orchestrator | NUT-246 consolidated (9194ca1); story gate GO auto-pass (lean rule); Minors to #161; merge after CI on 9194ca1 | NUT-246 |
+| 2026-12-23 05:28 | orchestrator | NUT-246 consolidated (9194ca1); story gate GO auto-pass (lean rule); Minors to #161; merge after CI on 9194ca1 | NUT-246 |
 | 2026-12-23 05:21 | orchestrator | NUT-246 G5 PASS (locked rerun 62/62 after nutrelia-db port fix; lint, tsc, 6,028 unit); review + QA wave started (4 reviewers + QA) | NUT-246 |
 | 2026-12-23 05:18 | orchestrator | PO pre-sync/removal lines (eb7e8ca, NUT-148 15783; template line still unowned); architecture v1.0.38 §9.5 HS-4 controls (c8be509, 15784) | NUT-148 |
 | 2026-12-23 05:16 | orchestrator | D-077 Jira 15781 and D-078 (7ca951e, 15782) verified; QA C112 record (7af08c3, 15780); D-078 final owner steps relayed to coordinator; test sync waits for next gated master commit; nutrelia-db container restarted (lost port mapping), NUT-246 G5 rerun queued | NUT-148, NUT-246 |
