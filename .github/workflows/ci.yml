@@ -144,11 +144,16 @@ jobs:
       # boots against a migrated and seeded database, as on the preview.
       - name: Preview build chain (vercel-build)
         run: npm run vercel-build
+      # `dpkg-state` is the first 16 hex characters of the SHA-256 of the installed package list, taken
+      # before any install here. It keys the system-package cache below (architecture 9.2 "Setup-step
+      # bound", rule 4): a new runner image changes it, and the cache then misses once.
       - name: Resolve Playwright version
         id: playwright
         run: |
           version=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@playwright/test/package.json', 'utf8')).version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          dpkg_state=$(dpkg-query -W -f='${Package}=${Version}\n' | sha256sum | cut -c1-16)
+          echo "dpkg-state=$dpkg_state" >> "$GITHUB_OUTPUT"
       # Browser downloads were about half of the e2e job (RISK-014, issue #3).
       - name: Cache Playwright browsers
         id: playwright-cache
@@ -156,15 +161,111 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
-      - name: Install Playwright browsers
+      # System packages (.deb files) of the Playwright dependencies. An exact key only, with no
+      # fallback keys: files cached on another package state could downgrade or conflict
+      # (architecture 9.2 "Setup-step bound", rule 4). No shard in the key: the shards of one engine
+      # share it.
+      - name: Cache Playwright system packages
+        id: playwright-debs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/playwright-debs
+          key: playwright-debs-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}-${{ steps.playwright.outputs.dpkg-state }}
+      # Setup-step bound (architecture 9.2 "Setup-step bound", rules 2 to 5, C109): a stalled mirror
+      # cannot hold the job to its 20 minute limit. At most two attempts share one 260 s budget counted
+      # from the start of attempt 1: attempt 1 gets at most 130 s and attempt 2 gets the rest, so
+      # attempt 2 continues attempt 1's download. The step limit of 5 minutes stays the outer bound.
+      # This is a setup retry; it is not the Playwright `retries` setting.
+      - name: Install Playwright system packages
+        timeout-minutes: 5
         env:
-          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+          CACHE_HIT: ${{ steps.playwright-debs.outputs.cache-hit }}
         run: |
-          if [ "$CACHE_HIT" = "true" ]; then
-            # The browser is cached; only the system packages must be installed on a fresh runner.
-            npx playwright install-deps "$E2E_BROWSER"
+          debs="$HOME/.cache/playwright-debs"
+          network=(npx playwright install-deps "$E2E_BROWSER")
+          log() {
+            echo "playwright-setup step=packages path=$1 attempt=$2 limit=$3 seconds=$4 result=$(if [ "$5" -eq 0 ]; then echo ok; else echo fail; fi)"
+          }
+          # Once per step, before the first attempt: apt then keeps every package it downloads, and the
+          # copy below holds only the packages this install needed. A second network attempt deletes
+          # nothing, so the two attempts add up to one download.
+          sudo rm -f /var/cache/apt/archives/*.deb
+          echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99playwright-keep-debs > /dev/null
+          SECONDS=0
+          rc=0
+          if [ "$CACHE_HIT" = "true" ] && [ -f "$debs/.complete" ]; then
+            path=cache
+            if compgen -G "$debs/*.deb" > /dev/null; then
+              first=(sudo dpkg -i "$debs"/*.deb)
+            else
+              first=(echo "The package cache holds the marker only: nothing to install.")
+            fi
           else
-            npx playwright install --with-deps "$E2E_BROWSER"
+            path=network
+            first=("${network[@]}")
+          fi
+          timeout --kill-after=10s 130s "${first[@]}" || rc=$?
+          log "$path" 1 130 "$SECONDS" "$rc"
+          if [ "$rc" -ne 0 ]; then
+            # Attempt 2 always takes the network path. No apt-get or dpkg process of attempt 1 may be
+            # left running, and an interrupted install is repaired first.
+            if sudo pkill -TERM -x 'apt-get|dpkg'; then
+              sleep 5
+              if sudo pkill -KILL -x 'apt-get|dpkg'; then echo "Stopped a process left by attempt 1."; fi
+            fi
+            if ! sudo dpkg --configure -a; then echo "::warning::dpkg could not repair the interrupted install"; fi
+            path=network
+            limit=$((260 - SECONDS))
+            if [ "$limit" -lt 30 ]; then
+              log network 2 "$limit" 0 1
+              echo "::error::Playwright system packages: less than 30 s of the 260 s budget is left, so attempt 2 did not start."
+              exit 1
+            fi
+            started=$SECONDS
+            rc=0
+            timeout --kill-after=10s "${limit}s" "${network[@]}" || rc=$?
+            log network 2 "$limit" "$((SECONDS - started))" "$rc"
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::Playwright system packages could not be installed within the setup budget."
+              exit 1
+            fi
+          fi
+          # A network install fills the cache: the downloaded packages first, the marker last. The
+          # cache is saved only when the whole job succeeds.
+          if [ "$path" = "network" ]; then
+            mkdir -p "$debs"
+            find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t "$debs" {} +
+            touch "$debs/.complete"
+          fi
+      # The browser itself, only when its cache missed (the browser cache step above). Bounded the
+      # same way (architecture 9.2 "Setup-step bound", rules 2 to 5): two attempts in one 260 s
+      # budget. No --with-deps: the system packages come from the step above.
+      - name: Install Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: |
+          log() {
+            echo "playwright-setup step=browser path=network attempt=$1 limit=$2 seconds=$3 result=$(if [ "$4" -eq 0 ]; then echo ok; else echo fail; fi)"
+          }
+          SECONDS=0
+          rc=0
+          timeout --kill-after=10s 130s npx playwright install "$E2E_BROWSER" || rc=$?
+          log 1 130 "$SECONDS" "$rc"
+          if [ "$rc" -ne 0 ]; then
+            limit=$((260 - SECONDS))
+            if [ "$limit" -lt 30 ]; then
+              log 2 "$limit" 0 1
+              echo "::error::Playwright browser: less than 30 s of the 260 s budget is left, so attempt 2 did not start."
+              exit 1
+            fi
+            started=$SECONDS
+            rc=0
+            timeout --kill-after=10s "${limit}s" npx playwright install "$E2E_BROWSER" || rc=$?
+            log 2 "$limit" "$((SECONDS - started))" "$rc"
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::The Playwright browser could not be installed within the setup budget."
+              exit 1
+            fi
           fi
       - run: npm run test:e2e -- --shard="$E2E_SHARD"
       # One report name per shard (an artifact name cannot hold the "/" of E2E_SHARD), uploaded on

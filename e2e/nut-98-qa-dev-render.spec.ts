@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { E2E_DEV_PAGES_KEY } from "./support/dev-pages-key";
-import { clearOutbox, recentUtc, seedOutbox } from "./support/outbox-db";
+import { recentUtc } from "./support/outbox-db";
+import { createScratch, type Scratch } from "./support/qa-nut13";
 import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 
 // QA e2e, NUT-98 AC-3 and AC-6 on every engine (docs/07-qa/NUT-98-test-cases.md AC3-11, AC3-12, AC6-18,
@@ -15,15 +16,20 @@ const HIDDEN_OLD = "QA98 hidden synthetic old";
 const SHOWN_SINK = "QA98 shown sink recent";
 
 let server: VariantServer;
+let scratch: Scratch | undefined;
 
 test.beforeAll(async () => {
   test.setTimeout(120_000);
+  // DEF-044: a scratch database per worker (migrated, so the outbox starts empty); the other NUT-98 QA
+  // spec writes the same table and, on the shared database, cleared these rows mid-run.
+  scratch = await createScratch();
   server = await startVariantServer(variantPort(BASE_PORT), {
     APP_ENV: "preview",
     DEV_PAGES_KEY: E2E_DEV_PAGES_KEY,
+    DATABASE_URL: scratch.url,
+    DATABASE_URL_UNPOOLED: scratch.url,
   });
-  await clearOutbox();
-  await seedOutbox([
+  await scratch.seed([
     { to: "ana@example.test", subject: SHOWN, text: "body", createdAt: recentUtc(0, 2) },
     { to: "someone@gmail.com", subject: HIDDEN_REAL, text: "body", createdAt: recentUtc(0, 3) },
     {
@@ -41,8 +47,10 @@ test.beforeAll(async () => {
   ]);
 });
 test.afterAll(async () => {
-  server.stop();
-  await clearOutbox();
+  test.setTimeout(120_000);
+  // Same guard as the gate spec: on a skipped engine nothing was started.
+  (server as VariantServer | undefined)?.stop();
+  await scratch?.drop();
 });
 
 test("AC6-18 without the key the browser gets the prompt: no page, no heading, no row", async ({
