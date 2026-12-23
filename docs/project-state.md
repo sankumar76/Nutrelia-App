@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 | master | NUT-116 (PR #125): D-064 P1–P3 met. C100 and the C98 email-line part met, closing at the squash merge (D-065); C54 also closes then. Cleared to merge once M1 holds (CI green on the exact final head, 6eef788 or later; no src change since efe1a94). New P3 Minors on #148 (C103). SEC-P3-I8 to the architect. | gate-log; NUT-116 |
 | 2026-12-23 06:11 | orchestrator | PO package lines per D-079 (2d78943, NUT-148 15805); C59 rule column aligned to D-079 | NUT-148 |
 | 2026-12-23 06:10 | orchestrator | D-079 (97ce6d7, NUT-148 15803): option 1 approved, Steps 1–7 relayed to coordinator, Step 8 waits for master's go; architect (A-ARCH-07/§9.5) and PO (package lines) follow-ups started. NUT-116: QA P3 ACCEPT (4b6e16f, 15802), DEF-043 status fixed (2d07837), consolidated delta review (b7d9487), branch updated with master (6eef788), CI running; master asked to close C100/C98 | NUT-148, NUT-116 |
 | 2026-12-23 | master | D-079: cause B confirmed (Vercel refuses a non-existent Production branch, so `master` was always Production). Option 1 approved: a locked `release` at `23556ab`, Branch Tracking = `release`, then one test sync of `1d4b355`. One-branch exception to D-078. The "release is never created" wording is amended. RISK-025 re-score steps set. Final owner steps approved for relay (gate-log). | gate-log, decision-log, risk-register; NUT-148 |

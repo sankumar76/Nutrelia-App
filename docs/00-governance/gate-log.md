@@ -3003,3 +3003,47 @@ Tell us the results of Steps 2 to 6: the commit shown for `release`, whether the
 **Issues for other roles:**
 - **orchestrator:** relay Steps 1–7. Give the Step 8 go only after master has read the Step 7 report. Update the C59 note.
 - **qa-engineer:** record the Step 4, 6 and 8 results under C112 in `c23-hosted-checks.md`.
+
+## Governance record (no gate) — NUT-116 (PR #125): D-064 P3 met; C100 and the C98 email-line part close at the squash merge (D-065); cleared to merge after M1 — 2026-12-23
+
+- **Recorded by:** master, on the orchestrator's brief. No new decision: this applies the closure criteria of D-064 (7) and D-065 (1)–(3).
+- **Evidence read first-hand:**
+  - branch `feat/NUT-116-observability-core` (worktree wt-s2-dev7, read-only): `efe1a94` (the master merge with NUT-98 `66fddf9`), `4b6e16f` (QA §10), `2d07837` (DEF-043 status), `b7d9487` (P3 delta reviews and consolidated), `6eef788` (the merge of `master` `1d4b355`);
+  - `gh run view 51308203038`: `pull_request`, head `efe1a94`, success; quality, security and e2e Chromium 1/2 and 2/2;
+  - `security-p3-delta.md`: APPROVE WITH COMMENTS, 0/0/0/1/8; SEC-P3-I1 proxy order matches §8; I2 the 401 header set; I5 and I6 no scan or allow-list widened;
+  - `quality-p3-delta.md`: APPROVE WITH COMMENTS, 0/0/0/2/3; §1 step order PASS; T1–T12 present; 6 email-module log calls all `OPS_EVENTS`; no `console.*` or free-text `logError`;
+  - `consolidated-p3-delta.md`;
+  - Jira NUT-116 15638 (P1 confirmed), 15636 (P2 at `61a5a30`, CI 50955099086 green), 15786, 15794, 15795, 15796, 15802 (QA overlap ACCEPT, 0 defects);
+  - `git diff --name-only efe1a94 6eef788 -- src`: **empty**. The non-doc files changed by the `1d4b355` merge are all inside `master`'s own range `66fddf9..1d4b355`, so the merge is clean and adds nothing of the branch's own;
+  - GitHub #148: SEC-P3-01, QLT-01, QLT-02 and QLT-03 recorded.
+
+| # | Item | Result | Evidence |
+|---|------|--------|----------|
+| 1 | **C100** (D-065 (1)): both P3 delta reviewers confirm the merged `proxy.ts` matches §8; T1–T4 green in CI and in the overlap run | ✅ **Met; closes at the NUT-116 squash merge** | SEC-P3-I1 and I2; quality §1; CI 51308203038; QA §10: Chromium 128/0. T1–T4 are request-level, so engine-independent; Chromium-only is enough. `src/proxy.ts` unchanged since `efe1a94` |
+| 2 | **C98, email-line part** (D-065 (2)) | ✅ **Met; closes at the squash merge** | 6 of 6 calls use `OPS_EVENTS`; no `console.*` or free-text `logError`; no allow-list or `.gitleaksignore` entry added (SEC-P3-I6); T5–T7 assert the exact lines with the sentinels kept (SEC-P3-I5). QLT-11, STD-08, STD-12 and STD-13 stay open on #145 |
+| 3 | D-064 P1 | ✅ | 15638 (confirmed 2026-12-21; no agent read the file) |
+| 4 | D-064 P2 | ✅ | `61a5a30`, CI 50955099086 green |
+| 5 | D-064 P3 | ✅ | C100 ruling (v1.0.29); `.env.example` resolved by Santhosh (15786); delta reviews; overlap run (Firefox and WebKit 35/0 each, Chromium 128/0); CI green on `efe1a94` |
+| 6 | DEF-043 / C101 | ✅ closed (D-069) | Branch status file corrected (`2d07837`, QLT-04) |
+| 7 | New Minors | Accepted, non-blocking → #148 (under C103) | SEC-P3-01 = QLT-02 (exact 401 header set not pinned by a test; code correct); QLT-01 (T3 `String(undefined)`); QLT-03 (T10 bound) |
+
+**Ruling: NUT-116 is cleared to merge once M1 holds.** Nothing else from D-064 stays open before the merge. Merge steps (D-064 M1–M5, restated for the final head):
+- **M1:** CI green on the **exact final head** at the moment of merge, either `6eef788` or a later head (D-060 (3), D-024 (7)). If any later head changes `src/`, or changes a test outside `master`'s own range, it comes back to master first.
+- **D-022:** the `master` push matrix is not known red at merge time (`1d4b355` push run 51311835241 is green 11/11).
+- **M2:** the consolidated PR comment and labels, as in D-064.
+- **M3:** squash title `feat(observability): request ID, redacting logger and Sentry contract [NUT-116] (#125)`.
+- **M4:** watch the first `master` push run in all 11 jobs, especially the NUT-12 health specs and the `/dev` specs. A red result caused by this change is a Sev-2 against NUT-116 (D-064).
+- **M5:** QA moves NUT-116 to Done. **C54, C100 and the C98 email-line part close at the merge.** The orchestrator tells every worktree to run `npm ci`.
+
+The merge deploys nothing, because the fork is stopped under D-078 and D-079.
+
+**Conditions still open after the merge (none merge-blocking):**
+- C102: PRF-01 cold start at H6b, Wed 13 Jan.
+- C103 / #148: the R2 items plus the new P3 Minors. SEC-R2-01 is due before H6b or the next `@sentry/nextjs` bump.
+- NUT-220: the AC-2 fields.
+- C98: the remaining parts on #145.
+
+**Issues for other roles:**
+- **solution-architect:** SEC-P3-I8. Decide whether §8 should drop `Authorization` from the forwarded headers once the `/dev/*` gate passes. This is defence in depth only, and it does not block the merge.
+
+**Risks:** none new. RISK-018 applies at M4.
