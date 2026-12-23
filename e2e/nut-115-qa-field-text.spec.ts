@@ -201,7 +201,8 @@ test("AC-11 evidence: this engine can show a coarse pointer at 844 x 390 (Chromi
     await waitForAppReady(page);
     const media = await page.evaluate(() => ({
       coarse: matchMedia("(pointer: coarse)").matches,
-      short: matchMedia("(pointer: coarse) and (max-height: 500px)").matches,
+      short: matchMedia("(pointer: coarse) and (max-height: 500px) and (max-width: 1023px)")
+        .matches,
       size: getComputedStyle(document.querySelector("input") ?? document.body).fontSize,
     }));
     test.info().annotations.push({
