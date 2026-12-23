@@ -2680,3 +2680,45 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **scrum-master:** `sprint-03-plan.md` in the D-075 (5) order.
 - **product-owner:** carry the Pending lines into the S3 package.
 - **solution-architect:** D-074 (3) before the S3 package.
+
+## Governance record (no gate) — C112 (a) and (e) closed: hosted production refusal proven for `23556ab` (D-073 follow-up) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's relay of build log lines that Santhosh pasted from the failed Production build of `23556ab`. They are verbatim except for one omitted npm warning. Master did not see Vercel (D-002a). This is the same evidence standard as the D-034 / D-037 (9) refusal line. Not a gate decision.
+- **Lines received** (one unrelated npm warning, `Unknown env config "cache-dir"`, left out):
+
+```
+Running "npm run vercel-build"
+> nutrelia@0.1.0 vercel-build
+> node scripts/vercel-build.ts
+vercel-build refuses to run when VERCEL_ENV is production: v1.0 has no production deployment, and migrations must never run there from a build. Nothing was changed.
+Error: [BUILD_UTILS_SPAWN_1] Command "npm run vercel-build" exited with 1
+```
+
+**The recognition rule (architecture v1.0.35 §9.5 "Production Branch: observations and the pre-sync check", point 3), applied by script:**
+| # | Rule | Result | Evidence |
+|---|------|--------|----------|
+| R1 | Exactly one `vercel-build` line printed by the script | ✅ 1 | The other 4 lines that contain the word are npm and Vercel framing: the `Running` banner, the two `>` npm script echo lines and the exit error. See the wording note below |
+| R2 | It starts `vercel-build refuses to run when` and contains `is production` | ✅ | It is byte-identical to `PRODUCTION_REFUSAL` in `scripts/vercel-build.ts` at `23556ab` (lines 24–27, plus " Nothing was changed.") |
+| R3 | No line starts `vercel-build: ` | ✅ 0 | The migrate, seed and build chain never started |
+| R4 | The exit line belongs to the refusal | ✅ | `exited with 1` comes straight after the refusal line, with no Node error trace |
+
+**Wording note (no effect on the result):** point 3 says "find the lines that contain `vercel-build`. The production refusal is proven when there is exactly one". Read literally, 5 lines contain the word, because npm and Vercel echo the script name. Point 4 shows the intent: "on the production path the script prints one line", and master applied that reading. **solution-architect:** narrow the point 3 wording to the lines the script prints, meaning lines that start `vercel-build ` or `vercel-build:`. Docs only, next architecture pass.
+
+**Rulings:**
+1. **C112 (a) is closed:** the production refusal is proven for the `23556ab` Production build. **C112 (e) is closed:** no build step ran, so no `prisma migrate deploy` or seed ran and no database was touched by the build. The guard refuses before `parseEnv`, so the Neon scope played no part in this build. The defence-in-depth half of (e), "Neon still on Preview and Development only", moves to **C23 H-08**, which now also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production.
+2. **D-073 (2) (ii) is ruled out.** The guard refused, and no NUT-12 defect is raised. This is the second hosted instance of NUT-12 AC-4, after 2026-12-15.
+3. **HS-4 is PROVISIONAL only on C112 (b)**, which asks whether Production has a READY deployment. Nothing else stands between HS-4 and "held". (b) stays due before the S3 CR request, with G8 as the hard limit (D-075 (3)). If (b) shows a READY deployment, D-073 (2) (iii) applies. That deployment would come from a build other than this one, because this build created nothing.
+4. **C112 (c) is still not met**, and the stop stands: no fork sync, Create Deployment, Redeploy or Promote until (b) and (c) hold (D-074 (2)). The second half of (d), push or Redeploy, stays open. It is informational and needs no re-ruling.
+5. **QA should still record (a) and (e)** in `docs/07-qa/c23-hosted-checks.md`, as D-073 (4) planned, because that file is the hosted-evidence register for NUT-12 AC-4 and C23. The record should hold the five lines above, the R1–R4 results, the build's commit `23556ab` and the relay date. It does not block anything and may wait until the low-memory WARN clears. Due with the Sprint 3 package.
+6. The npm warning `Unknown env config "cache-dir"` is a Vercel build-image npm setting, not repo configuration. No finding.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (a) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | Refusal proven (R1–R4) | **Closed 2026-12-23.** QA record due with the S3 package |
+| C112 (e) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | No build step or migration ran. The Neon-scope half moves to C23 H-08 | **Closed 2026-12-23** |
+| C112 (b), (c), (d) second half | Santhosh | — | Unchanged | Open. (b) is due before the S3 CR request, hard limit G8. The stop stands until (b) and (c) hold |
+| C23 H-08 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md`; S3 package | Adds: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production | Open; hard limit G8 |
+| §9.5 point 3 wording (one-off) | solution-architect | architecture §9.5 | Narrow "lines that contain `vercel-build`" to the lines the script prints | Next architecture pass |
+
+**Risks:** RISK-025 is unchanged at 3 × 4 = 12 🟡. The guard has now been proven twice on hosted Production builds, but P is driven by the setting not holding (C112 (c)), which is unchanged.
