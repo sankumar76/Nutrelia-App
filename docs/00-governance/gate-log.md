@@ -2902,3 +2902,13 @@ Then:
 - **orchestrator:** tell Santhosh when a gated commit is on upstream `master` (the Step 4 precondition). Until (c) is met, no other Vercel step is relayed.
 - **qa-engineer:** record C112 (b) and (d) in `c23-hosted-checks.md` with the S3 package.
 - **solution-architect:** the D-077 issue (whether the dialog follows Branch Tracking) and §9.5, which records that the test of (c) is a push. Docs only, next pass.
+
+## NUT-246 (C109) story gate: GO, auto-pass (lean rule)
+
+- **Date:** 2026-12-23 · **Decided by:** orchestrator (lean-delivery §3.6 auto-pass) · **PR:** #158 · **Head:** `9194ca1` (code `a86d596`; QA report `fae50a9` and review files on top, docs only)
+- **G5 (orchestrator, `a86d596`):** lint and tsc clean; `npm test` 6,028 passed; the two untouched files that timed out under load passed 62/62 in a locked run (Jira NUT-246 15785).
+- **Reviews (`docs/06-reviews/NUT-246/`):** standards AWC (0/0/0, Minor 5), quality AWC (Minor 4), performance AWC (Minor 3), security AWC (Minor 0, Info 5). Zero Blocker/Critical/Major.
+- **QA:** ACCEPT for AC-1 to AC-5, 0 defects (`docs/07-qa/NUT-246-test-report.md`, fae50a9). AC-6 is post-merge by the story's own definition (NUT-253), so Done waits for it.
+- **Regression:** CI run 51256051118 on `a86d596` green 4/4, plus G5. Merge waits for CI green on the final head (M1).
+- **Rebuttals pending:** none.
+- **Minors:** all deferred to follow-up issue [#161](https://github.com/sankumar76/Nutrelia-App/issues/161). Every reviewer marked them non-blocking, and a failed cache hit already falls back to the network path. PRF-01 (AC-6 wording) goes to the product-owner before NUT-253 is judged. STD-05 (the architecture 9.2 citation exists only on the docs PR #153) is accepted until #153 merges at Sprint 2 status close.
