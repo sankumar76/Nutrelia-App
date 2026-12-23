@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 06:44 | housekeeper | deleted 0 files, 5 worktrees, 1 DB · pushed 1 · issues 4 (e6d0726; person list relayed to coordinator; locks, main folder, wt-s2-dev7 untouched) | NUT-1 |
 | 2026-12-23 | master | D-080: D-079 Steps 1–6 reported clean (`release` locked at `23556ab`; Branch Tracking `release`; nothing built). RISK-025 → 8. Step 8 is GO, with expected Preview commit `01f4dcf`; the pre-sync re-check adds "no `SENTRY_*` variable in Preview"; no new variable is needed. C112 (c) is met only at a Step 8 Preview. The approved Step 8 text is in the gate-log. | gate-log, decision-log, risk-register; NUT-148 |
 | 2026-12-23 06:43 | orchestrator | Master closed C109 (f996dcf, NUT-246 15813; order rule met; RISK-018 stays 9). Santhosh D-079 Step 7 report (Steps 1–6 clean) sent to master for C112 (c), RISK-025, Step 8 go (expected commit now 01f4dcf). PO ticked release rows (63b66f4, NUT-148 15814); after-sync row waits for Step 8 | NUT-246, NUT-148 |
 | 2026-12-23 | master | C109 closed (NUT-246, `1d4b355`): all 5 criteria met; run 51319540024 took the cache path in 9 of 9 jobs, 2–32 s. The D-070 (3) order rule is met (NUT-246 merged before NUT-116 `01f4dcf`). The interim infrastructure rule ends and D-071 (C) applies. RISK-018 not re-scored (note added). Residuals: #161 warm-up keys, #162. | gate-log, risk-register; NUT-246 |
