@@ -941,3 +941,19 @@ Also aligned: owner-checklist "no READY Production deployment" line and P-9 carr
 |-------|-------|----------|
 | scrum-master / orchestrator | `docs/templates/sprint-review-package.md` pre-sync line has no owner and still carries the old wording; templates are copied, never edited in place. Update the template to the lines above before the Sprint 3 package is copied | Minor |
 | solution-architect | Architecture §9.5 action 6 step 0 still needs the extended pre-sync line (gate-log D-076 condition table) | Minor |
+
+## 8.22 Package lines per D-079 (product-owner, 2026-12-23, NUT-148)
+
+Supersedes the `release` and pre-sync wording of 8.21 (commit `eb7e8ca`). Applied in `docs/08-sprint-reviews/sprint-02-review.md` (P-10 and owner-checklist lines 1, 3 and 4). Docs only.
+
+| Line | Wording now |
+|------|-------------|
+| `release` | Exists on the fork at `23556ab`, locked. Never pushed to, synced, merged into, renamed, deleted or Promoted; not built READY in Production until G8 GO and the delivery lead's approval |
+| Pre-sync check | Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked. Never touch `release`, never Promote, never delete a Canceled or Error deployment |
+| Post-sync check | Unchanged: the new deployment is Preview, and Production has no Ready deployment |
+
+### 8.22.1 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master / orchestrator | `docs/templates/sprint-review-package.md` still carries the pre-D-079 pre-sync and "no `release` branch" wording; update before the Sprint 3 package is copied (templates are not edited by product-owner) | Minor |
