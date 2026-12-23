@@ -957,3 +957,9 @@ Supersedes the `release` and pre-sync wording of 8.21 (commit `eb7e8ca`). Applie
 | Owner | Issue | Severity |
 |-------|-------|----------|
 | scrum-master / orchestrator | `docs/templates/sprint-review-package.md` still carries the pre-D-079 pre-sync and "no `release` branch" wording; update before the Sprint 3 package is copied (templates are not edited by product-owner) | Minor |
+
+## 8.23 Package per D-081 ruling 3 (product-owner, 2026-12-23, NUT-148)
+
+| Line | Wording now |
+|------|-------------|
+| `sprint-02-review.md` "Build to try", P-5, P-6, P-8 to P-12, C59 line | Increment stays `23556ab` (D-075); hosted and device checks use the Preview at `01f4dcf`, which also carries NUT-246 and NUT-116 (not in this review); device results stand for `23556ab`; P-5 and P-6 point to the D-081 gate-log record; C112 and C59 shown closed; fork syncs allowed again under the standing checks. Docs only; no Critical or Major issue |
