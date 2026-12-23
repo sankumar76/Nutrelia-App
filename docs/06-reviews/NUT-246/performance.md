@@ -154,6 +154,73 @@ Same Playwright version and same runner image are assumed. For each of the 9 e2e
 
 Cache entries also expire when unused for 7 days (GitHub's documented behaviour, not checked here). A master push after a long gap can therefore miss on a saved key. If that is the only explanation, say so in the record rather than reading it as a defect.
 
+### Second `master` push (run 2), recorded 2026-12-23 by reviewer-performance (NUT-253)
+
+Run [51319540024](https://github.com/sankumar76/Nutrelia-App/actions/runs/51319540024), event `push`, branch `master`, head `01f4dcf` (the NUT-116 squash merge), conclusion `success`, 11 of 11 jobs green (9 e2e, `quality`, `security`). Read only from the job logs (`gh run view --log`), the job and step timings (`gh run view --json jobs`) and `gh cache list`. Nothing was re-run. As in run 1, every step is labelled `UNKNOWN STEP` in the log, so lines were picked by their text.
+
+**Did the key inputs change since run 1?** No.
+
+| Input | Run 1 (`1d4b355`) | Run 2 (`01f4dcf`) | Same? |
+|-------|-------------------|-------------------|-------|
+| Playwright version | 1.65.2 | 1.65.2 (key text `1.65.2`; `package-lock.json` still resolves `@playwright/test` 1.65.2) | yes |
+| Runner image | `ubuntu-26.04`, `20261214.36.1` | `ubuntu-26.04`, `20261214.36.1` (all 9 jobs) | yes |
+| dpkg-state | `c685d6893aa9e394` (Azure), `a8f8c047a1302b58` (AWS) | `c685d6893aa9e394` on all 9 jobs (all Azure) | yes |
+| CI files (`.github/**`, `scripts/**`, `playwright.config.ts`) | n/a | 0 files changed between `1d4b355` and `01f4dcf` | yes |
+
+NUT-116 did change `package.json` (+1 line, `@sentry/nextjs` 11.27.0) and `package-lock.json` (large). Neither touches Playwright or the key text: the key is built from the Playwright version and the dpkg state, not from the lockfile hash. The new dependencies did not move the dpkg state either (`c685d6893aa9e394` is unchanged).
+
+| Job (engine shard) | Runner (cloud, region) | dpkg-state | Key in saved list before run? | Deb cache at start | `playwright-setup step=packages` line | Step wall (s) | Cache saved at job end | Test step (s) | Job total (s) |
+|--------------------|------------------------|------------|-------------------------------|--------------------|----------------------------------------|---------------|------------------------|---------------|---------------|
+| chromium 1/2 | Azure, eastus | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=2 result=ok` | 2 | no (hit on primary key) | 249 | 310 |
+| chromium 2/2 | Azure, eastus | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=5 result=ok` | 5 | no (hit on primary key) | 291 | 364 |
+| firefox 1/4 | Azure, eastus2 | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=5 result=ok` | 5 | no (hit on primary key) | 205 | 268 |
+| firefox 2/4 | Azure, eastus2 | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=7 result=ok` | 8 | no (hit on primary key) | 226 | 297 |
+| firefox 3/4 | Azure, westcentralus | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=3 result=ok` | 3 | no (hit on primary key) | 200 | 260 |
+| firefox 4/4 | Azure, westus3 | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=4 result=ok` | 4 | no (hit on primary key) | 234 | 294 |
+| webkit 1/3 | Azure, centralus | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=13 result=ok` | 13 | no (hit on primary key) | 270 | 343 |
+| webkit 2/3 | Azure, eastus | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=11 result=ok` | 11 | no (hit on primary key) | 294 | 369 |
+| webkit 3/3 | Azure, eastus2 | `c685d6893aa9e394` | yes | **hit** | `path=cache attempt=1 limit=130 seconds=32 result=ok` | 32 | no (hit on primary key) | 333 | 432 |
+
+Totals: 9 of 9 `Cache hit for: playwright-debs-Linux-X64-1.65.2-<engine>-c685d6893aa9e394`; 9 of 9 `path=cache attempt=1 result=ok`; 0 `path=network`; 0 `attempt=2`; 0 `result=fail`; 0 `Cache not found` for the deb key; 0 `Failed to save`. The browser cache (`playwright-Linux-1.65.2-<engine>`) also hit on all 9 jobs, so the browser step was skipped (no `step=browser` line). The `::warning::` and `::error::` strings that a plain grep finds are the text of the step's script echoed by the log, not emitted annotations; the only `Warning:` in the logs is the Next.js build message "A Node.js API is used (process.exit at line: 28) which is not supported in the Edge Runtime" (`src/instrumentation.ts`). Run 1 had the same message at line 20, so it is not new and not part of the setup step (see "Issues for other roles").
+
+Seconds: packages step 2 to 32 s (median 5 s; run 1 was 12 to 32 s, median 15 s). Longest 32 s, which is 12% of the 260 s budget and 11% of the 300 s step limit. Cloud mix: 9 of 9 Azure, no AWS job.
+
+### AC-6 verdict: MET
+
+| Condition (reworded AC-6, consistency-report 8.20.13) | Evidence | Result |
+|-------------------------------------------------------|----------|--------|
+| Every job whose engine and dpkg key were saved by an earlier `master` push shows `path=cache attempt=1 result=ok` | All 9 jobs carry `c685d6893aa9e394`, which was saved for chromium, firefox and webkit by run 1. All 9 show `path=cache attempt=1 result=ok` | Met |
+| No job with a saved key took the network path or needed attempt 2 | 0 `path=network`, 0 `attempt=2`, 0 `result=fail` | Met |
+| Every engine has hit on at least one job | chromium 2 of 2, firefox 4 of 4, webkit 3 of 3 | Met |
+| A job with an unsaved key may use the network path | No such job in this run (no AWS runner) | Not exercised |
+| Warming pushes used: 1 of 3 allowed (run 2 is the first of the further pushes) | No more pushes needed | Met |
+| Every setup step 5 min or less, all e2e jobs green | Longest packages step 32 s; 9 of 9 e2e green | Met |
+
+**AC-6 is MET on the second `master` push.** No further warming push is required. This is the cache-hit evidence that T7 (NUT-253) asked for.
+
+What this does not show (no change to the verdict):
+- The AWS combinations `chromium + a8f8c047a1302b58` and `webkit + a8f8c047a1302b58` are still unsaved, and the saved `firefox + a8f8c047a1302b58` entry has not been read yet (`gh cache list`: created 10:48:45Z, last accessed 10:48:45Z). A future `master` job that lands on AWS with chromium or WebKit will correctly take the network path and save the key. Under the AC-6 rule that is a warm-up job, not a failure. Reviewers of later runs should read the `Cache not found for input keys:` line for the dpkg-state before judging it (PRF-01, PRF-02).
+- Cache entries expire after 7 days without use (GitHub's documented behaviour, not checked here). The four entries were last accessed on 2026-12-23 (the three `c685...` entries at 11:27 UTC), so they stay warm as long as a `master` push happens within 7 days.
+
+### Saved-key list after run 2
+
+Run 2 saved nothing (all 9 jobs hit on the primary key and skip the save). The list is unchanged; "last accessed" is from `gh cache list --key playwright-debs --ref refs/heads/master`.
+
+| Engine | dpkg-state | Typical runner | Size | Created (UTC) | Last accessed (UTC) | Full key |
+|--------|------------|----------------|------|---------------|---------------------|----------|
+| chromium | `c685d6893aa9e394` | Azure | 21.07 MiB | 10:49:50 | 11:27:29 | `playwright-debs-Linux-X64-1.65.2-chromium-c685d6893aa9e394` |
+| firefox | `c685d6893aa9e394` | Azure | 52.09 MiB | 10:48:54 | 11:27:25 | `playwright-debs-Linux-X64-1.65.2-firefox-c685d6893aa9e394` |
+| firefox | `a8f8c047a1302b58` | AWS | 52.12 MiB | 10:48:45 | 10:48:45 (not read yet) | `playwright-debs-Linux-X64-1.65.2-firefox-a8f8c047a1302b58` |
+| webkit | `c685d6893aa9e394` | Azure | 133.54 MiB | 10:49:54 | 11:27:29 | `playwright-debs-Linux-X64-1.65.2-webkit-c685d6893aa9e394` |
+
+### Observations from run 2 (no finding raised)
+
+- **WebKit gains little from the cache path (Info, supports PRF-04).** The cache path still runs dpkg to unpack and configure the packages (about 134 MB of debs for WebKit), so it removes the download, not the install. WebKit 1/3 and 2/3 took 13 s and 11 s (run 1 network: 27 s and 32 s), but WebKit 3/3 took 32 s on the cache path (run 1 network: 25 s), almost all of it in `Setting up ...` and `Processing triggers` lines. Chromium (21 MiB) and Firefox (52 MiB) dropped to 2 to 8 s. The 32 s is 12% of the 260 s budget and about 7% of that job's 432 s total, so it needs no action; it only says the saving for WebKit is not guaranteed.
+- **PR-side numbers still hold.** Packages step on the hit path (2 to 32 s) sits in the 3 to 15 s range seen on PR runs for chromium and firefox, with the WebKit outlier above.
+
+### Issues for other roles
+- developer / solution-architect (Info, not a finding against this story): the Next.js build warning about `process.exit` in `src/instrumentation.ts` (Edge Runtime) appears in every job of run 2 (line 28) and appeared in run 1 (line 20). It is a build message, not a CI cache matter; whether it needs a guard is the owner's call.
+
 ## Previous Findings (re-review only)
 Not applicable (round 1).
 
