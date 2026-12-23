@@ -118,7 +118,6 @@ Also still open from Sprint 1: the Safari date-field ring check (D-036, a clear 
 | Sev-3 | DEF-016 | The closed test-mailbox page answers "OK" to one kind of background request                | NUT-87 | Deferred (C40)                                                                                    |
 | Sev-4 | DEF-012 | Very long text with no spaces can widen the page sideways (not seen in real use yet)       | NUT-85 | Deferred (C37); blocks the final release (G8)                                                     |
 | Sev-4 | DEF-018 | A Firefox console warning fails one automatic check                                        | NUT-91 | Test only; not seen in the latest run                                                             |
-| Sev-4 | DEF-020 | A theme-switch test acts before the page is ready                                          | NUT-93 | Test only; QA says the fix is on `master` but Jira is not closed yet                              |
 | Sev-4 | DEF-023 | Some browser tests time out at 30 s on a busy machine (Firefox and WebKit)                 | NUT-96 | Test only; two WebKit cases of QA's local run are in this family, pending re-run P-2              |
 | Sev-4 | DEF-039 | One build-script test can take over 60 s on a loaded machine                               | NUT-218| Test only; did not recur in the latest run                                                        |
 
