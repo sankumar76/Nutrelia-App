@@ -16,7 +16,7 @@
 | H-05 | `/api/health` again after more than 5 minutes idle (Neon scale-to-zero) | Still `ok`; first call may be 0.5 to 1 s slower | Not reported | none | **Not recorded** |
 | H-06 | Second build with no new commits | "No pending migrations to apply"; seed finishes; build succeeds | Not reported | none | **Not recorded** |
 | H-07 | Neon console, `nutrelia-preview` / `preview/master`: `_prisma_migrations` has one migration, no other tables | As stated | Not reported | none | **Not recorded** |
-| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview | Both exist | Not reported. Indirect support only: the migration step ran and the build is READY, which needs the direct URL. The variable list was not checked | none | **Not recorded** |
+| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | Not reported. Indirect support only: the migration step ran and the build is READY, which needs the direct URL. The variable list was not checked | none | **Not recorded** |
 | H-09 | Do not create a Production deployment or `release` branch to test the guard | n/a; guard tested locally by QA | Santhosh did not run a test. A Production build happened by accident (Production Branch was `master`) and the guard refused it. Per D-034 (rejected alternative c) this does not close H-09: it is a do-not-test instruction, not a check | D-034; gate-log addendum 3 | **n/a** (see Production refusal row) |
 | QLT-10 | `Generated Prisma Client` appears in the Vercel build log (install part) | Text present | Yes | Santhosh 2026-12-15; feedback form row | **Pass** |
 | Production refusal (AC-4, hosted) | The Production build is refused by the guard, with the AC-4 wording | `vercel-build refuses to run when VERCEL_ENV is production...` | Seen in Santhosh's earlier Production build log, as recorded in D-034 and gate-log addendum 3. The full line was not pasted into this record. **The feedback form's "refusal message" row holds `[NEXT_NO_VERSION] No Next.js version detected...`. That is a different build error (Root Directory misconfiguration) and is unrelated to the guard. It is not the refusal and is not counted as evidence either way** | Santhosh 2026-12-15 via the earlier Production build log; D-034; gate-log addendum 3. Not the feedback row | **Pass** for "guard refused a Production build" (AC-4 hosted corroboration; local AC4 tests remain the primary evidence). The exact wording was not compared here |
@@ -30,6 +30,7 @@
 - **H-02..H-08:** the feedback form has no row for them, so they were never asked in the review package and have no evidence. They are not failures.
 - **Environment note:** the Sprint 1 "C23 hosted checks" table asks "Refusal message text from the first build that ran as Production". The `NEXT_NO_VERSION` answer there came from a different, misconfigured build. Product-owner may want to reword the row. The guard's own message is defined in `scripts/vercel-build.ts` (`vercel-build refuses to run...`).
 - **Defects:** none raised. No check failed.
+- **C112 (Vercel Production build incident, 2026-12-22/23):** recorded in section 4.
 
 ## 3. Recommendation per condition
 
@@ -40,8 +41,61 @@
 
 **Suggested ask to Santhosh for the narrowed C23** (add as rows to the review package or reply on NUT-1): H-02 Build Command has no Override; H-03 Functions region is Singapore; H-04 `/api/health` returns `{"status":"ok","db":"ok"}`; H-05 same after 5+ minutes idle, note the delay; H-06 second build says "No pending migrations to apply"; H-07 Neon `_prisma_migrations` has one migration, no other tables; H-08 `DATABASE_URL` and `DATABASE_URL_UNPOOLED` exist for Preview, the pooled host has `-pooler`.
 
-## 4. Updates for other roles
+## 4. C112 (Vercel Production build incident, D-073): hosted-check results, 2026-12-23
 
+- **Recorded by:** qa-engineer, 2026-12-23. Documentation only: nothing was run, and QA did not touch Vercel.
+- **Evidence from:** Santhosh (delivery lead), relayed by the coordinator and master. QA has no access to the Vercel project (NFR-20, D-002a), so nothing here was seen first-hand. The evidence standard is the same as D-034 and D-037 (9).
+- **Rulings applied:** D-073 (C112 defined), D-074, D-076 (`8dce728`), D-077 (`64dcc73`). Gate-log records: "C112 (a) and (e) closed" (`4d76e6e`), "Rulings on the D-074 (3) findings" (D-076) and "C112 (b) met, HS-4 confirmed held" (D-077).
+- **Related NUT-12 AC:** AC-4 (Production refusal). This is the second hosted instance, after 2026-12-15.
+
+### 4.1 C112 results
+
+| C112 | Check | Expected | Observed | Source | Result |
+|------|-------|----------|----------|--------|--------|
+| (a) | The refusal log line, copied from the failed Production build of `23556ab` | `vercel-build refuses to run when VERCEL_ENV is production...` and no step line | The line is present, printed once by the script (see 4.2). No line starts `vercel-build: ` | Santhosh, pasted log lines relayed 2026-12-23; `4d76e6e` ruling 1 | **Closed** (met) |
+| (b) | Deployments filtered to Environment = Production show no READY deployment | None READY | **4 deployments, all Error, none READY** | Santhosh 2026-12-23, relayed; D-077 (1) | **Met.** HS-4 is confirmed held (D-077 (2)). The 4 Error records are kept and never deleted (D-076 (5)) |
+| (c) | Branch Tracking shows `release` (set before a Preview is created), no `release` branch exists, and Create Deployment offers `master` as **Preview** | `master` offered as Preview | After the reset and a hard reload, Create Deployment still offers `master` only as Production (D-074, relayed 2026-12-23). No `release` branch was created | Santhosh 2026-12-23, relayed; D-074 (2) | **Open. Not met.** This is the only item that still stops a fork sync, Create Deployment, Redeploy or Promote (D-077 (2)) |
+| (d), first half | What Branch Tracking showed before the reset | Recorded, whatever it was | It showed `master`. The 2026-12-15 reset (D-034) did not hold or was undone | Santhosh 2026-12-23, relayed; D-074 | **Answered** (recorded) |
+| (d), second half | Did the build come from the sync push or from a Redeploy? | Recorded, whatever it was | **The failed Production build started by itself after Sync fork. He did not click Redeploy** | Santhosh, relayed 2026-12-23 (answer to D-076 Step 2 question 5) | **Answered by the user. Master's ruling on this evidence is pending** (see 4.3). QA records it and does not rule |
+| (e) | No migration ran | No `prisma migrate deploy`, no seed, no build step | None ran: the log has no `vercel-build: ` step line, and the guard refuses before `parseEnv` | Same log lines as (a); `4d76e6e` ruling 1 | **Closed** (met) |
+
+### 4.2 The (a) and (e) evidence: build of `23556ab`, relayed 2026-12-23
+
+Lines as pasted by Santhosh (one unrelated npm warning, `Unknown env config "cache-dir"`, was left out by the relay; it is a Vercel build-image setting, not repository configuration, and no finding):
+
+```
+Running "npm run vercel-build"
+> nutrelia@0.1.0 vercel-build
+> node scripts/vercel-build.ts
+vercel-build refuses to run when VERCEL_ENV is production: v1.0 has no production deployment, and migrations must never run there from a build. Nothing was changed.
+Error: [BUILD_UTILS_SPAWN_1] Command "npm run vercel-build" exited with 1
+```
+
+Recognition rule (architecture §9.5 point 3), as applied by master in the `4d76e6e` record. QA reads the same lines and agrees:
+
+| # | Rule | Result | Note |
+|---|------|--------|------|
+| R1 | Exactly one `vercel-build` line printed by the script | Pass (1) | The other 4 lines that contain the word are npm and Vercel framing (banner, two `>` echo lines, exit error). Architecture v1.0.37 narrowed the rule to script lines |
+| R2 | It starts `vercel-build refuses to run when` and contains `is production` | Pass | Matches `PRODUCTION_REFUSAL` in `scripts/vercel-build.ts` at `23556ab`, plus " Nothing was changed." (master's reading; QA did not re-diff the file) |
+| R3 | No line starts `vercel-build: ` | Pass (0) | The migrate, seed and build chain never started |
+| R4 | The exit line belongs to the refusal | Pass | `exited with 1` follows the refusal line, with no Node error trace |
+
+- **Not shown by this log:** which Production-scoped database variables exist. The guard refuses before `parseEnv`, so the log cannot show them. That half of (e) moved to **H-08**, which now also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production (gate-log `4d76e6e` ruling 1; D-077 (1)). H-08 is **Not recorded** (section 1) and stays open, hard limit G8. If H-08 fails, Santhosh copies the `vercel-build` script lines of each of the 4 Error logs and master rules under D-073 (2) (ii). Only the `23556ab` log has been read against the rule.
+- **Not shown:** the logs of the other 3 Error records, and the 2026-12-15 line beyond what D-034 and D-037 (9) record.
+
+### 4.3 Expected results for the HS-4 incident (D-076 ruling 2) and rulings still pending
+
+- **A CANCELED Production deployment is an expected result and holds HS-4** (D-076 (2)). It is what Ignored Build Step "Only build pre-production" (option (d)) should produce, and it applies to the optional single test sync (D-077 (4)) and to option (f1). It never reaches READY, has no build output and serves nothing. This holds only while it is never Redeployed or Promoted, and while Production shows no READY deployment (C112 (b)).
+- **An ERROR Production deployment whose log meets the §9.5 point 3 rule (R1 to R4) holds HS-4 in the same way.** That is the case for the build of `23556ab` above.
+- **Not expected, and not a pass:** a READY Production deployment (D-073 (2) (iii): HS-4 breached; note time and commit, remove it, report, master re-rules) and any line that starts `vercel-build: ` (D-073 (2) (ii): QA files a defect against NUT-12, Sev-1 if a `prisma migrate deploy` line appears, Sev-2 otherwise).
+- **Do not delete** a CANCELED or ERROR Production record, and do not empty the Deployments list (D-076 (5)).
+- **(d) Ignored Build Step:** it is a standing HS-4 control once on, until G8 (D-076 (5)). Nothing has been reported yet on whether it is on, whether it held after a reload, or whether "Enable access to System Environment Variables" is still on (D-076 (1)). **Not recorded.**
+- **Pending, master:** a ruling on the latest evidence, the answer to C112 (d) second half (the build started by itself after Sync fork, no Redeploy). As of this record the gate log has no ruling on it. Until master rules, QA records the item as answered but not closed. QA's reading, for master to confirm or reject: it means the 22 Dec Production build came from the sync push, so a fork sync alone starts a Production build while Branch Tracking does not hold. That is consistent with D-074 (2) and with cause B. It is a reading, not a decision.
+- **Defects:** none raised. The guard refused as designed, and no `vercel-build: ` line was reported.
+
+## 5. Updates for other roles
+
+- **orchestrator / project-state:** C112 (a), (b), (e) closed and (d) answered (second half pending master's ruling), recorded here 2026-12-23. C112 (c) stays Open and is the only item that stops a fork sync. QA's record obligation under D-073 (4), `4d76e6e` ruling 5 and D-077 is met by section 4.
 - **orchestrator / project-state:** C19 to Closed 2026-12-15 (QA, this file). C23 stays Open, narrowed to H-02..H-08.
 - **product-owner:** the review package row "Refusal message text from the first build that ran as Production" invited the wrong build; reword or mark the item answered by D-034. Use the new setting name "Enable access to System Environment Variables" next to the old name.
 - **QA:** `NUT-12-test-report.md` still says H-01..H-09 are not run. Left unchanged here; the update belongs with the C23 close.
