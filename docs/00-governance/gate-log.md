@@ -2912,3 +2912,94 @@ Then:
 - **Regression:** CI run 51256051118 on `a86d596` green 4/4, plus G5. Merge waits for CI green on the final head (M1).
 - **Rebuttals pending:** none.
 - **Minors:** all deferred to follow-up issue [#161](https://github.com/sankumar76/Nutrelia-App/issues/161). Every reviewer marked them non-blocking, and a failed cache hit already falls back to the network path. PRF-01 (AC-6 wording) goes to the product-owner before NUT-253 is judged. STD-05 (the architecture 9.2 citation exists only on the docs PR #153) is accepted until #153 merges at Sprint 2 status close.
+
+## Governance record (no gate) — C112 (c) root cause confirmed; option 1 (locked `release` at `23556ab`) approved (D-079) — 2026-12-23
+
+- **Recorded by:** master. **Read:** architecture v1.0.39 §9.5 "C112 (c) root cause and options" (`dfeebbc`; NUT-148 15801), and the relayed Save error.
+- **Read first-hand, read-only:**
+  - fork `sanprojects76/Nutrelia-App`: **PUBLIC**, a fork; the only branch is `master` at `23556ab`, not protected;
+  - `a0e600f` is an ancestor of `23556ab`;
+  - upstream `master` is at `1d4b355`: gate-log `738bd2e` auto-pass; PR run 51309534267 success; push run 51311835241 success, 11 of 11.
+- **Decision:** D-079.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| 1 | Cause B confirmed? | **Yes.** Vercel refuses a Production branch that does not exist, so it was `master` all along. D-034's "set `release`" did not take effect (record correction) |
+| 2 | Option 1 approved? | **Yes.** D-076 (4) is settled: "support fails" is waived and this record is the written confirmation. One-branch exception to D-078: `release` only, once |
+| 3 | Rewording | "`release` exists at `23556ab`, locked; never pushed, synced, merged into, renamed, deleted or Promoted; not built READY in Production until G8 GO and the delivery lead's approval." It amends D-031 (4), D-034 (2), C59 (c), D-076 (4) and the package lines; A-ARCH-07 and §9.5 go to the architect |
+| 4 | HS-4 per step; a Production deployment appears | Architect's table accepted. Canceled: leave it, stop, re-rule. Error: copy the line, apply the point 3 rule, stop. Ready: breach; remove it, stop, security review, re-rule |
+| 5 | Test sync | Follows option 1. Preconditions in D-079 (5); `1d4b355` is the ready commit. A READY Preview means (c) is met and the stop ends |
+| 6 | RISK-025 | Today 12. It goes to 8 when the steps up to Branch Tracking are reported clean, and to 4 when the test sync gives a READY Preview and the next sync is clean |
+| 7 | Fork visibility | **PUBLIC** (verified), so the lock is available. Closed |
+
+### Final owner steps for option 1 (approved by master for relay, 2026-12-23)
+
+Do the steps in order. Do each step only once. If anything looks different from what is written here, stop and tell us before you go on.
+
+**Not allowed at any point:**
+- Create Deployment, Redeploy or Promote in Vercel;
+- deleting any deployment;
+- any branch other than `release`;
+- pushing to, syncing, renaming or deleting `release` after you create it.
+
+**Step 1: Vercel safety checks** (nothing is deployed)
+1. In Vercel, open project `nutrelia` > **Settings > Build and Deployment > Ignored Build Step**. If it is not already set, choose **"Only build pre-production"** and click Save.
+2. Reload the page (Ctrl+Shift+R). It must still say "Only build pre-production".
+3. Check that **"Enable access to System Environment Variables"** is on.
+4. **Deployments**, filter Environment = Production: check that **none is Ready**. The 4 Error entries stay; do not delete them.
+5. Tick the owner checklist: Vercel Authentication is on; there are no Shareable Links, Protection Exceptions or automation bypass; and the login and reset protection line (HS-6). Step 2 may build a Preview.
+
+**Step 2: create the `release` branch on your fork**
+1. On GitHub, open your fork `sanprojects76/Nutrelia-App` > **Branches** > **New branch**.
+2. Name: `release`. Source: `master`. Click Create.
+3. Check that `release` is listed at commit **`23556ab`**. If it shows any other commit, stop and tell us.
+
+**Step 3: lock `release`**
+1. Fork > **Settings > Branches > Add branch protection rule**. Branch name pattern: `release`.
+2. Tick **"Lock branch"** and **"Do not allow bypassing the above settings"**. Leave "Allow force pushes" and "Allow deletions" off.
+3. Click Save.
+4. If GitHub says branch protection is not available, stop and tell us.
+
+**Step 4: check Vercel, about 5 minutes after Step 2**
+1. Open **Deployments**. Expected: nothing new, or a **Preview** for `release`. Leave a Preview alone and never Promote it.
+2. If a **Production** entry appears:
+   - **Canceled:** leave it. Stop and tell us.
+   - **Error:** copy the line that starts `vercel-build refuses`. Stop and tell us.
+   - **Ready:** note its time and commit, remove it at once, and tell us. Do nothing else.
+
+**Step 5: point Production at `release`**
+1. **Settings > Environments > Production > Branch Tracking**: enter `release` and click **Save**. No error should appear.
+2. Reload the page. It must now say **`release`**.
+3. If there is an error, or it says `master`, stop and tell us.
+
+**Step 6: check Vercel again**
+1. Open **Deployments**. No new Production entry should appear.
+2. If one does, follow the Step 4 rules.
+
+**Step 7: report to us**
+Tell us the results of Steps 2 to 6: the commit shown for `release`, whether the lock saved, what appeared in Deployments, and what Branch Tracking shows after the reload. **Wait for our go** before Step 8.
+
+**Step 8: the single test sync (only after our go)**
+1. Re-tick the Step 1.5 owner checklist for this sync.
+2. Open your fork's main page with **`master`** selected. Click **Sync fork > Update branch**, **once**.
+3. In Vercel, wait until the new deployment stops:
+   - **Preview, Ready:** send us the commit. It should be `1d4b355`. The preview works again.
+   - **Preview, Error:** copy the build-log lines that start with `vercel-build`, and send them with the variable names they mention, never the values.
+   - **Any Production entry:** follow the Step 4 rules, and stop.
+
+**From then on, every time:**
+- **Before a sync:** Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked.
+- **After a sync:** the new deployment is Preview, and Production has no Ready deployment.
+- Never touch `release`, never Promote, and never delete a Canceled or Error deployment.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (c) | Santhosh | Steps 1–8 | Met when Step 8 gives a READY Preview | Open; the stop rests on it |
+| C59 (c) | — | — | Reads as amended by D-079 (3). C59's end condition is met when Step 8 gives a READY Preview; the transport switch needs its own instruction | Open |
+| A-ARCH-07, §9.5 (one-off) | solution-architect | architecture | D-079 (1) record correction and (3) rewording | Next pass |
+| Package lines (one-off) | product-owner | next package | "`release` is listed at `23556ab` and locked"; the extended pre-sync line | Next package |
+
+**Issues for other roles:**
+- **orchestrator:** relay Steps 1–7. Give the Step 8 go only after master has read the Step 7 report. Update the C59 note.
+- **qa-engineer:** record the Step 4, 6 and 8 results under C112 in `c23-hosted-checks.md`.
