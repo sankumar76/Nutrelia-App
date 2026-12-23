@@ -54,6 +54,47 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("registerAction: the preview address refusal (NUT-98 AC-4)", () => {
+  it("answers VALIDATION with one error on Email only, in the exact copy of the story", async () => {
+    registerUser.mockResolvedValue({ ok: false, failure: "email_not_allowed" });
+    const result = await registerAction({ ...VALID, email: "name@gmail.com" });
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "VALIDATION",
+        message: errors.validation,
+        fieldErrors: { email: [errors.previewEmail] },
+      },
+    });
+    expect(errors.previewEmail).toBe(
+      "This is a test version of Nutrelia, so it only accepts test email addresses, such as name@example.com. We have not saved your address.",
+    );
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("keeps the message a plain string: no HTML, no placeholder (NFR-10)", () => {
+    expect(errors.previewEmail).not.toMatch(/[<>{}&]/);
+  });
+
+  it("does not run the service when Zod already failed: only the Zod errors show (PO 15534)", async () => {
+    const result = await registerAction({ ...VALID, email: "name@gmail.com", password: "short" });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { password: [errors.passwordRules] } },
+    });
+    expect(JSON.stringify(result)).not.toContain(errors.previewEmail);
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
+  it("answers a malformed address with the format message, never the preview one", async () => {
+    const result = await registerAction({ ...VALID, email: "name@gmail" });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { email: [errors.emailInvalid] } },
+    });
+  });
+});
+
 describe("registerAction", () => {
   it("redirects to the Diary after a successful sign-up (AC-1)", async () => {
     registerUser.mockResolvedValue({ ok: true });

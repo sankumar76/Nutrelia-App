@@ -9,7 +9,7 @@ import type { Prisma } from "../../src/generated/prisma/client";
 import messages from "../../src/messages/en.json";
 import { createMigratedDatabase, type TestDatabase } from "../integration/setup";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "./adult-registration";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "./auth-secret";
+import { TEST_AUTH_SECRET, TEST_DEV_PAGES_KEY, TEST_RATE_LIMIT_SECRET } from "./auth-secret";
 
 // QA harness for NUT-97 (acceptance level): the REAL Server Actions, services, Better Auth and a real
 // migrated PostgreSQL, with only the framework edges stood in for (`next/headers`, `next/navigation`,
@@ -142,6 +142,8 @@ export async function startQaApp(options: QaAppOptions = {}): Promise<QaApp> {
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
   vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
+  // Required on the preview (NUT-98 AC-6); a labelled test constant, never a real key.
+  vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
   for (const [name, value] of Object.entries(options.extraEnv ?? {})) vi.stubEnv(name, value);
   const actions = await import("../../src/actions/auth");
   const throttle = await import("../../src/server/services/throttle");

@@ -34,13 +34,15 @@ const CATALOGUE = new Set([
   "auth.throttle.bookkeeping_failed",
   "auth.throttle.ip_fallback",
 ]);
-/** The email and health events (architecture 9.3, v1.0.27 R5). */
+/** The email and health events (architecture 9.3, v1.0.27 R5; v1.0.29 C100 adds the last two). */
 const OPS = new Set([
   "email.outbox.write_failed",
   "email.outbox.copy_failed",
   "email.provider.rejected",
   "email.provider.failed",
   "health.db.failed",
+  "email.preview.recipient_refused",
+  "email.outbox.purge_failed",
 ]);
 const LOG_KEYS = new Set(["level", "event", "code", "reason", "status", "key_type", "requestId"]);
 
@@ -125,7 +127,10 @@ test.describe("QA-E5 AC-1 (R4): x-vercel-id is never an input, not even with VER
       APP_ENV: "ci",
       EMAIL_TRANSPORT: "outbox",
       VERCEL: "1",
-      VERCEL_ENV: "preview",
+      // `development`, not `preview`: `APP_ENV=ci` on a preview deployment is the misconfiguration the
+      // environment schema refuses at boot (NUT-98 SEC-02). This check is about `VERCEL=1` never making
+      // `x-vercel-id` an input, so the server stays on `ci` (C100, T11).
+      VERCEL_ENV: "development",
     });
   });
   test.afterAll(async () => {
@@ -298,7 +303,7 @@ test.describe("QA-E6 AC-1, AC-2, NFR-04: a database that is down (spawned): the 
     expectLogLinesClean();
   });
 
-  test("every JSON line that carries an event is one of the 13 auth events or the five ops events", () => {
+  test("every JSON line that carries an event is one of the 13 auth events or the seven ops events", () => {
     const events = server.jsonLines().map((line) => String(line["event"]));
     expect(events.length).toBeGreaterThan(0);
     for (const event of events) expect(CATALOGUE.has(event) || OPS.has(event), event).toBe(true);

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isValidRequestId } from "@/lib/request-id";
+import { TEST_DEV_PAGES_KEY } from "../tests/support/auth-secret";
 import { proxy } from "./proxy";
 
 // NUT-116 AC-1 (architecture section 9.3 "Request ID"): every response carries `x-request-id`,
@@ -25,11 +26,24 @@ describe("proxy: request ID (AC-1)", () => {
   it.each(["/", "/diary/2026-11-18", "/dev/fail", "/api/live", "/qa-missing"])(
     "gives %s a well-formed ID on the response and the forwarded request",
     (path) => {
+      // `/dev/fail` is behind the `/dev/*` gate (C100, T4): pin the environment so that the gate is
+      // off, whatever the process was started with. With no `APP_ENV` it fails closed.
+      vi.stubEnv("APP_ENV", "ci");
+      vi.stubEnv("DEV_PAGES_KEY", "");
       const response = proxy(request(path));
       expect(isValidRequestId(responseId(response))).toBe(true);
       expect(forwardedId(response)).toBe(responseId(response));
     },
   );
+
+  it("gives the refused /dev/* 401 a well-formed ID and forwards nothing (C100)", () => {
+    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
+    const response = proxy(request("/dev/outbox"));
+    expect(response.status).toBe(401);
+    expect(isValidRequestId(responseId(response))).toBe(true);
+    expect(forwardedId(response)).toBeNull();
+  });
 
   it("also gives the malformed-path 404 rewrite an ID", () => {
     const response = proxy(request("/diary/%zz"));

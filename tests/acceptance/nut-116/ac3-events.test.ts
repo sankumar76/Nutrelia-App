@@ -29,13 +29,15 @@ const CATALOGUE = [
 const OLD_NAMES = ["login.failed", "logout.failed"];
 const SET_FILE = "src/server/log/auth-events.ts";
 const OPS_FILE = "src/server/log/ops-events.ts";
-/** The email and health events of architecture 9.3 (v1.0.27 R5), typed here from the ruling. */
+/** The email and health events of architecture 9.3 (v1.0.27 R5; two NUT-98 events added by v1.0.29, C100), typed here from the ruling. */
 const OPS_CATALOGUE = [
   "email.outbox.write_failed",
   "email.outbox.copy_failed",
   "email.provider.rejected",
   "email.provider.failed",
   "health.db.failed",
+  "email.preview.recipient_refused",
+  "email.outbox.purge_failed",
 ] as const;
 
 function sourceFiles(directory: string): string[] {
@@ -173,7 +175,7 @@ describe("QA-3.2 no auth event name is written as a literal in src/ (AC-3)", () 
 });
 
 describe("QA-3.3 the email and health events are one constant set (AC-1 (a) and (b), architecture 9.3, R5)", () => {
-  it("OPS_EVENTS holds exactly the five ruled names", () => {
+  it("OPS_EVENTS holds exactly the seven ruled names", () => {
     expect([...Object.values(OPS_EVENTS)].sort()).toEqual([...OPS_CATALOGUE].sort());
   });
 

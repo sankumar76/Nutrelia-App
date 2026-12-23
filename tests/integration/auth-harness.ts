@@ -2,7 +2,11 @@ import { vi } from "vitest";
 import type * as AuthServiceModule from "../../src/server/services/auth-service";
 import type * as LoginServiceModule from "../../src/server/services/login-service";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../support/adult-registration";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
 // The set-up the NUT-18 integration tests share: a throwaway migrated PostgreSQL database and the
@@ -49,6 +53,8 @@ export async function startAuthHarness(options: HarnessOptions = {}): Promise<Au
   vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
   vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
   vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
+  // Required on the preview (NUT-98 AC-6); a labelled test constant, never a real key.
+  vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
   const { registerUser } = await import("../../src/server/services/auth-service");
   const register: AuthHarness["register"] = (input, client) =>
     registerUser({ ...input, dateOfBirth: ADULT_DATE_OF_BIRTH }, ADULT_TODAY, client);

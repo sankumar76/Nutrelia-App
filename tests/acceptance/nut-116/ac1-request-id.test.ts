@@ -71,6 +71,11 @@ describe("QA-1.2 the proxy gives every kind of request a generated ID (AC-1)", (
   const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
   it.each(PATHS)("%s: a UUID on the response, the same on the forwarded request", (path) => {
+    // `/dev/*` is behind the key gate (NUT-98, C100): pin an environment where the gate is off, as the
+    // CI workflow does, so the result does not depend on how the process was started. With no
+    // `APP_ENV` the gate fails closed and answers a 401 that forwards nothing (see T4).
+    vi.stubEnv("APP_ENV", "ci");
+    vi.stubEnv("DEV_PAGES_KEY", "");
     for (const method of METHODS) {
       const { id, forwarded } = send(path, { method });
       expect(id, `${method} ${path}`).toMatch(UUID);

@@ -7,7 +7,11 @@ import {
   type BuildStep,
   type StepExecutor,
 } from "../../../scripts/vercel-build";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../support/auth-secret";
 
 // QA for NUT-116 AC-6 (the environment cannot widen the contract, architecture section 8 S6): the
 // name rule from outside (spellings the developer's cases do not list), the build refusal, and the
@@ -24,6 +28,9 @@ const VALID = {
   DATABASE_URL_UNPOOLED: "postgresql://user:password@host.example.test/app",
   BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
   RATE_LIMIT_HMAC_SECRET: TEST_RATE_LIMIT_SECRET,
+  // The preview requires the `/dev/*` key (NUT-98 C46). Without it every case below would fail on the
+  // missing key and the "bad DSN exits 1" case would pass for the wrong reason (C100, T9).
+  DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
 } as const;
 
 describe("QA-6.1 which names are refused (AC-6, S6)", () => {

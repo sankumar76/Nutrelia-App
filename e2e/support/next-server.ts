@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET } from "../../playwright.config";
+import { withPreviewDevKey } from "./dev-pages-key";
 import { LOCAL_DATABASE_URL } from "./local-database";
 
 // Extra `next start` processes for specs that need an environment other than the one in
@@ -35,7 +36,8 @@ export function serverEnv(overrides: ServerEnv): NodeJS.ProcessEnv {
     BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
     RATE_LIMIT_HMAC_SECRET: process.env["RATE_LIMIT_HMAC_SECRET"] ?? E2E_RATE_LIMIT_SECRET,
   };
-  for (const [name, value] of Object.entries(overrides)) {
+  // A preview server cannot boot without DEV_PAGES_KEY (NUT-98 AC-6): give it the labelled e2e key.
+  for (const [name, value] of Object.entries(withPreviewDevKey(overrides))) {
     // An override of `undefined` removes the variable altogether.
     if (value === undefined) Reflect.deleteProperty(env, name);
     else Reflect.set(env, name, value);

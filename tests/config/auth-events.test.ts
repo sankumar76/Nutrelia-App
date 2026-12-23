@@ -15,10 +15,19 @@ const EVENTS_FILE = "src/server/log/auth-events.ts";
 /** The names this story renamed; they must not come back as literals (AC-3). */
 const RETIRED_NAMES = ["login.failed", "logout.failed"];
 
-/** The event names of the section 9.3 table; a row renamed by NUT-116 yields its new name. */
+/** Starts the ops table that follows the auth table in section 9.3 (architecture v1.0.27 onwards). */
+const OPS_TABLE_HEADING = "**Email and health log events";
+
+/**
+ * The event names of the section 9.3 auth table; a row renamed by NUT-116 yields its new name. The
+ * slice ends where the ops table begins, whatever the merge order of the architecture file (C100,
+ * T10): the ops names (`email.*`, `health.*`) are not auth events. A file from before v1.0.27 has
+ * no ops table, so there the slice ends at section 9.4.
+ */
 function catalogueNames(markdown: string): string[] {
   const start = markdown.indexOf("**Auth log events");
-  const end = markdown.indexOf("### 9.4", start);
+  const opsStart = markdown.indexOf(OPS_TABLE_HEADING, start);
+  const end = opsStart >= 0 ? opsStart : markdown.indexOf("### 9.4", start);
   if (start < 0 || end < 0) throw new Error("the 'Auth log events' catalogue was not found");
   const names: string[] = [];
   for (const row of markdown.slice(start, end).split("\n")) {
@@ -114,5 +123,21 @@ describe("the auth event-name set (AC-3)", () => {
       "### 9.4",
     ].join("\n");
     expect(catalogueNames(markdown)).toEqual(["auth.one", "auth.login.error"]);
+  });
+
+  it("stops at the ops table, so ops events are never read as auth events (C100, T10)", () => {
+    const markdown = [
+      "**Auth log events (x).**",
+      "| `auth.one` | info | none | a | b |",
+      "| `auth.two` | warn | none | a | b |",
+      "",
+      "**Email and health log events (x).**",
+      "| `email.outbox.write_failed` | error | none | a | b |",
+      "| `health.db.failed` | error | `reason` | a | b |",
+      "",
+      "### 9.4",
+      "| `later.row` | info | none | a | b |",
+    ].join("\n");
+    expect(catalogueNames(markdown)).toEqual(["auth.one", "auth.two"]);
   });
 });

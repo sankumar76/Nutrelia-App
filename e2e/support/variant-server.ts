@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { test } from "@playwright/test";
 import config from "../../playwright.config";
+import { withPreviewDevKey } from "./dev-pages-key";
 
 // A second `next start` from the same build with a different environment (NUT-15 QA: preview
 // banner, server time zone). Used by the QA specs of NUT-15; one server per spec file.
@@ -37,7 +38,10 @@ export async function startVariantServer(
   const child: ChildProcess = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "--port", port],
-    { env: { ...process.env, ...mainServerEnv(), ...overrides }, stdio: "ignore" },
+    {
+      env: { ...process.env, ...mainServerEnv(), ...withPreviewDevKey(overrides) },
+      stdio: "ignore",
+    },
   );
   const origin = `http://localhost:${port}`;
   const deadline = Date.now() + BOOT_TIMEOUT_MS;

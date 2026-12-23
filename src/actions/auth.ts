@@ -52,6 +52,12 @@ function refusal(failure: RegisterFailure, t: Translate): Result<never> {
   switch (failure) {
     case "underage":
       return underAge(t);
+    case "email_not_allowed":
+      // The preview accepts test addresses only (NUT-98 AC-4). One field error on Email, nothing
+      // else: no other check ran, so no other message can come with it (PO ruling 15534).
+      return fail("VALIDATION", t("validation"), {
+        fieldErrors: { email: [t("previewEmail")] },
+      });
     case "password_common":
       return fail("VALIDATION", t("validation"), {
         fieldErrors: { password: [t("passwordCommon")] },

@@ -16,4 +16,8 @@ export const OPS_EVENTS = {
   EMAIL_PROVIDER_FAILED: "email.provider.failed",
   /** error, `reason` (`timeout`, `unreachable`, `authentication` or `error`): `/api/health` answers 503. */
   HEALTH_DB_FAILED: "health.db.failed",
+  /** error, no fields: on the preview a real-looking recipient is dropped; the send answers `VALIDATION` (C45). */
+  EMAIL_PREVIEW_RECIPIENT_REFUSED: "email.preview.recipient_refused",
+  /** error, no fields: the purge on write fails; the send result stands (C42). */
+  EMAIL_OUTBOX_PURGE_FAILED: "email.outbox.purge_failed",
 } as const;

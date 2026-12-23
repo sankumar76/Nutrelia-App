@@ -1,18 +1,28 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "../../src/generated/prisma/client";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
+import type * as RepositoryTypes from "../../src/server/repositories/email-outbox";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
 // NUT-13 against a real PostgreSQL 17 (architecture section 13: no database mocks). Every case
 // loads the app modules fresh, pointed at this file's own throwaway database.
 
 type Settings = Readonly<Record<string, string>>;
+type RepositoryModule = typeof RepositoryTypes;
 
 const message = {
   to: "ana@example.test",
   subject: "Verify your email",
   text: "Open https://example.test/verify?t=1",
 };
+// NUT-98 AC-2: on the preview Resend is called for the provider's test sinks only; a reserved
+// domain such as example.test goes to the outbox alone. The rows that expect a provider call use this.
+const sinkMessage = { ...message, to: "delivered+t1@resend.dev" };
+const realMessage = { ...message, to: "name@gmail.com" };
 
 // cast: globalThis has no typed slot for the singleton that src/server/db.ts keeps there.
 type GlobalWithDb = typeof globalThis & { nutreliaDb?: { $disconnect(): Promise<void> } };
@@ -41,6 +51,8 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
     vi.stubEnv("DATABASE_URL_UNPOOLED", database.url);
     vi.stubEnv("BETTER_AUTH_SECRET", TEST_AUTH_SECRET);
     vi.stubEnv("RATE_LIMIT_HMAC_SECRET", TEST_RATE_LIMIT_SECRET);
+    // Required on the preview (NUT-98 AC-6); harmless elsewhere. A labelled test constant, never a real key.
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
     for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
     return {
       repository: await import("../../src/server/repositories/email-outbox"),
@@ -58,6 +70,7 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     vi.doUnmock("resend");
+    vi.doUnmock("../../src/server/repositories/email-outbox");
   });
 
   async function insertAt(createdAt: Date, subject = "s"): Promise<void> {
@@ -166,7 +179,7 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
     it("AC-3 sends through the provider and writes one copy on preview with resend", async () => {
       const send = stubResend(accepted);
       const { email } = await load({ ...resend, APP_ENV: "preview" });
-      expect((await email.getEmailSender().send(message)).ok).toBe(true);
+      expect((await email.getEmailSender().send(sinkMessage)).ok).toBe(true);
       expect(send).toHaveBeenCalledTimes(1);
       expect(await count()).toBe(1);
     });
@@ -174,7 +187,7 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
     it("AC-3 keeps the copy when the provider fails on preview, and AC-6 returns the error", async () => {
       stubResend(() => Promise.resolve({ data: null, error: { statusCode: 500, name: "x" } }));
       const { email } = await load({ ...resend, APP_ENV: "preview" });
-      expect((await email.getEmailSender().send(message)).ok).toBe(false);
+      expect((await email.getEmailSender().send(sinkMessage)).ok).toBe(false);
       expect(await count()).toBe(1);
     });
 
@@ -193,7 +206,151 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
         APP_ENV: "preview",
         DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:1/none",
       });
+      expect((await email.getEmailSender().send(sinkMessage)).ok).toBe(true);
+    });
+  });
+
+  // NUT-98 AC-2 and AC-7 (C45): on the preview only made-up recipients are stored or sent, whatever
+  // the transport. Real PostgreSQL, the provider SDK replaced by a counter.
+  describe("NUT-98 AC-2 preview recipients (C45)", () => {
+    function stubSdk() {
+      const send = vi.fn(() =>
+        Promise.resolve({ data: { id: "stub" }, error: null, headers: null }),
+      );
+      vi.doMock("resend", () => ({
+        Resend: class {
+          readonly emails = { send };
+        },
+      }));
+      return send;
+    }
+    const resend: Settings = {
+      EMAIL_TRANSPORT: "resend",
+      RESEND_API_KEY: "FAKE_KEY_NOT_REAL_0000",
+      EMAIL_FROM: "Nutrelia <noreply@example.test>",
+    };
+
+    it.each([
+      ["outbox", {}],
+      ["resend", resend],
+    ])(
+      "AC-2 %s: a send to a real-looking address returns VALIDATION, writes no row and calls no SDK",
+      async (_transport, settings) => {
+        const send = stubSdk();
+        const { email } = await load({ ...settings, APP_ENV: "preview" });
+        const result = await email.getEmailSender().send(realMessage);
+        expect(result).toMatchObject({
+          ok: false,
+          error: { code: "VALIDATION", fieldErrors: { to: ["Email.recipientNotAllowed"] } },
+        });
+        expect(await count()).toBe(0);
+        expect(send).not.toHaveBeenCalled();
+        // C100: one fixed OPS_EVENTS line (architecture 9.3), level error, no other field.
+        expect(console.error).toHaveBeenCalledExactlyOnceWith(
+          JSON.stringify({ level: "error", event: "email.preview.recipient_refused" }),
+        );
+        expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("gmail");
+      },
+    );
+
+    it("AC-2 resend: a reserved-domain recipient writes one row and calls no SDK", async () => {
+      const send = stubSdk();
+      const { email } = await load({ ...resend, APP_ENV: "preview" });
       expect((await email.getEmailSender().send(message)).ok).toBe(true);
+      expect(send).not.toHaveBeenCalled();
+      expect(await count()).toBe(1);
+      expect((await database.db.emailOutbox.findFirstOrThrow()).toAddress).toBe(message.to);
+    });
+
+    it("AC-2 resend: a test sink is sent through the provider and copied to the outbox", async () => {
+      const send = stubSdk();
+      const { email } = await load({ ...resend, APP_ENV: "preview" });
+      expect((await email.getEmailSender().send(sinkMessage)).ok).toBe(true);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(await count()).toBe(1);
+    });
+
+    it.each(["local", "ci"])(
+      "AC-2 %s: behaviour is unchanged, a real-looking address is still stored",
+      async (appEnv) => {
+        const { email } = await load({ APP_ENV: appEnv });
+        expect((await email.getEmailSender().send(realMessage)).ok).toBe(true);
+        expect(await count()).toBe(1);
+      },
+    );
+
+    it("AC-2 a refused send leaves every table as it was", async () => {
+      stubSdk();
+      const { email } = await load({ ...resend, APP_ENV: "preview" });
+      const tables = async (): Promise<number[]> =>
+        Promise.all([database.db.emailOutbox.count(), database.db.appUser.count()]);
+      const before = await tables();
+      await email.getEmailSender().send(realMessage);
+      expect(await tables()).toEqual(before);
+    });
+  });
+
+  // NUT-98 AC-3 (C45 read path): what the mailbox page may list, on a real database.
+  describe("NUT-98 AC-3 the read filter", () => {
+    const day = 86_400_000;
+
+    async function insertTo(toAddress: string, createdAt: Date, subject = "s"): Promise<void> {
+      await database.db.emailOutbox.create({
+        data: { toAddress, subject, bodyText: "b", createdAt },
+      });
+    }
+
+    it("AC-3 never lists a hand-seeded real-looking row on the preview, and lists the synthetic ones", async () => {
+      const { outbox } = await load({ APP_ENV: "preview" });
+      const t = new Date();
+      await insertTo("name@gmail.com", t, "real");
+      await insertTo("a@example.com.evil.io", t, "look-alike");
+      await insertTo("ana@example.test", t, "reserved");
+      await insertTo("Delivered+T1@Resend.DEV", t, "sink");
+      expect((await outbox.listOutboxMessages()).map((row) => row.subject).toSorted()).toEqual([
+        "reserved",
+        "sink",
+      ]);
+    });
+
+    it("AC-3 keeps real-looking rows visible off the preview: the address filter is preview only", async () => {
+      const { outbox } = await load({ APP_ENV: "ci" });
+      await insertTo("name@gmail.com", new Date(), "real");
+      expect((await outbox.listOutboxMessages()).map((row) => row.subject)).toEqual(["real"]);
+    });
+
+    it.each(["local", "ci", "preview"])(
+      "AC-3 hides rows older than 7 days on %s and lists a row exactly 7 days old",
+      async (appEnv) => {
+        const { outbox } = await load({ APP_ENV: appEnv });
+        const now = new Date("2026-12-10T12:00:00.000Z");
+        await insertTo("a@example.test", new Date(now.getTime() - 8 * day), "8 days");
+        await insertTo("a@example.test", new Date(now.getTime() - 7 * day - 1), "1 ms older");
+        await insertTo("a@example.test", new Date(now.getTime() - 7 * day), "exactly 7 days");
+        await insertTo("a@example.test", new Date(now.getTime() - 7 * day + 1), "1 ms newer");
+        await insertTo("a@example.test", new Date(now.getTime() - day), "1 day");
+        expect((await outbox.listOutboxMessages(now)).map((row) => row.subject)).toEqual([
+          "1 day",
+          "1 ms newer",
+          "exactly 7 days",
+        ]);
+      },
+    );
+
+    it("AC-3 filters after the newest-100 query: 100 newer real-looking rows hide the older test rows", async () => {
+      const { outbox } = await load({ APP_ENV: "preview" });
+      const now = new Date();
+      for (let n = 0; n < 100; n += 1) {
+        await insertTo("name@gmail.com", new Date(now.getTime() - n * 1000), `real ${String(n)}`);
+      }
+      await insertTo("a@example.test", new Date(now.getTime() - 3_600_000), "older synthetic");
+      expect(await outbox.listOutboxMessages(now)).toEqual([]);
+    });
+
+    it("AC-3 lists a fresh synthetic row on the preview (raw SQL is guarded by the C44 source scan, not here)", async () => {
+      const { outbox } = await load({ APP_ENV: "preview" });
+      await insertTo("a@example.test", new Date(), "s");
+      expect(await outbox.listOutboxMessages()).toHaveLength(1);
     });
   });
 
@@ -253,6 +410,73 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       const text = plan.map((line) => line["QUERY PLAN"]).join("\n");
       expect(text).toMatch(/Index/);
       expect(text).not.toMatch(/Sort/);
+    });
+  });
+
+  // NUT-98 AC-5 (C42): purge on write. The row is inserted first, then rows older than 7 days go.
+  describe("NUT-98 AC-5 purge on write", () => {
+    const day = 86_400_000;
+
+    async function seedAged(): Promise<void> {
+      const now = Date.now();
+      await insertAt(new Date(now - 8 * day), "8 days");
+      await insertAt(new Date(now - 7 * day - 60_000), "7 days and a minute");
+      await insertAt(new Date(now - 7 * day + 60_000), "7 days less a minute");
+      await insertAt(new Date(now - 3_600_000), "1 hour");
+    }
+
+    it.each(["local", "ci", "preview"])(
+      "AC-5 a send on %s inserts the row, then removes rows older than 7 days",
+      async (appEnv) => {
+        const { email } = await load({ APP_ENV: appEnv });
+        await seedAged();
+        expect((await email.getEmailSender().send(message)).ok).toBe(true);
+        const kept = (await database.db.emailOutbox.findMany({ orderBy: { id: "asc" } })).map(
+          (row) => row.subject,
+        );
+        expect(kept).toEqual(["7 days less a minute", "1 hour", message.subject]);
+      },
+    );
+
+    // The purge is replaced by a stand-in for the service's own import (an ES module namespace
+    // cannot be spied on), keeping the real repository for everything else.
+    function stubPurge(purge: () => Promise<number>) {
+      const stub = vi.fn(purge);
+      vi.doMock("../../src/server/repositories/email-outbox", async (importOriginal) => ({
+        ...(await importOriginal<RepositoryModule>()),
+        deleteOutboxOlderThan: stub,
+      }));
+      return stub;
+    }
+
+    it("AC-5 never fails the send when the purge fails, and logs one fixed line", async () => {
+      stubPurge(() => Promise.reject(new Error("QA98_ADDR_SENTINEL postgresql://u:p@h/db")));
+      const { email } = await load({ APP_ENV: "preview" });
+      expect((await email.getEmailSender().send(message)).ok).toBe(true);
+      expect(await count()).toBe(1);
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(
+        JSON.stringify({ level: "error", event: "email.outbox.purge_failed" }),
+      );
+    });
+
+    it("AC-5 runs no purge when the insert fails", async () => {
+      const purge = stubPurge(() => Promise.resolve(0));
+      const { email } = await load({
+        DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:1/none",
+      });
+      expect((await email.getEmailSender().send(message)).ok).toBe(false);
+      expect(purge).not.toHaveBeenCalled();
+    });
+
+    it("AC-5 purges with the retention of 7 days, after the insert", async () => {
+      const purge = stubPurge(async () => {
+        // The new row is already stored when the purge runs.
+        expect(await count()).toBe(1);
+        return 0;
+      });
+      const { email } = await load({ APP_ENV: "preview" });
+      await email.getEmailSender().send(message);
+      expect(purge).toHaveBeenCalledExactlyOnceWith(7);
     });
   });
 
@@ -344,33 +568,31 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       expect(await count()).toBe(1);
     });
 
-    // DEF-015: the cutoff is bound as an explicit UTC instant, so the session time zone of the
-    // database cannot move it. The zone is set through the connection URL (startup option).
-    it.each(["UTC", "Asia/Kolkata", "America/Los_Angeles"])(
-      "AC-8 deletes the same rows whatever the session time zone (%s)",
-      async (zone) => {
-        const zonedUrl = `${database.url}?options=${encodeURIComponent(`-c TimeZone=${zone}`)}`;
-        const { repository } = await load({
-          DATABASE_URL: zonedUrl,
-          DATABASE_URL_UNPOOLED: zonedUrl,
-        });
-        const { getDb } = await import("../../src/server/db");
-        const [shown] = await getDb().$queryRaw<{ TimeZone: string }[]>(Prisma.sql`SHOW TIME ZONE`);
-        expect(shown?.TimeZone).toBe(zone);
+    // DEF-015 contract change (NUT-98 AC-7, recorded in docs/07-qa/NUT-98-test-cases.md section 6):
+    // the delete used to bind an explicit UTC string, so it was right in every session zone, and
+    // this case ran it in three zones. It now binds a Date through the query builder, which
+    // PostgreSQL reads in the session's zone, so it is right because every session is UTC (C41,
+    // NUT-149; the invariant is guarded by tests/integration/database-timezone.test.ts). The same four
+    // boundary rows are therefore checked under the enforced default, and the premise is asserted so
+    // the case cannot pass in a non-UTC session by accident.
+    it("AC-8 deletes exactly the rows older than the cutoff under the enforced UTC session", async () => {
+      const { repository } = await load();
+      const { getDb } = await import("../../src/server/db");
+      const [shown] = await getDb().$queryRaw<{ TimeZone: string }[]>(Prisma.sql`SHOW TIME ZONE`);
+      expect(shown?.TimeZone).toBe("UTC");
 
-        const cutoff = new Date(now.getTime() - 7 * day);
-        await insertAt(new Date(cutoff.getTime() - day), "oldest");
-        await insertAt(new Date(cutoff.getTime() - 1), "minus 1 ms");
-        await insertAt(cutoff, "at");
-        await insertAt(new Date(cutoff.getTime() + 1), "plus 1 ms");
+      const cutoff = new Date(now.getTime() - 7 * day);
+      await insertAt(new Date(cutoff.getTime() - day), "oldest");
+      await insertAt(new Date(cutoff.getTime() - 1), "minus 1 ms");
+      await insertAt(cutoff, "at");
+      await insertAt(new Date(cutoff.getTime() + 1), "plus 1 ms");
 
-        expect(await repository.deleteOutboxOlderThan(7, now)).toBe(2);
-        const kept = (await database.db.emailOutbox.findMany({ orderBy: { id: "asc" } })).map(
-          (row) => row.subject,
-        );
-        expect(kept).toEqual(["at", "plus 1 ms"]);
-      },
-    );
+      expect(await repository.deleteOutboxOlderThan(7, now)).toBe(2);
+      const kept = (await database.db.emailOutbox.findMany({ orderBy: { id: "asc" } })).map(
+        (row) => row.subject,
+      );
+      expect(kept).toEqual(["at", "plus 1 ms"]);
+    });
 
     it("AC-8 touches no other table", async () => {
       const { repository } = await load();

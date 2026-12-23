@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { runVercelBuild, type BuildLog, type BuildStep } from "../../../scripts/vercel-build";
 import { EnvValidationError, parseEnv } from "../../../src/server/config/env-schema";
-import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
+import {
+  TEST_AUTH_SECRET,
+  TEST_DEV_PAGES_KEY,
+  TEST_RATE_LIMIT_SECRET,
+} from "../../support/auth-secret";
 import { readText } from "../../support/files";
 
 // NUT-13 QA acceptance for AC-7 (boot validation by transport) and AC-9 (APP_ENV refusal),
@@ -234,8 +238,12 @@ describe("AC-9 APP_ENV is required and validated, for both transports", () => {
   );
 
   it.each(["local", "ci", "preview"])("AC9-01 %s passes under both transports", (value) => {
-    expect(parseEnv({ ...DB, EMAIL_TRANSPORT: "outbox", APP_ENV: value }).APP_ENV).toBe(value);
-    expect(parseEnv({ ...DB, ...resendEnv, APP_ENV: value }).APP_ENV).toBe(value);
+    // The preview also needs the developer pages key (NUT-98 AC-6); the other environments ignore it.
+    const devKey = { DEV_PAGES_KEY: TEST_DEV_PAGES_KEY };
+    expect(parseEnv({ ...DB, ...devKey, EMAIL_TRANSPORT: "outbox", APP_ENV: value }).APP_ENV).toBe(
+      value,
+    );
+    expect(parseEnv({ ...DB, ...devKey, ...resendEnv, APP_ENV: value }).APP_ENV).toBe(value);
   });
 
   it("AC9-02 no APP_ENV/RESEND/FROM/DATABASE sentinel appears in any error field", () => {
@@ -309,7 +317,11 @@ describe("AC7-12 and AC9-07 the Vercel build refuses on the same rule", () => {
   });
 
   it("AC7-12 outbox with neither variable proceeds through all steps", () => {
-    const r = run({ APP_ENV: "preview", EMAIL_TRANSPORT: "outbox" });
+    const r = run({
+      APP_ENV: "preview",
+      EMAIL_TRANSPORT: "outbox",
+      DEV_PAGES_KEY: TEST_DEV_PAGES_KEY,
+    });
     expect(r.code).toBe(0);
     expect(r.steps.map((s) => s.label)).toEqual([
       "prisma migrate deploy",

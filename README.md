@@ -69,8 +69,25 @@ at most 20,000 characters. A caller may add an `idempotencyKey` (one value per l
 twice only once. It must be an opaque, non-secret id such as `verify/<token row id>`, never the token value, an email
 address or other personal data.
 
-`deleteOutboxOlderThan(days)` in `src/server/repositories/email-outbox.ts` purges old rows (7-day retention); the daily
-job that calls it arrives with EPIC-02/13.
+Every message written to the outbox also purges rows older than 7 days (`deleteOutboxOlderThan(7)`, called from
+`src/server/services/email.ts` after the insert; there is no scheduler), and `/dev/outbox` never lists a row older than
+7 days. A failed purge is logged as one fixed line and never fails the send. The purge uses the query builder, which is
+correct only because every database session is UTC (C41): never change a session's time zone.
+
+**The preview holds test data only (C45).** On `APP_ENV=preview` a message to a real-looking address is dropped (no send,
+no row, a typed `VALIDATION` failure) and the register form accepts only test addresses: `example.com`, `.net` and
+`.org` (and subdomains), any domain under `.test`, `.example`, `.invalid` or `.localhost`, and Resend's test
+sinks (`delivered`, `bounced`, `complained` or `suppressed`, with an optional `+label`, at `resend.dev`). With
+`EMAIL_TRANSPORT=resend` only the Resend sinks are sent through Resend; a reserved domain goes to the outbox alone.
+**Never set `RESEND_DEBUG` or `RESEND_BASE_URL` on the preview** (SEC-05): they redirect or log provider traffic.
+
+### Developer pages key (`DEV_PAGES_KEY`, C46)
+
+Every `/dev/*` route (`/dev/outbox`, `/dev/components`, and any future one) is guarded in `src/proxy.ts` by HTTP Basic:
+the user name is ignored and the password is `DEV_PAGES_KEY`. The variable is **required on the preview** (at least 43
+characters, `openssl rand -base64 32`; the build and the boot refuse a preview without it) and optional on `local` and
+`ci`, where leaving it unset keeps the pages open as before. Without the key, or with a wrong one, the answer is an
+empty `401` with a Basic challenge (it carries an `x-request-id` like every response). Never commit a real key or print it.
 
 Two probe routes (architecture section 6), both public and uncached:
 
