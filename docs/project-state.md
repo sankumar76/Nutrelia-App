@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 07:13 | qa-engineer | Test design NUT-255 (+NUT-96) and NUT-256 (d3376de, qa/S3-defects-test-design). Flags: iPhone AC-8 on 01f4dcf predates the NUT-256 fix; no interactiveWidget, so DEF-046 may not reproduce on device. Sent to master (ruling), ux-expert (width bound W), developers | NUT-255 15830, NUT-256 15831 |
 | 2026-12-23 07:06 | scrum-master | S3 early-start note in sprint-03-plan (day 0 23 Dec, end 5 Jan, load 9.0 unchanged); template sync note added per D-079/D-081 (no prior wording existed; PO to confirm when the S3 package is copied) (a296e05) | NUT-1 15826 |
 | 2026-12-23 07:05 | orchestrator | Sprint 3 day 0 started early (coordinator 07:05; end 5 Jan unchanged). Briefs: developer NUT-255+NUT-96 (wt-s3-dev255), developer NUT-256 (wt-s3-dev256), qa-engineer test design for both, scrum-master early-start note + template pre-sync line | NUT-255 15823, NUT-96 15824, NUT-256 15825 |
 | 2026-12-23 07:03 | orchestrator | Coordinator GO: Sprint 3 starts Thu 24 Dec without a further message; first step developer sizing of NUT-255, NUT-256, NUT-96; moderate parallelism, memory guard | NUT-1 |
