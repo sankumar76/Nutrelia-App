@@ -294,6 +294,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 | qa-engineer | S2 reruns: (a) 4 of 4 pass (port clash, no defect); (b) the WebKit pair passes, a sibling times out, DEF-045 = NUT-255 / #157 (Sev-4 test). C86 EXP-1..6: 22 pass, 2 skipped, DEF-046 = NUT-256 / #159 (Sev-4 product, tablet font jump), C86 met. QA recommends ACCEPT for 23556ab (3d06ad6; Jira 15762). C69 still pending. PO is updating the package. | NUT-148 |
 | 2026-12-22 20:40 | master; product-owner; solution-architect | D-073 (458409b): HS-4 Vercel Production build incident; provisionally not breached; C112 (a)–(e) for Santhosh; RISK-025. Package amended (1bda689, P-8 to P-12, pre-sync check). Arch v1.0.35 §9.5 (14a38cf): the log-reading rule for the refusal line. PO Node heredoc denied, done via Edit instead. | NUT-148 |
 | 2026-12-22 | master | HS-4 incident recorded (D-073): unintended Vercel Production build of `master` on the C69 sync, failed `vercel-build` exit 1 (relayed). HS-4 provisionally held pending C112 (log line, no READY Production, Branch Tracking `release`, no migration). S2 CR and D-072 P5 not affected. RISK-025 new (8). | gate-log, decision-log, risk-register; NUT-148 |
 | 2026-12-22 20:10 | product-owner; orchestrator | S2 package sprint-02-review.md (e2d78e6, 9914c63; Jira 15755); P1 to P5 met (P4 re-read: no Sev-1 or Sev-2). CR request posted on NUT-148, mentioning Santhosh (15756). STOP at the CR gate. | NUT-148 |
