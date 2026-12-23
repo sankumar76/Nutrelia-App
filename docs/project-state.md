@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 05:33 | orchestrator | NUT-116 developer: second merge efe1a94 pushed, CI 51308203038 green 4/4, PR #125 body updated (Jira 15786, 15794); D-065 delta reads (security, quality) + QA locked overlap run started in parallel; NUT-246 AC-6 reworded (49e2a99, 15793) | NUT-116, NUT-246 |
 | 2026-12-23 05:28 | orchestrator | NUT-246 consolidated (9194ca1); story gate GO auto-pass (lean rule); Minors to #161; merge after CI on 9194ca1 | NUT-246 |
 | 2026-12-23 05:21 | orchestrator | NUT-246 G5 PASS (locked rerun 62/62 after nutrelia-db port fix; lint, tsc, 6,028 unit); review + QA wave started (4 reviewers + QA) | NUT-246 |
 | 2026-12-23 05:18 | orchestrator | PO pre-sync/removal lines (eb7e8ca, NUT-148 15783; template line still unowned); architecture v1.0.38 §9.5 HS-4 controls (c8be509, 15784) | NUT-148 |
