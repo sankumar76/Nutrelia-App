@@ -82,6 +82,7 @@ jobs:
 
   e2e:
     name: e2e (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quality
     runs-on: ubuntu-latest
     # CI time budget (architecture section 9.2 "CI time budget"): every e2e job stays at 12 minutes or
     # less (Warn above 12, Act above 14, kill at 20). The jobs are sharded per browser, not trimmed:
@@ -203,7 +204,7 @@ jobs:
             path=network
             first=("${network[@]}")
           fi
-          false || rc=$?
+          timeout --kill-after=10s 130s "${first[@]}" || rc=$?
           log "$path" 1 130 "$SECONDS" "$rc"
           if [ "$rc" -ne 0 ]; then
             # Attempt 2 always takes the network path. No apt-get or dpkg process of attempt 1 may be
