@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 07:20 | qa-engineer | D-081 A1 (H-02) PASS recorded, owner-reported, on 01f4dcf (2 migrations applied, names only); C23 narrowed to H-03..H-08; A6 note: Preview DB was 2 behind (ee3cc3b). One Bash denial (scripted reorder incl. rm), not retried; Edit tool used on own file | NUT-148 15844 |
 | 2026-12-23 07:17 | product-owner | 8.24: A-1 confirmed (two thirds of effective timeout); DEF-046 tablet wording traced to Q29-AC-12 as extended (AC-12a/12b, AC-11a, boundary, gray zone 933–1023 at 16 px); template sync note kept, 8.22.1 closed (cfff8ac). QA to add the gray-zone cell in its review-wave pass | NUT-255 15838, NUT-256 15839 |
 | 2026-12-23 07:15 | master | D-082: Part C runs now on 01f4dcf unchanged; new C113 = iPhone sideways re-check (C1 step 3) on first Preview after NUT-256 merge, added to the next sync request, not blocking; C2 not reproduced does not close DEF-046, fix merges as hardening; CSS-only (d3ff9c2). Heads-up relayed to coordinator | NUT-256 15835, NUT-148 15836 |
 | 2026-12-23 07:15 | ux-expert | UX 0.9.15 4.6.1 width bound W = 1023: (pointer: coarse) and (max-height: 500px) and (max-width: 1023px); 933–1023 gray zone stays 16 px (accepted); boundary cases for QA (c82ff89, docs/NUT-256-ux-width-bound, folded into the NUT-256 PR) | NUT-256 15834 |
