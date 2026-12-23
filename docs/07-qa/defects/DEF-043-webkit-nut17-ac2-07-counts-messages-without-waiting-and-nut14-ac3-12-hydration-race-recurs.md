@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test (timing; no product defect shown) |
-| Status | New |
+| Status | **Verified and Closed** (2026-12-22, M5) |
 | Tracking | Jira NUT-224, GitHub issue #147 |
 | Found by / date | qa-engineer, 2026-12-21 |
 | Build / commit | `81d367ae33f0e9322c2e19f974e21af2d4ceca49` (`feat/NUT-116-observability-core`) |
@@ -35,5 +35,5 @@ Both are test timing: AC2-07 should wait for the message state to settle (`await
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer or qa-engineer (NUT-14 and NUT-17 QA files) | | |
-| Verified | qa-engineer | | |
+| Fixed | qa-engineer (NUT-14 and NUT-17 QA specs), PR #150 | 2026-12-22 | `b0cfd97`, squash-merged as `23556ab` (`closes #147`) |
+| Verified | qa-engineer | 2026-12-22 | Reviewed fix: `docs/07-qa/NUT-224-test-report.md` sections 1 to 9 (WebKit x10, 520 of 520). Post-merge: `master` push run 51166787858 (`23556ab`, 11 of 11 jobs green) shows NUT-17 AC2-07 and NUT-14 AC3-12 ("autocomplete attributes and no placeholder-only labels") passing once each on Firefox and WebKit, no retry (report section 10). C101 closed |
