@@ -4,9 +4,9 @@
 |-------|-------|
 | Scope | The Sprint 2 increment as integrated on `master`: NUT-97, NUT-98, NUT-107 (with sub-task NUT-108), NUT-114, NUT-115, NUT-149, NUT-211, NUT-214, plus the fixes NUT-223, NUT-224 and NUT-225. **NUT-116 is not merged and is not part of the increment.** |
 | Commit under test | `23556ab70fbf839efacd75f54fe324f8a15a9438` (`master`, PR #150, NUT-224). Tree `e9b904abe98e5e4dd7fd560d4cdbdf5bb8d58c6b`. Master push run 51166787858 on the same commit: green in all 11 jobs |
-| Run by / date | qa-engineer, 2026-12-22 (local chain 16:11 to 18:21) |
+| Run by / date | qa-engineer, 2026-12-22 (local chain 16:11 to 18:21; re-runs and exploratory session 23:40 to 23:56) |
 | Environment | Fresh detached worktree `wt-qa-s2reg` of `23556ab` (clean at start, 0 changed files), `npm ci`, Windows 11, Node 24, local Postgres 17 container (private database `nutrelia_e2e_s2reg`, re-created per engine), port 3340, `APP_ENV=ci`. One `locked3.sh` hold (tag `s2reg`, 16:11:04 to 18:21:10). Logs: `.claude/tmp/s2reg-chain.log`, `s2reg-{chromium,firefox,webkit}.json` (git-ignored) |
-| Result | **PARTIAL, not yet a verdict.** lint, type-check, unit and build are green, Firefox is green with 0 failures, and CI on the same commit is green in all 11 jobs. **Four local e2e cases failed (2 Chromium, 2 WebKit). Their quiet re-runs (section 4) have not run: the command that starts the first re-run was refused by the permission system and is waiting for the user.** No defect is filed yet, because none of the four has failed twice |
+| Result | **GREEN for the increment, with one Sev-4 test defect and one Sev-4 product defect found; ACCEPT (section 8).** lint, type-check, unit and build are green, Firefox is green with 0 failures, and CI on the same commit is green in all 11 jobs. Of the four local e2e failures, the two Chromium ones were a port clash of QA's own making and **pass on re-run (a)**; the two WebKit ones are 30 s timeouts, and **re-run (b) at one worker passed those two but timed out a third instance of the same loop (360 px light)**, so DEF-045 is filed (Sev-4, test, DEF-023 family). The C86 exploratory session ran and found DEF-046 (Sev-4, product, emulated). No Sev-1 or Sev-2 open |
 
 ## 1. CI on `23556ab`: master push run 51166787858 (three engines)
 
@@ -43,28 +43,28 @@ Comparison with the last full local run (NUT-225 report, head `61b6073`): Chromi
 
 Skips are by design: 10 timing checks that need `E2E_PERF=true` on every engine, request-level checks that run on one engine only (67 + 28 + 13 on Firefox and WebKit), build facts (7), and on WebKit 18 cases because WebKit does not Tab to links unless a system setting is on. A skipped case counts as not verified for that engine.
 
-## 3. The four local failures (not yet classified as defects)
+## 3. The four local failures and how they were classified
 
-| # | Engine | Test | What happened | Working classification |
+| # | Engine | Test | What happened | Classification (final, after section 4) |
 |---|--------|------|---------------|------------------------|
-| 1 | Chromium | `e2e/nut-17-qa-variant.spec.ts` AC9-09, "a server with a **missing** signing key exits with code 1 and names the variable" | The variant `next start` died with `EADDRINUSE :::3340`, so its output did not name `BETTER_AUTH_SECRET` | **Environment, caused by QA.** QA set `E2E_PORT=3340` for this run and this spec hard-codes `BASE_PORT = 3340` (plus `parallelIndex`) for its variant servers, so it collided with the main server. The "too short" case at the other port passed. CI uses 3100 and passes. Not a product defect |
-| 2 | Chromium | same spec, the **empty** signing key case | same `EADDRINUSE :::3340` | same |
-| 3 | WebKit | `e2e/nut-18-qa-shell.spec.ts:231` "axe, light, 1440 px: default, empty errors, wrong credentials, password shown" | Test timeout of 30,000 ms exceeded (32.7 s) under 2 workers | **Expected: DEF-023 family** (load timeouts at 30 s in Firefox and WebKit with two workers, Sev-4 test, Jira NUT-96, GitHub #75). The test plan (section 10) requires a quiet re-run before it is classified |
-| 4 | WebKit | same, "axe, dark, 1440 px" | Test timeout of 30,000 ms exceeded (32.7 s) | same |
+| 1 | Chromium | `e2e/nut-17-qa-variant.spec.ts` AC9-09, "a server with a **missing** signing key exits with code 1 and names the variable" | The variant `next start` died with `EADDRINUSE :::3340`, so its output did not name `BETTER_AUTH_SECRET` | **Environment, caused by QA.** QA set `E2E_PORT=3340` for this run and this spec hard-codes `BASE_PORT = 3340` (plus `parallelIndex`) for its variant servers, so it collided with the main server. The "too short" case at the other port passed. CI uses 3100 and passes. **Re-run (a) at port 3345: 4 of 4 passed, so confirmed environment. Not a product defect, no defect filed** |
+| 2 | Chromium | same spec, the **empty** signing key case | same `EADDRINUSE :::3340` | same, passed in re-run (a) |
+| 3 | WebKit | `e2e/nut-18-qa-shell.spec.ts:231` "axe, light, 1440 px: default, empty errors, wrong credentials, password shown" | Test timeout of 30,000 ms exceeded (32.7 s) under 2 workers | **DEF-023 family.** Re-run (b), one worker: this case passed in 29.7 s (1 s to spare), but a sibling instance timed out, so the loop has no margin. **DEF-045 filed** (Sev-4, test, Jira NUT-255, GitHub #157, linked to NUT-96 / #75) |
+| 4 | WebKit | same, "axe, dark, 1440 px" | Test timeout of 30,000 ms exceeded (32.7 s) | same: passed in re-run (b) in 27.0 s. **The sibling that failed in re-run (b) is "axe, light, 360 px" (35.2 s)** |
 
 Observation for the developer (not a defect): the fixed base port 3340 in `nut-17-qa-variant.spec.ts` can collide with a developer's `E2E_PORT`. It is harmless at the default 3100.
 
-## 4. Re-runs still to do (pending, held for the user's decision)
+## 4. Re-runs (each one `locked3.sh` hold, one at a time, memory checked first, servers and browsers stopped afterwards)
 
-Each is one short `locked3.sh` hold, one at a time, memory checked first, servers and browsers stopped afterwards:
+Memory read 8.2 GB before (a) and (b), 7.7 GB before (c). The runs were delayed for several hours by a low-memory hold and by one refused command; they ran the same evening on the same worktree, commit `23556ab`.
 
-| Re-run | Command | Closes |
+| Re-run | Command | Result |
 |--------|---------|--------|
-| (a) | `E2E_ALL_BROWSERS=true E2E_BROWSER=chromium E2E_PORT=3345 npx playwright test e2e/nut-17-qa-variant.spec.ts --retries=0 --workers=2` (private database, port 3345) | failures 1 and 2: expected to pass; if not, a defect |
-| (b) | `E2E_ALL_BROWSERS=true E2E_BROWSER=webkit E2E_PORT=3346 npx playwright test e2e/nut-18-qa-shell.spec.ts --retries=0 --workers=1` | failures 3 and 4: expected to pass alone; if they fail again, a defect linked to DEF-023 / #75 |
-| (c) | NUT-115 exploratory session EXP-1..6 (`.claude/tmp/s2reg-exp/`), see the NUT-115 test report | C86 |
+| (a) | `E2E_ALL_BROWSERS=true E2E_BROWSER=chromium E2E_PORT=3345 npx playwright test e2e/nut-17-qa-variant.spec.ts --retries=0 --workers=2` (private database, port 3345) | **4 passed (34 s), 0 failed**, including both AC9-09 cases that failed on the port clash |
+| (b) | `E2E_ALL_BROWSERS=true E2E_BROWSER=webkit E2E_PORT=3346 npx playwright test e2e/nut-18-qa-shell.spec.ts --retries=0 --workers=1` | 35 tests: **32 passed, 1 failed, 2 skipped** (5.4 min). The two original cases passed (29.7 s and 27.0 s). "axe, light, 360 px" timed out at 35.2 s. DEF-045 |
+| (c) | NUT-115 exploratory session EXP-1..6 (`.claude/tmp/s2reg-exp/exp.spec.ts`, observation only, port 3341) | 22 passed, 2 skipped by design (7.5 min). Findings in the NUT-115 test report, Exploratory section. DEF-046 |
 
-Status on 2026-12-22 18:30: the command that would have started (a) was refused by the permission system, so none of (a), (b), (c) has run. No verdict is given on the four failures until they have.
+No server or browser of QA's is left, the three private databases (`nutrelia_e2e_s2reg`, `nutrelia_e2e_s2rerun`, `nutrelia_e2e_s2exp`) are dropped, and the lock was held only through `locked3.sh` and released by it each time (checked after the last run: the lock is now held by another agent, tag `dev246-g5`, none of mine is queued). Worktree `wt-qa-s2reg` is left in place, clean, for the housekeeper.
 
 ## 5. Preview commit SHA (C69)
 
@@ -91,7 +91,9 @@ What CI and GitHub publish for `23556ab` (read-only, `gh api`, 2026-12-22):
 | Sev-4 | DEF-012 | Long unbroken text widens the page | Product (latent) | NUT-85 | Deferred, C37, blocks G8 |
 | Sev-4 | DEF-018 | G-02 console check fails on a Firefox script warning | Test | NUT-91 | not seen in this run |
 | Sev-4 | DEF-020 | NUT-14 theme-switch spec toggles the class before hydration | Test | NUT-93 | fix on `master`, not closed in Jira |
-| Sev-4 | DEF-023 | 30 s load timeouts under two workers | Test | NUT-96 | **the two WebKit failures above are in this family, pending re-run (b)** |
+| Sev-4 | DEF-023 | 30 s load timeouts under two workers | Test | NUT-96 | the family; DEF-045 is its newest member |
+| Sev-4 | **DEF-045** | nut-18-qa-shell axe loop takes 27 to 35 s on WebKit, times out at 30 s even with one worker | Test | NUT-255 (GitHub #157) | **new today**, found by this run, relates to NUT-96 and NUT-18 |
+| Sev-4 | **DEF-046** | Tablet field text flips 14 to 16 px while typing when a soft keyboard shrinks the viewport to 500 px high or less | Product (emulated) | NUT-256 (GitHub #159) | **new today**, found by EXP-6, against NUT-115 AC-12. Real-tablet answer: C69 step 8 |
 | Sev-4 | DEF-039 | nut-12 AC3-04 build-script test exceeds 60 s under load | Test | NUT-218 | did not recur: unit run green |
 
 Housekeeping, not QA's to change here: the defect files `DEF-030`, `DEF-031` and `DEF-032` still say "New", but their Jira items are not in the open list, and `DEF-020` is open in Jira although its fix is on `master`.
@@ -103,8 +105,9 @@ Defects closed earlier whose specs run in this full run with no failure on any e
 - **C69 / AC-8**: real iPhone, portrait and landscape, plus the Android-tablet keyboard step (Santhosh, NUT-115 report script). Never a pass from automation.
 - **NUT-98**: any check that needs a hosted preview.
 - **C23 hosted checks H-02..H-08**, owner checklist lines, and the Safari Date of birth ring (D-036).
-- **C86 exploratory charters EXP-1..6**: not yet run, see the NUT-115 report.
+- **C86 exploratory charters EXP-1..6**: run, see the NUT-115 report. Not covered there, and still a person's job: browser autofill preview, a real screen reader, the Safari date field (WebKit on Windows draws a plain text box), and Chromium default-size profiles (the preference seed has no effect in headless Chromium).
+- **DEF-046** needs the real-tablet answer (C69 step 8).
 
 ## 8. Recommendation
 
-**Do not call this regression complete yet.** The evidence supports ACCEPT for the code (lint, type-check, 6,025 unit tests, build, Firefox 0 failures, CI 11 of 11 on the same commit), but two things must close first: re-runs (a) and (b) for the four local failures, and the C86 session. Everything that was run and passed is recorded above. If (a) and (b) pass, the regression is green on `23556ab` with no Sev-1 or Sev-2 open.
+**ACCEPT the Sprint 2 regression on `23556ab`.** CI run 51166787858 is green in all 11 jobs. The local run is green on lint, type-check, build, 6,025 of 6,025 unit tests and Firefox (0 failures). Chromium and WebKit had four local failures: the two Chromium cases were QA's own port clash and pass on re-run, and the two WebKit cases passed in the quiet re-run while a third instance of the same loop timed out, which is a Sev-4 test defect (DEF-045, DEF-023 family), not a product fault. The C86 session found one Sev-4 product defect, DEF-046, which is emulated and waits for the real-tablet step. No Sev-1 or Sev-2 defect is open. The commit named in the Sprint 2 review package is `23556ab`. Not closed by QA, and so not in the ACCEPT: the preview commit SHA for C69 (nothing is published for `23556ab`, section 5), AC-8 on a real iPhone and the Android-tablet step, C23 hosted checks, and the Safari date field.
