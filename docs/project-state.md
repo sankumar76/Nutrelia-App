@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 | orchestrator | Coordinator WARN (4.4 GB): at most 2 light agents at a time; 3 running (NUT-116 developer, architect, master) finish, nothing new until one ends. Master is closing C112 (a) and (e) from the pasted log (one guard line, the production refusal; no "vercel-build: " line). | NUT-148 |
 | 2026-12-23 | scrum-master; orchestrator | S3 plan (cb6a551; Jira 15773): 9.0 of 10 units, 14 items; NUT-255, NUT-256 and NUT-96 added at 0.25 each; 6 carried stories labelled; Diary ceiling 1.0. "env resolved": the NUT-116 developer is resuming the merge (no builds). Architect started on D-074 (3), Vercel cause. | NUT-1, NUT-116, NUT-148 |
 | 2026-12-23 | product-owner | sprint-02-feedback.md filled in: APPROVED, 7 Accept, NUT-115 accept pending AC-8; his words quoted exactly. Package Pending lines updated to the D-074 and D-075 due points (4f5d2be). | NUT-148 |
 | 2026-12-23 | master; orchestrator | **CR Sprint 2 APPROVED** (Santhosh via the coordinator, NUT-148 15769). D-075 (5d6a6e7; Jira 15770): 7 stories Customer-accepted; NUT-115 waits for AC-8; HS-4 PROVISIONAL until C112 (b), before the S3 CR request; S3 may be planned (defects, then the 6 carried stories, then new). Board marked. | NUT-148 |
