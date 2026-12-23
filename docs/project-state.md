@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 06:38 | orchestrator | NUT-253 AC-6 MET on run 2 (51319540024: 9/9 cache hit, 2–32 s; a473297, Jira 15811); QA closing NUT-253 + NUT-246 (M5); Edge Runtime build warning to #162; C109 closure to master next | NUT-246, NUT-253 |
 | 2026-12-23 06:36 | orchestrator | QA M5: NUT-116 Done, sub-tasks NUT-154–161 Done (e4e802a, Jira 15810); story board rows for NUT-246 and NUT-116; housekeeper running under the coordinator guard | NUT-116 |
 | 2026-12-23 06:35 | orchestrator | NUT-116 M4 master push run 51319540024 green 11/11 on 01f4dcf; M5 (QA Done) and NUT-253 run-2 AC-6 evidence started; npm ci per worktree before its next use (M5 rule) | NUT-116, NUT-253 |
 | 2026-12-23 06:27 | orchestrator | Santhosh checklist confirmed (relayed): PO ticked C47, HS-6, refusal row; C59 and no-READY row partly confirmed, release rows pending Step 7 (98d75c3, NUT-148 15809) | NUT-148 |
