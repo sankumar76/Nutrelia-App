@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.38 (2026-12-23: **§9.5 aligned with master's HS-4 rulings D-076, D-077 and D-078** (Jira NUT-148), in the new block "HS-4 controls in force" and the affected rows. (1) Ignored Build Step "Only build pre-production" is a standing HS-4 control until G8 and is switched off only in the G8 release (D-076 (5)). (2) A CANCELED Production deployment, or an ERROR one whose log meets the point 3 rule, holds HS-4; Canceled and Error records are never deleted, and only a READY Production deployment is removed, after its time and commit are noted (D-076 (2), (5)). (3) Cause A is ruled out and cause B is the working cause; (f1) lapsed unused (D-077 (3)). (4) C112 (c) is tested by a Git push (a fork sync that builds `master` as Preview), not by the Create Deployment dialog, whose link to Branch Tracking is unproven (D-078 (3)); this answers the D-077 issue for the solution-architect. (5) A Preview Error with `vercel-build stopped before touching the database.` is a Preview environment-variable gap, not an HS matter (D-078 (4)). Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
-| Previous | 1.0.37 (2026-12-23: **wording after master closed C112 (a) and (e)** (4d76e6e; Jira NUT-148 15775), §9.5 only. **Point 3 recognition rule narrowed:** read literally, "lines that contain `vercel-build`" also counted the npm and Vercel echo lines (five in the real log). The rule now counts only the lines the script prints, those that **start** with `vercel-build`, as point 4 already meant. The result does not change: the 2026-12-22 log meets the rule. **Point 5:** the "Neon on Preview and Development only" check moved from C112 (e) to **C23 H-08**, which also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are not set for Production. The 22 Dec observation row records the refusal as proven, with HS-4 provisional only on C112 (b). No design change; no FR, NFR target, AC text, scope or date change) |
+| Version | 1.0.39 (2026-12-23: **C112 (c) root cause and options** (Jira NUT-148), in the new §9.5 block of that name. Vercel refuses to save a Production branch that does not exist in the connected repository (`Branch "release" not found in the connected Git repository.`), so Branch Tracking has stayed `master` and cause B is confirmed. Options assessed with their HS-4 effect at each step. **Recommended:** option 1, `release` from the fork's `master` (`23556ab`, which has the guard; never before `a0e600f`), locked on GitHub and never pushed until G8. Owner steps are given for master to approve. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Previous | 1.0.38 (2026-12-23: **§9.5 aligned with master's HS-4 rulings D-076, D-077 and D-078** (Jira NUT-148), in the new block "HS-4 controls in force" and the affected rows. (1) Ignored Build Step "Only build pre-production" is a standing HS-4 control until G8 and is switched off only in the G8 release (D-076 (5)). (2) A CANCELED Production deployment, or an ERROR one whose log meets the point 3 rule, holds HS-4; Canceled and Error records are never deleted, and only a READY Production deployment is removed, after its time and commit are noted (D-076 (2), (5)). (3) Cause A is ruled out and cause B is the working cause; (f1) lapsed unused (D-077 (3)). (4) C112 (c) is tested by a Git push (a fork sync that builds `master` as Preview), not by the Create Deployment dialog, whose link to Branch Tracking is unproven (D-078 (3)); this answers the D-077 issue for the solution-architect. (5) A Preview Error with `vercel-build stopped before touching the database.` is a Preview environment-variable gap, not an HS matter (D-078 (4)). Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.37 (2026-12-23: **wording after master closed C112 (a) and (e)** (4d76e6e; Jira NUT-148 15775), §9.5 only. **Point 3 recognition rule narrowed:** read literally, "lines that contain `vercel-build`" also counted the npm and Vercel echo lines (five in the real log). The rule now counts only the lines the script prints, those that **start** with `vercel-build`, as point 4 already meant. The result does not change: the 2026-12-22 log meets the rule. **Point 5:** the "Neon on Preview and Development only" check moved from C112 (e) to **C23 H-08**, which also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are not set for Production. The 22 Dec observation row records the refusal as proven, with HS-4 provisional only on C112 (b). No design change; no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.36 (2026-12-23: **D-074 (3) cause analysis and fix options** for the Production Branch that does not hold (C112 (c) not met; RISK-025), in the new §9.5 block "Why `master` stays Production, and the fix options". **Master's fallback hypothesis is not supported by the docs and is contradicted by 2026-12-15:** with `release` set and no `release` branch, a Preview of `master` was built READY (D-034). **Most likely, to be confirmed by Santhosh with three read-only checks:** (1) the project has **no remaining deployments** (if deployments were deleted, Vercel's documented "first deployment is always Production" rule applies again, whatever the branch); (2) the Branch Tracking value did not persist (it was found at `master` on 2026-12-22, cause unknown). The upstream repository and the default branch are unlikely causes. **Recommended:** set Ignored Build Step to **"Only build pre-production"** (a Vercel setting; Production builds are cancelled as they enter `BUILDING`, before `vercel-build`), then the read-only checks; then, only with master's ruling, one cancelled Production deployment of `master` as the "first deployment", never deleted. Creating `release`, changing the default branch and `git.deploymentEnabled` are not recommended now. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change. Rulings and owners in §16) |
 | Earlier | 1.0.35 (2026-12-22: **D-073 (5) architecture action (HS-4 incident; RISK-025; C112)** in §9.5 "Production Branch: observations and the pre-sync check", the Production Branch row and actions 1 and 6. The fork's Vercel Production Branch Tracking was observed **off `release` twice**: at `master` on 2026-12-15 (D-034; the guard refused the build) and on 2026-12-22 (D-073: the C69 fork sync started a Production build of `master` that failed with `npm run vercel-build exited with 1`; cause unknown, C112 pending). The setting is no longer treated as set once: it is **checked before and after every fork sync** (D-073 (5) wording). **Exit 1 alone does not prove a refusal:** the block lists every `vercel-build` exit-1 outcome and how to tell them apart in the log. **The production refusal message is distinct enough** for the owner to recognise (read at `origin/master` `23556ab`), so no code follow-up is raised; the open #30 wording item gets one constraint (§16). §15 gains a RISK-025 row. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.34 (2026-12-22: **NUT-226 OQ-11 ruling** (QA `docs/07-qa/NUT-226-test-cases.md` v0.2 at 38d7f18; Jira NUT-226 comment 15731) in §9.7 "NUT-226 rulings" (new OQ-11 block, OQ-9 points 3 and 5) and §5.3 rule 2. **(a) The guard scope is widened** to what the scope rule already meant: `.github/` recursive and type-blind except Markdown (`.yaml` workflows, subfolders, the Lighthouse configs), root Compose files `{docker-,}compose*.{yml,yaml}` and root `*.config.{ts,mts,cts,js,mjs,cjs}`. JSON configs other than `vercel.json` and `.github/`, configs below the root and `*.bak` stay out on purpose. **(b) The second-database precondition is an exact `Asia/Kolkata`**, not "other than `UTC`", so a zero-offset zone such as `GMT` fails it; the drill and README checks match. **(c) Image risk:** QA AC7-18 is the pre-build check, and there is no design change unless it fails. The NUT-226 AC-7 and AC-9 (b) text changes (§16); no new AC, no re-point, no FR, NFR, scope or date change) |
@@ -2648,7 +2649,7 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 | Setting in Santhosh's guide | Design | Difference and reason |
 |-----------------------------|--------|-----------------------|
 | Vercel project `nutrelia`, Next.js preset, root directory `./` | Same | None. The app is at the repo root; leave Build Command at its default so Vercel runs the `vercel-build` script (migrate → seed → build). No "Override" is needed |
-| Production Branch = `release` | Same, **but not reliably held (v1.0.35, RISK-025)** | Design unchanged. **v1.0.38:** the controls now in force are in the block "HS-4 controls in force" below (D-076 to D-078). **v1.0.36 (D-074):** the 2026-12-23 reset did not make `master` a Preview either; causes and fix options are in the block "Why `master` stays Production, and the fix options" below. **Observed off `release` twice:** at `master` on 2026-12-15 (D-034, setting at `master` since setup) and again on 2026-12-22 (D-073, a Production build of `master` on the C69 sync; a Git push build from Sync fork, not a Redeploy, D-078 (1)). The value is therefore **checked before and after every fork sync** (block "Production Branch: observations and the pre-sync check" below), never assumed from an earlier confirmation. Every build of the fork's `master` is a Preview; no production deploy in v1.0. **Production is outside the perimeter (v1.0.10, D-031 (4), HS-4):** the production `.vercel.app` domain and any custom domain are public under Standard Protection, so nothing is deployed to Production (`release` stays uncreated) and no custom domain is added until G8 GO and the delivery lead's approval. A `release` deployment never runs with a non-production `APP_ENV` such as `preview` (it would serve an open `/dev/*` publicly); C40 and the `production` `APP_ENV` hard stop apply |
+| Production Branch = `release` | Same, **but not reliably held (v1.0.35, RISK-025)** | Design unchanged. **v1.0.39:** root cause found: Vercel refuses to save `release` while no such branch exists, so the field has stayed `master`. The options and the recommendation are in the block "C112 (c) root cause and options" below, awaiting master's ruling. **v1.0.38:** the controls now in force are in the block "HS-4 controls in force" below (D-076 to D-078). **v1.0.36 (D-074):** the 2026-12-23 reset did not make `master` a Preview either; causes and fix options are in the block "Why `master` stays Production, and the fix options" below. **Observed off `release` twice:** at `master` on 2026-12-15 (D-034, setting at `master` since setup) and again on 2026-12-22 (D-073, a Production build of `master` on the C69 sync; a Git push build from Sync fork, not a Redeploy, D-078 (1)). The value is therefore **checked before and after every fork sync** (block "Production Branch: observations and the pre-sync check" below), never assumed from an earlier confirmation. Every build of the fork's `master` is a Preview; no production deploy in v1.0. **Production is outside the perimeter (v1.0.10, D-031 (4), HS-4):** the production `.vercel.app` domain and any custom domain are public under Standard Protection, so nothing is deployed to Production (`release` stays uncreated) and no custom domain is added until G8 GO and the delivery lead's approval. A `release` deployment never runs with a non-production `APP_ENV` such as `preview` (it would serve an open `/dev/*` publicly); C40 and the `production` `APP_ENV` hard stop apply |
 | Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same | None. The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
 | `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct, migrations) | Same names, injected by the integration | None. Runtime uses `DATABASE_URL`; `prisma migrate deploy` uses `DATABASE_URL_UNPOOLED` |
 | Vercel Authentication on | Same; confirmed by Santhosh 2026-12-13 with scope **Standard Protection** and no bypass, Shareable Link or Exception (D-031; a snapshot, re-confirmed in every review package, C47) | **Scope (v1.0.10, D-031):** Standard Protection covers preview URLs and generated deployment URLs only, **not** production domains: the `.vercel.app` domain assigned to Production and any custom domain stay public (HS-4; see the `release` row). Switching to "All Deployments" would not lift HS-4. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped** for CI: CI never calls the preview (§9.2). The uptime monitor (action 8b, from Jan) is its only user, on `/api/live` only, and it is created only after C46 is synced (OQ-ARCH-12, closed in v1.0.9). **Never create a Shareable Link or a Deployment Protection Exception** (D-026) |
@@ -2786,6 +2787,86 @@ This block only says how §9.5 applies them.
 5. **A Preview Error reading `vercel-build stopped before touching the database.`** (point 3 table, third row) is a
    Preview environment-variable gap, not an HS matter (D-078 (4)). Santhosh reports the variable names only, never
    values, and C112 (c) counts as met because the build was a Preview.
+
+**C112 (c) root cause and options (v1.0.39; NUT-148; advice for master's ruling, nothing here is approved yet).**
+
+**Root cause.** Santhosh, relayed by the coordinator on 2026-12-23: when he saves Branch Tracking = `release`, Vercel
+shows `Branch "release" not found in the connected Git repository.`, and after a reload the field still reads `master`.
+Vercel **refuses** a Production branch that does not exist in the connected repository. The fork has one branch only,
+`master` at `23556ab` (GitHub branch list, read-only, 2026-12-23). So the setting was never changed: cause B is
+confirmed, in the form "refused on Save" rather than "not kept". `master` stayed the Production branch. That is why
+every Sync fork was a Production push build (D-073, D-078 (1)) and why Create Deployment offers `master` as Production
+(D-074). The 2026-12-15 record (D-034: `release` saved, then a Preview of `fa4ef99`) does not fit this rule. Whether
+the check is newer than 15 Dec, or that Preview came another way, cannot be determined, and it changes no option.
+
+**Vercel behaviour** (official docs read 2026-12-23; sources in §16 v1.0.39):
+
+| # | Question | Finding | Status |
+|---|----------|---------|--------|
+| 1 | Must the Production branch exist? | **Yes, in practice:** the Save error above. The docs say only "change the name of the branch and click Save" | Product behaviour seen by Santhosh; the docs are silent (**UNVERIFIED in the docs**) |
+| 2 | A branch is created on the connected repo while Branch Tracking is `master`: does it build, and as what? | GitHub sends a push for a new branch, and Vercel "will deploy every push by default". Every branch other than the Production branch is pre-production, so a build would be a **Preview**. It cannot be Production: Branch Tracking is still `master`, and the first-deployment rule does not apply because the project has deployments (D-077 (3)). Vercel also "returns the last matching deployment" when it has already deployed the same SHA, and one 2026 community report says a second branch at an already-deployed SHA created no deployment. `23556ab` was deployed on 2026-12-22, so **no new deployment is likely**. A Preview of `release` is the other possible result | Preview, not Production: documented. Same-SHA reuse across branches: **UNVERIFIED** (no staff reply) |
+| 3 | Does changing Branch Tracking rebuild anything? | Not documented. The docs say a Production deployment is created "whenever a new commit is then pushed" to the configured branch, so only on the next push | No rebuild on Save: **UNVERIFIED** |
+| 4 | Does "Only build pre-production" apply to Git builds? | **Yes.** It decides "whether a Git deployment should build", builds only when `VERCEL_ENV` is `preview`, and otherwise sets `CANCELED`. Redeploy applies it unless "Use project's Ignore Build Step" is unticked | Documented. Create Deployment: **UNVERIFIED** |
+| 5 | How is the default branch used? | Only when a project is created (`main`, then `master`, then the repository's default branch). After that, Branch Tracking decides | Documented. Effect of a later default-branch change: not documented, none expected |
+
+**Which commit `release` may start from.** The guard (the `decideBuild` production refusal) arrived in `a0e600f`
+(NUT-12, 2026-12-05), and `scripts/vercel-build.ts` has not changed since: `git log --follow` shows that one commit.
+It was read first-hand at `23556ab` and `1d4b355`. `45bc8c8` (NUT-11) and `4706640` have a `package.json` whose
+`build` is `prisma generate && next build`, with no `vercel-build` script. A Production build of either would run with
+no guard and could reach READY on the public production domain. Older commits have no app at all. **`release` must
+never start before `a0e600f`.** The safe and simplest start is the fork's current `master` tip, `23556ab`, made with
+"New branch" from `master`, so no SHA has to be typed.
+
+**Options.**
+
+| Option | HS-4 effect | Risks | Verdict |
+|--------|-------------|-------|---------|
+| **1. `release` from the fork's `master` (`23556ab`), locked on GitHub, never pushed until G8** | Held at every step (next table). **Net effect: fewer Production attempts than today.** Today every Sync fork is a Production attempt, stopped only by (d) and the guard. Afterwards only a push to a locked branch would be one | Creating the branch may build a Preview of `release` (behind Vercel Authentication; the Neon integration may make a `preview/release` branch). A repository admin bypasses the lock unless "Do not allow bypassing" is ticked. Protected branches need a public fork on GitHub Free (a private fork would need a paid plan; the fork's visibility was not checked, **UNVERIFIED**). What deleting `release` would do to Branch Tracking is **UNVERIFIED**; the lock forbids deletion | **Recommended** |
+| 2. Another existing branch that stays frozen | Same as 1 | **No such branch exists:** the fork has only `master`. Any other name still means creating a branch, so this is option 1 under a name that D-031 (4), D-076 (4), A-ARCH-07 and the packages do not use | Not recommended |
+| 3. Vercel support only; (c) stays open | Held (status quo). Every sync stays a Production attempt, so the stop stays and there is no preview | Support cannot change a validation rule. C69 AC-8 and C23 H-02..H-08 stay unrun, and RISK-008 stays at 12 | Not recommended as the path. Optional in parallel |
+| 4a. GitHub lock on `release` | Adds a third layer in front of (d) and the guard | None | **Part of option 1** |
+| 4b. Change the fork's default branch | None (row 5) | GitHub's docs do not say which fork branch Sync fork updates, so this risks syncing the wrong branch | Not recommended |
+| 4c. `git.deploymentEnabled` `{"release": false}` in `vercel.json` | Stops push builds of `release` | Needs a story and a new commit, so `release` could not start at `23556ab`. It must be removed for G8. It adds nothing while (d), the guard and the lock stand | Not now |
+
+**Option 1: HS-4 at each step.**
+
+| Step | What Vercel may do | HS-4 |
+|------|--------------------|------|
+| Create `release` | Nothing, or a Preview of `release` | Neutral: a Preview sits behind Vercel Authentication, and the owner checklist is ticked first |
+| A Production build appears anyway (not expected) | (d) cancels it (CANCELED); otherwise the guard refuses it (Error with the point 3 line) | Held (D-076 (2)). READY → D-073 (2) (iii) |
+| Lock `release` | Nothing | Stronger |
+| Save Branch Tracking = `release` | Nothing documented (row 3) | Held. Any Production build of `release` is cancelled by (d), and the guard refuses it |
+| Single test Sync fork (D-078 (4)) | Preview of `master` | Neutral. C112 (c) is met |
+| Until G8 | No push to `release` | Held by three layers: the lock, (d) and the guard |
+| G8 | Moving `release` is the Production deployment | Lifted only by G8 GO and the delivery lead's approval |
+
+**Owner steps for option 1** (Santhosh carries them out, only after master approves; agents do not touch Vercel or the fork):
+1. Vercel: reload Settings > Build and Deployment > Ignored Build Step and check it reads "Only build pre-production".
+   Check that "Enable access to System Environment Variables" is on. Filter Deployments to Production and check that
+   none is Ready. Tick the owner checklist (Vercel Authentication on; no Shareable Links, Protection Exceptions or
+   bypass; the HS-6 line), because step 2 may build a Preview.
+2. GitHub, fork `sanprojects76/Nutrelia-App` > Branches > **New branch**. Name `release`, source `master`. Check
+   that `release` is listed at commit `23556ab`. Do not choose any other commit.
+3. Fork > Settings > Branches > **Add branch protection rule**, pattern `release`. Tick **Lock branch** and **Do not
+   allow bypassing the above settings**. Leave "Allow force pushes" and "Allow deletions" off. Save. If GitHub says
+   protection is not available for this repository, stop and tell us.
+4. Vercel > Deployments: wait 5 minutes. Expected: nothing new, or a **Preview** for `release`. Leave a Preview alone
+   and never Promote it. If a **Production** entry appears: Canceled → leave it, stop and tell us. Error → copy the
+   line that starts `vercel-build refuses`, stop and tell us. Ready → note its time and commit, remove it, and tell us
+   at once.
+5. Settings > Environments > Production > Branch Tracking: enter `release` and click Save. No error should appear.
+   Reload: it should read `release`. If there is an error, or it reads `master`, stop and tell us.
+6. Deployments again: no new Production entry should appear. If one does, follow the step 4 rules.
+7. Report steps 4 to 6. When we tell you that the upstream commit is ready, do the single test sync of D-078 (4):
+   open the fork's main page with `master` selected, click Sync fork > Update branch, **once**. Expected: Preview,
+   Ready. Then send us the commit (C112 (c) is met; C69).
+8. From then on: never push to, sync, merge into, rename or delete `release`, and never Promote. The pre-sync check
+   adds: "`release` is listed at `23556ab` and locked".
+
+**At G8.** Moving `release` is the deliberate Production deployment. It needs G8 GO and the delivery lead's approval;
+the HS-4 lift checklist below, including a story that lets the guard allow production (every v1.0 commit refuses it);
+(d) switched off as part of the release (D-076 (5)); then unlock, move `release` to the release commit, and lock
+again. This belongs in the G8 release runbook, not now. Until then, `master` Previews are the only hosted builds.
 
 **HS-4 lift checklist (v1.0.25, C88; items that must be done before production or any deployment outside Vercel
 Authentication exists; checked at the G8 decision and by reviewer-security on the story that adds `production`).**
@@ -3794,6 +3875,30 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.39 (2026-12-23; C112 (c), RISK-025; NUT-148).** §9.5 "C112 (c) root cause and options". The root cause is
+  known: Vercel refuses to save a Production branch that does not exist in the connected repository, so Branch Tracking
+  has stayed `master`. Option 1 is recommended: `release` from the fork's `master` (`23556ab`), locked on GitHub and
+  never pushed until G8. No story is needed; option 4c would need one, and it is not proposed.
+  - **master (rulings needed):** (1) cause B is confirmed in the form "refused on Save". (2) The D-076 (4) condition
+    "(e) support fails or is silent for 7 days" no longer serves a purpose, because the cause is a product rule, not a
+    fault. Waive it, or keep support as optional and in parallel. (3) Give the written confirmation that D-076 (4)
+    requires for option 1, and make a one-branch exception to D-078 "no new branches on the fork". (4) Amend the
+    wording "`release` is never created / stays uncreated" (A-ARCH-07, D-034 (2), C59 (c), §9.5 action 1) to
+    "`release` exists at `23556ab`, is locked, and is never pushed before G8". The architect updates A-ARCH-07 and
+    §9.5 after the ruling. (5) Re-score RISK-025.
+  - **orchestrator:** confirm that `1d4b355` (NUT-246, CI only; `scripts/vercel-build.ts` unchanged) meets D-078 (4)
+    (iv), with its story gate passed and CI green, before the test sync is relayed.
+  - **product-owner (after the ruling):** the package's pre-sync line adds "`release` is listed at `23556ab` and locked".
+  - **qa-engineer:** record the step 4 and step 6 results under C112 (c) in `c23-hosted-checks.md`.
+  - **Sources (read 2026-12-23):** vercel.com/docs/git ("Production branch", "Default configuration", "Customizing
+    the production branch", "Preview branches"); vercel.com/docs/git/vercel-for-github ("A Deployment for Each
+    Push"); vercel.com/docs/project-configuration/project-settings ("Ignored Build Step", the same-SHA sentence,
+    "Ignore Build Step on redeploy"); vercel.com/docs/deployments/environments ("First deployment", "What counts as
+    the first deployment"); vercel.com/kb/guide/can-i-use-a-non-default-branch-for-production; Vercel Community
+    threads 44782 (same SHA on a second branch, no staff reply) and 51911; docs.github.com "About protected branches"
+    (Lock branch; admins bypass by default) and "Syncing a fork" (the branch it updates is not named). The Save error
+    is not documented anywhere; it rests on Santhosh's report. Context7 was not used, because the official pages were
+    fetched directly.
 - **v1.0.38 (2026-12-23; D-076, D-077, D-078; NUT-148).** §9.5 "HS-4 controls in force" applies the rulings. The D-077
   issue for the solution-architect (does Create Deployment follow Branch Tracking?) is answered: unproven, and not
   needed, because D-078 (3) makes a Git push the test of C112 (c). No agent re-read Vercel's docs for this pass.
