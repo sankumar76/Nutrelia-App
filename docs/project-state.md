@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 06:06 | orchestrator | C112 (c) root cause (user: Vercel rejects Branch Tracking `release` as not found; setting stays master); architect v1.0.39 options (dfeebbc, NUT-148 15801) recommends release branch from fork master 23556ab, locked; master ruling requested; test sync on hold | NUT-148 |
 | 2026-12-23 05:59 | orchestrator | NUT-253: first-push part of AC-6 met (run 51311835241, 9/9 network path 12–31 s; 4 caches saved), c317c87, Jira 15800; NUT-253 aligned to new AC-6 (c735376, 15799). Next master push (NUT-116) is judged against the saved-key list | NUT-246, NUT-253 |
 | 2026-12-23 05:54 | orchestrator | NUT-246 M4 master push run 51311835241 green 11/11 on 1d4b355; coordinator told gated master commit exists (D-078 Step 4 precondition iv); NUT-253 AC-6 evidence (reviewer-performance) and NUT-253 alignment (scrum-master) started | NUT-246, NUT-253 |
 | 2026-12-23 05:41 | orchestrator | NUT-246 M1 green on 9194ca1 (run 51309534267); squash-merged #158 as 1d4b355; M4 master push run 51311835241 running. NUT-116 P3 delta reads: security AWC (15795), quality AWC (15796), Minors to #148; QA overlap run running | NUT-246, NUT-116 |
