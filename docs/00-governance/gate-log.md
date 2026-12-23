@@ -2593,3 +2593,33 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 - **scrum-master:** P1.
 - **qa-engineer:** attach the regression evidence as PARTIAL; run (a), (b) and C86 when the hold is cleared.
 - **orchestrator:** check P1 to P5, then post the CR request and stop at the CR gate. Drop the 16:00 Wed checkpoint from the resume point.
+
+## Governance record (no gate) — HS-4 incident: unintended Vercel Production build of `master` on the C69 fork sync (D-073) — 2026-12-22
+
+- **Recorded by:** master, on the coordinator's relay of the user's report. **Decision:** D-073. Not a gate decision. HS-4 is **provisionally held**, pending C112. The Sprint 2 CR gate (NUT-148, request 15756) stays open and is not affected.
+- **Evidence read first-hand:** `origin/master` tip `23556ab`; `package.json` (`vercel-build` = `node scripts/vercel-build.ts`); `scripts/vercel-build.ts` (`decideBuild`, `runVercelBuild`, `BUILD_STEPS`); `src/server/config/env-schema.ts` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED` required); architecture §9.2, §9.5 (Production Branch row, action 1, Neon on Preview and Development only); D-031 (4), D-034; gate-log C23 (CR-9 and the narrowed row); `sprint-02-review.md` lines on P-6, P-7 and the refusal row. **Relayed only, not verified:** the Production build, its error text, the Branch Tracking value. Master did not see Vercel (D-002a); agents did not touch it.
+
+| # | Item | Status | Evidence / what is still needed |
+|---|---|---|---|
+| 1 | A Production build of `master` started on the sync and failed with `npm run vercel-build exited with 1` | ⚠️ relayed | Santhosh, via the coordinator |
+| 2 | The `vercel-build` script ran (no Build Command override) | ⚠️ relayed | The error text names `npm run vercel-build`; supports H-02 second half; not first-hand |
+| 3 | The guard refused it before any database step | ⚠️ to confirm | Exit 1 also follows an env-check failure or a failed step; C112 (a): the log line |
+| 4 | No migration ran | ⚠️ to confirm | Follows from (3); C112 (e) |
+| 5 | Production has no READY deployment | ⚠️ to confirm | C112 (b) |
+| 6 | Branch Tracking reset to `release` before the Preview is created; `release` not created | ⚠️ to confirm | C112 (c) |
+| 7 | Cause | ❓ unknown | Second occurrence (D-034). C112 (d) |
+| 8 | HS-4 breached? | Provisionally **no** | A refused build serves nothing; confirmed when 3 and 5 hold; pre-ruled outcomes in D-073 (2) |
+| 9 | Effect on Sprint 2 CR / D-072 P5 | ✅ none | P5 names `23556ab` and CI run 51166787858 (11 of 11 green), not a deployment |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (new) | Santhosh (answers); qa-engineer (records); master (confirms) | `docs/07-qa/c23-hosted-checks.md`; `sprint-02-feedback.md` or NUT-148 | (a) refusal log line; (b) no READY Production deployment; (c) Branch Tracking = `release` before the Preview is created, no `release` branch; (d) what it showed before the reset, and push or Redeploy; (e) no migration, Neon still on Preview and Development only | Open; before master records the Sprint 2 CR decision. If carried past it, no further fork sync or deployment until (b) and (c) hold |
+| C23 (note) | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | Not narrowed further. The refusal line is hosted AC-4 evidence (second instance); H-02 still needs the Build Command setting first-hand. Standing pre-sync check added to the owner checklist (D-073 (5)) | Open, H-02..H-08 |
+| D-073 (5) (one-off) | product-owner; solution-architect | `sprint-02-review.md`; architecture §9.5 | PO: pre-sync check line; "The Production Branch is `release`" becomes a check; stale "fork is still at `fa4ef99`" clause updated with P-4. SA: §9.5 records the two observations and the pre-sync check | Next pass; not posting-blocking |
+
+**Risks:** RISK-025 new, 2 × 4 = 8 🟡 (Production Branch Tracking outside the app's view; guard is the only control). RISK-020 and RISK-022 unchanged.
+**Follow-ups for other roles:**
+- **orchestrator:** relay C112 to Santhosh with the steps already given; relay his answers to master; no Vercel action by any agent.
+- **qa-engineer:** record C112 (a)–(e) in `c23-hosted-checks.md` when they arrive; file a NUT-12 defect under D-073 (2) (ii) if the line is not the production refusal.
+- **product-owner, solution-architect:** D-073 (5).

@@ -280,6 +280,7 @@
 | C84 | qa-engineer (NUT-107/108 QA); scrum-master (Dev Context) | D-052 (5): combined run after NUT-107/108 — NUT-115 AC-5 "All fields are required." line (AC5-04), AC-10 half B, CMB-01..06 on 3 engines | **Blocks the NUT-107/108 story gate**; hard limit Sprint 2 CR | Open on NUT-115 conversion (D-052) |
 | C85 | scrum-master (Dev Context); qa-engineer | D-052 (5): NUT-115 AC-4 instance check (AC4-03/04) on the first story adding a Select, Textarea, Command or other text-entry control; dormant scan in `field-components.test.ts` turns active, never edited to pass | That story's Ready and story gate | Open on NUT-115 conversion (D-052) |
 | C86 | qa-engineer | D-052 (5): NUT-115 exploratory charters EXP-1..6 (EXP-6 = R-15 viewport shrink, evidence for PRF-01) recorded in the test report | Before the Sprint 2 review package (NUT-148); not merge-blocking | Open on NUT-115 conversion (D-052) |
+| C112 | Santhosh (answers); qa-engineer (records); master | D-073: unintended Production build on the C69 sync. (a) refusal log line; (b) no READY Production deployment; (c) Branch Tracking = `release` before the Preview is created, no `release` branch; (d) value before reset, push or Redeploy; (e) no migration, Neon on Preview/Development only | Before the S2 CR decision; if carried, no further fork sync or deployment until (b) and (c) | Open (2026-12-22); HS-4 provisionally held; RISK-025 |
 
 ## Blockers
 
@@ -293,6 +294,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-22 | master | HS-4 incident recorded (D-073): unintended Vercel Production build of `master` on the C69 sync, failed `vercel-build` exit 1 (relayed). HS-4 provisionally held pending C112 (log line, no READY Production, Branch Tracking `release`, no migration). S2 CR and D-072 P5 not affected. RISK-025 new (8). | gate-log, decision-log, risk-register; NUT-148 |
 | 2026-12-22 20:10 | product-owner; orchestrator | S2 package sprint-02-review.md (e2d78e6, 9914c63; Jira 15755); P1 to P5 met (P4 re-read: no Sev-1 or Sev-2). CR request posted on NUT-148, mentioning Santhosh (15756). STOP at the CR gate. | NUT-148 |
 | 2026-12-22 19:55 | master; orchestrator | D-072 (0dc6042; Jira 15753): S2 package GO with pending items; P1 to P5 must hold before the CR request is posted. sprint-02-feedback.md created (b3c7c6e). PO is writing sprint-02-review.md. | NUT-148 |
 | 2026-12-22 19:45 | scrum-master; qa-engineer; orchestrator | SM §7 addendum (5545cf8): S2 ends at 8 of 14 stories and 27 of 48 points; 6 carry to S3; projection about Mon 22 Mar, no D-068 trigger; NUT-246 may start early, with no merge before the S2 package. QA: DEF-020, 030, 031 and 032 Verified and Closed (fbd8182, 2229371); NUT-93 Done; #66 closed. Developer started on NUT-246 (wt-s3-dev246). | NUT-148, NUT-246 |
