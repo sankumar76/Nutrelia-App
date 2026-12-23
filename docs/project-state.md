@@ -295,6 +295,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 05:54 | orchestrator | NUT-246 M4 master push run 51311835241 green 11/11 on 1d4b355; coordinator told gated master commit exists (D-078 Step 4 precondition iv); NUT-253 AC-6 evidence (reviewer-performance) and NUT-253 alignment (scrum-master) started | NUT-246, NUT-253 |
 | 2026-12-23 05:41 | orchestrator | NUT-246 M1 green on 9194ca1 (run 51309534267); squash-merged #158 as 1d4b355; M4 master push run 51311835241 running. NUT-116 P3 delta reads: security AWC (15795), quality AWC (15796), Minors to #148; QA overlap run running | NUT-246, NUT-116 |
 | 2026-12-23 05:33 | orchestrator | NUT-116 developer: second merge efe1a94 pushed, CI 51308203038 green 4/4, PR #125 body updated (Jira 15786, 15794); D-065 delta reads (security, quality) + QA locked overlap run started in parallel; NUT-246 AC-6 reworded (49e2a99, 15793) | NUT-116, NUT-246 |
 | 2026-12-23 05:28 | orchestrator | NUT-246 consolidated (9194ca1); story gate GO auto-pass (lean rule); Minors to #161; merge after CI on 9194ca1 | NUT-246 |
