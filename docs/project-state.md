@@ -297,6 +297,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-23 | master | C109 closed (NUT-246, `1d4b355`): all 5 criteria met; run 51319540024 took the cache path in 9 of 9 jobs, 2–32 s. The D-070 (3) order rule is met (NUT-246 merged before NUT-116 `01f4dcf`). The interim infrastructure rule ends and D-071 (C) applies. RISK-018 not re-scored (note added). Residuals: #161 warm-up keys, #162. | gate-log, risk-register; NUT-246 |
 | 2026-12-23 06:39 | orchestrator | QA M5: NUT-253 and NUT-246 Done (4552883, Jira 15812); master asked to close C109 | NUT-246 |
 | 2026-12-23 06:38 | orchestrator | NUT-253 AC-6 MET on run 2 (51319540024: 9/9 cache hit, 2–32 s; a473297, Jira 15811); QA closing NUT-253 + NUT-246 (M5); Edge Runtime build warning to #162; C109 closure to master next | NUT-246, NUT-253 |
 | 2026-12-23 06:36 | orchestrator | QA M5: NUT-116 Done, sub-tasks NUT-154–161 Done (e4e802a, Jira 15810); story board rows for NUT-246 and NUT-116; housekeeper running under the coordinator guard | NUT-116 |

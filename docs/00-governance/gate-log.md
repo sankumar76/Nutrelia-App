@@ -3047,3 +3047,36 @@ The merge deploys nothing, because the fork is stopped under D-078 and D-079.
 - **solution-architect:** SEC-P3-I8. Decide whether §8 should drop `Authorization` from the forwarded headers once the `/dev/*` gate passes. This is defence in depth only, and it does not block the merge.
 
 **Risks:** none new. RISK-018 applies at M4.
+
+## Governance record (no gate) — C109 closed (NUT-246, `1d4b355`); D-070 (3) order rule met — 2026-12-23
+
+- **Recorded by:** master, on the orchestrator's brief. This is a condition closure with no new decision, following the C13 / C22 precedent.
+- **Evidence read first-hand:**
+  - `ci.yml` at `1d4b355`: "Install Playwright system packages" has `timeout-minutes: 5`; there are two attempts in one 260 s budget, the first capped at 130 s; the apt packages are cached under `~/.cache/playwright-debs`, and the Playwright browsers are cached; the e2e job keeps `timeout-minutes: 20`.
+  - PR #158 checks: 4 of 4 SUCCESS.
+  - `master` push run 51311835241 (`1d4b355`): success 11/11. The setup log has 9 × `path=network attempt=1 result=ok`, the expected cache miss on the first run.
+  - `master` push run 51319540024 (`01f4dcf`): success 11/11. The setup log has 9 × `path=cache attempt=1 limit=130 result=ok`, at 2–32 s, with no network path and no attempt 2.
+  - `origin/master` order: `23556ab` (S2), then `1d4b355` (NUT-246), then `01f4dcf` (NUT-116).
+- **Relayed and not re-read:** `performance.md` (`c317c87`, `a473297`); NUT-253 comments 15800 and 15811; QA's Done moves (`4552883`, NUT-246 15812); gate-log `738bd2e` (the auto-pass).
+
+| # | C109 criterion (D-070 (3)) | Result | Evidence |
+|---|---|---|---|
+| 1 | `timeout-minutes: 5` on the install step | ✅ | `ci.yml` "Install Playwright system packages" |
+| 2 | One retry | ✅ | Attempt 2 shares one 260 s budget with attempt 1, inside the 5-minute step limit |
+| 3 | No per-job `apt-get` download (a package cache or a pinned image) | ✅ | Run 2 took the cache path in 9 of 9 jobs. The network path happens only on a cache miss (run 1, or a new runner image) |
+| 4 | Job timeout kept at 20 | ✅ | `timeout-minutes: 20` |
+| 5 | One PR run and one `master` push run green, with the step time read per job | ✅ | PR #158 4/4; runs 51311835241 and 51319540024, both 11/11, step lines read per job |
+
+**Rulings:**
+1. **C109 is closed** (2026-12-23), well inside its due point of Wed 30 Dec. AC-6 is met under the reworded rule (consistency-report 8.20.13).
+2. **The D-070 (3) order rule is met.** NUT-246 (`1d4b355`) was the first Sprint 3 merge to `master`; NUT-116 (`01f4dcf`) came after it. **The interim infrastructure-failure rule** of D-070 (3) and D-071 (B) ("until C109 lands") **ends now.** From now on, D-071 (C) applies: a setup-step failure gets one infrastructure re-run, counted per workflow re-run, and then goes to the solution-architect. D-023 (1) applies to test failures as before.
+3. **Residuals (not conditions):**
+   - The AWS-runner chromium and webkit cache keys are not saved yet. This is warm-up. If a later run on those runners still takes the network path once the key exists, it is a #161 item.
+   - The Edge Runtime build warning is #162, outside C109.
+4. **RISK-018: no re-score** (3 × 3 = 9 🟡). C109 removes setup stalls that left M4 jobs with no test evidence, which is noise. RISK-018's event is a cross-browser regression that reaches `master`, and that is unchanged; a note is added. Run 51319540024 is also NUT-116's M4 push run, green 11/11. The orchestrator records that under NUT-116 M5.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status |
+|---|---|---|---|---|
+| C109 | solution-architect; developer | `ci.yml`; architecture §9.2 "Setup-step bound" | All 5 criteria met | **Closed 2026-12-23** |
+| D-070 (3) / D-071 (B) interim rule | orchestrator | — | Ends, because C109 has landed; D-071 (C) applies | Closed |
