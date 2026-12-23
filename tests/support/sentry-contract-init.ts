@@ -11,6 +11,7 @@ import {
 } from "./sentry-contract-core";
 import { importerProblems } from "./sentry-boot";
 import { indirectInitUses, initCalls } from "./sentry-init";
+import { integrationsProblems, integrationsProperty } from "./sentry-contract-integrations";
 import { descendants, lineOf, literalValue, propertiesNamed, unwrap } from "./sentry-source";
 
 // Rules T4, T5 and T6 of the Sentry contract tripwire: where `init` is, how it is called and what
@@ -51,6 +52,7 @@ const ALLOWED_KEYS: ReadonlySet<string> = new Set([
   "beforeSend",
   "spotlight",
   "debug",
+  "integrations",
   "environment",
   "release",
 ]);
@@ -315,7 +317,11 @@ function bypassProblems(entry: ScannedFile, options: ts.ObjectLiteralExpression)
       ),
     );
   };
+  // The one spread of the S3 `integrations` shape is checked there, node by node (T5 `integrations`).
+  const integrations = integrationsProperty(options);
+  const skipped = new Set<ts.Node>(integrations === undefined ? [] : descendants(integrations));
   for (const node of descendants(options)) {
+    if (skipped.has(node)) continue;
     if (ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) report(node, "a spread (...)");
     if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) report(node, "an `as` cast");
   }
@@ -348,6 +354,7 @@ export function initArgumentProblems(entry: ScannedFile): string[] {
       ...keyProblems(entry, options),
       ...dataCollectionProblems(entry, options, line),
       ...explicitFalseProblems(entry, options, line),
+      ...integrationsProblems(entry, options, line),
       ...beforeSendProblems(entry, options, line),
     ];
   });

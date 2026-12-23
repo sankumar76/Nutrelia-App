@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { runWithRequestId } from "@/server/log/request-context";
 import type { EmailMessage, EmailSender, OutboxStore } from "./email-sender";
 import { createOutboxAdapter, withOutboxCopy } from "./outbox-adapter";
 
@@ -20,13 +21,15 @@ function store(failure?: Error): OutboxStore & { readonly added: EmailMessage[] 
   };
 }
 
-function loggedText(spy: MockInstance<typeof console.error>): string {
+function loggedText(spy: MockInstance<typeof console.error | typeof console.warn>): string {
   return JSON.stringify(spy.mock.calls);
 }
 
 let consoleError: MockInstance<typeof console.error>;
+let consoleWarn: MockInstance<typeof console.warn>;
 beforeEach(() => {
   consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -98,9 +101,10 @@ describe("withOutboxCopy (AC-3, NUT-13 decision 1)", () => {
     const outbox = store(new Error(`insert failed ${message.to}`));
     const result = await withOutboxCopy(transport({ ok: true, data: null }), outbox).send(message);
     expect(result).toEqual({ ok: true, data: null });
-    expect(consoleError).toHaveBeenCalledOnce();
-    expect(loggedText(consoleError)).not.toContain("SENTINEL");
-    expect(loggedText(consoleError)).not.toContain("example.test");
+    expect(consoleWarn).toHaveBeenCalledOnce();
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(loggedText(consoleWarn)).not.toContain("SENTINEL");
+    expect(loggedText(consoleWarn)).not.toContain("example.test");
   });
 
   it("AC-3 treats two sends of the same content as two messages", async () => {
@@ -109,5 +113,41 @@ describe("withOutboxCopy (AC-3, NUT-13 decision 1)", () => {
     await sender.send(message);
     await sender.send(message);
     expect(outbox.added).toHaveLength(2);
+  });
+});
+
+// NUT-116 AC-1 (b): the adapters log through the structured logger, so each line is one JSON object
+// with a fixed event name and, inside a request, the request ID; no address, subject or cause.
+describe("outbox adapter log lines (AC-1 (b))", () => {
+  const REQUEST_ID = "forwarded-request-0001";
+
+  it("a failed write is one JSON line with the fixed event and the request ID", async () => {
+    const outbox = store(new Error(`connect failed for ${message.to} ${message.subject}`));
+    await runWithRequestId(REQUEST_ID, () => createOutboxAdapter(outbox).send(message));
+    expect(consoleError.mock.calls).toEqual([
+      [
+        JSON.stringify({
+          level: "error",
+          event: "email.outbox.write_failed",
+          requestId: REQUEST_ID,
+        }),
+      ],
+    ]);
+  });
+
+  it("a failed preview copy is one warn line with the fixed event and the request ID", async () => {
+    const outbox = store(new Error(`insert failed ${message.to}`));
+    const inner: EmailSender = { send: () => Promise.resolve({ ok: true, data: null }) };
+    await runWithRequestId(REQUEST_ID, () => withOutboxCopy(inner, outbox).send(message));
+    expect(consoleWarn.mock.calls).toEqual([
+      [JSON.stringify({ level: "warn", event: "email.outbox.copy_failed", requestId: REQUEST_ID })],
+    ]);
+  });
+
+  it("outside a request the line has no requestId", async () => {
+    await createOutboxAdapter(store(new Error("down"))).send(message);
+    expect(consoleError.mock.calls).toEqual([
+      [JSON.stringify({ level: "error", event: "email.outbox.write_failed" })],
+    ]);
   });
 });

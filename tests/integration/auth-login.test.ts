@@ -250,7 +250,9 @@ describe("AC-3: the same failure everywhere, and exactly one Argon2id operation"
     });
     failure.mockRestore();
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
-    expect(logged).toContain("login.failed");
+    expect(logged).toContain("auth.login.error");
+    // The retired name as an event; `auth.login.failed` (a refusal) is a different, kept name.
+    expect(logged).not.toContain('"event":"login.failed"');
     expect(logged).not.toContain(USERNAME);
     expect(logged).not.toContain(PASSWORD);
   });

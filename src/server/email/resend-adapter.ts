@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "@/lib/zod-config";
 import { ok } from "@/lib/result";
+import { logError } from "@/server/log/log-event";
+import { OPS_EVENTS } from "@/server/log/ops-events";
 import {
   rateLimited,
   sendFailed,
@@ -153,7 +155,7 @@ async function callProvider(
 
 /**
  * Production transport (AC-2, AC-6). Never throws: an API error, a thrown error, a malformed
- * answer and a timeout all become an error Result. Logs a fixed line with the HTTP status only,
+ * answer and a timeout all become an error Result. Logs a fixed event with the HTTP status only,
  * because provider messages and thrown errors can contain the address, the subject or the key.
  */
 export function createResendAdapter(options: ResendAdapterOptions): EmailSender {
@@ -163,10 +165,13 @@ export function createResendAdapter(options: ResendAdapterOptions): EmailSender 
       try {
         const outcome = readOutcome(await callProvider(load, options, message));
         if (outcome.kind === "sent") return ok(null);
-        console.error(`email: provider rejected the message (status ${String(outcome.status)})`);
+        logError(
+          OPS_EVENTS.EMAIL_PROVIDER_REJECTED,
+          outcome.status === null ? {} : { status: outcome.status },
+        );
         return outcome.limited ? rateLimited(outcome.retryAfter) : sendFailed();
       } catch {
-        console.error("email: provider call failed or timed out");
+        logError(OPS_EVENTS.EMAIL_PROVIDER_FAILED);
         return sendFailed();
       }
     },

@@ -245,7 +245,10 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
         });
         expect(await count()).toBe(0);
         expect(send).not.toHaveBeenCalled();
-        expect(console.error).toHaveBeenCalledWith("email: preview recipient refused");
+        // C100: one fixed OPS_EVENTS line (architecture 9.3), level error, no other field.
+        expect(console.error).toHaveBeenCalledExactlyOnceWith(
+          JSON.stringify({ level: "error", event: "email.preview.recipient_refused" }),
+        );
         expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("gmail");
       },
     );
@@ -452,7 +455,7 @@ describe("NUT-13 email outbox on PostgreSQL", () => {
       expect((await email.getEmailSender().send(message)).ok).toBe(true);
       expect(await count()).toBe(1);
       expect(console.error).toHaveBeenCalledExactlyOnceWith(
-        JSON.stringify({ level: "error", event: "email_outbox_purge_failed" }),
+        JSON.stringify({ level: "error", event: "email.outbox.purge_failed" }),
       );
     });
 

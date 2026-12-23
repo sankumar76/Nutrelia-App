@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DATA_COLLECTION,
   HEADER,
+  INTEGRATIONS,
   INIT_PATH,
   expectClean,
   expectRuleOn,
@@ -174,6 +175,7 @@ describe("C73-T5: the S3 block, spotlight false and debug false in every init", 
       "  beforeSend: scrubSentryEvent,",
       `  ${DATA_COLLECTION.replace("frameContextLines: 5", "frameContextLines: 0")},`,
       "  dsn: process.env.SENTRY_DSN,",
+      `  ${INTEGRATIONS},`,
       "}));",
     ].join("\n");
     expectClean(repoWithInit(source));

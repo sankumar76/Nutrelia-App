@@ -132,12 +132,16 @@ describe("NUT-98 QA: sender, read path and purge on PostgreSQL", () => {
         }
         expect(await rows()).toBe(0);
         expect(sdkSend).not.toHaveBeenCalled();
-        const refused = written.filter((line) => line.includes("preview recipient refused"));
+        const refused = written.filter((line) => line.includes("email.preview.recipient_refused"));
         // spellings that are not even an address (two @, list, quotes) fail validateMessage first and log nothing;
         // the rest reach the preview check: every line that exists is the same constant text.
         expect(refused.length).toBeGreaterThan(0);
         expect(refused.length).toBeLessThanOrEqual(HOSTILE.length);
         expect(new Set(refused).size).toBe(1);
+        // C100: the one line is the OPS_EVENTS event at level error, with no other field.
+        expect(refused[0]).toBe(
+          JSON.stringify({ level: "error", event: "email.preview.recipient_refused" }),
+        );
       },
     );
 
@@ -286,6 +290,8 @@ describe("NUT-98 QA: sender, read path and purge on PostgreSQL", () => {
       const lines = written.filter((line) => line.includes("purge"));
       expect(lines).toHaveLength(1);
       expect(lines[0]).not.toMatch(/boom|postgresql|qa98/i);
+      // C100: the OPS_EVENTS event at level error, with no other field.
+      expect(lines[0]).toBe(JSON.stringify({ level: "error", event: "email.outbox.purge_failed" }));
       vi.doUnmock("../../src/server/repositories/email-outbox");
     });
 

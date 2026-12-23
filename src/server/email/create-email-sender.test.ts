@@ -166,7 +166,7 @@ describe("createEmailSender on the preview: synthetic recipients only (AC-2)", (
   );
 
   it.each(["outbox", "resend"] as const)(
-    "AC-2 %s: the refusal writes one fixed log line with no address, domain or subject",
+    "AC-2 %s: the refusal writes one fixed OPS_EVENTS log line with no address, domain or subject",
     async (transport) => {
       const subject = "QA98_SUBJ_SENTINEL";
       const result = await createEmailSender(envFor(transport, "preview"), store()).send({
@@ -174,7 +174,10 @@ describe("createEmailSender on the preview: synthetic recipients only (AC-2)", (
         to: "qa98_addr_sentinel@gmail.com",
         subject,
       });
-      expect(consoleError).toHaveBeenCalledExactlyOnceWith("email: preview recipient refused");
+      // C100: one fixed OPS_EVENTS line (architecture 9.3), level error, no other field.
+      expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+        JSON.stringify({ level: "error", event: "email.preview.recipient_refused" }),
+      );
       const text = JSON.stringify([consoleError.mock.calls, result]);
       for (const secret of ["qa98_addr_sentinel", "gmail", subject]) {
         expect(text).not.toContain(secret);

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEST_DEV_PAGES_KEY } from "../tests/support/auth-secret";
+import { isValidRequestId } from "./lib/request-id";
 import { config, NOT_FOUND_REWRITE_PATH, proxy } from "./proxy";
 
 // NUT-15 DEF-009 (AC5-06, SEC-05, SEC-08, SEC-09): a malformed percent-encoding never reaches the
@@ -108,6 +109,11 @@ describe("proxy: the /dev key gate (NUT-98 AC-6)", () => {
       expect(response.headers.get("set-cookie")).toBeNull();
       expect(response.headers.get("location")).toBeNull();
       expect(rewrittenTo(response)).toBeNull();
+      // C100 (architecture section 8, "Proxy order with the request ID"): the 401 carries a fresh ID
+      // and nothing is forwarded to a page.
+      expect(isValidRequestId(response.headers.get("x-request-id"))).toBe(true);
+      expect(response.headers.get("x-middleware-next")).toBeNull();
+      expect(response.headers.get("x-middleware-request-x-request-id")).toBeNull();
     },
   );
 
@@ -115,6 +121,29 @@ describe("proxy: the /dev key gate (NUT-98 AC-6)", () => {
     hostedWithKey();
     const response = proxy(request("/dev/outbox", basic(`${TEST_DEV_PAGES_KEY}x`)));
     expect(response.status).toBe(401);
+    expect(isValidRequestId(response.headers.get("x-request-id"))).toBe(true);
+  });
+
+  it("AC-6 gives two refused requests different IDs (C100)", () => {
+    hostedWithKey();
+    const ids = [proxy(request("/dev/outbox")), proxy(request("/dev/outbox"))].map((response) =>
+      response.headers.get("x-request-id"),
+    );
+    expect(ids[0]).not.toBeNull();
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it("AC-6 never echoes a client x-request-id or x-vercel-id on a refused request (C100)", () => {
+    hostedWithKey();
+    const sent = "AAAAAAAA-spoofed-id";
+    for (const header of ["x-request-id", "x-vercel-id"]) {
+      const response = proxy(request("/dev/outbox", { [header]: sent }));
+      expect(response.status).toBe(401);
+      const id = response.headers.get("x-request-id");
+      expect(isValidRequestId(id)).toBe(true);
+      expect(id).not.toBe(sent);
+      expect(JSON.stringify([...response.headers.entries()])).not.toContain(sent);
+    }
   });
 
   it("AC-6 lets the right key through to the page, whatever the user part", () => {

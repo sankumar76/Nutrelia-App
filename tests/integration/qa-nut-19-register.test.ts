@@ -19,6 +19,8 @@ const { redirect } = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next-intl/server", async () => (await import("../support/intl")).intlServerMock());
+// The action boundary reads the request ID the proxy forwarded (NUT-116 AC-1); there is no request here.
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 // The action reads the client address from the request headers (NUT-97); there is no request here,
 // and the throttle treats a missing address as no IP key on `ci`.
 vi.mock("../../src/server/rate-limit/request-ip", () => ({

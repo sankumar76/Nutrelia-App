@@ -34,7 +34,7 @@ const PATHS = [...DEV_ROUTES, "/%64ev/outbox", "/DEV/outbox", "/dev/does-not-exi
 
 for (const path of PATHS) {
   test.describe(`AC-6 ${path}`, () => {
-    test("without credentials: an empty 401 with the challenge, the CSP and no cache", async ({
+    test("without credentials: an empty 401 with the challenge, the CSP, a request ID and no cache", async ({
       request,
     }) => {
       const response = await request.get(`${server.origin}${path}`, { maxRedirects: 0 });
@@ -43,6 +43,8 @@ for (const path of PATHS) {
       expect(headers["www-authenticate"]).toBe(CHALLENGE);
       expect(headers["cache-control"]).toBe("no-store");
       expect(headers["content-security-policy"]).toMatch(/nonce-/);
+      // C100 (architecture section 8, "Proxy order with the request ID"): a fresh generated ID, like every response.
+      expect(headers["x-request-id"]).toMatch(/^[A-Za-z0-9:_-]{8,128}$/);
       // The fixed security headers of next.config.ts are on the 401 as well.
       expect(headers["x-content-type-options"]).toBe("nosniff");
       expect(await response.text()).toBe("");

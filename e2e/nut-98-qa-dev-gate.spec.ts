@@ -200,6 +200,13 @@ test("AC6-15 the 401 is the same for every failure (nothing tells a wrong key fr
     expect(answer.headers["www-authenticate"]).toBe(none.headers["www-authenticate"]);
     expect(answer.headers["cache-control"]).toBe("no-store");
   }
+  // C100 (architecture section 8, "Proxy order with the request ID"): the identity above stays on
+  // status, body, WWW-Authenticate and Cache-Control. The request ID is the one header that is unique
+  // per response by design (a fresh random UUID, derived from nothing in the request), so each answer
+  // carries a well-formed one and the three differ.
+  const ids = [none, wrong, garbage].map((answer) => String(answer.headers["x-request-id"]));
+  for (const id of ids) expect(id).toMatch(/^[A-Za-z0-9:_-]{8,128}$/);
+  expect(new Set(ids).size).toBe(3);
   expect(none.headers["x-content-type-options"]).toBe("nosniff");
   expect(none.headers["content-security-policy"]).toMatch(/nonce-/);
   expect(none.headers["x-powered-by"]).toBeUndefined();

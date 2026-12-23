@@ -13,6 +13,8 @@ import { fail, type Result } from "@/lib/result";
 import { LOGIN_PATH, postLoginPath } from "@/lib/safe-next";
 import { RETRY_AFTER_SECONDS } from "@/config/rate-limits";
 import { readClientIp } from "@/server/rate-limit/request-ip";
+import { attachRequestId } from "@/server/log/request-context";
+import { withRequestContext } from "@/server/log/with-request-context";
 import { registerUser, type RegisterFailure } from "@/server/services/auth-service";
 import { loginUser, logoutUser, type LoginFailure } from "@/server/services/login-service";
 
@@ -21,6 +23,15 @@ import { loginUser, logoutUser, type LoginFailure } from "@/server/services/logi
 // Diary. There is no guard here: registering and logging in are open to a guest by definition.
 
 type Translate = (key: string) => string;
+
+/**
+ * The request boundary of an action that returns a `Result` (NUT-116 AC-1): every log line written
+ * while it runs carries the request ID, and a result with code `INTERNAL` carries the ID back so a
+ * tester can quote it. It is set here, never by a service, and it is never part of the display text.
+ */
+function atBoundary(run: () => Promise<Result<never>>): Promise<Result<never>> {
+  return withRequestContext(async () => attachRequestId(await run()));
+}
 
 /** The texts of the message keys in `FieldErrors`; an unknown key (a schema bug) falls back. */
 function toTexts(
@@ -89,6 +100,10 @@ function submittedDateOfBirth(input: unknown): unknown {
  * Never logs or returns the password or email.
  */
 export async function registerAction(input: unknown): Promise<Result<never>> {
+  return atBoundary(() => register(input));
+}
+
+async function register(input: unknown): Promise<Result<never>> {
   const t = await getTranslations("Auth.register.errors");
   // The server decides what today is, once per request (AS-SM-03), never the browser.
   const today = todayInZone(DEFAULT_TIME_ZONE);
@@ -144,6 +159,10 @@ function loginRefusal(failure: LoginFailure, t: Translate): Result<never> {
  * same-site path is ever followed (AC-5). Never logs or returns the password or the identifier.
  */
 export async function loginAction(input: unknown): Promise<Result<never>> {
+  return atBoundary(() => login(input));
+}
+
+async function login(input: unknown): Promise<Result<never>> {
   const t = await getTranslations("Auth.login.errors");
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
@@ -165,6 +184,8 @@ export async function loginAction(input: unknown): Promise<Result<never>> {
  * triggered by a link or a prefetch. A guest or a stale cookie ends up on the login page as well.
  */
 export async function logoutAction(): Promise<never> {
-  await logoutUser();
-  return redirect(LOGIN_PATH);
+  return withRequestContext(async () => {
+    await logoutUser();
+    return redirect(LOGIN_PATH);
+  });
 }

@@ -17,6 +17,12 @@ import {
 // against real Postgres. The built app (outage, recovery, headers, methods) is in
 // e2e/nut-12-ac6-health.spec.ts.
 
+// The route runs inside `withRequestContext` (NUT-116 AC-1 (a)), which reads the ID the proxy
+// forwarded; a direct call has no request, so the headers are supplied here.
+vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ "x-request-id": "forwarded-request-0001" })),
+}));
+
 const BODY_OK = { status: "ok", db: "ok" };
 const BODY_DOWN = { status: "error", db: "down" };
 
@@ -179,27 +185,34 @@ describe("AC-6: GET /api/health at handler level", () => {
       for (const leak of [...LEAKS, "qa-secret-host", "qa_secret_db", "127.0.0.1"]) {
         expect(surface, `leaks "${leak}"`).not.toContain(leak);
       }
-      // One fixed line plus a coarse reason from a fixed list (NUT-12 STD-01): never an error message,
-      // class name, code or URL, which the leak checks above would catch.
-      expect(logged).toMatch(
-        /^health: database check failed \((timeout|unreachable|authentication|error)\)$/,
-      );
+      // One JSON line: a fixed event, a coarse reason from a fixed list (NUT-12 STD-01) and the request
+      // ID (NUT-116 AC-1 (a)): never an error message, class name, code or URL, which the leak checks
+      // above would catch.
+      const parsed: unknown = JSON.parse(logged);
+      expect(parsed).toEqual({
+        level: "error",
+        event: "health.db.failed",
+        reason: expect.stringMatching(/^(timeout|unreachable|authentication|error)$/) as string,
+        requestId: "forwarded-request-0001",
+      });
     },
   );
 
   it("AC6-04 the probe is a constant query: the route and probe take no input from the request", () => {
     const route = readRepoFile("src/app/api/health/route.ts");
     const probe = readRepoFile("src/server/health.ts");
-    expect(route).toContain("export async function GET(): Promise<Response>");
+    expect(route).toContain("export function GET(): Promise<Response>");
     expect(probe).toContain("Prisma.sql`SELECT 1`");
   });
 
-  it("SEC-06 the database and probe modules never log, and the route logs one fixed line", () => {
+  it("SEC-06 the database and probe modules never log, and the route logs one fixed event", () => {
     expect(readRepoFile("src/server/db.ts")).not.toMatch(/console\./);
     expect(readRepoFile("src/server/health.ts")).not.toMatch(/console\./);
     const route = readRepoFile("src/app/api/health/route.ts");
-    expect(route.match(/console\.\w+\(/g) ?? []).toEqual(["console.error("]);
-    expect(route).toContain("console.error(`health: database check failed (${result.reason})`)");
+    // Through the logger (NUT-116 AC-1 (a)): no console call of its own, one logError with a fixed name.
+    expect(route).not.toMatch(/console\./);
+    expect(route.match(/logError\(/g) ?? []).toHaveLength(1);
+    expect(route).toContain("logError(OPS_EVENTS.HEALTH_DB_FAILED, { reason: result.reason })");
   });
 });
 

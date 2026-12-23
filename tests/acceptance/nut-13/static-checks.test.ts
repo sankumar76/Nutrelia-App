@@ -92,7 +92,9 @@ describe("AC1-06 / AC1-12 / X-05 hygiene of the email code", () => {
       expect(readText(file).trimStart(), file).toMatch(/^import "server-only";/);
   });
 
-  it("console calls in the email code, repository and page carry static text only (no address, subject or body)", () => {
+  // NUT-116 (AC-1 (b)): the email adapters log through `logError`/`logWarn` (one JSON line, fixed fields), so
+  // those calls are scanned like the console calls they replaced.
+  it("console and log calls in the email code, repository and page carry static text only (no address, subject or body)", () => {
     const files = [
       ...emailSources,
       "src/server/repositories/email-outbox.ts",
@@ -103,7 +105,9 @@ describe("AC1-06 / AC1-12 / X-05 hygiene of the email code", () => {
     ];
     const calls: string[] = [];
     for (const file of files) {
-      for (const match of withoutComments(readText(file)).matchAll(/console\.\w+\(([^;]*)\)/g))
+      for (const match of withoutComments(readText(file)).matchAll(
+        /(?:console\.\w+|log(?:Error|Warn))\(([^;]*)\)/g,
+      ))
         calls.push(`${file}: ${(match[1] ?? "").replaceAll("${String(outcome.status)}", "")}`);
     }
     expect(calls.length).toBeGreaterThan(0); // the scan is not vacuous

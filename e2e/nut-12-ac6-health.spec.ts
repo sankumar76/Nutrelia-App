@@ -291,10 +291,23 @@ test.describe("AC-6 outage and recovery on a private app instance", () => {
     }
   });
 
-  test("AC6-05 the server log holds only the fixed line, never a URL, password or error detail", () => {
+  test("AC6-05 the server log holds only the fixed event line, never a URL, password or error detail", () => {
     const { app } = requireRunningInstance();
     const log = app.log();
-    expect(log).toContain("health: database check failed");
+    // NUT-116 (AC-1 (a)): the failure is one JSON line with a fixed event name, an allow-listed reason
+    // and the request ID, written through `logError`; it replaces the old plain-text line.
+    const lines = log
+      .split("\n")
+      .filter((line) => line.includes('"event":"health.db.failed"'))
+      .map((line) => JSON.parse(line.slice(line.indexOf("{"))) as Record<string, unknown>);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(Object.keys(line).sort()).toEqual(["event", "level", "reason", "requestId"]);
+      expect(line["level"]).toBe("error");
+      expect(["timeout", "unreachable", "authentication", "error"]).toContain(line["reason"]);
+      expect(line["requestId"]).toMatch(/^[A-Za-z0-9:_-]{8,128}$/);
+    }
+    expect(log).not.toContain("health: database check failed");
     for (const leak of [
       password,
       "postgresql://",

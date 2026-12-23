@@ -1,5 +1,6 @@
 import { z } from "../../lib/zod-config.ts";
 import { isHostedEnv, isVercelDeployment, MIN_DEV_PAGES_KEY_LENGTH } from "./dev-pages-config.ts";
+import { forbiddenSentryVariables } from "./sentry-env.ts";
 
 export {
   devPagesGateConfig,
@@ -107,6 +108,12 @@ const envSchema = z
     VERCEL_URL: z.string().optional(),
     VERCEL_BRANCH_URL: z.string().optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
+    /**
+     * Sentry project address (architecture section 8, S2). Optional: without it there is no `init`. An
+     * https URL only. It is the one `SENTRY_*` name the app accepts; every other one is refused in
+     * `parseEnv` (S6). Set by hand in Preview (H6b), never printed.
+     */
+    SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
   })
   .superRefine((env, context) => {
     // A Vercel deployment is reachable by other people, so `local` and `ci` (which relax the throttle
@@ -213,6 +220,11 @@ function invalidNames(
  * because Zod messages and received values could echo secrets.
  */
 export function parseEnv(source: EnvSource): Env {
+  // S6 first: a refused name must stop the build or boot whatever else is wrong (tracing and Spotlight
+  // have no off switch in `init`). It names the variables, never their values.
+  const forbidden = forbiddenSentryVariables(source);
+  if (forbidden.length > 0) throw new EnvValidationError(forbidden, []);
+
   // An empty string (a copied but unfilled .env.example line) counts as missing.
   const cleaned = Object.fromEntries(
     Object.entries(source).filter(([name, value]) => value !== undefined && !isBlank(name, value)),

@@ -15,10 +15,12 @@ import {
 // QA acceptance tests for NUT-19 C73, architecture v1.0.17 section 8 rules T1, T2 and T3 (F2: client
 // and Edge file names anywhere in the repository), and the dormant check on today's repository.
 
-describe("C73: the tripwire is dormant on today's repository", () => {
-  it("reports nothing and no activation reason for the real repository", () => {
+describe("C73: the tripwire on the real repository", () => {
+  // NUT-116 T6 added `@sentry/nextjs`, so the tripwire is no longer dormant here (it was before):
+  // it is active, and it must report no problem.
+  it("is active (Sentry is installed) and reports no problem for the real repository", () => {
     const snapshot = readRepository(ROOT);
-    expect(activationReasons(snapshot)).toEqual([]);
+    expect(activationReasons(snapshot).length).toBeGreaterThan(0);
     expect(sentryContractProblems(snapshot)).toEqual([]);
   });
 

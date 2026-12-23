@@ -2,6 +2,7 @@ import "server-only";
 import { getEnv } from "@/server/config/env";
 import { createEmailSender, type EmailSender, type OutboxStore } from "@/server/email";
 import { logError } from "@/server/log/log-event";
+import { OPS_EVENTS } from "@/server/log/ops-events";
 import {
   deleteOutboxOlderThan,
   insertOutboxMessage,
@@ -26,7 +27,7 @@ const outboxStore: OutboxStore = {
       await deleteOutboxOlderThan(OUTBOX_RETENTION_DAYS);
     } catch {
       // The cause can carry the SQL text or a connection string: log a fixed event only.
-      logError("email_outbox_purge_failed");
+      logError(OPS_EVENTS.EMAIL_OUTBOX_PURGE_FAILED);
     }
   },
 };

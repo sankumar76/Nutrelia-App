@@ -15,3 +15,9 @@ d391c83860d461d3e8b0619f69236316a0309527:tests/scripts/nfr/session.test.ts:gener
 # a unit test (a made-up value that opens nothing). Fixed in the next commit with a low-entropy fixture;
 # the commit stays in the PR history, so its exact fingerprint is listed. Do not add a pattern or a path here.
 4edf0c7e08853c66fd4d85516d6da6167bbe6622:tests/acceptance/nut-97/ac18-env-result-config.test.ts:generic-api-key:84
+
+# NUT-116 QA: one finding of commit f728725 (PR #125): a synthetic placeholder value in a QA end-to-end
+# test (`DB_SECRET`, a made-up value that opens nothing). Fixed in commit 84e236c, which builds the value
+# at run time; the commit stays in the PR history, so its exact fingerprint is listed. Do not add a
+# pattern or a path here.
+f728725fac656fa1de2928876c1d2aa783cc668b:e2e/nut-116-qa-server.spec.ts:generic-api-key:172

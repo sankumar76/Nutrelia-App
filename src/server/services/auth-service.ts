@@ -7,6 +7,7 @@ import { isCommonPassword } from "@/server/auth/common-passwords";
 import { runAsAdultRegistration } from "@/server/auth/registration";
 import { getEnv } from "@/server/config/env";
 import { isSyntheticRecipient } from "@/server/email/email-policy";
+import { AUTH_EVENTS } from "@/server/log/auth-events";
 import { logError, logWarn } from "@/server/log/log-event";
 import {
   NO_CLIENT_ADDRESS,
@@ -122,11 +123,11 @@ export async function registerUser(
   } catch (error) {
     // The throttle logged `auth.throttle.failed` already; anything else is logged here.
     if (!(error instanceof ThrottleUnavailableError))
-      logError("register.failed", { reason: "unexpected" });
+      logError(AUTH_EVENTS.REGISTER_FAILED, { reason: "unexpected" });
     return REFUSED.internal;
   }
   if (!decision.allowed) {
-    logWarn("auth.signup.throttled", { key_type: decision.keyType });
+    logWarn(AUTH_EVENTS.SIGNUP_THROTTLED, { key_type: decision.keyType });
     return REFUSED.rate_limited;
   }
   let created = false;
@@ -157,7 +158,7 @@ async function createAccount(input: RegisterInput, today: string): Promise<Regis
     // Fails closed: when the list cannot be read, nobody registers (architecture section 8, rule 5).
     if (await isCommonPassword(input.password)) return REFUSED.password_common;
   } catch {
-    logError("register.failed", { reason: "common_password_list_unavailable" });
+    logError(AUTH_EVENTS.REGISTER_FAILED, { reason: "common_password_list_unavailable" });
     return REFUSED.internal;
   }
 
@@ -166,7 +167,7 @@ async function createAccount(input: RegisterInput, today: string): Promise<Regis
     // cannot be used to learn whether an email has an account.
     if (await usernameExists(input.username)) return REFUSED.username_taken;
   } catch {
-    logError("register.failed", { reason: "username_lookup_failed" });
+    logError(AUTH_EVENTS.REGISTER_FAILED, { reason: "username_lookup_failed" });
     return REFUSED.internal;
   }
 
@@ -188,7 +189,10 @@ async function createAccount(input: RegisterInput, today: string): Promise<Regis
     const failure = await classifyFailure(error, input);
     if (failure === "internal") {
       const code = errorCode(error);
-      logError("register.failed", code === undefined ? { reason: "unexpected" } : { code });
+      logError(
+        AUTH_EVENTS.REGISTER_FAILED,
+        code === undefined ? { reason: "unexpected" } : { code },
+      );
     }
     return REFUSED[failure];
   }

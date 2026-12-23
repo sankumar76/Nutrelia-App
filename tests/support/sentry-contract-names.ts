@@ -1,4 +1,5 @@
-import { RULE, formatProblem, type ScannedFile } from "./sentry-contract-core";
+import { INIT_FILE, RULE, formatProblem, type ScannedFile } from "./sentry-contract-core";
+import { httpIntegrationProblems } from "./sentry-contract-integrations";
 import { initCalls } from "./sentry-init";
 import { lineOf, nameHits, namespaceUses, strayModuleNames } from "./sentry-source";
 
@@ -16,6 +17,7 @@ const S5_NAMES = [
   "pinoIntegration",
   "winstonIntegration",
 ];
+const HTTP_INTEGRATION = "httpIntegration";
 export const FORBIDDEN_NAMES: ReadonlySet<string> = new Set([...S3_NAMES, ...S5_NAMES]);
 
 /**
@@ -73,14 +75,20 @@ export function importProblems(entry: ScannedFile): string[] {
     );
   }
   const [first] = references;
-  for (const name of imports.named.filter((item) => !ALLOWED_MEMBERS.has(item.imported))) {
+  // `httpIntegration` is the one member only the init file may use (v1.0.27); httpIntegrationProblems
+  // checks where it is imported and how it is called.
+  const allowed = (member: string): boolean =>
+    ALLOWED_MEMBERS.has(member) || member === HTTP_INTEGRATION;
+  found.push(...httpIntegrationProblems(entry));
+  for (const name of imports.named.filter((item) => !allowed(item.imported))) {
     const line = first === undefined ? 1 : lineOf(tree, first.node);
     found.push(
       formatProblem(RULE.names, file.path, `importing "${name.imported}" is not allowed`, line),
     );
   }
   for (const use of namespaceUses(tree, imports.namespaces)) {
-    if (use.member === undefined || !ALLOWED_MEMBERS.has(use.member)) {
+    const ofInitFile = use.member === HTTP_INTEGRATION && file.path === INIT_FILE;
+    if (use.member === undefined || !(ALLOWED_MEMBERS.has(use.member) || ofInitFile)) {
       const what =
         use.member === undefined ? "using the namespace as a value" : `reading "${use.member}"`;
       found.push(formatProblem(RULE.names, file.path, `${what} is not allowed`, use.line));

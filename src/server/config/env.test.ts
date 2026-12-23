@@ -491,3 +491,41 @@ describe("a Vercel deployment must be hosted (SEC-02)", () => {
     expect(devPagesGateConfig(source).hosted).toBe(hosted);
   });
 });
+
+// C100 (architecture section 16, v1.0.29, T12): the Sentry name check of NUT-116 (S6) and the preview
+// key and Vercel-hosted checks of NUT-98 live in one `parseEnv`. These cases prove they do not hide each other.
+describe("the Sentry contract and the /dev key together (C100, T12)", () => {
+  /** A synthetic project address on a reserved test domain; no real DSN anywhere (D-005). */
+  const DSN = "https://publickey@o0.ingest.example.test/1";
+  const preview = { ...valid, APP_ENV: "preview", DEV_PAGES_KEY: TEST_DEV_PAGES_KEY } as const;
+
+  it("T12 a preview with the key and a valid SENTRY_DSN parses", () => {
+    const env = parseEnv({ ...preview, SENTRY_DSN: DSN });
+    expect(env.APP_ENV).toBe("preview");
+    expect(env.SENTRY_DSN).toBe(DSN);
+    expect(env.DEV_PAGES_KEY).toBe(TEST_DEV_PAGES_KEY);
+  });
+
+  it("T12 the same with SENTRY_ENVIRONMENT set is refused, naming only that variable (S6 first)", () => {
+    const error = failureOf({ ...preview, SENTRY_DSN: DSN, SENTRY_ENVIRONMENT: "production" });
+    expect(error.variables).toEqual(["SENTRY_ENVIRONMENT"]);
+    expect(error.message).toContain("SENTRY_ENVIRONMENT");
+    for (const secret of [DSN, TEST_DEV_PAGES_KEY, "production"]) {
+      expect(error.message).not.toContain(secret);
+    }
+  });
+
+  it("T12 APP_ENV=ci on a preview deployment with a SENTRY_DSN is refused on APP_ENV with the vercel-hosted note", () => {
+    const error = failureOf({
+      ...valid,
+      APP_ENV: "ci",
+      VERCEL: "1",
+      VERCEL_ENV: "preview",
+      SENTRY_DSN: DSN,
+    });
+    expect(error.variables).toEqual(["APP_ENV"]);
+    expect(error.message).toContain("APP_ENV (invalid)");
+    expect(error.message).toContain("VERCEL and VERCEL_ENV");
+    expect(error.message).not.toContain(DSN);
+  });
+});

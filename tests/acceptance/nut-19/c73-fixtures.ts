@@ -11,7 +11,7 @@ export const INSTRUMENTATION_PATH = "src/instrumentation.ts";
 export const PROOF_PATH = "tests/integration/sentry-envelope.test.ts";
 
 export const HEADER = [
-  'import { init, type ExhaustiveDataCollection } from "@sentry/nextjs";',
+  'import { httpIntegration, init, type ExhaustiveDataCollection } from "@sentry/nextjs";',
   'import { scrubSentryEvent } from "@/server/log/sentry-scrub";',
 ].join("\n");
 
@@ -30,6 +30,14 @@ export const DATA_COLLECTION = `dataCollection: {
     frameContextLines: 5,
   } satisfies ExhaustiveDataCollection`;
 
+/** S3 (v1.0.27, #140): the required `integrations` key that removes release-health sessions, verbatim. */
+export const INTEGRATIONS = `integrations: (defaults) => [
+    ...defaults.filter(
+      (integration) => integration.name !== "ProcessSession" && integration.name !== "Http",
+    ),
+    httpIntegration({ disableIncomingRequestSpans: true, sessions: false }),
+  ]`;
+
 export interface InitParts {
   readonly header: string;
   /** Entries of the init argument, each without a trailing comma; an empty string drops it. */
@@ -37,6 +45,7 @@ export interface InitParts {
   readonly beforeSend: string;
   readonly spotlight: string;
   readonly debug: string;
+  readonly integrations: string;
   /** Extra entries and statements: `entries` go inside the argument, `after` follows the call. */
   readonly entries: string;
   readonly after: string;
@@ -48,6 +57,7 @@ const COMPLIANT_PARTS: InitParts = {
   beforeSend: "beforeSend: scrubSentryEvent",
   spotlight: "spotlight: false",
   debug: "debug: false",
+  integrations: INTEGRATIONS,
   entries: "",
   after: "",
 };
@@ -61,6 +71,7 @@ export function initSource(parts: Partial<InitParts> = {}): string {
     all.beforeSend,
     all.spotlight,
     all.debug,
+    all.integrations,
     all.entries,
   ].filter((entry) => entry !== "");
   return `${all.header}\n\ninit({\n  ${entries.join(",\n  ")},\n});\n${all.after}\n`;

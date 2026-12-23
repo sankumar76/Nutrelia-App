@@ -2,6 +2,8 @@ import "server-only";
 import type { EmailEnv, Env } from "@/server/config/env";
 import { fail } from "@/lib/result";
 import messages from "@/messages/en.json";
+import { logError } from "@/server/log/log-event";
+import { OPS_EVENTS } from "@/server/log/ops-events";
 import { copiesToOutbox, isResendTestSink, isSyntheticRecipient } from "./email-policy";
 import {
   validateMessage,
@@ -21,7 +23,7 @@ export type EmailSenderEnv = Pick<Env, "APP_ENV"> & EmailEnv;
  */
 function recipientRefused(): SendResult {
   // A fixed line: the address, its domain and the subject could identify a real person (NFR-04).
-  console.error("email: preview recipient refused");
+  logError(OPS_EVENTS.EMAIL_PREVIEW_RECIPIENT_REFUSED);
   return fail("VALIDATION", messages.Email.recipientNotAllowed, {
     fieldErrors: { to: ["Email.recipientNotAllowed"] },
   });
