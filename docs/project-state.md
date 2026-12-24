@@ -303,6 +303,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-24 03:36 | qa-engineer | D-083 applied (2c20f9e): H-03 pending C116, H-05 Pass (20 s observation, C102 at risk), H-08 Fail until C114/C116, §4.2/§7.2 superseded; §8 Parts 1–5 pending; DEF-026 C3 substitute evidence (R-D036-1 → C119); DEF-046 C2 device class not confirmed. Follow-up: stale C112 (c)/(d) status in §4.1/§4.3 | NUT-148 15941 |
 | 2026-12-24 03:36 | product-owner | S2 package aligned to D-083 (6836483): H-08 row = Preview only, no Production, SEC-06; Safari ring closed on substitute evidence (not a Tab pass), Mac check at G8 non-blocking (C119) | NUT-148 |
 | 2026-12-24 03:35 | product-owner | C118 done (cb7fe18): standing pre-sync line (no variable shows Production, until G8), one-time after-sync line (Preview READY + db ok), SEC-06 on C23 owner line; template carries both; 8.26. Asked to fix two stale S2 package items (C3 ring, H-08 row) | NUT-148 15940 |
 | 2026-12-24 03:34 | master | D-083 (5547184): A7 FAIL (SEC-01 Major, fix before next sync; C114); A2 Pass once deployment shows sin1 (C116); A4 Pass, C102 at risk, RISK-026 new, early re-measure; Part 5 default-branch check (C115) replaces log reads; C3 closed on substitute evidence, Mac Tab check to G8 (C119); C46 closed; NUT-115 Customer-accepted. No-sync hold lifts when Santhosh reports Part 1 step 8 Pass and QA records it. Approved text relayed to coordinator; QA, architect C117, PO C118 briefed | NUT-148 15939 |
