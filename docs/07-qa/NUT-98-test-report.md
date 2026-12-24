@@ -102,5 +102,5 @@ Recorded by qa-engineer. Owner-reported by Santhosh on Vercel Preview `01f4dcf`,
 | B2 outbox contents | Any message is addressed to `name@example.com` only | The outbox was **empty** | **Deferred**, not checked |
 
 - **Why the outbox is empty (expected):** at `01f4dcf`, `getEmailSender()` is defined in `src/server/services/email.ts` and no code calls it (checked by QA with `git grep`). An empty outbox is therefore no evidence for or against the recipient rule on stored mail. That part stays covered by the automated tests above only.
-- **Deferred to:** the first story that wires an email. The product-owner names it. That story's test report should record on the Preview that the outbox shows `name@example.com` only.
+- **Deferred to:** NUT-117 (STORY-02.03a), the first story that wires an email, as named by the product-owner (check P-13 in `sprint-02-review.md`, `e702795`). P-13 covers the mail showing in `/dev/outbox` and the 7-day listing limit. The NUT-117 test report should also record on the Preview that the outbox shows `name@example.com` only.
 - **C46:** its closing condition (B1 Pass, D-081 ruling 6) is met. This also meets the precondition for the H6b monitor bypass (monitor only, `/api/live` only). Status changes are for master and the orchestrator to record.
