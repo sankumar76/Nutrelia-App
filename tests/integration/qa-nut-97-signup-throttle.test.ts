@@ -64,7 +64,7 @@ const person = (
   password: PASSWORD,
 });
 const kind = (called: Called): string => {
-  if ("redirect" in called) return "ok";
+  if ("redirect" in called || called.ok) return "ok";
   if (called.error.code === "RATE_LIMITED") return "lim";
   return called.error.code === "CONFLICT"
     ? "conflict"
@@ -297,7 +297,8 @@ describe("AC-10 EMAIL key and AC-11 USERNAME key", () => {
         ),
       );
     }
-    expect(attempts).toEqual(["ok", "conflict", "conflict", "conflict", "conflict"]);
+    // An existing e-mail is answered like a new one (NUT-117 AC-1); it still counts on the key.
+    expect(attempts).toEqual(Array(5).fill("ok"));
     expect(
       await app.register(
         { username: "qa97_e06", email: "qa97.shared@example.test", password: PASSWORD },

@@ -25,8 +25,8 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
  * - `password_common`: the password is on the list (a field error);
  * - `username_taken`: the User ID is in use (a field error, by design);
  * - `rate_limited`: the sign-up throttle refused the attempt (NUT-97), before any lookup or hash;
- * - `account_conflict`: the email already has an account, or the library refused for a reason that
- *   belongs to no field. One answer for all of them, so the response never says that an email exists;
+ * - `account_conflict`: the library refused for a reason that belongs to no field. An email that
+ *   already has an account is NOT a refusal: it is answered as a success (AS-SM-02, NUT-117 AC-1);
  * - `internal`: a real failure (database down, the list file missing, a bug). Reveals nothing.
  */
 export type RegisterFailure =
@@ -41,6 +41,8 @@ export type RegisterFailure =
 export type RegisterOutcome =
   { readonly ok: true } | { readonly ok: false; readonly failure: RegisterFailure };
 
+const ACCEPTED: RegisterOutcome = { ok: true };
+
 const REFUSED: Readonly<Record<RegisterFailure, RegisterOutcome>> = {
   underage: { ok: false, failure: "underage" },
   email_not_allowed: { ok: false, failure: "email_not_allowed" },
@@ -51,7 +53,11 @@ const REFUSED: Readonly<Record<RegisterFailure, RegisterOutcome>> = {
   internal: { ok: false, failure: "internal" },
 };
 
-/** Better Auth error codes that mean "this email already has an account". */
+/**
+ * Better Auth error codes that mean "this email already has an account". With `autoSignIn: false`
+ * the library answers that case with a synthetic success; these codes are answered the same way, so
+ * a change in the library can never turn into an answer that says an email exists.
+ */
 const EMAIL_EXISTS_CODES = new Set([
   "USER_ALREADY_EXISTS",
   "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
@@ -71,31 +77,34 @@ function errorCode(error: unknown): string | undefined {
  * earlier violates a unique index, which Better Auth reports the same way as a database fault. The
  * tables are asked what happened; a failure of that question is a real failure.
  */
-async function resolveWriteFailure(input: RegisterInput): Promise<RegisterFailure> {
+async function resolveWriteFailure(input: RegisterInput): Promise<RegisterOutcome> {
   try {
-    if (await usernameExists(input.username)) return "username_taken";
-    if (await emailExists(input.email)) return "account_conflict";
+    if (await usernameExists(input.username)) return REFUSED.username_taken;
+    // Lost a race for the same new email: the same answer as any existing email.
+    if (await emailExists(input.email)) return ACCEPTED;
   } catch {
-    return "internal";
+    return REFUSED.internal;
   }
-  return "internal";
+  return REFUSED.internal;
 }
 
 /** Decides what a failed `signUpEmail` call means. */
-async function classifyFailure(error: unknown, input: RegisterInput): Promise<RegisterFailure> {
+async function classifyFailure(error: unknown, input: RegisterInput): Promise<RegisterOutcome> {
   const code = errorCode(error);
-  if (code === USERNAME_TAKEN_CODE) return "username_taken";
-  if (code !== undefined && EMAIL_EXISTS_CODES.has(code)) return "account_conflict";
+  if (code === USERNAME_TAKEN_CODE) return REFUSED.username_taken;
+  if (code !== undefined && EMAIL_EXISTS_CODES.has(code)) return ACCEPTED;
   if (code !== undefined && WRITE_FAILED_CODES.has(code)) return resolveWriteFailure(input);
   // A rejection with an HTTP status below 500 that belongs to no field (INVALID_EMAIL after our own
   // check passed, an unknown code): the generic conflict answer. Anything else is a real failure.
-  if (isAPIError(error) && error.statusCode < 500) return "account_conflict";
-  return "internal";
+  if (isAPIError(error) && error.statusCode < 500) return REFUSED.account_conflict;
+  return REFUSED.internal;
 }
 
 /**
- * Creates an account and signs the person in (AC-1). Better Auth sets the session cookie through
- * `nextCookies()`, so this must run inside a Server Action. The input already passed
+ * Creates an account and mails the verification link (AUTH-01, AUTH-03). It never signs anyone in,
+ * and an email that already has an account is answered exactly like a new one (NUT-117 AC-1): the
+ * library hashes the password and writes and sends nothing. It must run inside a Server Action,
+ * because the mail is sent with `after()`. The input already passed
  * `registerSchema`; this adds the checks that need the server: the throttle, the common-password
  * list and the User ID lookup. The body is built field by field, so no privileged field can ride
  * along (AC-7).
@@ -105,7 +114,7 @@ async function classifyFailure(error: unknown, input: RegisterInput): Promise<Re
  * common-password check, the User ID lookup and Better Auth (Argon2id). The throttle runs before
  * every lookup and before the hash; a refused attempt makes none of them. If the throttle itself
  * cannot work, the attempt is refused as `internal` (fail closed). The throttle row is settled once
- * the outcome is known, so the hosted daily cap counts only a created user.
+ * the outcome is known, so the hosted daily cap counts only a created user, not an existing email.
  */
 export async function registerUser(
   input: RegisterInput,
@@ -132,9 +141,9 @@ export async function registerUser(
   }
   let created = false;
   try {
-    const outcome = await createAccount(input, today);
-    created = outcome.ok;
-    return outcome;
+    return await createAccount(input, today, () => {
+      created = true;
+    });
   } finally {
     await decision.settle(created);
   }
@@ -151,7 +160,13 @@ function isRefusedOnPreview(email: string): boolean {
   return getEnv().APP_ENV === "preview" && !isSyntheticRecipient(email);
 }
 
-async function createAccount(input: RegisterInput, today: string): Promise<RegisterOutcome> {
+async function createAccount(
+  input: RegisterInput,
+  today: string,
+  onCreated: () => void,
+): Promise<RegisterOutcome> {
+  // Set by the profile hook, inside the sign-up transaction; it counts only if the call succeeds.
+  const profile = { written: false };
   if (isRefusedOnPreview(input.email)) return REFUSED.email_not_allowed;
 
   try {
@@ -172,28 +187,34 @@ async function createAccount(input: RegisterInput, today: string): Promise<Regis
   }
 
   try {
-    await runAsAdultRegistration(input.dateOfBirth, today, () =>
-      getAuth().api.signUpEmail({
-        body: {
-          // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
-          name: input.username,
-          username: input.username,
-          email: input.email,
-          password: input.password,
-        },
-      }),
+    await runAsAdultRegistration(
+      input.dateOfBirth,
+      today,
+      () =>
+        getAuth().api.signUpEmail({
+          body: {
+            // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
+            name: input.username,
+            username: input.username,
+            email: input.email,
+            password: input.password,
+          },
+        }),
+      () => {
+        profile.written = true;
+      },
     );
-    return { ok: true };
+    if (profile.written) onCreated();
+    return ACCEPTED;
   } catch (error) {
-    // Redirects thrown by `nextCookies()` internals are not errors here: signUpEmail returns normally.
-    const failure = await classifyFailure(error, input);
-    if (failure === "internal") {
+    const outcome = await classifyFailure(error, input);
+    if (!outcome.ok && outcome.failure === "internal") {
       const code = errorCode(error);
       logError(
         AUTH_EVENTS.REGISTER_FAILED,
         code === undefined ? { reason: "unexpected" } : { code },
       );
     }
-    return REFUSED[failure];
+    return outcome;
   }
 }

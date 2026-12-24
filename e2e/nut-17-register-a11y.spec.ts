@@ -8,13 +8,13 @@ import {
   formAlert,
   openRegister,
   uniqueCredentials,
+  expectCheckEmail,
 } from "./support/auth";
 
 // NUT-17 / STORY-02.01, AC-10: loading, keyboard and accessibility of the register page on a
 // production build. Split from nut-17-register.spec.ts to keep each spec file under 400 lines.
 
 const t = messages.Auth.register;
-const DIARY_URL = /\/diary\/\d{4}-\d{2}-\d{2}$/;
 
 test.use({ storageState: GUEST_STATE });
 
@@ -37,7 +37,7 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     const busy = page.getByRole("button", { name: t.submitting });
     await expect(busy).toBeDisabled();
     await expect(busy).toHaveAttribute("aria-busy", "true");
-    await expect(page).toHaveURL(DIARY_URL, { timeout: 20_000 });
+    await expectCheckEmail(page);
   });
 
   test("the spinner does not animate under reduced motion", async ({ page }) => {
@@ -120,7 +120,7 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
     await page.keyboard.type(credentials.password);
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(DIARY_URL);
+    await expectCheckEmail(page);
   });
 
   test("has no axe violations, with and without errors showing", async ({ page }) => {

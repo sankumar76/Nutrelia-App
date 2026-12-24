@@ -356,11 +356,11 @@ describe("AC-5: no personal data in a Sentry envelope (C54 (b))", () => {
     expect(Sentry.getClient()).toBeDefined();
   });
 
-  it("duplicate email: the CONFLICT answer is generic and the real Prisma error is sent as REDACTED", async () => {
+  it("duplicate email: the answer is the uniform success and the real Prisma error is sent as REDACTED", async () => {
     const first = await app.register({ ...REGISTER_INPUT, username: "Sana_Probe_1" });
-    expect(first).toEqual({ redirect: "/diary" });
+    expect(first).toEqual({ ok: true, data: null });
     const second = await app.register({ ...REGISTER_INPUT, username: "Sana_Probe_2" });
-    expect(second).toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+    expect(second).toEqual(first);
 
     // The database's own refusal of the same email: a real Prisma error whose message echoes the call.
     const prismaError: unknown = await app.db.appUser
@@ -739,7 +739,7 @@ describe("AC-6, negative path: no DSN, no init, the app serves normally", () => 
       dateOfBirth: PLACEHOLDER_DATE_OF_BIRTH,
       password: VALID_PASSWORD,
     });
-    expect(answer).toEqual({ redirect: "/diary" });
+    expect(answer).toEqual({ ok: true, data: null });
     expect(recorded.envelopes).toHaveLength(0);
   });
 });

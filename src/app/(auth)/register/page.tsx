@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeading } from "@/components/app-shell/page-heading";
+import { loadCheckEmailLabels } from "@/components/auth/load-verification-labels";
 import type { RegisterFormLabels } from "@/components/auth/register-labels";
-import { RegisterForm } from "@/components/auth/register-form";
 import { RegisterLoginLink } from "@/components/auth/register-login-link";
+import { RegisterScreen } from "@/components/auth/register-screen";
 import { signedInTarget } from "@/lib/safe-next";
 import { getSessionUser } from "@/server/auth/guards";
+import { isTestMailboxActive } from "@/server/services/mail-delivery";
 
 interface RegisterPageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -75,7 +77,8 @@ async function loadLabels(): Promise<RegisterFormLabels> {
 /**
  * SCR-02 Register (AUTH-01, AUTH-02). A signed-in visitor is sent on before any form renders: to the
  * safe `next` if there is one, else to the Diary (UX section 4.4). A cookie whose session no longer
- * exists counts as signed out and sees the form.
+ * exists counts as signed out and sees the form. After a sign-up the form is replaced in place by
+ * Check your email (NUT-117): sign-up never signs anyone in.
  */
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
   if ((await getSessionUser()) !== null) {
@@ -87,12 +90,16 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
   const labels = await loadLabels();
 
   return (
-    <>
-      <PageHeading>{t("title")}</PageHeading>
-      <RegisterForm labels={labels} />
-      <p className="text-center text-sm">
-        {t("login.prompt")} <RegisterLoginLink>{t("login.link")}</RegisterLoginLink>
-      </p>
-    </>
+    <RegisterScreen
+      heading={<PageHeading>{t("title")}</PageHeading>}
+      footer={
+        <p className="text-center text-sm">
+          {t("login.prompt")} <RegisterLoginLink>{t("login.link")}</RegisterLoginLink>
+        </p>
+      }
+      labels={labels}
+      checkEmail={await loadCheckEmailLabels()}
+      showMailboxNote={isTestMailboxActive()}
+    />
   );
 }

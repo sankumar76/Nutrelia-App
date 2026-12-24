@@ -8,6 +8,7 @@ import {
   openRegister,
   uniqueCredentials,
   type Credentials,
+  expectCheckEmail,
 } from "./support/auth";
 import { ageEmailAttempts } from "./support/auth-attempts";
 import { WIDTHS } from "./support/viewports";
@@ -45,7 +46,7 @@ async function signUpOnce(
   return page;
 }
 
-/** Five attempts on one e-mail (the first creates, the rest are the generic conflict). */
+/** Five attempts on one e-mail: the first creates, and every one gets the same answer (NUT-117). */
 async function fillTheEmailLimit(
   browser: Browser,
   baseURL: string | undefined,
@@ -56,8 +57,7 @@ async function fillTheEmailLimit(
       ...shared,
       username: `${shared.username}_${String(count)}`,
     });
-    if (count === 1) await expect(page).toHaveURL(/\/diary\//u);
-    else await expect(formAlert(page)).toHaveText(register.errors.conflict);
+    await expectCheckEmail(page);
     await page.context().close();
   }
 }
@@ -141,8 +141,9 @@ test.describe("AC-15 the sign-up refusal (UX 4.7.3)", () => {
       ...shared,
       username: `${shared.username}_7`,
     });
-    // processed, not throttled: the address is taken, so the generic conflict, never the rate-limit text
-    await expect(formAlert(again)).toHaveText(register.errors.conflict);
+    // processed, not throttled: the uniform answer (the address is taken), never the rate-limit text
+    await expectCheckEmail(again);
+    await expect(formAlert(again)).toHaveCount(0);
     await again.context().close();
   });
 });

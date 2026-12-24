@@ -1,29 +1,54 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { waitForAppReady } from "./support/app-ready";
-import { startServer, type RunningServer } from "./support/next-server";
-import { clearOutbox, recentUtc, seedOutbox, shownUtc } from "./support/outbox-db";
+import type { RunningServer } from "./support/next-server";
+import { recentUtc, shownUtc } from "./support/outbox-db";
+import { createScratch, type Scratch } from "./support/qa-nut13";
 
-// NUT-13 AC-4 and AC-5 against a production build: the mailbox page on the default server
-// (APP_ENV=ci, EMAIL_TRANSPORT=outbox) and the closed gate on a second server (resend on ci).
-// Both share one database table, so they run in order and in Chromium only.
+// NUT-13 AC-4 and AC-5 against a production build: the mailbox page (APP_ENV=ci,
+// EMAIL_TRANSPORT=outbox) and the closed gate (resend on ci), each on its own server. These tests
+// need to know every row in the table, and every sign-up in the suite mails one (NUT-117), so both
+// servers use a scratch database (DEF-044). They share it, so they run in order and in Chromium only.
 
-const CLOSED_PORT = 3201;
 const SENTINEL_ROW = "SENTINEL_ROW_BODY_6c4e";
 
-test.describe.configure({ mode: "serial" });
+// The hooks migrate a database and start servers, which the default 30 s does not always cover.
+test.describe.configure({ mode: "serial", timeout: 120_000 });
 test.skip(({ browserName }) => browserName !== "chromium");
 
+// Undefined outside Chromium, where the hooks do not run.
+let started: Scratch | undefined;
+
+function scratch(): Scratch {
+  if (started === undefined) throw new Error("beforeAll did not complete");
+  return started;
+}
+
+test.beforeAll(async () => {
+  started = await createScratch();
+});
+// Stops the servers it started, then drops the database.
+test.afterAll(async () => {
+  await started?.drop();
+});
+
 test.describe("AC-4 /dev/outbox with the gate open", () => {
-  test.beforeEach(async () => {
-    await clearOutbox();
+  let open: RunningServer | undefined;
+
+  const mailbox = (): string => {
+    if (open === undefined) throw new Error("beforeAll did not complete");
+    return `${open.baseURL}/dev/outbox`;
+  };
+
+  test.beforeAll(async () => {
+    open = await scratch().server({ APP_ENV: "ci", EMAIL_TRANSPORT: "outbox" });
   });
-  test.afterAll(async () => {
-    await clearOutbox();
+  test.beforeEach(async () => {
+    await scratch().clear();
   });
 
   test("AC-4 shows No messages yet and no table when the outbox is empty", async ({ page }) => {
-    const response = await page.goto("/dev/outbox");
+    const response = await page.goto(mailbox());
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByText("No messages yet")).toBeVisible();
@@ -31,9 +56,9 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
   });
 
   test("AC-4 is not indexable and not cached", async ({ page, request }) => {
-    const response = await request.get("/dev/outbox");
+    const response = await request.get(mailbox());
     expect(response.headers()["cache-control"] ?? "").not.toMatch(/public|s-maxage/);
-    await page.goto("/dev/outbox");
+    await page.goto(mailbox());
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 
@@ -42,7 +67,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
   }) => {
     // Computed once: seed and assertion must name the same day even if the run crosses 00:00 UTC.
     const newest = recentUtc(1, 8);
-    await seedOutbox([
+    await scratch().seed([
       {
         to: "old@example.test",
         subject: "Oldest",
@@ -62,7 +87,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
         createdAt: recentUtc(2, 8),
       },
     ]);
-    await page.goto("/dev/outbox");
+    await page.goto(mailbox());
 
     const rows = page.getByRole("row");
     await expect(rows).toHaveCount(4);
@@ -89,8 +114,8 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
       "Plain: mailto:ana@example.test www.example.test javascript:alert(1)",
       '<script>window.__xss=1</script><img src=x onerror="window.__xss=1">',
     ].join("\n");
-    await seedOutbox([{ to: "ana@example.test", subject: "Links", text: body }]);
-    await page.goto("/dev/outbox");
+    await scratch().seed([{ to: "ana@example.test", subject: "Links", text: body }]);
+    await page.goto(mailbox());
 
     // Scoped to the table: the app shell adds its own navigation links.
     const links = page.getByRole("table").getByRole("link");
@@ -109,7 +134,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
   });
 
   test("AC-4 shows the newest 100 of 101 rows", async ({ page }) => {
-    await seedOutbox(
+    await scratch().seed(
       Array.from({ length: 101 }, (_unused, index) => ({
         to: "bulk@example.test",
         subject: `Message ${String(index + 1)}`,
@@ -117,7 +142,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
         createdAt: new Date(recentUtc(2, 0).getTime() + index * 60_000),
       })),
     );
-    await page.goto("/dev/outbox");
+    await page.goto(mailbox());
     await expect(page.getByRole("row")).toHaveCount(101);
     await expect(page.getByRole("row").nth(1)).toContainText("Message 101");
     await expect(page.getByText("Message 1", { exact: true })).toHaveCount(0);
@@ -126,7 +151,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
   test("AC-4 has no serious or critical axe violation and no horizontal scroll at 360 px", async ({
     page,
   }) => {
-    await seedOutbox([
+    await scratch().seed([
       {
         to: "ana@example.test",
         subject: "x".repeat(300),
@@ -134,7 +159,7 @@ test.describe("AC-4 /dev/outbox with the gate open", () => {
       },
     ]);
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/dev/outbox");
+    await page.goto(mailbox());
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (violation) => violation.impact === "serious" || violation.impact === "critical",
@@ -151,18 +176,14 @@ test.describe("AC-5 /dev/outbox with the gate closed", () => {
   let closed: RunningServer;
 
   test.beforeAll(async () => {
-    await clearOutbox();
-    await seedOutbox([{ to: "ana@example.test", subject: "Hidden", text: SENTINEL_ROW }]);
-    closed = await startServer(CLOSED_PORT, {
+    await scratch().clear();
+    await scratch().seed([{ to: "ana@example.test", subject: "Hidden", text: SENTINEL_ROW }]);
+    closed = await scratch().server({
       APP_ENV: "ci",
       EMAIL_TRANSPORT: "resend",
       RESEND_API_KEY: "FAKE_KEY_NOT_REAL_0000",
       EMAIL_FROM: "Nutrelia <noreply@example.test>",
     });
-  });
-  test.afterAll(async () => {
-    await closed.stop();
-    await clearOutbox();
   });
 
   test("AC-5 answers 404 on the first response, like an unknown URL, without leaking a row", async ({

@@ -84,6 +84,15 @@ export const ROUTES: readonly RouteEntry[] = [
     requiredFields: ["User ID or email", "Password"],
     allFieldsRequired: true,
   },
+  // Opened without a token, so it asks for an address (NUT-117).
+  {
+    name: "Send a new link",
+    path: "/verify-email",
+    auth: false,
+    mainTabOrder: ["Email", "Send me a new link", "Log in"],
+    requiredFields: ["Email"],
+    allFieldsRequired: true,
+  },
   // The phone bottom bar's last tab; it lists Log out only (NUT-18 AC-7) and shows at every width.
   { name: "More", path: "/more", auth: true, mainTabOrder: ["Log out"] },
 ];

@@ -56,16 +56,12 @@ function form(over: Record<string, unknown> = {}) {
   };
 }
 
-/** Runs the action; an adult's success is the redirect, which the stand-in throws. */
+/** Runs the action; an adult's success is the uniform `ok` Result (NUT-117: no redirect, no session). */
 async function submit(
   input: unknown,
-): Promise<"redirected" | Awaited<ReturnType<typeof actions.registerAction>>> {
-  try {
-    return await actions.registerAction(input);
-  } catch (error) {
-    if (error instanceof Error && error.message === "NEXT_REDIRECT") return "redirected";
-    throw error;
-  }
+): Promise<"accepted" | Awaited<ReturnType<typeof actions.registerAction>>> {
+  const result = await actions.registerAction(input);
+  return result.ok ? "accepted" : result;
 }
 
 const tables = async () => (await snapshotDatabase(database.db)).tables;
@@ -153,10 +149,10 @@ afterEach(() => {
 });
 
 describe("AC1-01, AC1-02 an adult through the real action", () => {
-  it("creates one user, one profile with the typed day, one credential account (Argon2id) and one session, then redirects", async () => {
+  it("creates one user, one profile with the typed day, one credential account (Argon2id) and no session (NUT-117 AC-1)", async () => {
     const input = form({ dateOfBirth: EIGHTEEN_TODAY });
-    expect(await submit(input)).toBe("redirected");
-    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    expect(await submit(input)).toBe("accepted");
+    expect(redirect).not.toHaveBeenCalled();
     expect(await storedDob(input.email)).toBe(EIGHTEEN_TODAY);
     const [row] = await database.db.$queryRaw<
       { users: number; profiles: number; accounts: number; sessions: number; hash: string }[]
@@ -166,14 +162,14 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
       (SELECT count(*)::int FROM auth_account a JOIN app_user u ON u.id = a.user_id WHERE u.email = ${input.email}) AS accounts,
       (SELECT count(*)::int FROM auth_session s JOIN app_user u ON u.id = s.user_id WHERE u.email = ${input.email}) AS sessions,
       (SELECT a.password FROM auth_account a JOIN app_user u ON u.id = a.user_id WHERE u.email = ${input.email}) AS hash`);
-    expect(row).toMatchObject({ users: 1, profiles: 1, accounts: 1, sessions: 1 });
+    expect(row).toMatchObject({ users: 1, profiles: 1, accounts: 1, sessions: 0 });
     expect(row?.hash).toMatch(/^\$argon2id\$/u);
     expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
   });
 
   it("AC1-04 the user, the credential account and the profile were written in one transaction (same xmin), so no compensating delete was used", async () => {
     const input = form();
-    expect(await submit(input)).toBe("redirected");
+    expect(await submit(input)).toBe("accepted");
     const [row] = await database.db.$queryRaw<{ u: string; a: string; p: string }[]>(
       Prisma.sql`SELECT u.xmin::text AS u, a.xmin::text AS a, p.xmin::text AS p
         FROM app_user u JOIN auth_account a ON a.user_id = u.id JOIN profile p ON p.user_id = u.id
@@ -192,7 +188,7 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
       try {
         for (const dob of ["1985-03-31", "2000-02-29", "1990-01-01", "1999-12-31"]) {
           const input = form({ dateOfBirth: dob });
-          expect(await submit(input)).toBe("redirected");
+          expect(await submit(input)).toBe("accepted");
           expect(await storedDob(input.email), `${dob} in ${zone}`).toBe(dob);
         }
       } finally {
@@ -224,7 +220,7 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
         date_of_birth: "2009-01-01",
         profile: { dateOfBirth: "2009-01-01" },
       }),
-    ).toBe("redirected");
+    ).toBe("accepted");
     const user = await database.db.appUser.findUnique({
       where: { email: input.email },
       select: {
@@ -253,7 +249,7 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
   it("AC1-07 a double submit of the same form creates exactly one user and one profile", async () => {
     const input = form();
     const results = await Promise.all([submit(input), submit(input)]);
-    expect(results.filter((r) => r === "redirected")).toHaveLength(1);
+    expect(results.filter((r) => r === "accepted")).toHaveLength(1);
     expect(await database.db.profile.count({ where: { user: { email: input.email } } })).toBe(1);
     expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
   });
@@ -262,7 +258,7 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
 describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zero rows, no change to existing rows", () => {
   it("answers VALIDATION with the verbatim block message in the message and on the date field, and changes no row in any table", async () => {
     const existing = form();
-    expect(await submit(existing)).toBe("redirected");
+    expect(await submit(existing)).toBe("accepted");
     const before = await tables();
     const result = await submit(form({ dateOfBirth: MINOR_BY_A_DAY }));
     expect(result).toEqual({
@@ -273,7 +269,7 @@ describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zer
       "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.",
     );
     expect(await tables()).toEqual(before); // row counts and content hashes of every table
-    expect(redirect).toHaveBeenCalledTimes(1); // only the first, adult call redirected
+    expect(redirect).not.toHaveBeenCalled(); // a sign-up never redirects (NUT-117)
   });
 
   it("AC2-02 age sweep: 0, 1, 10, 16, 17 and 17y364d are blocked; 18y0d, 18y1d, 40, 100 are accepted", async () => {
@@ -301,7 +297,7 @@ describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zer
       yearsBefore(TODAY, 100),
     ]) {
       const input = form({ dateOfBirth: dob });
-      expect(await submit(input), dob).toBe("redirected");
+      expect(await submit(input), dob).toBe("accepted");
       expect(await storedDob(input.email)).toBe(dob);
     }
   });
@@ -311,12 +307,12 @@ describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zer
     for (let i = 0; i < 5; i += 1) {
       expect(await submit(input)).toMatchObject({ ok: false });
     }
-    expect(await submit({ ...input, dateOfBirth: EIGHTEEN_TODAY })).toBe("redirected");
+    expect(await submit({ ...input, dateOfBirth: EIGHTEEN_TODAY })).toBe("accepted");
   });
 
   it("AC2-05 the answer is identical whether the email, the User ID, both or neither already exist (no enumeration)", async () => {
     const taken = form();
-    expect(await submit(taken)).toBe("redirected");
+    expect(await submit(taken)).toBe("accepted");
     const other = form();
     const minor = { dateOfBirth: MINOR_BY_A_DAY };
     const answers = [
@@ -330,7 +326,7 @@ describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zer
 
   it("AC6-01 / AC6-03 a minor with a taken User ID and email, a weak password, a bad email and a bad User ID sees only the block", async () => {
     const taken = form();
-    expect(await submit(taken)).toBe("redirected");
+    expect(await submit(taken)).toBe("accepted");
     const before = await tables();
     const result = await submit({ ...taken, password: "abc", dateOfBirth: MINOR_BY_A_DAY });
     expect(result).toEqual({
@@ -440,7 +436,7 @@ describe("AC4, AC5-02 invalid and hostile dates through the real action: VALIDAT
         date_of_birth: "2020-01-01",
         profile: { dateOfBirth: "2020-01-01" },
       }),
-    ).toBe("redirected");
+    ).toBe("accepted");
     expect(await storedDob(adult.email)).toBe("1990-05-05"); // the checked value is the stored value
   });
 });
@@ -460,7 +456,7 @@ describe("AC3-03 clock cases T-01 to T-06 through the real action (the IST date,
     const input = form({ dateOfBirth: dob });
     const result = await submit(input);
     if (expected === "adult") {
-      expect(result).toBe("redirected");
+      expect(result).toBe("accepted");
       expect(await storedDob(input.email)).toBe(dob);
     } else {
       expect(result).toMatchObject({ ok: false, error: { message: BLOCK } });
@@ -478,7 +474,7 @@ describe("AC3-03 clock cases T-01 to T-06 through the real action (the IST date,
     const check = async (now: string, dob: string) => {
       vi.setSystemTime(new Date(now));
       const result = await submit(form({ dateOfBirth: dob }));
-      return result === "redirected" ? "allowed" : "blocked";
+      return result === "accepted" ? "allowed" : "blocked";
     };
     // 11:30 IST on the day in question.
     expect(await check("2026-02-28T06:00:00Z", "2008-02-29")).toBe("blocked");
@@ -507,7 +503,16 @@ async function injectFault(table: string): Promise<() => Promise<void>> {
 }
 
 describe("AC1-05, AC1-06, AC7-04 failure injection with real SQL: all or nothing, no leak", () => {
-  it.each(["profile", "auth_account", "auth_session"])(
+  it("sign-up writes no session, so a failing insert into auth_session cannot touch it (NUT-117 AC-1)", async () => {
+    const remove = await injectFault("auth_session");
+    try {
+      expect(await submit(form({}))).toBe("accepted");
+    } finally {
+      await remove();
+    }
+  });
+
+  it.each(["profile", "auth_account"])(
     "a failure inserting into %s leaves zero rows in every table, a generic INTERNAL answer with no SQL, no date and no value, and no half-state",
     async (table) => {
       const before = await tablesWithoutThrottle();
@@ -539,7 +544,7 @@ describe("AC1-05, AC1-06, AC7-04 failure injection with real SQL: all or nothing
       }
       expect(await tablesWithoutThrottle()).toEqual(before);
       // No half-state blocks the User ID or the email afterwards.
-      expect(await submit(input)).toBe("redirected");
+      expect(await submit(input)).toBe("accepted");
       expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
     },
   );
@@ -600,14 +605,14 @@ describe("AC6-02, AC6-04 an under-18 or invalid attempt touches no table (lock t
       // Settle the sign-up in every case, but never let its outcome replace an earlier failure.
       adultResult = await adultInFlight.catch((error: unknown) => error);
     }
-    expect(adultResult).toBe("redirected");
+    expect(adultResult).toBe("accepted");
   }, 30_000);
 });
 
 describe("AC6-05 an adult with a taken email or User ID still behaves as NUT-17 defines, with no profile for the loser", () => {
-  it("a taken User ID is a field error, a taken email is the generic conflict, and neither leaves a profile", async () => {
+  it("a taken User ID is a field error, a taken email is the uniform success, and neither leaves a profile", async () => {
     const first = form();
-    expect(await submit(first)).toBe("redirected");
+    expect(await submit(first)).toBe("accepted");
     const profilesBefore = await database.db.profile.count();
     const sameName = await submit({ ...form(), username: first.username });
     expect(sameName).toMatchObject({
@@ -615,7 +620,7 @@ describe("AC6-05 an adult with a taken email or User ID still behaves as NUT-17 
       error: { fieldErrors: { username: [errors.usernameTaken] } },
     });
     const sameEmail = await submit({ ...form(), email: first.email });
-    expect(sameEmail).toMatchObject({ ok: false, error: { message: errors.conflict } });
+    expect(sameEmail).toBe("accepted");
     expect(await database.db.profile.count()).toBe(profilesBefore);
     expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
   });

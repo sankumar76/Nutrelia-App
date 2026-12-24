@@ -90,9 +90,13 @@ export function intlServerModule(): {
 export const PASSWORD = "Tr0ub4dor&3 horse";
 export const WRONG = "Wrong-Pass-97-not-real";
 
-/** What an action call returned: a redirect (success) or the `Result`. */
+/**
+ * What an action call returned: a redirect (a log-in), the success `Result` (a sign-up, which signs
+ * nobody in since NUT-117) or the failure `Result`.
+ */
 export type Called =
   | { redirect: string }
+  | { ok: true; data: null }
   | {
       ok: false;
       error: {

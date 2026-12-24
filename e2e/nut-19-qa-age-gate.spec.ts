@@ -11,6 +11,7 @@ import {
   registerThroughForm,
   uniqueCredentials,
   withoutSession,
+  expectCheckEmail,
 } from "./support/auth";
 
 // QA end-to-end cases for NUT-19 (docs/07-qa/NUT-19-test-cases.md): AC1-03, AC1-10, AC2-01,
@@ -165,7 +166,7 @@ test.describe("AC2-06, AC3-07, AC3-08 the browser clock and zone never decide", 
         // Accepted: the 18th birthday itself, in this zone.
         await dateField(page).fill(eighteenToday());
         await submit(page);
-        await expect(page).toHaveURL(DIARY_URL);
+        await expectCheckEmail(page);
       } finally {
         await context.close();
       }
@@ -202,7 +203,7 @@ test.describe("AC4-02, AC4-03, AC4-04 invalid dates", () => {
       await expect(page).toHaveURL(/\/register$/u);
       await dateField(page).fill(eighteenToday());
       await submit(page);
-      await expect(page).toHaveURL(DIARY_URL);
+      await expectCheckEmail(page);
     });
   }
 
@@ -420,7 +421,7 @@ test.describe("QLT-03 the date typed with the keyboard, not set with fill()", ()
     recordRoute(await typeDate(page, dob));
     await expect(dateField(page)).toHaveValue(dob);
     await submit(page);
-    await expect(page).toHaveURL(DIARY_URL);
+    await expectCheckEmail(page);
   });
 
   test("a typed date of a minor is blocked the same way as a filled one", async ({ page }) => {

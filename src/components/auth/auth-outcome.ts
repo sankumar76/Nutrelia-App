@@ -20,7 +20,7 @@ export interface FieldMessage<Field extends string> {
 }
 
 export type Outcome<Field extends string> =
-  /** The action succeeded and Next is navigating to the Diary: keep the form busy, show nothing. */
+  /** The action succeeded and the page is moving on: keep the form busy, show nothing. */
   | { readonly kind: "navigating" }
   /** `messages` are in tab order; `focus` is the first invalid field (AC-2, UX 4.4). */
   | {
@@ -47,8 +47,8 @@ export async function settle(call: Promise<Result<unknown>>): Promise<Settled> {
 }
 
 /**
- * True when the action "failed" only because it redirected. On success the action calls
- * `redirect("/diary")`; in Next 16 the client then rejects the action's promise with a navigation
+ * True when the action "failed" only because it redirected. On success the log-in action calls
+ * `redirect(...)`; in Next 16 the client then rejects the action's promise with a navigation
  * error while the router navigates. `unstable_rethrow` throws if and only if it is one.
  */
 export function isNavigationError(error: unknown): boolean {

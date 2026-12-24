@@ -111,24 +111,33 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Runs the action; a successful registration ends in a redirect, which the mock turns into a throw. */
+/**
+ * Runs the action. A successful sign-up is the uniform `ok` Result: since NUT-117 (AS-SM-02) it
+ * redirects nowhere and creates no session.
+ */
 async function register(input: unknown) {
-  try {
-    const result = await registerAction(input);
-    return { redirected: undefined, result };
-  } catch (error) {
-    const digest = Reflect.get(Object(error), "digest");
-    if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT;")) {
-      return { redirected: digest.slice("NEXT_REDIRECT;".length), result: undefined };
-    }
-    throw error;
-  }
+  const result = await registerAction(input);
+  return { accepted: result.ok, result };
 }
 
-/** The signed session cookie of a fresh account, as a `Cookie` header value. */
+/** Signs in through the library and returns the signed session cookie and the raw Set-Cookie lines. */
+async function signIn(
+  auth: Auth,
+  user: { email: string; password: string },
+  headers?: Headers,
+): Promise<string[]> {
+  const response = await auth.api.signInEmail({
+    body: { email: user.email, password: user.password },
+    ...(headers === undefined ? {} : { headers }),
+    returnHeaders: true,
+  });
+  return response.headers.getSetCookie();
+}
+
+/** A new account through the library, signed in: the session cookie as a `Cookie` header value. */
 async function signedUp(over: Partial<ReturnType<typeof made>> = {}) {
   const user = { ...made(), ...over };
-  const { headers } = await asAdultRegistration(() =>
+  await asAdultRegistration(() =>
     getAuth().api.signUpEmail({
       body: {
         name: user.username,
@@ -136,11 +145,9 @@ async function signedUp(over: Partial<ReturnType<typeof made>> = {}) {
         email: user.email,
         password: user.password,
       },
-      returnHeaders: true,
     }),
   );
-  const cookie = headers
-    .getSetCookie()
+  const cookie = (await signIn(getAuth(), user))
     .map((line) => line.split(";")[0] ?? "")
     .find((pair) => pair.startsWith("better-auth.session_token="));
   if (cookie === undefined) throw new Error("no session cookie was set");
@@ -148,10 +155,12 @@ async function signedUp(over: Partial<ReturnType<typeof made>> = {}) {
 }
 
 describe("AC-1 the account, the hash, the session and the cookie", () => {
-  it("AC1-02/AC1-04 registers through the action: redirect to /diary, the exact row, one account, one session, one cookie", async () => {
+  it("AC1-02/AC1-04 registers through the action: the uniform answer, the exact row, one account, no session, no cookie", async () => {
     const user = { ...made("Qa"), email: `  ${made("Qa").email.toUpperCase()}`.trim() };
     const outcome = await register(user);
-    expect(outcome.redirected).toBe("/diary");
+    expect(outcome.result).toEqual({ ok: true, data: null });
+    expect(redirectCalls).toEqual([]);
+    expect(cookieJar).toEqual([]);
 
     const row = await userByEmail(database.db, user.email.toLowerCase());
     expect(row).toMatchObject({
@@ -173,11 +182,10 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
     const [own] = await database.db.$queryRaw<{ s: number; a: number }[]>(Prisma.sql`
       SELECT (SELECT count(*)::int FROM auth_session WHERE user_id = ${row?.id}) AS s,
              (SELECT count(*)::int FROM auth_account WHERE user_id = ${row?.id} AND provider_id = 'credential') AS a`);
-    expect(own).toEqual({ s: 1, a: 1 });
+    expect(own).toEqual({ s: 0, a: 1 });
 
-    // The cookie on the wire is asserted in the browser specs (nextCookies() imports Next's own
-    // "next/headers.js", which a unit mock cannot reach); its attributes are asserted below on the
-    // library's Set-Cookie line.
+    // Sign-up sets no cookie at all (NUT-117 AC-1); the attributes of the log-in cookie are asserted
+    // below on the library's Set-Cookie line.
   });
 
   it("AC1-03 the password is an Argon2id hash with the ADR-002 parameters, salted, and stored nowhere else", async () => {
@@ -215,6 +223,7 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
 
   it("SEC-11 no IP address and no user agent are stored, even when the request carries both", async () => {
     const user = made();
+    const headers = new Headers({ "x-forwarded-for": "203.0.113.9", "user-agent": "QA-Agent/1.0" });
     await asAdultRegistration(() =>
       getAuth().api.signUpEmail({
         body: {
@@ -223,9 +232,10 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
           email: user.email,
           password: user.password,
         },
-        headers: new Headers({ "x-forwarded-for": "203.0.113.9", "user-agent": "QA-Agent/1.0" }),
+        headers,
       }),
     );
+    await signIn(getAuth(), user, headers);
     const [row] = await database.db.$queryRaw<
       { ip_address: string | null; user_agent: string | null }[]
     >(Prisma.sql`
@@ -295,8 +305,8 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
     const results = await Promise.all(
       Array.from({ length: 5 }, () => register({ ...made(), username })),
     );
-    expect(results.filter((entry) => entry.redirected !== undefined)).toHaveLength(1);
-    const refusals = results.filter((entry) => entry.result !== undefined);
+    expect(results.filter((entry) => entry.accepted)).toHaveLength(1);
+    const refusals = results.filter((entry) => !entry.accepted);
     expect(refusals).toHaveLength(4);
     for (const { result } of refusals) {
       expect(result.error?.code, JSON.stringify(result)).not.toBe("INTERNAL");
@@ -309,15 +319,18 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
     await expectNoHalfUsers();
   });
 
-  it("AC1-09 five parallel sign-ups with one email: exactly one account and the others get the generic conflict", async () => {
+  it("AC1-09 five parallel sign-ups with one email: exactly one account and every answer is the same", async () => {
     const email = made().email;
     const results = await Promise.all(
       Array.from({ length: 5 }, () => register({ ...made(), email })),
     );
-    expect(results.filter((entry) => entry.redirected !== undefined)).toHaveLength(1);
-    for (const { result } of results.filter((entry) => entry.result !== undefined)) {
-      expect(result.error?.code, JSON.stringify(result)).toBe("CONFLICT");
+    for (const { result } of results) {
+      expect(result, JSON.stringify(result)).toEqual({ ok: true, data: null });
     }
+    const [row] = await database.db.$queryRaw<{ n: number }[]>(
+      Prisma.sql`SELECT count(*)::int AS n FROM app_user WHERE email = ${email}`,
+    );
+    expect(row?.n).toBe(1);
     await expectNoHalfUsers();
   });
 
@@ -326,7 +339,7 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
       register({ ...made(), username: "SanKumar_p" }),
       register({ ...made(), username: "sankumar_p" }),
     ]);
-    expect(results.filter((entry) => entry.redirected !== undefined)).toHaveLength(1);
+    expect(results.filter((entry) => entry.accepted)).toHaveLength(1);
     const [row] = await database.db.$queryRaw<{ n: number }[]>(
       Prisma.sql`SELECT count(*)::int AS n FROM app_user WHERE username = 'sankumar_p'`,
     );
@@ -344,7 +357,7 @@ async function sessionsOf(email: string): Promise<number> {
 async function expectNoHalfUsers(): Promise<void> {
   const [row] = await database.db.$queryRaw<{ orphans: number; bare: number }[]>(Prisma.sql`
     SELECT (SELECT count(*)::int FROM app_user u WHERE NOT EXISTS (SELECT 1 FROM auth_account a WHERE a.user_id = u.id)) AS orphans,
-           (SELECT count(*)::int FROM app_user u WHERE NOT EXISTS (SELECT 1 FROM auth_session s WHERE s.user_id = u.id)) AS bare`);
+           (SELECT count(*)::int FROM app_user u WHERE NOT EXISTS (SELECT 1 FROM profile p WHERE p.user_id = u.id)) AS bare`);
   expect(row).toEqual({ orphans: 0, bare: 0 });
 }
 
@@ -370,8 +383,7 @@ describe("AC-2, AC-3, AC-7 refusals create nothing", () => {
     const before = await fingerprint(database.db);
     for (const [name, input] of refusedInputs()) {
       const outcome = await register(input);
-      expect(outcome.redirected, name).toBeUndefined();
-      expect(outcome.result?.ok, name).toBe(false);
+      expect(outcome.accepted, name).toBe(false);
       expect(await fingerprint(database.db), name).toBe(before);
     }
   });
@@ -390,8 +402,8 @@ describe("AC-2, AC-3, AC-7 refusals create nothing", () => {
     ];
     for (const [input, field, message] of expectations) {
       const { result } = await register(input);
-      expect(result?.error?.code).toBe("VALIDATION");
-      expect(result?.error?.fieldErrors?.[field]).toEqual([message]);
+      expect(result.error?.code).toBe("VALIDATION");
+      expect(result.error?.fieldErrors?.[field]).toEqual([message]);
       const text = JSON.stringify(result);
       expect(text).not.toMatch(/Too small|Invalid input|expected string/i);
       expect(text).not.toContain((input as { password: string }).password);
@@ -400,12 +412,12 @@ describe("AC-2, AC-3, AC-7 refusals create nothing", () => {
 
   it("AC3-03 a rule failure wins over the list message (pass1 shows the rule message)", async () => {
     const { result } = await register({ ...made(), password: "pass1" });
-    expect(result?.error?.fieldErrors?.["password"]).toEqual([MESSAGES.passwordRules]);
+    expect(result.error?.fieldErrors?.["password"]).toEqual([MESSAGES.passwordRules]);
   });
 
   it("AC3-03 an entry with a leading space is not the entry and is accepted (passwords are never trimmed)", async () => {
     const outcome = await register({ ...made(), password: " password1 " });
-    expect(outcome.redirected).toBe("/diary");
+    expect(outcome.accepted).toBe(true);
   });
 
   it("AC3-04 / AC3-05 Better Auth is called once for a valid sign-up and never for a refusal; no network call is made", async () => {
@@ -433,7 +445,7 @@ describe("AC-2, AC-3, AC-7 refusals create nothing", () => {
       consent_at: new Date().toISOString(),
       image: "https://evil.example/x.png",
     });
-    expect(outcome.redirected).toBe("/diary");
+    expect(outcome.accepted).toBe(true);
     const row = await userByEmail(database.db, user.email);
     expect(row).toMatchObject({
       role: "USER",
@@ -506,8 +518,8 @@ describe("AC-5 a taken User ID", () => {
       first.username.toUpperCase(),
     ]) {
       const { result } = await register({ ...made(), username: variant });
-      expect(result?.error?.code).toBe("VALIDATION");
-      expect(result?.error?.fieldErrors).toEqual({ username: [MESSAGES.usernameTaken] });
+      expect(result.error?.code).toBe("VALIDATION");
+      expect(result.error?.fieldErrors).toEqual({ username: [MESSAGES.usernameTaken] });
     }
     expect(await userByEmail(database.db, first.email)).toEqual(before);
     const [hashAfter] = await database.db.$queryRaw<{ password: string }[]>(
@@ -525,44 +537,46 @@ describe("AC-5 a taken User ID", () => {
       await register({ ...made(), email: existing.email }),
       await register({ ...existing }),
     ];
-    expect(none.redirected).toBe("/diary");
-    expect(idOnly.result?.error?.fieldErrors).toEqual({ username: [MESSAGES.usernameTaken] });
-    expect(emailOnly.result?.error).toEqual({ code: "CONFLICT", message: MESSAGES.conflict });
+    expect(none.result).toEqual({ ok: true, data: null });
+    expect(idOnly.result.error?.fieldErrors).toEqual({ username: [MESSAGES.usernameTaken] });
+    // An existing email answers exactly like a new one (NUT-117 AC-1).
+    expect(emailOnly.result).toEqual(none.result);
     // Both taken: the User ID answer wins and says nothing about the email (observation, AC silent).
-    expect(both.result?.error?.fieldErrors).toEqual({ username: [MESSAGES.usernameTaken] });
+    expect(both.result.error?.fieldErrors).toEqual({ username: [MESSAGES.usernameTaken] });
   });
 });
 
 describe("AC-6 an email that already has an account", () => {
-  it("AC6-01/02 the answer is one CONFLICT result with the generic text, no field error, equal to the other generic refusal, and nothing changes", async () => {
+  it("AC6-01/02 the answer is the same as for a new email (AS-SM-02) and nothing changes", async () => {
     const existing = made();
-    await register(existing);
+    const { result: fresh } = await register(existing);
     const before = await fingerprint(database.db);
     cookieJar.length = 0;
     const { result: duplicate } = await register({ ...made(), email: existing.email });
-    expect(duplicate).toEqual({
-      ok: false,
-      error: { code: "CONFLICT", message: MESSAGES.conflict },
-    });
-    expect(duplicate?.error).not.toHaveProperty("fieldErrors");
+    expect(duplicate).toEqual(fresh);
+    expect(cookieJar).toEqual([]);
+    expect(await fingerprint(database.db)).toBe(before);
 
-    // "Any other failed sign-up": a rejection from the library that belongs to no field.
+    // A rejection from the library that belongs to no field stays the generic CONFLICT.
     const { APIError } = await import("better-auth/api");
     vi.spyOn(getAuth().api, "signUpEmail").mockRejectedValueOnce(
       new APIError("BAD_REQUEST", { message: "x", code: "INVALID_EMAIL" }),
     );
     const { result: other } = await register(made());
-    expect(other).toEqual(duplicate);
+    expect(other).toEqual({ ok: false, error: { code: "CONFLICT", message: MESSAGES.conflict } });
     expect(await fingerprint(database.db)).toBe(before);
   });
 
   it("AC6-03 capital letters in the email match the account; a plus tag is another mailbox", async () => {
     const existing = made();
     await register(existing);
+    const before = await counts(database.db);
     const upper = await register({ ...made(), email: existing.email.toUpperCase() });
-    expect(upper.result?.error?.code).toBe("CONFLICT");
+    expect(upper.accepted).toBe(true);
+    expect(await counts(database.db)).toEqual(before);
     const tagged = await register({ ...made(), email: existing.email.replace("@", "+tag@") });
-    expect(tagged.redirected).toBe("/diary");
+    expect(tagged.accepted).toBe(true);
+    expect((await counts(database.db)).accounts).toBe(before.accounts + 1);
   });
 
   it("AC6-04 no takeover: the old password still signs in, the new one does not, and the owner gets no new session", async () => {
@@ -599,7 +613,7 @@ describe("AC-6 an email that already has an account", () => {
       existingEmail: await time(() => ({ ...made(), email: existing.email })),
       takenId: await time(() => ({ ...made(), username: existing.username })),
     };
-    // Recorded in the test report; no assertion on the ratio (the success redirect already reveals existence, AS-SM-02).
+    // Recorded in the test report; no assertion on the ratio (the answers are identical, AS-SM-02).
     process.stdout.write(`AC6-06 medians ms ${JSON.stringify(medians)}\n`);
     expect(medians.newEmail).toBeGreaterThan(0);
   });
@@ -772,7 +786,7 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "qa-preview.example.test");
     const { getAuth: httpsAuth } = await import("../../../src/server/auth/auth");
     const user = made();
-    const { headers } = await asAdultRegistration(() =>
+    await asAdultRegistration(() =>
       httpsAuth().api.signUpEmail({
         body: {
           name: user.username,
@@ -780,10 +794,10 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
           email: user.email,
           password: user.password,
         },
-        returnHeaders: true,
       }),
     );
-    const line = headers.getSetCookie().find((entry) => /session_token/.test(entry)) ?? "";
+    const cookieLines = await signIn(httpsAuth(), user);
+    const line = cookieLines.find((entry) => /session_token/.test(entry)) ?? "";
     expect(line).toMatch(/^__Secure-better-auth\.session_token=/);
     expect(line).toMatch(/;\s*Secure/i);
     expect(line).toMatch(/;\s*HttpOnly/i);
@@ -807,7 +821,7 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
     // to the same module instance.
     vi.resetModules();
     const { getAuth: currentAuth } = await import("../../../src/server/auth/auth");
-    const { headers } = await asAdultRegistration(() =>
+    await asAdultRegistration(() =>
       currentAuth().api.signUpEmail({
         body: {
           name: user.username,
@@ -815,10 +829,9 @@ describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with 
           email: user.email,
           password: user.password,
         },
-        returnHeaders: true,
       }),
     );
-    const cookies = headers.getSetCookie();
+    const cookies = await signIn(currentAuth(), user);
     expect(cookies).toHaveLength(1);
     expect(cookies[0]).toMatch(/^better-auth\.session_token=/);
     expect(cookies[0]).not.toMatch(/Secure/i);

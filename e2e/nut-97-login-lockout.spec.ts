@@ -12,6 +12,7 @@ import {
   openRegister,
   uniqueCredentials,
   type Credentials,
+  expectCheckEmail,
 } from "./support/auth";
 import { readAuthAttempts } from "./support/db";
 import { registerElsewhere } from "./support/nut-18";
@@ -259,9 +260,8 @@ test.describe("a refused sign-up", () => {
     };
     for (let count = 1; count <= 5; count += 1) {
       const { page, context } = await attempt(`${shared.username}_${String(count)}`);
-      // The first creates the account and goes to the Diary; the rest are the generic conflict.
-      if (count === 1) await expect(page).toHaveURL(/\/diary\//u);
-      else await expect(formAlert(page)).toHaveText(register.errors.conflict);
+      // The first creates the account; every one is answered the same way (NUT-117 AC-1).
+      await expectCheckEmail(page);
       await context.close();
     }
     const { page, context } = await attempt(`${shared.username}_6`);

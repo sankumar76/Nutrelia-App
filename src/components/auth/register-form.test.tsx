@@ -50,7 +50,7 @@ const labels: RegisterFormLabels = {
   internal: t.errors.internal,
 };
 
-const html = renderToStaticMarkup(<RegisterForm labels={labels} />);
+const html = renderToStaticMarkup(<RegisterForm labels={labels} onRegistered={vi.fn()} />);
 
 describe("RegisterForm, first render", () => {
   it("does not post credentials in the address if submitted before the page is interactive", () => {

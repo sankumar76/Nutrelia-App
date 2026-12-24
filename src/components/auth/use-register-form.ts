@@ -38,9 +38,14 @@ function useRegisterResolver(errors: RegisterFormLabels["errors"]) {
 /**
  * State and behaviour of the register form (SCR-02): react-hook-form with the same Zod schema the
  * action uses, validation on blur and on submit, the refusals of the server, and the focus rules.
- * The action redirects to the Diary on success, so `leaving` keeps the button busy until it arrives.
+ * On success the address goes to `onRegistered`, which shows Check your email in place (NUT-117); the
+ * button stays busy until then, so the form is not sent twice.
  */
-export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) {
+export function useRegisterForm(
+  labels: RegisterFormLabels,
+  refs: AuthFormRefs,
+  onRegistered: (email: string) => void,
+) {
   const form = useForm<RegisterInput>({
     resolver: useRegisterResolver(labels.errors),
     defaultValues: { username: "", email: "", dateOfBirth: "", password: "" },
@@ -57,12 +62,13 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
 
   const onValid = async (values: RegisterInput): Promise<void> => {
     setSummary(null);
-    const outcome = outcomeOf(
-      await settle(registerAction(values)),
-      REGISTER_FIELDS,
-      undefined,
-      labels.underAge,
-    );
+    const settled = await settle(registerAction(values));
+    if ("result" in settled && settled.result.ok) {
+      setLeaving(true);
+      onRegistered(values.email);
+      return;
+    }
+    const outcome = outcomeOf(settled, REGISTER_FIELDS, undefined, labels.underAge);
     if (outcome.kind !== "navigating") setRefusals((count) => count + 1);
     if (outcome.kind === "underage") {
       // Marks the date field invalid for assistive technology; the sentence itself is only in the summary.

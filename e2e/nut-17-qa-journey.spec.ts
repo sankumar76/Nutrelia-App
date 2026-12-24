@@ -14,6 +14,7 @@ import {
   openRegister,
   registerThroughForm,
   uniqueCredentials,
+  expectCheckEmail,
 } from "./support/auth";
 
 // NUT-17 QA, the register page in a real browser on the production build (three engines on the
@@ -29,7 +30,6 @@ const email = (page: Page) => page.getByLabel("Email");
 const password = (page: Page) => page.getByLabel("Password", { exact: true });
 const submitButton = (page: Page) => page.getByRole("button", { name: t.submit });
 const meter = (page: Page) => page.getByRole("meter", { name: t.strength.label });
-const DIARY_URL = /\/diary\/\d{4}-\d{2}-\d{2}$/;
 
 /** Counts server-action POSTs that leave the browser. */
 function countActions(page: Page): () => number {
@@ -57,9 +57,8 @@ test.describe("AC1-10 one click is one account", () => {
     await password(page)
       .press("Enter")
       .catch(() => undefined);
-    await expect(page).toHaveURL(DIARY_URL, { timeout: 30_000 });
+    await expectCheckEmail(page);
     expect(actions()).toBe(1);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/\d{4}$/);
   });
 });
 
@@ -578,7 +577,7 @@ test.describe("SEC-09 SEC-04 hostile input and a planted cookie", () => {
     expect(cookies[0]?.value).not.toContain("attacker-chosen-token");
   });
 
-  test("server-side field error then success: the second try in the same page lands on the Diary", async ({
+  test("server-side field error then success: the second try in the same page is accepted", async ({
     page,
   }) => {
     await openRegister(page);
@@ -588,7 +587,7 @@ test.describe("SEC-09 SEC-04 hostile input and a planted cookie", () => {
     await expect(page.getByText(MESSAGES.passwordCommon).last()).toBeVisible();
     await password(page).fill(good.password);
     await submitButton(page).click();
-    await expect(page).toHaveURL(DIARY_URL);
+    await expectCheckEmail(page);
     await waitForAppReady(page);
   });
 });
@@ -607,7 +606,7 @@ test.describe("G-01 no CSP violation, console error or warning on /register in a
     await expect(page.getByText(MESSAGES.passwordCommon).last()).toBeVisible();
     await password(page).fill(STRONG_PASSWORD);
     await password(page).press("Enter");
-    await expect(page).toHaveURL(DIARY_URL);
+    await expectCheckEmail(page);
     await waitForAppReady(page);
     await waitForRequestQuiet(page);
     expect(await watch.violations()).toEqual([]);

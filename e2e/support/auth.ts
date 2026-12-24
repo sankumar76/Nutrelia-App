@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
 import { devPagesHeaders } from "./dev-pages-key";
+import { clearLoginAttemptsOf, markEmailVerified } from "./db";
 
 // Shared by the signed-in specs. The session of every spec except the guest ones comes from
 // `global-setup.ts`, which registers one user through the real form and saves its cookies here.
@@ -138,12 +139,31 @@ export async function fillRegisterForm(page: Page, credentials: Credentials): Pr
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
 }
 
-/** Registers through the real page and waits for the Diary. */
-export async function registerThroughForm(page: Page, credentials: Credentials): Promise<void> {
+/** Waits for SCR-03, which replaces the form at /register after every accepted sign-up (NUT-117). */
+export async function expectCheckEmail(page: Page): Promise<void> {
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Check your email", exact: true }),
+  ).toBeVisible({ timeout: 20_000 });
+}
+
+/** Registers through the real page and waits for Check your email. Sign-up signs nobody in. */
+export async function signUpThroughForm(page: Page, credentials: Credentials): Promise<void> {
   await openRegister(page);
   await fillRegisterForm(page, credentials);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+  await expectCheckEmail(page);
+}
+
+/**
+ * A verified, signed-in person on the Diary: signs up through the real page, confirms the address
+ * in the database (the mail link has its own specs) and logs in through the real page.
+ */
+export async function registerThroughForm(page: Page, credentials: Credentials): Promise<void> {
+  await signUpThroughForm(page, credentials);
+  await markEmailVerified(credentials.email);
+  await loginThroughForm(page, credentials.username, credentials.password);
+  // Specs that count the account's log-in attempts start from none, not from this set-up log-in.
+  await clearLoginAttemptsOf(credentials.username);
 }
 
 /** Opens /login (optionally with a `next` value, typed as given) and waits until the form is interactive. */

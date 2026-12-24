@@ -116,6 +116,68 @@
         "rateLimited": "Too many tries. For your safety, log in is paused for 15 minutes.",
         "internal": "Something went wrong on our side. Please try again in a moment."
       }
+    },
+    "verification": {
+      "checkEmail": {
+        "documentTitle": "Check your email",
+        "title": "Check your email",
+        "sent": "If this email address can be used, we have sent a link to {email}. The link works for 24 hours.",
+        "next": "Open the link to finish. Cannot find it? Look in your spam folder, or ask for a new link below."
+      },
+      "resend": {
+        "button": "Send the link again",
+        "sending": "Sending...",
+        "cooldownMany": "You can ask again in {seconds} seconds.",
+        "cooldownOne": "You can ask again in 1 second.",
+        "sent": "We have sent a new link if this email address can be used.",
+        "sentToOwn": "A new link is on its way to {email}.",
+        "ready": "You can send the link again."
+      },
+      "mailbox": {
+        "before": "Test version: no real email is sent. Your link is in the ",
+        "link": "test mailbox",
+        "after": "."
+      },
+      "sendNew": {
+        "documentTitle": "Send a new link",
+        "title": "Send a new link",
+        "intro": "Enter the email address you signed up with. If it can be used, we will send a new link.",
+        "email": "Email",
+        "submit": "Send me a new link",
+        "submitting": "Sending...",
+        "loginPrompt": "Already confirmed?",
+        "loginLink": "Log in"
+      },
+      "confirmed": {
+        "documentTitle": "Email confirmed",
+        "title": "Your email is confirmed",
+        "body": "Thank you. You can now save food in your diary.",
+        "toDiary": "Go to my diary",
+        "toLogin": "Log in"
+      },
+      "expired": {
+        "documentTitle": "This link has expired",
+        "title": "This link has expired",
+        "body": "This link may be more than 24 hours old, or it may not be valid any more. We can send you a new one.",
+        "action": "Send me a new link"
+      },
+      "checking": {
+        "title": "Checking your link..."
+      },
+      "failed": {
+        "title": "Something went wrong",
+        "retry": "Try again"
+      },
+      "banner": {
+        "title": "Confirm your email to save food",
+        "body": "We sent a link to {email}. Open it to confirm your address, then you can add food to your diary."
+      },
+      "errors": {
+        "badLink": "This link may be more than 24 hours old, or it may not be valid any more.",
+        "rateLimited": "Too many requests for a new link for now. We have not sent another one. Please wait a while and try again.",
+        "internal": "Something went wrong on our side. Please try again in a moment.",
+        "emailUnverified": "Confirm your email address first, then you can add food to your diary."
+      }
     }
   },
   "NotFound": {
@@ -129,7 +191,11 @@
     "rateLimited": "Too many emails were sent. Please try again shortly.",
     "invalidMessage": "The email could not be sent because its address, subject or text is not valid.",
     "fieldInvalid": "This value is not valid.",
-    "recipientNotAllowed": "This is a test version of Nutrelia, so email can only be sent to test addresses."
+    "recipientNotAllowed": "This is a test version of Nutrelia, so email can only be sent to test addresses.",
+    "verification": {
+      "subject": "Confirm your email for Nutrelia",
+      "body": "Hello,\n\nOpen this link to confirm your email address for Nutrelia. The link works for 24 hours.\n\n{link}\n\nIf you did not ask for an account, you can ignore this message."
+    }
   },
   "Outbox": {
     "title": "Test mailbox",

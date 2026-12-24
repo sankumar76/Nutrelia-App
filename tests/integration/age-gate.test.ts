@@ -108,7 +108,7 @@ afterEach(() => {
 });
 
 describe("AC-1: an adult gets the account and the profile together", () => {
-  it("creates one user, one profile with the typed date, one account and one session", async () => {
+  it("creates one user, one profile with the typed date and one account", async () => {
     const data = input({ dateOfBirth: EIGHTEEN_TODAY });
     await expect(service.registerUser(data, TODAY)).resolves.toEqual({ ok: true });
     expect(await dateOfBirthOf(data.email)).toBe(EIGHTEEN_TODAY);
@@ -392,7 +392,7 @@ describe("AC-9: the profile table", () => {
     ).rejects.toBeDefined();
   });
 
-  it("deleting the user removes the profile, the account and the session", async () => {
+  it("deleting the user removes the profile and the account", async () => {
     const data = input();
     await service.registerUser(data, TODAY);
     const before = await counts();
@@ -402,7 +402,8 @@ describe("AC-9: the profile table", () => {
       users: before.users - 1,
       profiles: before.profiles - 1,
       accounts: before.accounts - 1,
-      sessions: before.sessions - 1,
+      // Sign-up creates no session (NUT-117).
+      sessions: before.sessions,
     });
   });
 });

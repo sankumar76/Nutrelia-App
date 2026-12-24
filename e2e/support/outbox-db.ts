@@ -2,15 +2,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { LOCAL_DATABASE_URL } from "./local-database";
 
-// Test helper for the `email_outbox` table: specs put rows in directly (no app code sends mail in
-// Sprint 1) and clear them again. Synthetic data only: addresses on `example.test`.
-
-export interface OutboxSeedRow {
-  readonly to: string;
-  readonly subject: string;
-  readonly text: string;
-  readonly createdAt?: Date;
-}
+// Test helper for the `email_outbox` table of the shared server. Specs never clear it: sign-up mails
+// its link there (NUT-117). A spec that needs a known table owns a scratch database (qa-nut13.ts).
 
 /** Runs `work` with a short-lived client on the database the app under test uses. */
 export async function withOutboxDb<T>(work: (db: PrismaClient) => Promise<T>): Promise<T> {
@@ -21,23 +14,6 @@ export async function withOutboxDb<T>(work: (db: PrismaClient) => Promise<T>): P
   } finally {
     await db.$disconnect();
   }
-}
-
-export async function clearOutbox(): Promise<void> {
-  await withOutboxDb((db) => db.emailOutbox.deleteMany());
-}
-
-export async function seedOutbox(rows: readonly OutboxSeedRow[]): Promise<void> {
-  await withOutboxDb((db) =>
-    db.emailOutbox.createMany({
-      data: rows.map((row) => ({
-        toAddress: row.to,
-        subject: row.subject,
-        bodyText: row.text,
-        ...(row.createdAt === undefined ? {} : { createdAt: row.createdAt }),
-      })),
-    }),
-  );
 }
 
 // NUT-98 AC-3 (C42): the mailbox lists only rows from the last 7 days, on every environment. A fixture

@@ -4,6 +4,7 @@ import {
   LOGIN_LIMITS,
   RETRY_AFTER_SECONDS,
   SIGNUP_LIMITS,
+  VERIFY_RESEND_LIMITS,
   type ActionLimits,
 } from "./rate-limits";
 
@@ -13,7 +14,7 @@ function limitOf(action: ActionLimits, keyType: string) {
 
 describe("rate limits (NUT-97 AC-9 to AC-12, AC-18 d)", () => {
   it("fixes retryAfter per action as a positive whole number", () => {
-    expect(RETRY_AFTER_SECONDS).toEqual({ LOGIN: 900, SIGNUP: 3600 });
+    expect(RETRY_AFTER_SECONDS).toEqual({ LOGIN: 900, SIGNUP: 3600, VERIFY_RESEND: 60 });
     expect(LOGIN_LIMITS.retryAfter).toBe(900);
     expect(SIGNUP_LIMITS.retryAfter).toBe(3600);
     for (const value of Object.values(RETRY_AFTER_SECONDS)) {
@@ -50,6 +51,14 @@ describe("rate limits (NUT-97 AC-9 to AC-12, AC-18 d)", () => {
       ["EMAIL", 5, 3600],
       ["USERNAME", 5, 3600],
       ["GLOBAL", 30, 86_400],
+    ]);
+  });
+
+  it("allows one verification link per address a minute, counting every attempt (NUT-117 AC-6)", () => {
+    expect(VERIFY_RESEND_LIMITS.retryAfter).toBe(60);
+    expect(VERIFY_RESEND_LIMITS.keys).toEqual([
+      { keyType: "IP", limit: 5, windowSeconds: 60, counts: "all" },
+      { keyType: "EMAIL", limit: 1, windowSeconds: 60, counts: "all" },
     ]);
   });
 

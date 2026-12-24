@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 
 // AC-1, AC-3 to AC-7 at the action: validation, the mapping of every service outcome to one Result,
-// and the redirect on success. The service is stubbed here; the real one runs in
+// and the answer on success (a sign-up returns `ok` and never redirects, NUT-117 AC-1). The service is stubbed here; the real one runs in
 // tests/integration/auth-register.test.ts.
 
 const { redirect, registerUser, loginUser, logoutUser, readClientIp } = vi.hoisted(() => ({
@@ -96,18 +96,21 @@ describe("registerAction: the preview address refusal (NUT-98 AC-4)", () => {
 });
 
 describe("registerAction", () => {
-  it("redirects to the Diary after a successful sign-up (AC-1)", async () => {
+  it("answers a successful sign-up with one constant Result and no redirect (NUT-117 AC-1)", async () => {
     registerUser.mockResolvedValue({ ok: true });
-    await expect(registerAction(VALID)).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    await expect(registerAction(VALID)).resolves.toEqual({ ok: true, data: null });
+    expect(redirect).not.toHaveBeenCalled();
     expect(registerUser).toHaveBeenCalledExactlyOnceWith(VALID, TODAY, CLIENT);
   });
 
   it("hands the service only the four known fields and the server's date, whatever else was sent (AC-7)", async () => {
     registerUser.mockResolvedValue({ ok: true });
-    await expect(
-      registerAction({ ...VALID, role: "ADMIN", emailVerified: true, status: "DEACTIVATED" }),
-    ).rejects.toThrow("NEXT_REDIRECT");
+    await registerAction({
+      ...VALID,
+      role: "ADMIN",
+      emailVerified: true,
+      status: "DEACTIVATED",
+    });
     expect(registerUser).toHaveBeenCalledExactlyOnceWith(VALID, TODAY, CLIENT);
   });
 
@@ -258,9 +261,10 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
 
   it("lets 18 years exactly through (AC-3a)", async () => {
     registerUser.mockResolvedValue({ ok: true });
-    await expect(registerAction({ ...VALID, dateOfBirth: "2008-12-18" })).rejects.toThrow(
-      "NEXT_REDIRECT",
-    );
+    await expect(registerAction({ ...VALID, dateOfBirth: "2008-12-18" })).resolves.toEqual({
+      ok: true,
+      data: null,
+    });
     expect(registerUser).toHaveBeenCalledTimes(1);
   });
 
@@ -349,9 +353,10 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
     // 18:31 UTC on 17 Dec is already 18 Dec in India: born on 18 Dec 2008 turns 18 today.
     vi.setSystemTime(new Date("2026-12-17T18:31:00.000Z"));
     registerUser.mockResolvedValue({ ok: true });
-    await expect(registerAction({ ...VALID, dateOfBirth: "2008-12-18" })).rejects.toThrow(
-      "NEXT_REDIRECT",
-    );
+    await expect(registerAction({ ...VALID, dateOfBirth: "2008-12-18" })).resolves.toEqual({
+      ok: true,
+      data: null,
+    });
     expect(registerUser).toHaveBeenCalledExactlyOnceWith(
       { ...VALID, dateOfBirth: "2008-12-18" },
       "2026-12-18",

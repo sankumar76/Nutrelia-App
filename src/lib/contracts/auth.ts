@@ -28,7 +28,8 @@ const username = z
   .max(USERNAME_MAX_LENGTH, { error: "usernameInvalid" })
   .regex(USERNAME_PATTERN, { error: "usernameInvalid" });
 
-const email = z
+/** The address rule of sign-up; verification (AUTH-03) asks for an address by the same rule. */
+export const emailSchema = z
   .email({ error: "emailInvalid" })
   .max(EMAIL_MAX_LENGTH, { error: "emailInvalid" })
   .refine((value) => (value.split("@")[0] ?? "").length <= EMAIL_LOCAL_MAX_LENGTH, {
@@ -55,7 +56,12 @@ const password = z
  * Input of `registerAction`. Unknown keys (`role`, `emailVerified`, ...) are dropped by the object
  * parse, so they can never reach Better Auth (AC-7).
  */
-export const registerSchema = z.object({ username, email, dateOfBirth, password });
+export const registerSchema = z.object({
+  username,
+  email: emailSchema,
+  dateOfBirth,
+  password,
+});
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -66,5 +72,5 @@ export function isValidUsername(value: string): boolean {
 
 /** Whether a value has the shape of an email address, by the same rule as sign-up. */
 export function isValidEmail(value: string): boolean {
-  return email.safeParse(value).success;
+  return emailSchema.safeParse(value).success;
 }

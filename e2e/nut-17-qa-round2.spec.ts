@@ -6,6 +6,8 @@ import {
   formAlert,
   openRegister,
   uniqueCredentials,
+  expectCheckEmail,
+  dateOfBirthYearsAgo,
 } from "./support/auth";
 
 // NUT-17 QA round 2: independent checks of two review findings the developer fixed in 399f9e6.
@@ -32,7 +34,7 @@ const INTERNAL = t.errors.internal;
 const SEEN_KEY = "qa17.alertsSeen";
 
 test.describe("QLT-01 no error alert at any moment of a successful registration", () => {
-  test("a MutationObserver sees no alert element from first paint to the Diary", async ({
+  test("a MutationObserver sees no alert element from first paint to Check your email", async ({
     page,
   }) => {
     // Survives a full navigation: the log lives in sessionStorage, not in the page.
@@ -65,14 +67,14 @@ test.describe("QLT-01 no error alert at any moment of a successful registration"
     await openRegister(page);
     await fillRegisterForm(page, uniqueCredentials("q1"));
     await password(page).press("Enter");
-    await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await expectCheckEmail(page);
     await page.waitForLoadState("load");
     const seen = await page.evaluate((key) => window.sessionStorage.getItem(key), SEEN_KEY);
     expect(seen ?? "", "alert-like nodes seen during the registration").toBe("");
     await expect(formAlert(page)).toHaveCount(0);
   });
 
-  test("a click on Create account (held like a person) gives the same: no alert, then the Diary", async ({
+  test("a click on Create account (held like a person) gives the same: no alert, then Check your email", async ({
     page,
   }) => {
     await openRegister(page);
@@ -92,7 +94,7 @@ test.describe("QLT-01 no error alert at any moment of a successful registration"
       }).observe(document.body, { subtree: true, childList: true });
     });
     await submitButton(page).click({ delay: 120 });
-    await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await expectCheckEmail(page);
     expect(await page.evaluate(() => document.documentElement.dataset["qa17Flash"] ?? "")).toBe("");
   });
 });
@@ -151,33 +153,23 @@ for (const answer of ["500", "abort"] as const) {
       // The server comes back: the same form, untouched, now registers.
       await page.unroute("**/register");
       await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+      await expectCheckEmail(page);
     });
   });
 }
 
-test.describe("QLT-11 pressing Create account again after a conflict", () => {
-  test("does not pull focus back to the conflict message while the request runs", async ({
+test.describe("QLT-11 pressing Create account again after a form-level refusal", () => {
+  test("does not pull focus back to the refusal message while the request runs", async ({
     page,
-    browser,
   }) => {
-    // A real conflict (AC-6): someone else already registered this email.
-    const first = uniqueCredentials("q11");
-    const other = await browser.newContext({ storageState: GUEST_STATE });
-    try {
-      const otherPage = await other.newPage();
-      await openRegister(otherPage);
-      await fillRegisterForm(otherPage, first);
-      await password(otherPage).press("Enter");
-      await expect(otherPage).toHaveURL(/\/diary\//);
-    } finally {
-      await other.close();
-    }
-
+    // The 18+ block: it focuses the summary, exactly as a conflict does.
     await openRegister(page);
-    await fillRegisterForm(page, { ...uniqueCredentials("q11b"), email: first.email });
+    await fillRegisterForm(page, {
+      ...uniqueCredentials("q11"),
+      dateOfBirth: dateOfBirthYearsAgo(10),
+    });
     await password(page).press("Enter");
-    await expect(formAlert(page)).toContainText(t.errors.conflict);
+    await expect(formAlert(page)).toContainText(t.errors.underAge);
     await expect(formAlert(page)).toBeFocused();
 
     // Hold the second request open so the "while it runs" window can be observed.
@@ -196,11 +188,11 @@ test.describe("QLT-11 pressing Create account again after a conflict", () => {
     const onAlert = await page.evaluate(
       () => document.activeElement?.matches('[data-slot="alert"]') ?? false,
     );
-    expect(onAlert, "focus must not go back to the conflict alert while the request runs").toBe(
+    expect(onAlert, "focus must not go back to the refusal alert while the request runs").toBe(
       false,
     );
     release();
-    await expect(formAlert(page)).toContainText(t.errors.conflict);
+    await expect(formAlert(page)).toContainText(t.errors.underAge);
     await expect(formAlert(page)).toBeFocused();
   });
 });

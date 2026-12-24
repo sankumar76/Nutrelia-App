@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { AppError } from "@/lib/errors";
 import { loginPath, PATHNAME_HEADER } from "@/lib/safe-next";
+import messages from "@/messages/en.json";
 import { getAuth } from "./auth";
 
 // Deny by default (architecture section 8): every page under `(app)` and every action or route
@@ -74,13 +75,17 @@ export async function requireActionUser(): Promise<SessionUser> {
 }
 
 /**
- * For every diary write (Sprint 5): the session must belong to a person who verified their email.
- * `UNAUTHENTICATED` without a session, `EMAIL_UNVERIFIED` with one that has not verified.
+ * EAC-1 (AUTH-03): the session must belong to a person who verified their email.
+ * `UNAUTHENTICATED` without a session, `EMAIL_UNVERIFIED` (HTTP 403) with one that has not verified.
+ *
+ * EVERY Server Action or route handler that writes a diary row calls this before it writes (C75: the
+ * first diary-writing story also carries the end-to-end test). `emailVerified` comes from the
+ * database session on each request, so a confirmation takes effect at once.
  */
 export async function requireVerifiedUser(): Promise<SessionUser> {
   const user = await requireActionUser();
   if (!user.emailVerified) {
-    throw new AppError("EMAIL_UNVERIFIED", "The email address is not verified.");
+    throw new AppError("EMAIL_UNVERIFIED", messages.Auth.verification.errors.emailUnverified);
   }
   return user;
 }

@@ -17,10 +17,17 @@ import { useRegisterForm } from "./use-register-form";
  * A few lines over the 40-line guideline (coding standards section 1) by design: the body is
  * declarative markup, one element per field, with no branches. A new field adds one element here.
  */
-export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }) {
+export function RegisterForm({
+  labels,
+  onRegistered,
+}: {
+  readonly labels: RegisterFormLabels;
+  /** Called with the submitted address when the server accepts the sign-up. */
+  readonly onRegistered: (email: string) => void;
+}) {
   const summaryRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const form = useRegisterForm(labels, { summary: summaryRef, submit: submitRef });
+  const form = useRegisterForm(labels, { summary: summaryRef, submit: submitRef }, onRegistered);
   const announceError = !form.summaryVisible;
 
   return (

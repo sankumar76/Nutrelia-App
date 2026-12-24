@@ -63,7 +63,7 @@ const person = (n: number): { username: string; email: string; password: string 
   password: PASSWORD,
 });
 const kind = (called: Called): string => {
-  if ("redirect" in called) return "ok";
+  if ("redirect" in called || called.ok) return "ok";
   switch (called.error.code) {
     case "UNAUTHENTICATED":
       return "bad";
