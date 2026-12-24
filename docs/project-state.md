@@ -303,6 +303,7 @@
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-24 10:24 | orchestrator | MEMORY WARN 2 (coordinator 10:22, 3.98 GB): unlocked npm ci --no-audit --no-fund (started 10:18) ran beside locked qa256-full-webkit. Stop + explain sent to QA and NUT-117 developer. Slow-down: no new agents or heavy runs | NUT-1 |
 | 2026-12-24 07:38 | orchestrator | All 4 reviews in for both PRs. NUT-256 #164: STD AWC 0/0/0/3/4, QLT AWC 0/0/0/4/3, PRF APPROVE 0/0/0/0/1, SEC APPROVE 0/0/0/0/2. NUT-255 #165: STD AWC 0/0/0/2/4, QLT AWC 0/0/0/1/4, PRF AWC 0/0/0/1/1, SEC APPROVE 0/0/0/0/3. Consolidated written (Minors to follow-up issues, no fix list). Standards reviewer ran lint unlocked before the rule reached it (owned PID 6632). Waiting for QA | NUT-256 15957, NUT-255 15958 |
 | 2026-12-24 07:13 | orchestrator | G5 NUT-256 PASS on 53e1713: lint 0, tsc 0, npm test 6297 pass + the 11 load-failed files rerun alone, locked (g5-256r2): 333/333 pass. G5 NUT-255 PASS on 4bf4290 (lint 0, tsc 0, test-only e2e diff; dev locked 3-engine 280 pass) | NUT-256, NUT-255 |
 | 2026-12-24 07:10 | orchestrator | WARN lifted (coordinator, 9.3 GB). New team rule: strictly one heavy run at a time under build-lock-3, incl. npm ci, lint, full vitest, e2e. Started locked G5 rerun of the 11 files (g5-256r2); QA and NUT-117 dev resumed and queue behind; standards reviewer asked to confirm lint PID 6632 | NUT-1 |
