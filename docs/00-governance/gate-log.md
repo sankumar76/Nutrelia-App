@@ -3252,3 +3252,110 @@ For each device, write down first: the model, the system version, and the browse
 | OQ-3 (QA) | developer, ux-expert | NUT-256 branch, UX 4.6.1 | CSS-only; W in the 932 to 1023 range, written into UX 4.6.1 | At the NUT-256 story gate |
 
 **Risks:** no new risk. RISK-025 and RISK-008 unchanged. The chance that the fix brings back the iPhone sideways zoom (QA R-1, R-8) is covered by QA PH-3 to PH-8 and BW-1 (automated) and by C113 (device).
+
+## Governance record (no gate) — D-081 A2, A4, A7 and C3 rulings; owner steps approved; no-sync hold until Part 1 passes (D-083) — 2026-12-24
+
+- **Decided by:** master, 2026-12-24, on the coordinator's brief (NUT-148). Agents have no Vercel or Neon access (D-002a); every hosted fact below is owner-reported by Santhosh on Preview `01f4dcf`, relayed by the coordinator.
+- **Evidence read first-hand:** `docs/06-reviews/D-081-A7/security.md` (`bc0bcd9`; NUT-148 15937: REQUEST CHANGES, Major SEC-01, Minor SEC-04 and SEC-06, Info SEC-02/03/05/07/08/09); architecture v1.0.41 §9.5 block "D-081 A2, A4 and A7: assessment and owner steps" and the Neon and action 2 rows (`65d21ae`; NUT-148 15938); QA records `1e6f472` and `6244b44` (`c23-hosted-checks.md` §4.2, §7; `NUT-115-test-report.md` and `NUT-98-test-report.md` addenda; DEF-026 "Real-device check C3"; DEF-046 "Real-device check C2"; NUT-148 15936); this log D-036, CR Sprint 1 (D-037 (3)), D-074, D-079 to D-082; decision-log D-036, D-037.
+- **Master's own checks (read-only, git, `origin/master` = `01f4dcf`):** `vercel.json` is `{"regions": ["sin1"]}`; `src/server/health.ts:6` `PROBE_TIMEOUT_MS = 3_000`, raced in `isDatabaseUp` (`:58-62`); `src/app/api/health/route.ts:21` answers `ok`/`ok`, `:25` answers 503 `error`/`down`; `scripts/vercel-build.ts:91-95` refuses before `parseEnv` (`:98`). Vendor behaviour (the `regions` override, the Neon integration's Production-and-Preview default, the Pooler client connections graph) rests on the architect's and the security reviewer's Context7 citations; master did not re-read the vendor docs. Every ruling below holds HS-4 even if those docs are wrong, because no step creates a deployment.
+- **Decision:** D-083.
+
+### Rulings
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | **A2 (H-03), function region** | **Pass once Part 2 is reported `sin1` only** (C116). The design is met in the repository: `vercel.json` sets `sin1` at `01f4dcf`, and the architect cites Vercel's rule that it overrides the dashboard. Settings > Functions is only the fallback; Santhosh's change to Singapore stays. The `x-vercel-id` region codes from Part 3 are accepted as equal evidence if the Resources view is not available. Any `iad1` as the function region: H-03 Fail, and master re-rules against NFR-01/NFR-11. Not a sync prerequisite |
+| 2 | **A4 (H-05), ~20 s first response after idle** | **H-05 Pass** on its written criterion (body exactly `{"status":"ok","db":"ok"}`). Master accepts the architect's bound: the body was `ok`, so the Neon wake-up, connection and `SELECT 1` took under 3 s together (`health.ts:6`, `route.ts:25`). The ~17 s rest is recorded as an **observation**, cause not proven. **No PRD NFR fails** (NFR-01 and NFR-11 are warm-path targets; §9.4). **C102 (cold start ≤ 3 s) is at risk, not failed.** The early re-measure (Part 3) is **requested with this relay**, not left to H6b. Reading: cold wait above 3 s with function region `sin1` = C102 fails, and the solution-architect proposes a start-up performance story before H6b (master rules on scope; a date effect goes to Santhosh). Most of the time in entries to `vercel.com` = Vercel Authentication round trip, preview-only, outside the target. Cold wait at or under 3 s = C102 stands for H6b. New RISK-026 |
+| 3 | **A7 (H-08), Neon variables scoped Production and Preview** | **H-08 = FAIL** (owner-reported, confirmed). **SEC-01 is accepted as Major** (A05, least privilege): not exploitable today (Production builds are cancelled by Ignored Build Step or refused at `vercel-build.ts:91-95`; no READY Production deployment; `release` locked at `23556ab`), but it removes the last §9.5 point 5 layer, and at launch it would connect the real-user app to the preview database (NFR-20). **HS-4 is not breached** (SEC-02: a variable scope is not a deployment). **No credential rotation** (SEC-05; triggers (i)–(iv) kept). The fix is the architect's connection change (Part 1), never an edit of the Neon variables on the Environment Variables page. **SEC-01 deadline: before the next fork sync**; in any case before any HS-4 or perimeter control changes (the H6b bypass and `SENTRY_DSN`, Wed 13 Jan) and before G8. SEC-01 closes on Santhosh's reported Part 1 step 8 Pass, recorded by QA; **no security re-review round is needed** unless a step deviates (step 7 or 9), when master re-rules. **SEC-06 is accepted** and is in Part 1 step 8 ("no variable in the list shows Production"). **SEC-07 is accepted:** the design scope becomes **Preview only**; Development is not added. **SEC-08:** the pooler half of H-08 is checked through Neon's Pooler client connections graph (Part 4), never by revealing a value. **H-08 passes** when Part 1 and Part 4 both pass. A Part 4 with no data does not block a sync; it goes to the solution-architect (NFR-12 correctness), hard limit G8 |
+| 4 | **No-sync hold (coordinator's interim rule)** | **Confirmed, and it lifts when Santhosh reports Part 1 step 8 Pass on all three lines and QA records it.** No further master call is needed for the lift. Parts 2 to 5 are **not** sync prerequisites. The first sync after the lift adds one after-sync line: the new Preview is READY and `/api/health` answers `db ok` (proves the updated connection still serves Preview). A Preview Error that lists a missing database variable: stop, change nothing, master re-rules. If Part 1 stops at step 7 or 9, the hold stays and master re-rules |
+| 5 | **SEC-04 log reads or step 11** | **Step 11 (Part 5) is chosen; SEC-04's log reads are withdrawn as a requirement and kept as the fallback.** Reasons: the question that matters is whether any Production build ever changed the database the Production scope points at. Part 5 answers it for all 4 Production Error records at once, including any whose log cannot be interpreted, and returns no value. The log reads would cover 2 unread logs and test only what each printed. SEC-05's exposure question does not need them: a value printed in a build log reaches only the project members who already hold the variables (SEC-05 (e)). Part 5 is a **read-only exception named by master**, like A6: one `SELECT to_regclass('public._prisma_migrations');` on the default branch, nothing else. Part 5 also lists the branch names, so a Production branch other than the default would show. **Fail** (the table exists) = stop; master rules under D-073 (2) (ii) and QA files the defect against NUT-12 (Sev-1). If Part 5 cannot be done, the SEC-04 log reads apply (copy only lines starting `vercel-build`, never a line with a connection string). Due before RISK-025 goes to P1; hard limit G8 (C115) |
+| 6 | **C3 / D-036 (Safari Tab ring on Date of birth)** | **The D-036 human check is closed on substitute evidence, with a named residual. It is not a Pass of C3.** Evidence: CI push run 51319540024 on `01f4dcf`, WebKit job (Linux, the authority for date controls per D-036): Tab reaches Date of birth in DOM order and a solid ring is measured on entry (`keyboard.spec.ts:26`, `:165`; `nut-16-qa-keyboard.spec.ts:106`, `:284`), cited by QA; the product rule is `input[type="date"]:focus-within` in the base layer (D-036 F1), which by definition matches while focus is anywhere inside the control; Santhosh's iPhone tap check shows the ring on Apple's WebKit. **Residual R-D036-1:** keyboard Tab focus in Apple Safari (macOS segmented date control, the "Press Tab to highlight each item" setting, the ring across day, month and year and on Shift+Tab) is **not person-tested**; that it works there is an inference. Severity of the residual: low (one field, standard rule, sign-up not blocked). **The Mac Tab check moves to the G8 release check as a non-blocking item (C119):** G8 records either a C3 Pass (if a Mac can be borrowed) or the residual accepted by the delivery lead. Nobody is asked to buy or borrow a device |
+| 7 | **QA (a): the H-08 follow-on in `c23-hosted-checks.md` §4.2 and §7.2** | **Withdrawn, replaced by Part 5** (ruling 5). The log reads stand only as the fallback if Part 5 cannot be run. QA marks the §4.2 line "superseded by D-083 (5)" |
+| 8 | **QA (b): D-037 (3) says the Safari ring passed on an iPhone; later records carry it as open** | **Record correction.** D-037 (3) records "passed on an iPhone", with no build commit and no input method. D-036 asked for **Tab** to Date of birth. An iPhone without a hardware keyboard reaches the field by tap, so the D-037 (3) report supports pointer focus only; the item was closed on evidence that did not test what D-036 asked. The later carries (D-074 row, Sprint 2 package line 108, D-081 C3) were right in substance but recorded no reason for reopening; that is master's own inconsistency. **D-083 (6) is now the single standing record of D-036's human check**; D-037 (3), the NUT-113 gate note and CR-7 read "superseded by D-083 (6)". No other D-037 item changes |
+| 9 | **QA (c): C2 report says "phone or tablet"** | **QA's reading is upheld:** C2 is "Pass, device class not confirmed", and it is **not** counted as tablet evidence anywhere (a phone held sideways gets 16 px by design, AC-11). It changes nothing: D-082 (4) gives the same outcome for Pass and not done, so DEF-046 closes on the emulated evidence after QA verifies the NUT-256 fix, with no device repeat. Santhosh is not asked again |
+| 10 | **Other results in the same report** | **C46 closed** (B1 Pass; D-081 (6)); the H6b monitor bypass precondition is met (monitor only, `/api/live` only). **B2 outbox-contents check deferred to NUT-117 (P-13)**, accepted: no code calls `getEmailSender()` at `01f4dcf`, so an empty outbox proves nothing either way. **C1 Pass closes C62 and C69 for NUT-115** (D-082 (1)); the orchestrator marks NUT-115 **Customer-accepted** (D-074 (4)). C113 stays due. Not reported by Santhosh: iPhone model and iOS version; QA records them as not reported, no repeat |
+
+**Standing pre-sync check, added line (until G8; D-081 (1) as amended):** Settings > Environment Variables, after a reload: no variable in the list shows Production (names and environments only). **After-sync, first sync after Part 1 only:** the Preview is READY and `/api/health` answers `db ok`.
+
+### APPROVED TEXT FOR SANTHOSH (relay as is)
+
+> **Nutrelia: one settings fix and four short checks (D-083), about 35 minutes in one sitting**
+>
+> **Before starting**
+> - No Sync fork, Redeploy, Create Deployment or Promote. Do not touch `release`. Do not delete any variable or deployment.
+> - Never reveal, copy, paste or send a variable value, a connection string, a password or the preview's web address. Send only names, environments, Pass or Fail, and the numbers asked for.
+> - If anything looks different from what is written here, stop that part, change nothing and tell the team.
+> - Do the parts in order. The next fork sync waits for Part 1 only; the team sends the sync request after Part 1 passes.
+>
+> **Part 1: remove Production from the Neon connection (required, about 10 minutes)**
+> 1. Vercel: open **Storage** and open the database `nutrelia-preview`. If it is not listed, stop and tell the team.
+> 2. Open its **Projects** tab. Find the row for the project `nutrelia` and note which environments it shows.
+> 3. Click **⋮** next to `nutrelia` and choose **Update Project Connection**. Do not choose anything that disconnects or removes the project.
+> 4. Under **Environments**: untick **Production**. Keep **Preview** ticked. Leave **Development** unticked.
+> 5. Under **Create database branch for deployment**: keep **Preview** ticked. **Production** stays unticked.
+> 6. Leave **Custom Prefix** empty and **Sensitive** on. Click the dialog's save button.
+> 7. If Vercel or Neon offers a redeploy, decline it. If a new deployment appears in **Deployments** by itself after the save, do not click it:
+>    - Production, Canceled: leave it and tell the team.
+>    - Production, Error: copy only the line that starts `vercel-build refuses` and tell the team.
+>    - Production, Ready: note its time and commit, remove it at once and tell the team.
+>    - Preview: tell the team its commit.
+> 8. Check: project `nutrelia` > **Settings** > **Environment Variables**, then reload the page.
+>    - Pass: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` show **Preview** only.
+>    - Pass: no variable in the list shows **Production**. If one that Santhosh added by hand (not one that came from Neon) shows Production: open its **⋮** > **Edit**, untick Production only, keep its other environments and save. If the edit asks for the value to be typed again, cancel and send the team that variable's name instead.
+>    - Pass: still no name starts with `SENTRY_`.
+> 9. If Production cannot be unticked in step 4, or a variable that came from Neon still shows Production after the reload: stop and tell the team. Do not edit or delete the Neon variables on the Environment Variables page.
+>
+> **Part 2: function region (read only, about 2 minutes)**
+> Vercel > **Deployments** > open the Preview, Ready, commit `01f4dcf` > **Resources** (in the sidebar) > **Functions**. Note the region shown for the functions. Pass: `sin1` only. Leave Settings > Functions at Singapore, as already set. If the Resources view is not there, write "not shown"; Part 3 gives the region too.
+>
+> **Part 3: first-load timing (about 15 minutes, most of it waiting; Chrome on the laptop, signed in to Vercel)**
+> 1. Close every tab of the preview, and wait at least 6 minutes in which nobody opens it. Working in the Vercel dashboard or the Neon console does not count as opening it.
+> 2. Open a new tab, press F12, open **Network** and tick **Preserve log**. Then open the preview's address with `/api/health` at the end directly, for example from the browser's history. Do not open the preview's home page first.
+> 3. The page should show exactly `{"status":"ok","db":"ok"}`. In the Network list, note whether any entries come before `health` (for example to `vercel.com`) and how long they took together. Click the `health` row: note the **Status**, and on **Timing**, the **Waiting for server response** time. On **Headers**, under Response Headers, find `x-vercel-id` and note only the region codes in it (four letters and a digit, such as `sin1`). Do not copy the rest.
+> 4. Reload once and note **Waiting for server response** again.
+> 5. Note the total time of the first load (the **Finish** figure at the bottom of the Network panel after step 2).
+>
+> **Part 4: pooled connection (about 3 minutes, within a few minutes after Part 3)**
+> Neon console > project `nutrelia-preview` > **Monitoring** > choose the branch `preview/master` > **Pooler client connections**, last hour. Pass: at least one connection shows at about the time of Part 3. Do not use the SQL Editor for this part.
+>
+> **Part 5: the default branch was never changed by a build (about 5 minutes; one read-only query, allowed by the team for this check only)**
+> 1. Neon console > project `nutrelia-preview` > **Branches**. Note the names of all branches (names only) and which one is marked as the default.
+> 2. Open the default branch (not `preview/master`) and its **Tables** view. Pass: there is no table named `_prisma_migrations` (an empty list is a Pass).
+> 3. If the Tables view is not in the menu: open the **SQL Editor**, choose the default branch, and run only `SELECT to_regclass('public._prisma_migrations');`. Pass: the result is empty or NULL. Run nothing else.
+> 4. If the table is there: stop, change nothing and tell the team. If Part 5 cannot be done at all, say so; the team will send another way to check.
+>
+> **No device checks are needed now.** The Safari date-field ring is accepted on the iPhone tap check and the automated Safari-engine tests. If a Mac can be borrowed before the release, a 5-minute Tab check is welcome; the team will include it in the release check. The tablet check (C2) is not repeated.
+>
+> **What to send back (one message)**
+> - Part 1: the environments seen at step 2; Pass or Fail for each of the three lines in step 8, with the variable names and their environments; anything seen at step 7 or step 9.
+> - Part 2: the region shown, and Pass or Fail (or "not shown").
+> - Part 3: the page text matched (yes or no); the Status; the time before `health` (or "no entries before it"); the first waiting time; the waiting time after the reload; the total first-load time; the region codes from `x-vercel-id`.
+> - Part 4: Pass or Fail.
+> - Part 5: the branch names, which one is the default, and Pass or Fail.
+
+### Condition updates
+
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C114 (new) | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` H-08; `docs/06-reviews/D-081-A7/security.md` (SEC-01 status by QA note) | Part 1 (SEC-01, SEC-06). Closes SEC-01 on a reported step 8 Pass on all three lines | **Before the next fork sync** (no-sync hold); latest before the H6b perimeter change (Wed 13 Jan); hard limit G8 |
+| C115 (new) | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` §4.2 (replaces the follow-on) | Part 5 (step 11). Fallback: SEC-04 log reads | Before RISK-025 goes to P1; hard limit G8 |
+| C116 (new) | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` H-03, H-08 | Part 2 (H-03 Pass on `sin1` only) and Part 4 (H-08 pooler half) | With this relay; not sync prerequisites; hard limit G8 |
+| C102 (amended) | Santhosh (Part 3); qa-engineer records on NUT-116; solution-architect reads | NUT-116 PRF-01, `c23-hosted-checks.md` H-05 | Early reading now (Part 3) with the ruling 2 reading rule; formal figure still at H6b before and after `SENTRY_DSN` | Early: with this relay. A cold wait above 3 s: architect proposes the performance story before H6b. Formal: H6b, Wed 13 Jan |
+| C117 (new) | solution-architect | ADR-001 (revision note), architecture §9.5 Neon row, action 2, point 5, A-ARCH-07 | Record correction: "Production and Preview from setup (Neon integration default) until `<Part 1 date>`"; design scope narrowed to **Preview only** (SEC-07); "Development" removed | Next architecture pass; before G8; not a sync prerequisite |
+| C118 (new) | product-owner | Next review package and sync request: owner checklist and C23 owner line | Add the standing pre-sync line (no variable shows Production) and the one-time after-sync line (Preview READY, `/api/health` `db ok`); C23 owner line per SEC-06 | Before the next fork sync request is relayed |
+| C119 (new) | master (at G8); Santhosh (optional C3) | G8 release check | D-036 residual R-D036-1: G8 records a C3 Pass on a Mac, or the residual accepted by the delivery lead. Not a G8 blocker | G8 |
+| C23 | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` | H-05 **Pass**; H-03 pending C116; H-08 **Fail** until C114 and C116 Part 4; H-06 from the next sync's log | Open; hard limit G8 |
+| SEC-01 | reviewer-security (finding); Santhosh (fix) | security.md | Major accepted; fix tracked as C114 | Open until C114 |
+| SEC-04 | — | security.md | Superseded by C115 (Part 5); fallback only | Closed as superseded |
+| D-036 human check | — | gate-log D-036 / CR Sprint 1 | Closed on substitute evidence; residual to C119. D-037 (3) superseded | **Closed** 2026-12-24 |
+| C46 | — | — | B1 Pass | **Closed** 2026-12-24 |
+| C62, C69 (NUT-115) | orchestrator (board, Customer-accepted mark) | project-state, NUT-115 | C1 Pass (owner-reported) | **Closed** 2026-12-24; C113 stays open |
+
+### Follow-ups and owners
+
+- **qa-engineer:** record D-083 in `c23-hosted-checks.md` (H-03 pending C116; H-05 Pass with the 20 s observation; H-08 Fail until C114 and C116; §4.2 and §7.2 follow-on marked superseded by D-083 (5)); DEF-026 C3 row "substitute evidence accepted, D-083 (6); residual R-D036-1 to C119"; then record Parts 1 to 5 as they arrive (names, environments and numbers only). Part 3 numbers go on NUT-116 under C102.
+- **solution-architect:** C117 (ADR-001 and A-ARCH-07 "Preview only", record correction); read the Part 3 numbers against ruling 2 and, if the cold wait is above 3 s, propose the start-up performance story.
+- **product-owner:** C118 (pre-sync line, the one-time after-sync line, SEC-06 in the C23 owner line).
+- **orchestrator:** relay the approved text as is; keep the no-sync hold until QA records Part 1 Pass; mark NUT-115 Customer-accepted; update the board and the conditions table.
+
+**Risks:** RISK-025 stays **2 × 4 = 8 🟡**; its mitigation text is corrected (Neon was Production and Preview, not "Preview and Development only"), and P1 (4 🟢) now needs C114 Pass, C115 Pass and the next sync clean. RISK-008 stays **3 × 3 = 9 🟡** (note added: two setup deviations from action 2 found by C23). **New RISK-026** (hosted cold start above the ≤ 3 s target), **3 × 3 = 9 🟡**.
