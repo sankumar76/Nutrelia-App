@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.40 (2026-12-23: **A-ARCH-07 and §9.5 aligned with master's D-079** (Jira NUT-148). Cause B is confirmed and option 1 is approved: `release` exists on the fork at `23556ab`, locked, and is never pushed to, synced, merged into, renamed, deleted or Promoted, and is not built READY in Production until G8 GO and the delivery lead's approval. This replaces "`release` is never created" in A-ARCH-07, §9 and §9.5. Owner Steps 1–7 (gate-log D-079 record) are released; Step 8, the single test sync, waits for master's go. The pre-sync line now reads: Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked. **Record correction (D-079 (1)):** D-034's "set Production Branch = `release`" never took effect. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
-| Previous | 1.0.39 (2026-12-23: **C112 (c) root cause and options** (Jira NUT-148), in the new §9.5 block of that name. Vercel refuses to save a Production branch that does not exist in the connected repository (`Branch "release" not found in the connected Git repository.`), so Branch Tracking has stayed `master` and cause B is confirmed. Options assessed with their HS-4 effect at each step. **Recommended:** option 1, `release` from the fork's `master` (`23556ab`, which has the guard; never before `a0e600f`), locked on GitHub and never pushed until G8. Owner steps are given for master to approve. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Version | 1.0.41 (2026-12-24: **D-081 A2, A4 and A7 assessed for master** (Jira NUT-148), in the new §9.5 block "D-081 A2, A4 and A7: assessment and owner steps" and the Function region, Neon and action 2 rows. **A2:** `regions` in `vercel.json` overrides the dashboard Function Region (Vercel docs), so the `01f4dcf` Preview was built for `sin1`; recommended Pass after one read-only look at the deployment's Resources > Functions. **A4:** the 3 s `/api/health` probe budget bounds the Neon wake-up to under 3 s, so about 17 s of the ~20 s was spent outside the database path (most likely a function cold start plus a sign-in round trip; not proven). Recommended: H-05 Pass on its text criterion; no PRD NFR fails; the ≤ 3 s cold-start target (C102) is at risk and is re-measured with a value-free split method, once early and formally at H6b. **A7:** the Vercel-managed Neon connection ticks Production and Preview by default. The owner steps untick Production on the connection (Storage > `nutrelia-preview` > Projects > Update Project Connection), never on the Environment Variables page. The `-pooler` look is replaced by Neon's Pooler client connections graph. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Previous | 1.0.40 (2026-12-23: **A-ARCH-07 and §9.5 aligned with master's D-079** (Jira NUT-148). Cause B is confirmed and option 1 is approved: `release` exists on the fork at `23556ab`, locked, and is never pushed to, synced, merged into, renamed, deleted or Promoted, and is not built READY in Production until G8 GO and the delivery lead's approval. This replaces "`release` is never created" in A-ARCH-07, §9 and §9.5. Owner Steps 1–7 (gate-log D-079 record) are released; Step 8, the single test sync, waits for master's go. The pre-sync line now reads: Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked. **Record correction (D-079 (1)):** D-034's "set Production Branch = `release`" never took effect. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.39 (2026-12-23: **C112 (c) root cause and options** (Jira NUT-148), in the new §9.5 block of that name. Vercel refuses to save a Production branch that does not exist in the connected repository (`Branch "release" not found in the connected Git repository.`), so Branch Tracking has stayed `master` and cause B is confirmed. Options assessed with their HS-4 effect at each step. **Recommended:** option 1, `release` from the fork's `master` (`23556ab`, which has the guard; never before `a0e600f`), locked on GitHub and never pushed until G8. Owner steps are given for master to approve. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.38 (2026-12-23: **§9.5 aligned with master's HS-4 rulings D-076, D-077 and D-078** (Jira NUT-148), in the new block "HS-4 controls in force" and the affected rows. (1) Ignored Build Step "Only build pre-production" is a standing HS-4 control until G8 and is switched off only in the G8 release (D-076 (5)). (2) A CANCELED Production deployment, or an ERROR one whose log meets the point 3 rule, holds HS-4; Canceled and Error records are never deleted, and only a READY Production deployment is removed, after its time and commit are noted (D-076 (2), (5)). (3) Cause A is ruled out and cause B is the working cause; (f1) lapsed unused (D-077 (3)). (4) C112 (c) is tested by a Git push (a fork sync that builds `master` as Preview), not by the Create Deployment dialog, whose link to Branch Tracking is unproven (D-078 (3)); this answers the D-077 issue for the solution-architect. (5) A Preview Error with `vercel-build stopped before touching the database.` is a Preview environment-variable gap, not an HS matter (D-078 (4)). Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.37 (2026-12-23: **wording after master closed C112 (a) and (e)** (4d76e6e; Jira NUT-148 15775), §9.5 only. **Point 3 recognition rule narrowed:** read literally, "lines that contain `vercel-build`" also counted the npm and Vercel echo lines (five in the real log). The rule now counts only the lines the script prints, those that **start** with `vercel-build`, as point 4 already meant. The result does not change: the 2026-12-22 log meets the rule. **Point 5:** the "Neon on Preview and Development only" check moved from C112 (e) to **C23 H-08**, which also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are not set for Production. The 22 Dec observation row records the refusal as proven, with HS-4 provisional only on C112 (b). No design change; no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.36 (2026-12-23: **D-074 (3) cause analysis and fix options** for the Production Branch that does not hold (C112 (c) not met; RISK-025), in the new §9.5 block "Why `master` stays Production, and the fix options". **Master's fallback hypothesis is not supported by the docs and is contradicted by 2026-12-15:** with `release` set and no `release` branch, a Preview of `master` was built READY (D-034). **Most likely, to be confirmed by Santhosh with three read-only checks:** (1) the project has **no remaining deployments** (if deployments were deleted, Vercel's documented "first deployment is always Production" rule applies again, whatever the branch); (2) the Branch Tracking value did not persist (it was found at `master` on 2026-12-22, cause unknown). The upstream repository and the default branch are unlikely causes. **Recommended:** set Ignored Build Step to **"Only build pre-production"** (a Vercel setting; Production builds are cancelled as they enter `BUILDING`, before `vercel-build`), then the read-only checks; then, only with master's ruling, one cancelled Production deployment of `master` as the "first deployment", never deleted. Creating `release`, changing the default branch and `git.deploymentEnabled` are not recommended now. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change. Rulings and owners in §16) |
@@ -2652,18 +2653,18 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 |-----------------------------|--------|-----------------------|
 | Vercel project `nutrelia`, Next.js preset, root directory `./` | Same | None. The app is at the repo root; leave Build Command at its default so Vercel runs the `vercel-build` script (migrate → seed → build). No "Override" is needed |
 | Production Branch = `release` | Same, **but not reliably held (v1.0.35, RISK-025)** | Design unchanged. **v1.0.40 (D-079):** cause B confirmed; option 1 approved. `release` exists on the fork at `23556ab`, locked. It is never pushed to, synced, merged into, renamed, deleted or Promoted, and it is not built READY in Production until G8 GO and the delivery lead's approval. Branch Tracking is set to `release` in owner Step 5 (gate-log D-079 record). **Record correction (D-079 (1)):** D-034's "set Production Branch = `release`" never took effect, so the rows below that record `release` as set were wrong in fact; the field was `master` from setup. **v1.0.39:** root cause found: Vercel refuses to save `release` while no such branch exists, so the field has stayed `master`. The options are in the block "C112 (c) root cause and options" below. **v1.0.38:** the controls now in force are in the block "HS-4 controls in force" below (D-076 to D-078). **v1.0.36 (D-074):** the 2026-12-23 reset did not make `master` a Preview either; causes and fix options are in the block "Why `master` stays Production, and the fix options" below. **Observed off `release` twice:** at `master` on 2026-12-15 (D-034, setting at `master` since setup) and again on 2026-12-22 (D-073, a Production build of `master` on the C69 sync; a Git push build from Sync fork, not a Redeploy, D-078 (1)). The value is therefore **checked before and after every fork sync** (block "Production Branch: observations and the pre-sync check" below), never assumed from an earlier confirmation. Every build of the fork's `master` is a Preview; no production deploy in v1.0. **Production is outside the perimeter (v1.0.10, D-031 (4), HS-4):** the production `.vercel.app` domain and any custom domain are public under Standard Protection, so nothing is deployed to Production (`release` stays locked at `23556ab` and is never pushed, D-079 (3)) and no custom domain is added until G8 GO and the delivery lead's approval. A `release` deployment never runs with a non-production `APP_ENV` such as `preview` (it would serve an open `/dev/*` publicly); C40 and the `production` `APP_ENV` hard stop apply |
-| Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same | None. The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
+| Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same, **but found scoped Production and Preview (v1.0.41, D-081 A7)** | Design unchanged. The Vercel-managed connection ticks Production and Preview by default; the fix is on the connection, not on the variables (block "D-081 A2, A4 and A7" below). Development is allowed but not needed. The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
 | `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct, migrations) | Same names, injected by the integration | None. Runtime uses `DATABASE_URL`; `prisma migrate deploy` uses `DATABASE_URL_UNPOOLED` |
 | Vercel Authentication on | Same; confirmed by Santhosh 2026-12-13 with scope **Standard Protection** and no bypass, Shareable Link or Exception (D-031; a snapshot, re-confirmed in every review package, C47) | **Scope (v1.0.10, D-031):** Standard Protection covers preview URLs and generated deployment URLs only, **not** production domains: the `.vercel.app` domain assigned to Production and any custom domain stay public (HS-4; see the `release` row). Switching to "All Deployments" would not lift HS-4. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped** for CI: CI never calls the preview (§9.2). The uptime monitor (action 8b, from Jan) is its only user, on `/api/live` only, and it is created only after C46 is synced (OQ-ARCH-12, closed in v1.0.9). **Never create a Shareable Link or a Deployment Protection Exception** (D-026) |
 | Fork `sanprojects76/Nutrelia-App` connected to Vercel, synced by hand | Same | Addition: the sprint increment must be on `sankumar76` `master` before the sync (§9.2 sprint flow) |
-| (not in the guide) Function region | `sin1`, set in the repo's `vercel.json` | Addition, no action needed. Vercel's default region (US East) would add ~200 ms per database query against Singapore and break NFR-01/11. Check that Settings → Functions shows Singapore |
+| (not in the guide) Function region | `sin1`, set in the repo's `vercel.json` | Addition, no action needed. Vercel's default region (US East) would add ~200 ms per database query against Singapore and break NFR-01/11. **v1.0.41 (D-081 A2):** `regions` in `vercel.json` overrides Settings → Functions, which is only the fallback for a deployment without it (found at `iad1`, set to `sin1` by Santhosh on 2026-12-23; keep `sin1`). Check the region on the deployment: Deployments → the Preview → Resources → Functions |
 
 **Santhosh setup actions**
 
 | # | Action | Needed by |
 |---|--------|-----------|
 | 1 | Fork `sankumar76/Nutrelia-App` to `sanprojects76/Nutrelia-App`. Create the Vercel project `nutrelia` from the fork (Next.js preset, root `./`, Build Command default), and set Production Branch to `release` (Settings > Environments > Production > Branch Tracking). **v1.0.40 (D-079):** Vercel refuses this until `release` exists, so `release` is created on the fork at `23556ab` and locked first (owner Steps 2 and 3), then Branch Tracking is saved (Step 5). `release` is never pushed to, synced, merged into, renamed, deleted or Promoted, and it is not built READY in Production until G8 GO and the delivery lead's approval. D-034's 2026-12-15 "set `release`" never took effect (record correction). **v1.0.35 (D-034, D-073):** this setting was found off `release` on 2026-12-15 and 2026-12-22, so it is not a one-time step: it is re-checked before and after every fork sync (action 6 step 0, and the block below). Until the S1 setup story is merged, the first build is expected to fail. Keep the project setting **"Enable access to System Environment Variables"** on (v1.0.13: Vercel's new name for the setting formerly called "Automatically expose System Environment Variables"). The `vercel-build` guard reads `VERCEL`, `VERCEL_ENV` and `VERCEL_TARGET_ENV` from it (§9.2 rule 1, NUT-12 SEC-01/SEC-12); review packages use the new name | Tue 8 Dec |
-| 2 | Vercel → Storage → add **Neon** (native integration): database `nutrelia-preview`, region AWS Singapore `ap-southeast-1`, environments **Preview and Development only**, preview branching on. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` | Tue 8 Dec |
+| 2 | Vercel → Storage → add **Neon** (native integration): database `nutrelia-preview`, region AWS Singapore `ap-southeast-1`, environments **Preview and Development only**, preview branching on. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. **v1.0.41 (D-081 A7):** the Connect dialog has Production and Preview ticked by default, so untick Production there; to change it later use Storage → `nutrelia-preview` → Projects → ⋮ → Update Project Connection (block "D-081 A2, A4 and A7" below) | Tue 8 Dec |
 | 3 | Vercel → Settings → Environment Variables, **Preview** environment. Enter names exactly as written; values are never written in docs: `BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD` (keep in your password manager; it opens the seeded demo accounts), `APP_ENV` = `preview`, `EMAIL_TRANSPORT` = `outbox`. For each secret, generate a value with `openssl rand -base64 32` (Git Bash). For `BETTER_AUTH_SECRET`, `npx @better-auth/cli secret` also works. Use a different value for each. **3b (v1.0.9, C46):** add `DEV_PAGES_KEY` the same way (keep it in your password manager; your browser asks for it on `/dev/*` pages, any user name). Set it **before** the sync that brings the hardening story; without it that build fails and the previous preview keeps running | Thu 10 Dec; 3b before the first sync after the EPIC-02 hardening story merges |
 | 4 | Email provider **Resend** (free tier, about 3,000 emails/month, 100/day). Create an account and an API key with "sending access", then add to Preview: `RESEND_API_KEY` = the key, `EMAIL_FROM` = `Nutrelia <onboarding@resend.dev>` (until you verify your own domain), and change `EMAIL_TRANSPORT` to `resend`. On the preview every email to a test address is also copied to the `/dev/outbox` test mailbox. Register test accounts with Resend test addresses such as `delivered+tester1@resend.dev`, or addresses ending in `example.test`, never a real inbox: the preview refuses any other address (C45). Never set `RESEND_DEBUG` or `RESEND_BASE_URL` (C42, SEC-05) | Tue 15 Dec (S2 has AUTH-03/04; review 17 Dec). Until then: `/dev/outbox` only |
 | 5 | Leave Deployment Protection → Vercel Authentication on. Sign in to Vercel once on your phone | Thu 10 Dec |
@@ -2891,6 +2892,129 @@ Authentication exists; checked at the G8 decision and by reviewer-security on th
 3. C40 and the `production` `APP_ENV` hard stop, as in the `release` row above.
 4. **(v1.0.38, D-076 (5))** Ignored Build Step "Only build pre-production" is switched off only as part of the G8
    release, after G8 GO and the delivery lead's approval, never before.
+
+**D-081 A2, A4 and A7: assessment and owner steps (v1.0.41; NUT-148).** Evidence: Santhosh's results on the `01f4dcf`
+Preview, relayed by the coordinator (project-state Activity Log, 2026-12-23 07:22 to 07:46 and 2026-12-24 03:12). No
+agent saw Vercel or Neon (D-002a). Vendor docs were read on 2026-12-24 through Context7; sources are at the end of this
+block. These are recommendations; master rules.
+
+1. **A2 (H-03), function region.** Facts: Settings > Functions showed Washington, D.C. (`iad1`). Santhosh changed it to
+   Singapore (`sin1`) and saved; no deployment followed. `vercel.json` has been `{"regions": ["sin1"]}` since
+   `a0e600f`, so `01f4dcf` carries it.
+   - Vercel documents that `regions` in `vercel.json` "overrides the Vercel Function Region in Project Settings", and
+     that the dashboard setting "is ignored" when a deployment defines `regions`. **So the `01f4dcf` Preview was built
+     for `sin1`, whatever the dashboard said.** The dashboard value is only the fallback for a deployment without
+     `regions`. Santhosh's change is harmless; keep it at `sin1` so the fallback matches.
+   - The A2 step looked in a place that does not show what a deployment uses. **Recommended ruling: A2 Pass after one
+     read-only look at the deployment** (about 2 minutes, no deployment): Deployments > the `01f4dcf` Preview >
+     **Resources** (sidebar) > **Functions**, whose list shows each function's regions. Pass: `sin1` only. A second
+     source comes free with the A4 re-measure: the `x-vercel-id` response header lists the regions the request hit and
+     the region the function ran in. Any `iad1` → A2 Fail, and master re-rules (NFR-01/11).
+2. **A4 (H-05), about 20 s for the first `/api/health` after 6 minutes idle, body exactly `{"status":"ok","db":"ok"}`.**
+   - **The database part took under 3 s.** `isDatabaseUp` races `SELECT 1` against a 3 s budget
+     (`src/server/health.ts`, `PROBE_TIMEOUT_MS`), and a miss answers 503 `{"status":"error","db":"down"}`
+     (`src/app/api/health/route.ts`). The body was `ok`, so the Neon resume, the pooled connection and the query took
+     under 3 s together. **Neon auto-suspend wake-up is not the cause of the 20 s**; it is at most 3 s of it.
+   - **Cross-region latency is not the cause.** Point 1 says the function ran in `sin1`. Even in `iad1`, every round
+     trip to Singapore sits inside the same 3 s budget.
+   - **About 17 s or more were spent outside the database path:** before the handler ran (a function cold start: Node
+     start, the `register()` environment check, loading Next.js, Prisma and Sentry; or the platform starting a new
+     instance), or outside the function (a Vercel Authentication round trip through vercel.com after every tab was
+     closed, DNS and TLS on the client, or the hand timing). The local boot is about 2.1 s (NUT-116 PRF-01), and no
+     documented figure explains 17 s. **Most likely a function cold start plus a sign-in round trip; not proven.** One
+     hand-timed page load cannot separate them.
+   - **Recommended verdicts.** H-05: **Pass on its pass criterion** (D-081 A4: "Pass: the same text"); the latency is
+     recorded as an observation outside the expected "about a second". **No PRD NFR fails:** NFR-01 and NFR-11 are
+     targets with a warm database, and cold starts are excluded by definition (§9.4). **The cold-start target (≤ 3 s,
+     coding standards §7; NUT-116 PRF-01; C102) is not failed yet but is at risk.** If the split measurement shows a
+     server wait above 3 s, C102 fails, and a performance story (start-up cost of the function) is needed; master
+     rules then.
+   - **Re-measure method (no value and no address is sent).** Santhosh, Chrome on the laptop, signed in to Vercel:
+     1. Close every tab of the preview, and wait at least 6 minutes in which nobody opens it.
+     2. Open a new tab, press F12, open **Network** and tick **Preserve log**. Then open `/api/health` on the preview.
+     3. In the Network list, note whether any entries come before `health` (for example to `vercel.com`) and how long
+        they took together. Click the `health` row: note the **Status** (200) and, on **Timing**, **Waiting for server
+        response**. On **Headers**, under Response Headers, find `x-vercel-id` and note only the region codes in it
+        (four letters and a digit, such as `sin1`). Do not copy the rest.
+     4. Reload once and note **Waiting for server response** again (the warm figure).
+     5. Send the four numbers (time before `health`, cold wait, warm wait, total of the first load) and the region
+        codes.
+     Reading: cold wait above 3 s with function region `sin1` → server cold start, C102 fails. Most of the time in
+     entries to `vercel.com` → the sign-in round trip, outside the app and excluded from the target. Cold wait at or
+     under 3 s → the 20 s was on the client side, and C102 stands. A function region other than `sin1` → A2 Fail.
+   - **When.** Formally at **H6b, Wed 13 Jan**, as the C102 figure (before and after `SENTRY_DSN`, as C102 already
+     says). **Recommended once earlier,** the next time Santhosh opens the Preview for a review package: it needs no
+     sync or deployment and takes about 10 minutes, and a real 20 s cold start found before 13 Jan leaves time to fix
+     it. Hobby keeps runtime logs for 1 hour only, so the measurement cannot be rebuilt from logs later.
+3. **A7 (H-08), `DATABASE_URL` and `DATABASE_URL_UNPOOLED` scoped "Production and Preview".**
+   - **Cause.** Action 2 added the database through Vercel Storage, which is Neon's **Vercel-Managed Integration**. Its
+     Connect dialog has **Production and Preview ticked by default** (Development unticked). The default was kept, not
+     the design's "Preview and Development only". The empty values are expected: the dialog's **Sensitive** option is
+     on by default, and sensitive variables cannot be read back from the dashboard or CLI. Leave it on.
+   - **The integration manages these variables.** Vercel: when a project is connected, "select the environments that can use the resource. … The
+     resource's environment variables in Project Settings apply to the selected environments", and the environments are changed in the
+     resource's **Projects** section. Neon: Storage > the database > Projects > ⋮ > **Update Project Connection**.
+     Whether the Environment Variables page lets anyone edit or delete them, and whether the connection would put them
+     back, is not documented (**UNVERIFIED**). So the fix is made **only on the connection**, and no variable is
+     deleted by hand.
+   - **Exposure: none found, but a layer was missing.** Every Production build is cancelled by the Ignored Build Step
+     or refused by the guard before the environment is parsed (point 3 above; D-076, D-077), and Production has no
+     READY deployment. But point 5's fourth layer (no Production database variables) was absent. Per the Neon docs,
+     the Production-scoped values point at the branch the integration uses for Production, normally the default branch
+     (the parent of `preview/master`), not at `preview/master`.
+   - **Did a Production build reach a database?** The `23556ab` log met the refusal rule (D-077); c23 §4.2 asks for the
+     script lines of the other three Error records. A value-free check that covers all four at once is owner step 11:
+     the default branch has no `_prisma_migrations` table, because migrations only ever ran on `preview/master`.
+     Master chooses one or both.
+   - **Replacement for the `-pooler` look.** Neon's **Monitoring** page has a **Pooler client connections** graph that
+     "only displays data when you're using a pooled connection string (one that includes `-pooler` in the endpoint
+     hostname)". Migrate and seed use the direct `DATABASE_URL_UNPOOLED` (`prisma.config.ts`), and the runtime is the
+     only user of `DATABASE_URL` (`src/server/db.ts`). So data in that graph just after one `/api/health` request
+     shows that the runtime's `DATABASE_URL` is pooled, with no value revealed. The Neon docs also state that the
+     integration's `DATABASE_URL` is the pooled connection and `DATABASE_URL_UNPOOLED` the direct one.
+
+**Owner steps for A7 (for master to approve; Santhosh only; agents do not touch Vercel or Neon).**
+Before you start: do not sync, Redeploy, Create Deployment or Promote. Never reveal, copy or paste a variable value.
+Do not delete any variable.
+1. Vercel: open **Storage** and open the database `nutrelia-preview`. If it is not listed there, stop and tell us.
+2. Open **Projects** for that database. Find the row for the project `nutrelia` and note which environments it shows.
+3. Click **⋮** next to `nutrelia` and choose **Update Project Connection**. Do not choose anything that disconnects or
+   removes the project.
+4. Under **Environments**: untick **Production**. Keep **Preview** ticked. Leave **Development** as it is.
+5. Under **Create database branch for deployment**: keep **Preview** ticked. **Production** stays unticked.
+6. Leave **Custom Prefix** empty and **Sensitive** on. Confirm with the dialog's save button.
+7. If Vercel or Neon suggests a redeploy, do not do it. Nothing needs a new deployment now: Preview stays connected,
+   and the next normal sync builds with the new setting.
+8. Check: project `nutrelia` > **Settings** > **Environment Variables**, then reload. Pass: `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED` show **Preview** (and Development only if it was there before), and **not Production**.
+   Pass: no other variable that came from Neon (for example a name that starts `PG` or `POSTGRES_`) shows Production.
+   Pass: still no name starts `SENTRY_`. Send names and environments only.
+9. If Production cannot be unticked, or it is still shown after the reload, stop and tell us. Do not edit or delete
+   the variables on the Environment Variables page.
+10. **Pooler check (replaces the `-pooler` look).** Open `/api/health` on the preview once (this can be the A4
+    re-measure). Within a few minutes, open the Neon console, project `nutrelia-preview`, **Monitoring**, choose the
+    branch `preview/master`, and look at **Pooler client connections** for the last hour. Pass: it shows at least one
+    connection at about that time. Do not use the SQL Editor during this check.
+11. **Default-branch check (only if master asks for it).** Neon console, project `nutrelia-preview`, **Branches**: note
+    the branch marked as the default (not `preview/master`). Open its **Tables** view; if that view is not in the menu
+    (as in A6), use the SQL Editor with that branch selected and run only the read-only
+    `SELECT to_regclass('public._prisma_migrations');`. Pass: no `_prisma_migrations` table (the query returns an empty
+    or NULL value). Like A6, this is a read-only exception that master names; nothing else is run.
+
+**Design effects.** None on ADR-001 or any NFR. The H-08 pass wording changes (QA records it in `c23-hosted-checks.md`):
+"set for Preview, not for Production" plus the Pooler client connections graph instead of the `-pooler` look. The
+H-03 check reads the deployment's Resources > Functions instead of Settings > Functions. The A7 setting joins the
+standing pre-sync check after master's ruling ("database variables not set for Production").
+
+**Sources (read 2026-12-24 through Context7).** Vercel: `vercel.json` `regions` (vercel.com/docs/project-configuration/vercel-json#regions);
+"Unused Vercel Function region setting" (vercel.com/docs/errors/error-list); Configuring regions
+(vercel.com/docs/functions/configuring-functions/region); Resources tab (vercel.com/docs/deployments#resources-tab-and-deployment-summary);
+`x-vercel-id` (vercel.com/docs/headers/response-headers); native integration projects
+(vercel.com/docs/integrations/install-an-integration/product-integration); marketplace resource scope
+(vercel.com/docs/marketplace-storage); runtime log retention (vercel.com/docs/logs/runtime). Neon: Vercel-Managed
+Integration, connecting, Sensitive and Update Project Connection (neon.com/docs/guides/vercel-managed-integration);
+variables and the pooled `DATABASE_URL` (neon.com/docs/guides/neon-managed-vercel-integration); Pooler client
+connections (neon.com/docs/introduction/monitoring-page).
 
 ### 9.6 Licence and terms constraints (C5 c, input to OQ-04)
 | Item | Constraint found | Architecture response | Needs |
