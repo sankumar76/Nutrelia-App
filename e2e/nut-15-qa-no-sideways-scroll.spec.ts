@@ -20,6 +20,13 @@ import {
 // stay under the file-size limit, STD-19).
 
 test.describe("AC10 no sideways scroll, ever", () => {
+  // Every test here loads 9 to 45 pages or viewports. test.slow() triples the timeout of this
+  // describe only: the split tests below still took 19 to 26 s on WebKit with two workers, and the
+  // four-width tests 26 to 35 s (DEF-023, NUT-96).
+  test.beforeEach(() => {
+    test.slow();
+  });
+
   // One test per theme and path (9 page loads each): a single test over all three paths loaded 27
   // pages and ran out of its 30 s on Firefox and WebKit with two workers (DEF-023, NUT-96).
   for (const theme of THEMES) {
