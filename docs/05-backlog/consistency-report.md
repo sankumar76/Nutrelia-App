@@ -712,3 +712,292 @@ Checked in Jira and in `sprint-03-plan.md` (b5ba158).
 **S3-1 closed** (plan order is now 117, 118, 219; the 219 note says "after NUT-118 on master"). **S3-2 accepted from my side:** treating the 0.75 as unallocated room is correct and conservative (Diary room 1.25, never an eleventh story); the 9.5 figure is routed to the product-manager. **S3-3** is stated in the plan row 14. The Jira points field is filled.
 
 **NUT-224 priority ruling: leave High, no change.** The playbook maps severity to priority (Sev-4 to Low) for defects, but this defect also gates the S2 review package: D-064 (3) and C101 rank it above the 23 Dec date. Jira priority is the backlog-order signal the product-owner sets (duty E), and High reflects that order; the Sev-4 severity stays on the `sev-4` label and in the defect text, so QA's severity record is intact. When C101 closes (merged, or the package sent with DEF-043 listed as known), the defect is not an ordering question any more and the priority should drop to Low if it is still open. Owner: scrum-master on the 2 Jan check. This is a recorded, time-boxed deviation from the playbook mapping, not a reclassification of severity.
+
+## 8.20 NUT-226 QA open questions, EPIC-13 file, NUT-246 DoR, story cap (product-owner, 2026-12-22)
+
+Inputs: `docs/07-qa/NUT-226-test-cases.md` (25606f1) section 16; Jira NUT-226 (AC-1 to AC-8, sub-tasks NUT-227 to NUT-231, comments 15678, 15707); architecture 5.3 rule 2 and 9.7; GitHub #106; NUT-246 (scrum-master comment 15708).
+
+### 8.20.1 Rulings on QA's open questions
+
+| QA OQ | Ruling | Effect |
+|-------|--------|--------|
+| **OQ-2** (AC-5 gap above 24 h, fewer than 14 runs) | **A gap above 24 h changes the verdict to FAIL; fewer than 14 runs does not.** The report ends in PASS only when (1) the restore and `verify.sh` pass, (2) at least 2 successful runs exist (one gap), (3) the largest gap is at most 24 h 00 min. Otherwise FAIL, naming the reason: restore, verify, gap over 24 h, or fewer than 2 runs. 24 h 00 min passes; 24 h 01 min fails. Reason: architecture 9.7 step 5 says the largest gap "must be at most 24 h, which is the RPO evidence", and EAC-1 needs one honest verdict at S8. The report shows "N of 14". | **AC-5 text changed** (Jira) |
+| **OQ-3** (is a drill on about 10 runs EAC-1 evidence) | **Yes, when N is at least 8.** About 10 runs exist at the start of S8 by design (EAC-6), so demanding 14 would fail the plan. 8 runs at 12 h span 3.5 days and tolerate two missed runs. With fewer than 8, re-drill before G8 or record an exception at G8. Master may tighten this at G8; it is a PO ruling on the epic's own AC, not a PRD change (NFR-08 says RPO at most 24 h, unchanged). | **EAC-1 changed** (EPIC-13 v1.2) |
+| **OQ-4** (session-zone guard extension) | **In scope for NUT-226. New AC-9.** Architecture 5.3 rule 2 says "by STORY-13.03 at the latest, not in NUT-149", #106 says the same, and no earlier S3 story edits the guard. Both halves belong here: (a) `ops/backup/` joins the scan and `restore.sh`'s `ALTER` becomes the second allow-list entry (a direct consequence of AC-7); (b) the root config inputs of #106 (`package.json` scripts, root `*.config.*`, `.env.example`, `docker-compose.yml`, `docker/postgres-init/`, `vercel.json`, `.github/workflows/*.yml`), one flagged fixture per kind, scan floor counts them. Closes #106. Test-only change in `tests/config/session-zone-guard.test.ts`. **Sequencing:** built last, in the same PR. If 5 Jan is at risk the solution-architect re-rules #106 (the "at the latest" is theirs); it is never dropped silently. | **AC-9 added** (Jira); sub-task T6 requested; re-point requested |
+| **OQ-1** (self-test must poison the second database's zone) | **Agreed; AC-7 amended** to say the second database's zone is first set to a non-UTC value, so AC-7 is not vacuous. QA's default (a non-poisoned self-test means AC-7 not met) becomes the AC. The mechanism is the architect's (OQ-9). | **AC-7 text changed** |
+| **OQ-9 (new, from OQ-1 and OQ-4)** | Poisoning the zone in `backup.yml` or an `ops/backup/` script (a `-c timezone=` option, `ALTER DATABASE ... SET timezone TO 'Asia/Kolkata'`) is exactly what the AC-9 guard flags, and rule 2 has no allow-list entry for it. **Route to solution-architect, due Wed 30 Dec** (before the 1 Jan slot): choose one of (i) a third path-and-content allow-list entry for the named self-test poison step, (ii) poison from a place the guard does not scan, (iii) another way. PO position: (i) keeps the guard strict and the self-test non-vacuous. | architect |
+| **OQ-5** (counts and dump from one snapshot) | **Route to solution-architect.** Without one snapshot a write between the dump and the count query makes a permanent false mismatch on that backup, found only at drill time. PO position: AC-1 and AC-5 require counts that match the dump, so the manifest counts must come from the dump's own snapshot. Method (exported snapshot, or count in a repeatable-read transaction) is the architect's; due with OQ-9. | architect |
+| **OQ-6** (5 MB) | Warning only, not an AC. Developer picks 5,242,880 or 5,000,000 bytes, states the constant in the README; QA tests outside both. | none |
+| **OQ-7** (running the self-test locally) | Developer documents the one command (Compose service, image, `age` source) in `ops/backup/README.md`; covered by NUT-231 and the Testing Notes. No AC change. | none |
+| **OQ-8** (refuse a pooled host) | **Route to solution-architect**, non-blocking. Architecture 9.7 already requires the direct (non-pooled) URL and H6a names it. PO position: a refusal is a cheap safeguard but not an AC; default is a README warning, no guard. | architect |
+
+QA's non-blocking note on `selftest` triggers: written into the Dev Context (`pull_request` only, never `schedule` or `workflow_dispatch`).
+
+### 8.20.2 NUT-226 AC changes and DoR
+
+Jira description edited (AC-5 verdict rule, AC-7 non-vacuous clause, AC-9 added, Dev Context and Testing Notes updated; 9 ACs, within 3 to 10; all Given/When/Then; negatives AC-2, AC-4, AC-8, AC-9 (d)).
+
+| DoR item | Result |
+|----------|--------|
+| Business clarity, trace | Yes (NFR-08, NFR-17, EAC-1, EAC-6, C41, #106) |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Yes (9) |
+| Technical: Dev Context, dependencies, no open question | **Open items route to the architect (OQ-9, OQ-5, OQ-8); none blocks the start**: OQ-5 and OQ-9 are due Wed 30 Dec, before the Fri 1 Jan slot |
+| UX | n/a |
+| Sizing and tasks | **No: AC-9 has no sub-task.** NUT-227 to 231 cover AC-1 to AC-8. T6 is needed, and the points figure (2) was for 8 ACs; PO expects +1, the scrum-master confirms |
+
+**Verdict: NOT READY on one item (sub-task for AC-9) until the scrum-master adds T6 and re-points; I re-confirm READY the same day.** The story stays at Ready For Dev in Jira (no content gap blocks an early start; the slot is 1 Jan); the scrum-master need not move it back.
+
+### 8.20.3 EPIC-13 file
+
+`docs/05-backlog/epics/EPIC-13-release-readiness.md` v1.2 now matches Jira: STORY-13.03 is NUT-226 in Sprint 3 (S6 text removed from release, status, scope, story table, EAC-6, load), AC list is AC-1 to AC-9 as a summary table (Jira is the source), EAC-1 carries the OQ-2 and OQ-3 rulings, EAC-6 says on `master` by Tue 5 Jan.
+
+### 8.20.4 NUT-246 (C109 enabler, EPIC-01 NUT-2, sprint 72) DoR, requested by the architect's session
+
+Checked in Jira (6 ACs, sub-tasks NUT-247 to NUT-253) against architecture v1.0.31 section 9.2 "Setup-step bound".
+
+| DoR item | Result |
+|----------|--------|
+| Business clarity (form, trace, MoSCoW, BR) | Yes: enabler story form; trace D-070 (3), C109, #156, RISK-018; no FR, BR or UX |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Yes in substance (6; AC-1 to AC-6 are the architect's six acceptance checks; negative path is AC-5, the retry run; the time bound is the NFR). **Minor:** AC-1 to AC-4 and AC-6 state Given and Then with the action implied; I do not rewrite architect-authored checks |
+| Technical: Dev Context, data, dependencies, no open question | Yes: rules 1 to 7 quoted, files and lines named, security paragraph, no dependency |
+| UX | n/a |
+| Sizing and tasks | Yes: 1 point (0.25 story); T1 to T7 cover AC-1 to AC-6 (T7 is AC-6) |
+| **Verdict** | **READY** |
+
+Two notes for the scrum-master and QA: (1) **AC-6 is after the merge** and does not block it (the story itself says so); NUT-246 is Done only when T7 (NUT-253) records the first and next `master` push runs, so the board must not show Done at merge. (2) The "Status: Draft" line in the description should read Ready For Dev when moved (hygiene, as in 8.19.7). Order rule: it merges before every other S3 story (D-070 (3)); it edits `ci.yml`, which AC-9 of NUT-226 will scan, and adds no session-zone pattern, so the two do not conflict. EPIC-01's file does not list it; I add it at the next EPIC-01 pass (Minor).
+
+### 8.20.5 Ruling: story cap and NUT-246
+
+**NUT-246 is inside the cap; no exemption is created.** `STORIES_PER_SPRINT = 10` is a capacity limit, and capacity in this project is counted in story units (D-068 (1): 0.8 stories per calendar day, 4 points = 1 story; STORY-13.03 already counts 0.5). NUT-246 is 1 point = 0.25. Counting it "outside, like defects" would set a precedent that any fixed-deadline enabler is free, and it is not needed: the sprint is inside the cap in the unit that defines it.
+
+| | Story units |
+|---|---|
+| Plan rows (sprint-03-plan, line 9) | 8.75 |
+| + NUT-246 | 0.25 |
+| + NUT-226 AC-9 (PO expects +1 point, scrum-master confirms) | 0.25 |
+| **Committed** | **9.25 of 10** |
+| Room left for the Diary start | **0.75** (down from 1.25; the earlier 0.75 gap is still unallocated, so it is not extra) |
+
+What changes: the Jira count is 11 stories in sprint 72, which is not a breach because the cap is in units. The Diary start stays a partial story, now at most 0.75, never a whole one. If the scrum-master or the team re-points NUT-226 above 3, the room shrinks by the difference.
+
+**Escalated to master for a one-line decision-log entry** (not a PO call to record, and it fixes a reading of a CLAUDE.md setting for every sprint): "the cap `STORIES_PER_SPRINT` is measured in story units (4 points = 1 story), not in Jira item count; defects and enablers count at their points". If master prefers an item count, then NUT-246 is the eleventh item and the Diary start moves out of S3.
+
+### 8.20.6 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Add sub-task T6 (AC-9 session-zone guard) under NUT-226, re-point (PO expects 3), update NUT-231's AC range in the summary to AC-1 to AC-9, then ask me to re-confirm | Major (blocks DoR re-confirmation, due before 1 Jan) |
+| solution-architect | OQ-9 (poison mechanism vs the AC-9 guard) and OQ-5 (one snapshot) by Wed 30 Dec; OQ-8 non-blocking | Major (OQ-9, OQ-5), Minor (OQ-8) |
+| master | Decision-log line on how the story cap is counted (8.20.5) | Minor |
+| scrum-master | NUT-246 status line text and "Done only after T7" on the board; sprint-03-plan room figure 1.25 to 0.75 | Minor |
+| qa-engineer | Update AC5-06 cases for the PASS/FAIL rule (FAIL at 24 h 01 min, PASS at 24 h 00 min, PASS at 8 to 13 runs, FAIL at 1 run), AC7-12 as a firm AC, AC7-14 as AC-9 cases | Minor |
+| product-manager | Release plan S3 figure (already routed by the architect's session) | Minor |
+
+### 8.20.7 NUT-226 DoR re-confirmed after T6 and the re-point (product-owner, 2026-12-22)
+
+Checked in Jira (description updated 15:37, NUT-254, points field) and `sprint-03-plan.md` (6207f7c).
+
+| DoR item | Result |
+|----------|--------|
+| Business clarity, trace | Yes (NFR-08, NFR-17, EAC-1, EAC-6, C41, #106) |
+| ACs: 3 to 10, G/W/T, negatives, NFRs | Yes (9; AC-5 verdict, AC-7 non-vacuous clause and AC-9 match 8.20.1; negatives AC-2, AC-4, AC-8, AC-9 (d)) |
+| Technical: Dev Context, dependencies, open questions | Yes. OQ-5, OQ-8, OQ-9 are with the architect (due Wed 30 Dec) and are not DoR gaps: they change how, not whether, an AC is met |
+| UX | n/a |
+| Sizing and tasks | Yes: 3 points (0.75 story); NUT-227 to NUT-231 and NUT-254 cover AC-1 to AC-9 (NUT-254 = AC-9; NUT-231 now reads AC-1 to AC-9) |
+| **Verdict** | **READY** |
+
+**Cap holds.** 8.75 (plan rows, NUT-226 at 0.5) + 0.25 (NUT-246) + 0.25 (NUT-226 2 to 3 points) = **9.25 of 10**; Diary room 0.75. The plan (6207f7c) says the same; no double count. The decision-log line on story units is still pending with master.
+
+**Condition:** if the architect's OQ-9 or OQ-5 ruling changes AC-7, AC-9 or another AC, that returns to me and I re-confirm before 1 Jan.
+
+### 8.20.8 Addendum: NUT-226 re-confirmed after the architect's rulings (product-owner, 2026-12-22)
+
+Inputs: architecture v1.0.32 (section 9.7 "NUT-226 rulings", section 16), Jira NUT-226 comment 15718.
+
+The architect ruled OQ-5 (one snapshot), OQ-8 (refuse a pooled host) and OQ-9 (server-default `TZ` poison, no third allow-list entry). All three are the routes opened in 8.20.1 and all three are closed. The Jira description now carries the architect's exact text for **AC-1, AC-4, AC-7 and AC-9**; AC-2, AC-3, AC-5, AC-6 and AC-8 are unchanged. The count stays at 9.
+
+| AC | Change | Source |
+|----|--------|--------|
+| AC-1 | Adds: manifest counts and latest migration are read in the dump's snapshot (`pg_dump --snapshot`), so writes during the backup never cause a mismatch | OQ-5 |
+| AC-4 | Adds a third failing input: a pooled `BACKUP_DATABASE_URL` (`-pooler.`); refusal comes before any connection and never prints the value | OQ-8 |
+| AC-7 | Replaces the "architect ruling pending" clause: service container starts with `TZ: Asia/Kolkata`; the job fails unless the source is `UTC` and the new second database is not | OQ-9 |
+| AC-9 | `restore.sh` is the second and last entry; `lib.sh` joins the clean files; new case `TZ: Asia/Kolkata` clean and `PGTZ: Asia/Kolkata` flagged | OQ-9 |
+
+Also edited in Jira, not an AC: Dev Context (new bullet "NUT-226 rulings", `lib.sh` in the Create list, service container `TZ`), Testing Notes (pooled URL, write during dump, `TZ` versus `PGTZ`), Dependencies / Risks (Neon may refuse the snapshot import; fallback decided in advance, no AC change), status line.
+
+**DoR re-check.** Business clarity and trace: yes. ACs: 9, all Given/When/Then, negatives AC-2, AC-4, AC-8, AC-9 (d), no AC added. Technical: yes, no open question (OQ-5, OQ-8, OQ-9 closed; the Neon snapshot fallback is decided and needs no AC change). UX: n/a. Sizing: 3 points holds. The architect estimates under 1 point of added work and the sub-task summaries NUT-227 to NUT-230 and NUT-254 take wording additions only; no new sub-task is needed. The scrum-master owns those summary edits, and I did not touch them. Cap unchanged: 9.25 of 10, Diary room 0.75.
+
+**Verdict: READY (re-confirmed).** The condition in 8.20.7 is met and cleared. Story stays at Ready For Dev.
+
+Notes for others: scrum-master, confirm the 3 points and the sub-task summary text (architecture section 16, v1.0.32). qa-engineer, update AC1-12, AC3-13, AC7-12 and AC7-14 and add the static `--snapshot` and `REPEATABLE READ` cases as the architect lists. EPIC-13's AC summary table gets the same four wording changes at the next EPIC-13 pass (Minor).
+
+### 8.20.9 Ruling: how NUT-116, NUT-224 and NUT-225 count under D-071 (1) (product-owner, 2026-12-22)
+
+Numbered 8.20.9 because 8.20.8 is the NUT-226 re-confirmation (the Jira description of NUT-226 cites it). Inputs: `sprint-03-plan.md` (line 13, line 45), D-071 (1), Jira NUT-116, NUT-224, NUT-225 (read 22 Dec), `gh pr view 150` (OPEN).
+
+D-071 (1) says every item in the sprint counts at its points, no item is exempt, an unpointed item counts 0.25 until pointed, and an item Done before the sprint starts leaves the count. It has no "conservative figure" clause, so the plan's own override of NUT-116 is not allowed.
+
+| Item | Jira | Plan has | Ruling | Reason |
+|------|------|----------|--------|--------|
+| NUT-116 (STORY-01.08a, In Review) | 3 points | 1 | **0.75** | Counts at its points (D-071 (1)). Jira is the source for points. If the team thinks the second merge is bigger than 3, that is a re-point by the scrum-master and the plan updates the same day (D-071 (1)(b)); the PO does not estimate it. |
+| NUT-224 (DEF-043, To Do) | unpointed | 0.25 | **0.25 stays** | Unpointed counts 0.25. PR #150 is still OPEN (checked 22 Dec), so it is counted. It leaves on merge, before Thu 24 Dec (D-071 (1)(a)). |
+| NUT-225 (DEF-044, Done 22 Dec) | unpointed | out | **0, correct as is** | Done before the sprint starts, so it left the count. Its unpointed status does not matter. |
+
+**Figures.** Rows now sum to **8.5 units** (8.75 minus 0.25 for NUT-116), room **1.5**. After NUT-224 leaves on merge: **8.25 units, room 1.75**. The Diary start stays a partial story inside that room, never a whole eleventh story, and the freed units are room, not new commitment (D-071 (1)(a)). NUT-226 stays 0.75.
+
+**Issues for other roles**
+
+| Owner | Exact plan edit | Severity |
+|-------|-----------------|----------|
+| scrum-master | `sprint-03-plan.md` row 4 (NUT-116): units column 1 to **0.75**. Line 13: row list "NUT-116 1" to "NUT-116 0.75"; **8.75 units** to **8.5 units**; "1.25 of room today, 1.5 once NUT-224 is out" to "**1.5 of room today, 1.75 once NUT-224 is out**"; "After it leaves: 8.5 units" to "**8.25 units**". Line 43 (load): same totals, **room 1.5 (1.75 after NUT-224)**. Line 45: delete the sentence "NUT-116 is counted at 1 although Jira holds 3 points (0.75) ... flagged for the product-owner" and replace with "NUT-116 counts at its 3 points, 0.75 (PO ruling, consistency-report 8.20.9)". The Diary-start sizing line "0.5 to 1.25 as planned" stays; the ceiling may rise to 1.5. | Minor |
+| scrum-master | When #150 merges, remove NUT-224 from the count and the room goes to 1.75 (D-071 (1)(a)); point NUT-224 at 1 if you want it to count at a figure other than the default | Minor |
+
+### 8.20.10 NUT-246 re-confirmed after architecture v1.0.33 (product-owner, 2026-12-22)
+
+Inputs: architecture v1.0.33 (8074071), section 9.2 "Setup-step bound" rules 3, 4 and 5, section 16 v1.0.33; Jira NUT-246 comments 15727, 15728. Amends 8.20.4.
+
+The architect amended the C109 attempt bound (D-071 (2) Minor): both attempts share one 260 s budget (attempt 1 at most 130 s, attempt 2 the rest), the archive delete runs once per step, and the log line gains `limit`. No re-point, no AC added; the count stays at 6.
+
+| Change in the Jira description | Source |
+|--------------------------------|--------|
+| AC-2: "the per-attempt `timeout --kill-after=10s 130s`" replaced by the attempt bounds, the 260 s shared budget, and "the delete runs once before the attempts and not inside the retry" (exact §16 text) | v1.0.33 |
+| AC-5: appended "attempt 2's log line shows a `limit` above 130" | v1.0.33 |
+| Dev Context: rules 3, 4 (network path) and 5 re-quoted from §9.2 v1.0.33; Source, Why, Decision lines, Testing Notes (new edge cases, `limit`, 270 s) and Risks (mirror slower than about 91 kB/s) updated | v1.0.33 |
+| Sub-tasks line in the description: T2 wording aligned to the architect's NUT-248 summary. The NUT-248 and NUT-250 issues themselves are the scrum-master's and were not touched | v1.0.33 |
+
+AC-1, AC-3, AC-4 and AC-6 and the other rules are unchanged.
+
+**DoR re-check.** Business clarity and trace: yes (adds D-071 (2)). ACs: 6, 3 to 10; the two edited checks stay testable (AC-2 by shape test, AC-5 by a run log value). The negative path is still AC-5. NFR: setup-step time bound, 5 min step, 20 min job. Technical: yes, no open question; no dependency. UX: n/a. Sizing: 1 point (0.25) holds, as the architect states; the change swaps constants and adds one shape-test assertion. Cap unchanged.
+
+**Verdict: READY (re-confirmed) at 1 point.** The "Done waits for T7" rule from 8.20.4 stands.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | NUT-248 summary and description and NUT-250 description to the §16 v1.0.33 wording (in progress). Check that the Sub-tasks line in the NUT-246 description still matches the final NUT-248 summary | Minor |
+
+### 8.20.11 NUT-226 AC-6 wording: QA OQ-10 (product-owner, 2026-12-22)
+
+Inputs: `docs/07-qa/NUT-226-test-cases.md` v0.2 (38d7f18) OQ-10, AC1-03, AC6-03; architecture 4.x trust boundary B4 ("the secret is used only in the `backup` job, never on `pull_request`") and the S6 reviewer-security line; Jira comment 15731.
+
+**Ruling: the intent of AC-6 is the secret, not the name. No architecture ruling is needed.** Architecture B4 states the control as "the secret", the `selftest` runs on `pull_request`, and `backup.sh` reads the variable `BACKUP_DATABASE_URL`, so the self-test must set that name to its own service container's loopback URL. A literal loopback URL is not a secret and exposes nothing. The control that matters is that no `secrets.*` reaches a `pull_request` run and that the secret is not inlined into a script.
+
+**AC-6 text now** (Jira; wording only; 9 ACs): "... `permissions: contents: read`; actions pinned to commit SHAs; the secret `secrets.BACKUP_DATABASE_URL` (and any other `secrets.*`) is referenced only in the `backup` job, passed through a step's `env:` and never written into a `run:` text; no step prints it. The `selftest` job may set the variable name `BACKUP_DATABASE_URL` as an `env:` key whose value is its own service container's loopback URL (a literal, not a secret), because `backup.sh` reads that name."
+
+This matches QA's reading in AC6-03 and AC1-03 (a literal loopback value in `selftest` is allowed; any `secrets.*` outside `jobs.backup` fails). The `selftest` still holds no `secrets.*` and no `vars.*`. The Dev Context bullet on the self-test now says so. AC-1 to AC-5 and AC-7 to AC-9 are unchanged; points stay 3. DoR stays **READY**.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| qa-engineer | Close OQ-10 in the test cases: AC1-03 and AC6-03 stand as written (the clarification is now the AC) | Minor |
+| solution-architect | None for OQ-10. OQ-11 (guard list misses `*.yaml`, `compose.yaml`, `*.config.cjs`; zero-offset `GMT`) is still open with the architect | Minor |
+
+### 8.20.12 NUT-226 re-confirmed after architecture v1.0.34, QA OQ-11 (product-owner, 2026-12-22)
+
+Inputs: architecture v1.0.34 (6a985d0), section 9.7 "NUT-226 rulings" OQ-11, section 5.3 rule 2, section 16 v1.0.34; Jira NUT-226 comments 15731, 15733. Follows 8.20.8 and 8.20.11.
+
+The architect ruled QA's OQ-11: the second-database precondition is an exact match, and the guard's input list is wider. The Jira description now carries the architect's exact text for two ACs; the count stays at 9 and the points at 3.
+
+| AC | Change | Source |
+|----|--------|--------|
+| AC-7 | "a value other than `UTC`" replaced by "exactly `Asia/Kolkata` (the service container's `TZ`) for the newly created second database, so a zero-offset value such as `GMT` or `Etc/UTC` fails it" | OQ-11 |
+| AC-9 (b) | Input list widened: root `*.config.{ts,mts,cts,js,mjs,cjs}`, root Compose files `{docker-,}compose*.{yml,yaml}`, and every non-Markdown file under `.github/` (recursive), with the exclusions restated. (c) stays as written; its "one fixture per new input kind" now covers the `.github/` and Compose kinds | OQ-11 |
+
+Also edited in Jira, not ACs: status line, Source line, Dev Context (OQ-11; the alias rule: if the image reports `Asia/Calcutta`, the developer uses the reported name in both the `TZ` value and the check and tells the architect) and Testing Notes (a second database reporting `GMT` or `Etc/UTC` must fail). The sub-task issues and the Sub-tasks line are the scrum-master's and were not touched.
+
+**DoR re-check.** Business clarity and trace: yes. ACs: 9, G/W/T, negatives AC-2, AC-4, AC-8, AC-9 (d), both edited ACs still testable (AC-7 by the precondition step, AC-9 by fixtures). Technical: yes, no open question; the alias case has a decided handling. UX: n/a. Sizing: 3 points holds; the architect's estimate is no re-point (one `-e` flag, one exact check, a wider glob and more fixtures inside T6). Cap unchanged. Minor: the AC-9 (a) parenthesis still says "non-UTC zone"; it describes the container's `TZ` and stays true, so I left the architect's text as is.
+
+**Verdict: READY (re-confirmed).** Story stays at Ready For Dev.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master | Sub-task summaries: NUT-229 "exactly `Asia/Kolkata`", NUT-230 "exact `Asia/Kolkata` check", NUT-254 add "`.github/` recursive, root Compose glob, `.cts`/`.cjs` configs" (architecture section 16 v1.0.34); then refresh the Sub-tasks line in the description | Minor |
+| qa-engineer | Turn the OQ-11 boundaries of AC9-07, AC9-08, EX-6 into assertions; AC7-17 S2 adds `GMT` and `Etc/UTC` (must exit non-zero); AC7-18 stays the pre-build check | Minor |
+
+### 8.20.13 NUT-246 AC-6 reworded for the dpkg-state variants, PRF-01 (product-owner, 2026-12-23)
+
+Inputs: `docs/06-reviews/NUT-246/performance.md` PRF-01 and PRF-04/05; `docs/07-qa/NUT-246-test-report.md` residual risk 1; architecture §9.2 "Setup-step bound" rule 4 (exact key) and "After C109 lands"; Jira NUT-246 comment 15792; GitHub #161.
+
+| Story | AC | Change | Reason | Source |
+|-------|----|--------|--------|--------|
+| NUT-246 | AC-6 only (AC-1 to AC-5 unchanged; 6 ACs; 1 point; still closes C109 and still post-merge, not blocking the merge) | "The next `master` push shows the hit path on every job" replaced. First `master` push: all 9 jobs green, every setup step 5 min or less, network path expected. Later pushes: every job whose key (engine and dpkg state) an earlier `master` push saved must show `path=cache attempt=1 result=ok`; a job with an unsaved key takes the network path (not a failure, still 5 min or less). Up to 3 further `master` pushes (4 in all) for each engine and key to warm. Met when every engine (Chromium, Firefox, WebKit) shows the hit path on at least one job and no job with an already saved key took the network path (that is a cache defect, to solution-architect, QLT-01). D-070 evidence term kept: reviewer-performance records setup-step time and path per job for one PR run and one `master` push run; QA carries it into the Sprint 3 regression | The key follows the cloud (AWS and Azure jobs get different keys), so "every job hits on the next push" passes by chance about 42% of the time; Firefox and WebKit have never run with the change. The "up to 3 further pushes" is my assumption: with p(AWS) about 0.4 an engine's variant is still unsaved after 3 more pushes with a chance under 5% for the rarer variant (estimate); the architect may rule a different count | PRF-01 (Minor, owner product-owner); QA residual risk 1; GitHub #161 |
+
+Not changed here: PRF-02 (fallback-trigger count) and PRF-03 (browser step wording) stay with solution-architect. Issue for scrum-master (Minor): NUT-253 summary says "first and next `master` push runs"; align it to the new AC-6 ("first push, then up to 3 further pushes").
+
+## 8.21 Package wording: pre-sync, post-sync and removal lines (product-owner, 2026-12-23, D-076, D-078, NUT-148)
+
+Applied in `docs/08-sprint-reviews/sprint-02-review.md` (docs only; nobody touches Vercel).
+
+| Line | Wording now |
+|------|-------------|
+| Pre-sync check | Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; never delete a Canceled or Error deployment, never empty the Deployments list |
+| Post-sync check | The new deployment is Preview, and Production has no Ready deployment |
+| C59 (d), amended | Remove only a READY Production deployment, after noting its time and commit. Never delete a Canceled or Error one |
+| Line 38 ("Before you sync") | Now says first that no fork sync is made now (D-074, D-078) and that the one allowed test sync has its own steps; the C67 variable-name check applies "before any sync" |
+
+Also aligned: owner-checklist "no READY Production deployment" line and P-9 carry the same removal rule.
+
+### 8.21.1 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master / orchestrator | `docs/templates/sprint-review-package.md` pre-sync line has no owner and still carries the old wording; templates are copied, never edited in place. Update the template to the lines above before the Sprint 3 package is copied | Minor |
+| solution-architect | Architecture §9.5 action 6 step 0 still needs the extended pre-sync line (gate-log D-076 condition table) | Minor |
+
+## 8.22 Package lines per D-079 (product-owner, 2026-12-23, NUT-148)
+
+Supersedes the `release` and pre-sync wording of 8.21 (commit `eb7e8ca`). Applied in `docs/08-sprint-reviews/sprint-02-review.md` (P-10 and owner-checklist lines 1, 3 and 4). Docs only.
+
+| Line | Wording now |
+|------|-------------|
+| `release` | Exists on the fork at `23556ab`, locked. Never pushed to, synced, merged into, renamed, deleted or Promoted; not built READY in Production until G8 GO and the delivery lead's approval |
+| Pre-sync check | Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked. Never touch `release`, never Promote, never delete a Canceled or Error deployment |
+| Post-sync check | Unchanged: the new deployment is Preview, and Production has no Ready deployment |
+
+### 8.22.1 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| scrum-master / orchestrator | `docs/templates/sprint-review-package.md` still carries the pre-D-079 pre-sync and "no `release` branch" wording; update before the Sprint 3 package is copied (templates are not edited by product-owner) | Minor |
+
+## 8.23 Package per D-081 ruling 3 (product-owner, 2026-12-23, NUT-148)
+
+| Line | Wording now |
+|------|-------------|
+| `sprint-02-review.md` "Build to try", P-5, P-6, P-8 to P-12, C59 line | Increment stays `23556ab` (D-075); hosted and device checks use the Preview at `01f4dcf`, which also carries NUT-246 and NUT-116 (not in this review); device results stand for `23556ab`; P-5 and P-6 point to the D-081 gate-log record; C112 and C59 shown closed; fork syncs allowed again under the standing checks. Docs only; no Critical or Major issue |
+
+## 8.24 QA answers for NUT-255 / NUT-96 and NUT-256, and the review-template note (product-owner, 2026-12-23, NUT-255, NUT-256)
+
+Read: QA test design `d3376de` (`NUT-255-test-cases.md`, `NUT-256-test-cases.md`), UX 4.6.1 v0.9.15 (`c82ff89`), D-082 (`d3ff9c2`), template sync note (`a296e05`). Docs only; no Critical or Major issue. QA's and UX's files are not edited.
+
+| Ref | Question | Answer |
+|-----|----------|--------|
+| A-1 (NUT-255 / NUT-96) | Is "well inside 30 s" two thirds of the effective timeout? | **Confirmed.** PC-1 stands: at most 20 s at the default 30 s, 60 s under `test.slow()` (90 s), 80 s at a scoped 120 s. The 60 to 67 % band is a report note, not a fail. Keep the rule "no global timeout raise" (PC-5). No PO change to the number |
+| OQ-2 (NUT-256 / DEF-046) | Wording for "tablet, keyboard open" | **No new AC ID.** The criterion is the NUT-115 AC-12 extension that UX 4.6.1 v0.9.15 already carries (Q29-AC-12 and Q29-AC-11 gain the boundary cases). QA traces N-cases to `Q29-AC-12 (as extended, DEF-046)`. Wording below. QA's suggested "14 px at every height from 300 px up" is **too wide**: it contradicts the ruled gray zone (touch, 933 to 1023 px wide, at most 500 px high is 16 px). It must carry the width condition |
+| Template | Is the sync note in `docs/templates/sprint-review-package.md` (`a296e05`) wanted? | **Yes, keep as is.** It matches 8.22 and D-079 / D-081 (one sync at a time, only when the orchestrator asks; pre-sync checks named, never valued; post-sync Preview and no READY Production entry; agents never deploy). This closes the 8.22.1 issue to scrum-master / orchestrator. No change requested |
+
+### 8.24.1 Acceptance criterion wording for DEF-046 (extends Q29-AC-12 and Q29-AC-11)
+
+- **AC-12a (tablet, keyboard open).** Given a touch device whose viewport is **1024 px wide or more**, when the viewport is any height from 300 px up (including 500 px or less, as with a soft keyboard or a short split-screen window), then every in-scope field control computes `font-size: 14px`, line height 21 px and box height 40 px, with 8 px padding.
+- **AC-12b (tablet, narrower).** Given a touch device 768 to 932 px wide and **taller than 500 px**, the same control computes 14 px.
+- **AC-11a (phones keep 16 px).** Given a touch device at most **1023 px wide** and at most 500 px high (for example 844 x 390, 932 x 430, 956 x 440), then the control computes 16 px, 24 px line, 40 px box, unchanged from NUT-115 AC-11.
+- **Boundary and accepted gray zone (UX W = 1023).** 1023 x 500 is 16 px; 1024 x 500 is 14 px; 1023 x 501 is 14 px. A touch viewport 933 to 1023 px wide and at most 500 px high stays 16 px by ruling; it is accepted, not a defect.
+- **Negative.** No other size, line height, box height or padding changes in any cell; the 500 px height bound is unchanged.
+
+### 8.24.2 Issues for other roles
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| qa-engineer | Reword OQ-2 in `NUT-256-test-cases.md` to trace to Q29-AC-12 / Q29-AC-11 as extended; drop "from 300 px up" without the 1024 px width condition. Add a TB cell for 933 to 1023 px wide at most 500 px high expecting 16 px if not present | Minor |
+
+## 8.25 Sprint 2 package row 53: no mail is sent in this build (product-owner, 2026-12-24, NUT-148)
+
+`getEmailSender()` (`src/server/services/email.ts:41`) has no caller in `src/`, so registration sends no mail and `/dev/outbox` is empty. Santhosh's D-081 B2 check passed (relayed by the coordinator). This is expected, not a defect. The first story that wires a mail is **NUT-117** (STORY-02.03a, AC-1 and AC-2; Sprint 3 plan rank 7, ahead of NUT-118).
+
+| Line | Issue | Severity | Ruling |
+|------|-------|----------|--------|
+| `sprint-02-review.md`: row NUT-98 AC-3, 5 and "How to try it" step 3 | Expected a message in the test mailbox, which cannot appear before NUT-117 | Major (package wording; fixed) | Santhosh checks refusal and acceptance now. **Deferred check P-13:** mailbox contents and the 7-day listing move to the NUT-117 review (product-owner adds it to the Sprint 3 package). No AC, scope or defect change |
+
+## 8.26 Sync checks and C23 owner line per D-083, C118 (product-owner, 2026-12-24, NUT-148)
+
+| Line | Issue | Severity | Ruling |
+|------|-------|----------|--------|
+| `sprint-02-review.md` owner checklist and C23 section; `sprint-review-package.md` "How to try it" | The sync checks did not cover a variable scoped to Production (D-081 A7, SEC-01, SEC-06) | Major (package wording; fixed) | Added: the standing pre-sync line (until G8, no variable shows Production), the one-time after-sync line (Preview Ready, `/api/health` `db ok`) and the SEC-06 C23 owner line. Both new checklist items are unticked. The no-sync hold stays until QA records Part 1 Pass (D-083 (4)). No AC, scope or story change |

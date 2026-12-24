@@ -2313,7 +2313,7 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 | # | Owner agent | Artefact | Required change | Due |
 |---|-------------|----------|-----------------|-----|
 | C100 | solution-architect | architecture §8 "Developer pages" and §9.3; `src/proxy.ts` (the merged result) | Rule the order of the `/dev` gate and the request-ID step, and whether the 401 carries `x-request-id`. Name the tests that change (NUT-98 401-identity checks, NUT-116 QA-E1 `/dev/*`) | Before the second of NUT-98 / NUT-116 merges |
-| C101 | qa-engineer (test-only PR); reviewer-quality (delta) | DEF-043 (NUT-224, #147): `e2e/nut-17-qa-journey.spec.ts` AC2-07, `e2e/nut-14-qa-components.spec.ts` AC3-12 | Wait for the state instead of counting at once (AC2-07). Wait for hydration before the label scan (AC3-12). No assertion weakened. Proven by `--repeat-each` on WebKit | Before the Sprint 2 customer review package. Earlier if either goes red in a `master` push run (then it blocks the next merge, D-023 (1)) |
+| C101 | qa-engineer (test-only PR); reviewer-quality (delta) | DEF-043 (NUT-224, #147): `e2e/nut-17-qa-journey.spec.ts` AC2-07, `e2e/nut-14-qa-components.spec.ts` AC3-12 | Wait for the state instead of counting at once (AC2-07). Wait for hydration before the label scan (AC3-12). No assertion weakened. Proven by `--repeat-each` on WebKit | Before the Sprint 2 customer review package. Earlier if either goes red in a `master` push run (then it blocks the next merge, D-023 (1)). **Closed 2026-12-22** (D-069 (6) met, run 51166787858; see the C101 closure record) |
 | C102 | qa-engineer; Santhosh (sets the DSN, H6b) | preview; NUT-116 PRF-01 | Measure preview cold start before and after a real `SENTRY_DSN` against the ≤ 3 s target; record the result on NUT-116 | H6b, Wed 13 Jan 2027 |
 | C103 | developer; solution-architect (STD-12); scrum-master (NUT-220 DoR) | [#148](https://github.com/sankumar76/Nutrelia-App/issues/148); NUT-220 | SEC-R2-01 = QLT-R2-01 `sessions: false` runtime check; SEC-R2-02 non-vacuous old-event assertions; STD-12 architecture tests tree; QLT-R2-02 = STD-11 `LOG_FIELD_NAMES` completeness in the NUT-220 DoR | SEC-R2-01 before H6b or the next `@sentry/nextjs` bump; the rest before G8; NUT-220 at its DoR |
 
@@ -2487,3 +2487,875 @@ The standards Round 3 verdict arrived after the record above: **REQUEST CHANGES*
 **Risks registered:** none new. RISK-018: M4 is the all-browser check. Watch item: C101's due point depends on NUT-225 (ruling 4).
 **Decisions recorded:** D-069.
 **Rationale:** the change is two leaf spec files that replace instant reads with state waits and keep every assertion; four clean reviews and an independently checked three-engine run support it. The only gaps are a running CI shard and a red `master` owned by another story, so the gate passes with those as pre-merge steps rather than a round trip.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-225 · DEF-044 (Sev-2, test) NUT-98 QA outbox specs isolated per worker (master red on AC6-06, D-067) · PR #152 — 2026-12-22
+
+- **Decision:** **CONDITIONAL GO**, attempt 1. Merge after M1–M5 below. New conditions C109 (#156), C110, C111 (#154).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** one Major (PRF-03) needed an explicit acceptance, the Firefox leg of the D-067 (2)(e) run has 8 failures that needed a classification ruling, and `master` is still red (push run 50957458704 on `66fddf9`, DEF-044).
+- **Artefacts evaluated:**
+  - [PR #152](https://github.com/sankumar76/Nutrelia-App/pull/152) at head `61b607308ca238f911ab2e55c677898fadbf4f93`, OPEN, MERGEABLE, base `master`; merge base `66fddf9`; `origin/master` = `92e683b` (`git diff --name-only 66fddf9 origin/master` lists `docs/` files only, read by master).
+  - Diff read by master (`git diff origin/master...61b6073`): `e2e/nut-98-qa-dev-gate.spec.ts` (+12/-5), `e2e/nut-98-qa-dev-render.spec.ts` (+13/-5), new `tests/config/e2e-outbox-isolation-guard.test.ts` (+70). Removed lines are the `clearOutbox`/`seedOutbox` import and calls, one comment and `server.stop()`; added lines are `createScratch()`, the two `DATABASE_URL*` overrides, `scratch.seed`, `scratch?.drop()`, `test.setTimeout(120_000)` in each `afterAll` and comments. No `expect(` line in either spec is added, removed or changed; no skip, fixme, fail or only. Neither NUT-19 spec imports anything this PR changes or uses (`nut-19-qa-age-gate`: axe, `en.json`, `age-oracle`, `app-ready`; `nut-19-age-gate`: `en.json` and its own helpers).
+  - Reviews in `docs/06-reviews/NUT-225/` (consolidated `ac8814c`): security `cbbd7aa`, quality `5dac985`, standards `f2ffeb4`, performance `626d552` (revised).
+  - QA report `docs/07-qa/NUT-225-test-report.md` (`eb921e8`; Jira 15704).
+  - PR CI run 51124160365 on `61b6073`, read by master with `gh run view`: `quality` success (17:32:50–17:36:15Z), `security` success, `e2e (chromium 1/2)` success (5m01s), `e2e (chromium 2/2)` success (17:36:23–17:56:08Z, 19m45s; see PRF-03).
+  - Issues read: #149 (DEF-044), #154, #155, #75 (DEF-023).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | security AWC (0/0/0/1/3), quality AWC (0/0/0/3/3), standards AWC (0/0/0/2/2), performance AWC (0/0/1/0/2) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four: 0 Blocker, 0 Critical |
+| G6-3 | Majors fixed or accepted | | ✅ accepted | PRF-03 (CI workflow, not this diff) accepted for this PR with C109 / #156 (ruling 3) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-01 guard `:19-29, 32-35`; SEC-01 `e2e/support/outbox-db.ts:17, 27`; STD-01 render `:52`; PRF-03 `ci.yml` step "Install Playwright browsers" |
+| G6-5 | Reviewed code = merge code | | ✅ | All four reviewed `61b6073`, the PR head |
+| G6-6 | Minors placed | | ✅ | QLT-01..03, SEC-01, STD-01, STD-02 → #154 (C111). Info items listed in consolidated, no action |
+| G6-7 | D-067 (2)(a)–(c) | ✱ | ✅ | (a) scope and (b) nothing weakened: master's own diff read, as above, and all four reviewers. (c) guard red then green: QA §2 (3 failed / 7 passed on the pre-fix specs, 10 of 10 at head); quality reproduced the red independently. Allow-list = `nut-13-dev-outbox` only. Follow-up issue exists (#154; ruling 4) |
+| G7-1 | Every expected-fix item verified | ✱ | ✅ | QA §6: per-worker migrated database, server on it, seeded through it, dropped in `afterAll`, DEF-041 skipped-engine guard kept; no scratch database left (87-name list identical before and after) |
+| G7-2 | No open Sev-1/Sev-2 on this change | ✱ | ✅ | QA raised none. DEF-044 itself is verified fixed on this head; it closes only at M4 |
+| G7-3 | Regression recorded and green | ✱ | ⚠️ → C110, M4 | Vitest 6,025 / 6,026 passed (1 todo); lint, tsc, build exit 0; D-067 (2)(d) 130/130 twice (9/130 failed before the fix); Chromium 1,459/0; WebKit 1,215/0; **Firefox 1,238 / 8 failed**, all in two NUT-19 age-gate specs, 40/40 on a locked `--workers=1` re-run (ruling 2). PR CI green in all 4 jobs. `master` push matrix: M4 |
+| G7-4 | Exploratory | | ✅ | QA §7 (read-only review of the diff and runs; skipped-engine `afterAll` does not throw) |
+| G7-5 | Accessibility | | n/a | No UI change; the render spec's axe cases pass on all three engines |
+| X-1 | Rulings applied | | ✅ | D-022 (1), D-023 (1), D-024 (7), D-035 (2), D-052 (3), D-066 (5), D-067 (2), D-069 (4) |
+
+**Rulings (D-070)**
+1. **CONDITIONAL GO, not auto-pass and not NO-GO.** Every mandatory item is met on the evidence. The open points are an accepted Major on the workflow, a classified Firefox load cluster in files this PR does not touch, and the M4 check of a `master` that this PR is meant to turn green. None of these is fixed by another round on this PR.
+2. **The 8 Firefox failures do not void D-067 (2)(e); it is met, with C110.** (e) requires the full suite on three engines with `--retries=0` on the fix head, and that run was made (`config.workers` 2, `retries` 0, no retried test, `errors: []`, per QA §4). Its purpose is to catch an effect of this change on code other specs use. The 8 failures are not such an effect: (i) they are in `nut-19-age-gate.spec.ts` and `nut-19-qa-age-gate.spec.ts`, which import nothing the PR changes or uses and never touch the outbox; (ii) 7 are bare 30 s test timeouts, and the eighth is a 5 s URL wait that received the intermediate `/diary` redirect, the "register/login load waits" class in the D-052 (3) rule; (iii) both files passed 40 of 40 on a locked Firefox re-run at `--workers=1`, so no case is deterministic; (iv) the run was not CI-representative (D-023 measurement rule, NUT-15 gate): it was the second engine of a 2 h 17 min chain, under the coordinator's low-memory WARN, with free commit memory down from 8.2 to 5.2 GB; (v) `nut-19-qa-age-gate` is already in DEF-023 scope (C61, D-035 (2)), and the last green `master` push run (50946859646) passed both files on Firefox. The D-052 (3) re-run-alone rule is therefore applied to Firefox as well as WebKit. **Condition C110:** QA adds the 8 test names (Firefox; `nut-19-age-gate` AC-2/AC-8 and the 7 `nut-19-qa-age-gate` cases, with this run and the 40/40 re-run) to the DEF-023 scope on NUT-96, #75 and the DEF-023 defect file, before M5. **Guardrail:** this classification covers local runs only. If any of the 8 fails in an M4 Firefox job, it is not deferred under DEF-023: D-023 (1) applies (one re-run, read by test name; a second failure makes it a known failure, `master` stays red, the orchestrator comes back to master).
+3. **PRF-03 does not block #152; accepted as a separate chore, C109, GitHub #156.** The §9.2 rule records a Major on the story whose job crosses the Act line, and the reviewer did so correctly, but the cause is an `apt-get` mirror stall of 13m21s in `playwright install-deps` (22.2 MB at 29.3 kB/s); the tests took 5m15s and the same step took 8 s on shard 1/2. Holding a test-only fix for a workflow weakness would keep `master` red for no gain. **C109:** solution-architect sets the rule in architecture §9.2 (install step bounded with `timeout-minutes: 5`, one retry, no per-job `apt-get` download through a package cache or the Playwright container image pinned to the installed `@playwright/test` version; the job `timeout-minutes: 20` is kept, not raised), then the developer changes `ci.yml` in its own PR with the normal review cycle. **Due:** before the first Sprint 3 story PR merges to `master`, and no later than Wed 30 Dec 2026. **Trigger:** if the install step again takes more than 5 minutes in any run before C109 lands, C109 blocks the next story merge. **M4 rule for an install-step stall (until C109 lands):** a job that fails or is killed while a setup step before the Playwright test step is still running, or whose log shows the install step over 5 minutes, is an infrastructure failure with no test evidence. The orchestrator may re-run it; such re-runs do not use up the D-023 one re-run for test failures; after two infrastructure re-runs of the same job the orchestrator comes back to master.
+4. **#154 stays open; #155 closes as a duplicate of #154.** #154 is the earlier issue, already labelled `tech-debt` and `follow-up`, and is a superset: the D-067 (2)(c) nut-13 race plus the review Minors. Before closing #155, the orchestrator adds one comment to #154 that carries #155's two options ((a) scratch database and variant server; (b) assert only on its own rows) and its "blocks nothing unless the race fails (D-023)" line, then closes #155 with reason "duplicate" and a link. **C111:** owner qa-engineer (D-067 (2)(c) names QA), due with the next change to either NUT-98 QA spec, `nut-13-dev-outbox.spec.ts` or the guard, and before G8 at the latest. Nothing weakened; the guard's allow-list becomes empty when nut-13 moves. QA's report cites #155; the gate record maps it to #154, and no report edit is needed.
+5. **Merge order and NUT-224.** NUT-225 merges first; D-069 P1 is met only when M4 below is green. Then #150 follows D-069 (4) P2.
+
+**Merge steps (MERGE_POLICY all-auto)**
+- **M1:** PR CI on the exact merge head green in all 4 jobs by name. Met for run 51124160365 on `61b6073` (read by master). If the head moves for any reason, the new head needs its own green run, and any change outside a merge of `docs/`-only `master` commits comes back to master.
+- **M2:** the orchestrator posts the consolidated PR comment (`summary` style; none is on the PR yet, only QA's); labels `ai-delivery`, `bug`, `test`, `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `fix(e2e): isolate NUT-98 QA outbox specs per worker (DEF-044) [NUT-225] (#152)`. Body: one scratch database per worker for the two NUT-98 QA specs plus the guard test; names D-067, D-070, C109–C111; `Closes #149`; refs #154 and #156; ends with the session attribution line.
+- **M4:** watch the first `master` push run on the squash commit, all 11 jobs. Read by test name: AC6-06 (gate spec) on Chromium, and AC3-11, AC3-12, AC6-18 (render spec) on all three engines. A failed test step gets one re-run under D-023 (1); an install-step stall follows ruling 3. If AC6-06 or another NUT-98 QA test fails again, DEF-044 reopens as Sev-2 and the orchestrator comes back to master (no revert: reverting restores the race). Any other red engine job caused by this change is a Sev-2 against NUT-225. A Firefox NUT-19 failure follows ruling 2.
+- **M5:** after a green M4 and C110, QA moves NUT-225 (DEF-044) to Done, and NUT-98 to Done under D-066 (5). The orchestrator records DEF-044 closed and starts D-069 P2 for #150.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C109 | solution-architect (rule, architecture §9.2), then developer (`ci.yml`) | #156; `.github/workflows/ci.yml` "Install Playwright browsers"; architecture §9.2 | `timeout-minutes: 5` on the step, one retry, no per-job `apt-get` download (package cache or pinned Playwright image); job timeout kept at 20. Evidence: one PR run and one `master` push run green with the step time read per job | Before the first Sprint 3 story merge to `master`, at the latest Wed 30 Dec 2026; earlier (next story merge) if the step exceeds 5 min again |
+| C110 | qa-engineer | NUT-96; #75; `docs/07-qa/defects/DEF-023-*.md` | Add the 8 Firefox NUT-19 test names from the NUT-225 run (`eb921e8` §5) with the run and the 40/40 `--workers=1` re-run to DEF-023's scope | Before M5 |
+| C111 | qa-engineer | #154; `e2e/nut-13-dev-outbox.spec.ts`, the guard, both NUT-98 QA specs, `e2e/support/outbox-db.ts` | nut-13 race (D-067 (2)(c)) plus QLT-01..03, SEC-01, STD-01, STD-02; nothing weakened | Next change to any of those files, or before G8, whichever is first |
+
+**Accepted as Info, no action:** STD-03 (architecture e2e sentence at its next edit; solution-architect may fold it into the C109 edit), STD-04, SEC-02 to SEC-04, PRF-01, PRF-02, QLT-04 to QLT-06. The security report's line counts (+17/+18) differ from GitHub's (+12/+13); the content is the same and nothing turns on it.
+**Risks registered:** none new. RISK-018 note (a third cause class: CI infrastructure stalls, mitigated by C109); score unchanged, 3 × 3 = 9 🟡.
+**Decisions recorded:** D-070.
+**Rationale:** a test-only fix that keeps every assertion, removes the shared-table race with a per-worker database, and adds a guard that is shown to fail on the old code. Four clean reviews, a repeat-each proof that reproduced the failure before and not after, and a three-engine run whose only failures are known load timeouts in unrelated files. The gaps left are owned and dated, and M4 is the decisive check.
+
+---
+
+## Governance record (no gate) — C101 closed, D-069 (6) met (NUT-224 · DEF-043) — 2026-12-22
+
+- **Recorded by:** master, on the orchestrator's brief. **Decision:** none new; this records that the closing condition fixed in advance by D-069 (6) is met. Not a gate decision.
+- **Evidence read first-hand:**
+  - `gh pr view 150`: MERGED, squash commit `23556ab70fbf839efacd75f54fe324f8a15a9438`, on `origin/master`.
+  - `gh run view 51166787858` (first `master` push run after the merge, head `23556ab`): `completed` / `success`, all 11 jobs `success` by name: `quality`, `security`, `e2e (chromium 1/2, 2/2)`, `e2e (firefox 1/4..4/4)`, `e2e (webkit 1/3..3/3)`.
+  - Job logs, both target tests read by name, one `✓` line each and no `(retry #1)` line: NUT-17 AC2-07 (`nut-17-qa-journey.spec.ts:121`) on WebKit job 158028421388 (937 ms) and Firefox job 158028421376 (2.0 s); NUT-14 AC3-12 "autocomplete attributes and no placeholder-only labels" (`nut-14-qa-components.spec.ts:263`) on WebKit job 158028421417 (1.0 s) and Firefox job 158028421404 (703 ms). This matches QA's M5 in `docs/07-qa/NUT-224-test-report.md` §10 (`491c739`).
+  - QA M5 (`491c739`): NUT-224 Done; DEF-043 Verified and Closed; #147 closed by the merge.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status |
+|---|-------------|----------|--------|--------|
+| C101 | qa-engineer; reviewer-quality | `e2e/nut-17-qa-journey.spec.ts` AC2-07, `e2e/nut-14-qa-components.spec.ts` AC3-12 (PR #150, `23556ab`) | All four D-064 (3) criteria met at the gate (D-069, G7-1). D-069 (6) met: M4 run 51166787858 green in all 11 jobs, and both target tests pass on WebKit and Firefox with no retry | **Closed 2026-12-22**, before its due point (the Sprint 2 customer review package) |
+| DEF-043 | qa-engineer | DEF-043 Bug; `docs/07-qa/defects/DEF-043-*.md` | Verified and Closed by QA M5 | **Closed** (`491c739`) |
+| C108 | qa-engineer | #151 | Unchanged | Open (next change to either spec file, or before G8) |
+
+**Still standing (D-069 (3)):** if either target test fails again in a CI-representative run, DEF-043 reopens and D-023 (1) decides from the measured rate whether it blocks.
+**Risks:** none new. RISK-018: the C101 watch item (due point dependent on NUT-225, D-069 (4)) is resolved; score unchanged.
+**Follow-ups for other roles:** orchestrator — drop C101 from the "Still open" line of the resume point in `docs/project-state.md`; qa-engineer — the DEF-043 file add/add clash with the NUT-116 branch keeps the closed (wt-status) version, as QA noted.
+
+## Governance record (no gate) — Sprint 2 review package (NUT-148): write now, post with pending items (D-072) — 2026-12-22
+
+- **Recorded by:** master, on the orchestrator's brief (NUT-148 15747) after the coordinator relayed the user's RESUME. **Decision:** D-072, GO to write the package now. The CR request may be posted once P1 to P5 hold. Not a gate decision; the CR gate opens when the request is posted and stays open until Santhosh answers (D-003).
+- **Evidence read first-hand:** `consistency-report.md` §8.18.4 and §8.19.4; `docs/07-qa/sprint-02-regression.md` (8d368f4); `NUT-115-test-report.md` C86 section; gate-log C69 (amended) and C86 (2026-12-16); `gh pr view 94` (MERGED 17:39Z, `92e683b`); `origin/master` tip `23556ab`; Jira: NUT-98, NUT-224 and NUT-225 Done, NUT-96 (DEF-023) open at Low, and no open Bug at High or Highest other than these; NUT-148 comments 15741, 15743 and 15747.
+
+| # | Prerequisite (§8.18.4) | Result | Evidence |
+|---|---|---|---|
+| 1 | #94 merged | ✅ | `92e683b`, 2026-12-22 17:39Z |
+| 2 | NUT-98 Done | ✅ | Jira status Done |
+| 3 | C101 closed | ✅ | Governance record "C101 closed", 2026-12-22 |
+| 4 | Regression on the increment + C69 SHA | ⚠️ partly | CI 51166787858 green in 11 of 11 jobs on `23556ab`. Local run: 4 e2e cases unclassified, re-runs (a) and (b) pending. No SHA: the fork is at `fa4ef99` |
+| 5 | C86 EXP-1..6 | ⚠️ not run | Charters defined; waiting on the user's hold-file action |
+| 6 | SM addendum | ⚠️ in progress | Becomes P1 before posting |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C86 (amended) | qa-engineer | `NUT-115-test-report.md` | Due point moved from "package issued" to "before master records the Sprint 2 CR decision" (D-072 (6)) | Open |
+| C69 (amended) | Santhosh; product-owner; qa-engineer | `sprint-02-review.md`; CR record | The package says "preview not yet synced; the build to try is `master` at `23556ab`". Santhosh records the SHA at sync, before the AC-8 steps | Open; at the Sprint 2 CR |
+| S2-PKG P1–P5 (new, one-off) | scrum-master (P1); product-owner (P2, P5); qa-engineer (P3); orchestrator (P4) | `sprint-02-review.md`; the CR request | D-072 (4) | Before the CR request is posted |
+| S2-PKG re-runs | qa-engineer; product-owner | `sprint-02-regression.md` §4; package Pending lines | (a) and (b) run after the hold is cleared; the D-072 (5) trigger applies | After the user action; before the CR decision |
+
+**Risks:** none new. RISK-006 (rework from a non-blocking CR) unchanged. The pending items are tracked as conditions, not risks.
+**Follow-ups for other roles:**
+- **product-owner:** write `sprint-02-review.md` now, following D-072 (3).
+- **scrum-master:** P1.
+- **qa-engineer:** attach the regression evidence as PARTIAL; run (a), (b) and C86 when the hold is cleared.
+- **orchestrator:** check P1 to P5, then post the CR request and stop at the CR gate. Drop the 16:00 Wed checkpoint from the resume point.
+
+## Governance record (no gate) — HS-4 incident: unintended Vercel Production build of `master` on the C69 fork sync (D-073) — 2026-12-22
+
+- **Recorded by:** master, on the coordinator's relay of the user's report. **Decision:** D-073. Not a gate decision. HS-4 is **provisionally held**, pending C112. The Sprint 2 CR gate (NUT-148, request 15756) stays open and is not affected.
+- **Evidence read first-hand:** `origin/master` tip `23556ab`; `package.json` (`vercel-build` = `node scripts/vercel-build.ts`); `scripts/vercel-build.ts` (`decideBuild`, `runVercelBuild`, `BUILD_STEPS`); `src/server/config/env-schema.ts` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED` required); architecture §9.2, §9.5 (Production Branch row, action 1, Neon on Preview and Development only); D-031 (4), D-034; gate-log C23 (CR-9 and the narrowed row); `sprint-02-review.md` lines on P-6, P-7 and the refusal row. **Relayed only, not verified:** the Production build, its error text, the Branch Tracking value. Master did not see Vercel (D-002a); agents did not touch it.
+
+| # | Item | Status | Evidence / what is still needed |
+|---|---|---|---|
+| 1 | A Production build of `master` started on the sync and failed with `npm run vercel-build exited with 1` | ⚠️ relayed | Santhosh, via the coordinator |
+| 2 | The `vercel-build` script ran (no Build Command override) | ⚠️ relayed | The error text names `npm run vercel-build`; supports H-02 second half; not first-hand |
+| 3 | The guard refused it before any database step | ⚠️ to confirm | Exit 1 also follows an env-check failure or a failed step; C112 (a): the log line |
+| 4 | No migration ran | ⚠️ to confirm | Follows from (3); C112 (e) |
+| 5 | Production has no READY deployment | ⚠️ to confirm | C112 (b) |
+| 6 | Branch Tracking reset to `release` before the Preview is created; `release` not created | ⚠️ to confirm | C112 (c) |
+| 7 | Cause | ❓ unknown | Second occurrence (D-034). C112 (d) |
+| 8 | HS-4 breached? | Provisionally **no** | A refused build serves nothing; confirmed when 3 and 5 hold; pre-ruled outcomes in D-073 (2) |
+| 9 | Effect on Sprint 2 CR / D-072 P5 | ✅ none | P5 names `23556ab` and CI run 51166787858 (11 of 11 green), not a deployment |
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (new) | Santhosh (answers); qa-engineer (records); master (confirms) | `docs/07-qa/c23-hosted-checks.md`; `sprint-02-feedback.md` or NUT-148 | (a) refusal log line; (b) no READY Production deployment; (c) Branch Tracking = `release` before the Preview is created, no `release` branch; (d) what it showed before the reset, and push or Redeploy; (e) no migration, Neon still on Preview and Development only | Open; before master records the Sprint 2 CR decision. If carried past it, no further fork sync or deployment until (b) and (c) hold |
+| C23 (note) | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | Not narrowed further. The refusal line is hosted AC-4 evidence (second instance); H-02 still needs the Build Command setting first-hand. Standing pre-sync check added to the owner checklist (D-073 (5)) | Open, H-02..H-08 |
+| D-073 (5) (one-off) | product-owner; solution-architect | `sprint-02-review.md`; architecture §9.5 | PO: pre-sync check line; "The Production Branch is `release`" becomes a check; stale "fork is still at `fa4ef99`" clause updated with P-4. SA: §9.5 records the two observations and the pre-sync check | Next pass; not posting-blocking |
+
+**Risks:** RISK-025 new, 2 × 4 = 8 🟡 (Production Branch Tracking outside the app's view; guard is the only control). RISK-020 and RISK-022 unchanged.
+**Follow-ups for other roles:**
+- **orchestrator:** relay C112 to Santhosh with the steps already given; relay his answers to master; no Vercel action by any agent.
+- **qa-engineer:** record C112 (a)–(e) in `c23-hosted-checks.md` when they arrive; file a NUT-12 defect under D-073 (2) (ii) if the line is not the production refusal.
+- **product-owner, solution-architect:** D-073 (5).
+
+## Governance record (no gate) — D-073 follow-up: no hosted preview for Sprint 2; the CR goes ahead with items carried (D-074) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's relay of the user's report and decision. **Decision:** D-074, the delivery lead's decision, recorded. This is not a gate decision. The Sprint 2 CR gate (NUT-148, request 15756) stays open until Santhosh answers (D-003).
+- **Evidence read first-hand:** CI run 51166787858 (11 of 11 jobs on `23556ab`, as cited in D-072); `sprint-02-regression.md` at `3d06ad6`: §8 **ACCEPT**, no Sev-1 or Sev-2; `06800e3` (C69 note corrected); `NUT-115-test-report.md` (C86 EXP-1..6); DEF-046 (Sev-4); architecture v1.0.35 §9.5, action 6 step 0; `sprint-02-review.md` (P-5 AC-8 steps, which allow a local build over the user's network; the D-036 Safari line). **Relayed only:** the reset, the hard reload, what Create Deployment offers, and that Branch Tracking showed `master`. Agents did not touch Vercel.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 | Santhosh (answers); qa-engineer (records); master (confirms) | `c23-hosted-checks.md`; NUT-148 | (c) **not met**: after a reset and a hard reload, `master` is still offered only as Production. (d) first half answered: `master`; second half (push or Redeploy) open. (a), (b) and (e) open. Hard stop worded as: no fork sync, Create Deployment, Redeploy or Promote until (b) and (c) hold (D-074 (2)) | Open. **(b) is the re-ruling item** (D-074 (5)): if it is open at the CR answer, the CR is recorded with HS-4 provisional, and (b) must be met before the Sprint 3 CR request is posted; hard limit G8 |
+| C69 | Santhosh (runs); qa-engineer (records); product-owner | `NUT-115-test-report.md`; `sprint-02-review.md` | The preview SHA cannot be recorded for Sprint 2. Carried to the first Preview deployment after C112 (b), (c) and the D-074 (3) fix. AC-8 (iPhone and Android tablet; the Android step also confirms DEF-046) is carried with it. NUT-115 is not Customer-accepted until it passes | Open; carried past the Sprint 2 CR |
+| C23 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | H-02..H-08 due point moved to "before or with the first Preview deployment that carries a Sprint 2 migration" (the sync has happened; no deployment was built) | Open; hard limit G8 unchanged |
+| D-036 Safari ring | Santhosh | `sprint-02-review.md` | Carried unchanged | Open |
+| D-074 (3) (new, one-off) | solution-architect | architecture §9.5 | Check the cause against Vercel's documentation (hypothesis: a Production branch that does not exist falls back to the default branch). List the fix options with their HS-4 effect. Creating `release` needs a master ruling first | Before the Sprint 3 review package |
+
+**CR recording rule (D-074 (4)):** the Sprint 2 CR decision may be recorded with C112 (a), (b), (d) second half and (e), C69, C23 and D-036 carried. Only NUT-115's Customer-accepted mark waits, on AC-8.
+**Risks:** RISK-025 is 3 × 4 = 12 🟡 (was 8). RISK-008 is 4 × 3 = 12 🟡 (was 9). Both triggers fired.
+**Follow-ups for other roles:**
+- **orchestrator:** relay to Santhosh that C112 (a), (b) and the second half of (d) are still wanted; no Vercel action by any agent.
+- **product-owner:** in the package's Pending lines, name the carried items and their new due points (D-074 (4), (6)).
+- **solution-architect:** D-074 (3).
+- **qa-engineer:** record C112 answers as they arrive.
+
+## Customer Review (CR) — Sprint 2 — APPROVED — 2026-12-23
+
+- **Decided by:** Santhosh, the customer reviewer. **Recorded by:** master (delivery-methods §4); D-075.
+- **Answer:** "Sprit 2 review decision - Approved". He gave it in the coordinator session, and the coordinator posted it on his behalf as NUT-148 comment 15769, which master read. No problems, change requests or new ideas.
+- **Increment:** `master` at `23556ab`. CI run 51166787858 is green in 11 of 11 jobs. QA regression `3d06ad6` says ACCEPT. There was no hosted preview (D-074).
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| CR-1 | The customer's answer is on record | ✅ | NUT-148 15769: APPROVED. The feedback file is a blank template (not needed) |
+| CR-2 | Review package and QA evidence attached | ✅ | `sprint-02-review.md`; `sprint-02-regression.md` `3d06ad6` (ACCEPT) |
+| CR-3 | No open Sev-1 or Sev-2 | ✅ | Jira JQL: no open Bug at High or Highest (read at recording) |
+| CR-4 | Customer-accepted stories | ✅ 7 of 8 | NUT-97, NUT-98, NUT-107 (with NUT-108), NUT-114, NUT-149, NUT-211 and NUT-214 |
+| CR-5 | NUT-115 | ⚠️ Done, not Customer-accepted | Waits for AC-8 (iPhone, Android tablet; C69). C86 met |
+| CR-6 | HS-4 | ⚠️ PROVISIONAL | C112 (b) open. Due before the S3 CR request; hard limit G8 (D-074 (5)) |
+| CR-7 | Triage of feedback | ✅ nothing to triage | No CHANGES items |
+| CR-8 | Next sprint may be planned | ✅ | Order: open defects (DEF-045, DEF-046, NUT-96), then the 6 carried stories, then new stories (D-075 (5)) |
+
+**Carried items**
+| # | Owner | Change / what is needed | Due |
+|---|-------|--------------------------|-----|
+| C112 (a), (d) second half, (e) | Santhosh (answers); qa-engineer (records) | Refusal line; push or Redeploy; no migration and Neon on Preview/Development only | With the Sprint 3 package; hard limit G8 |
+| C112 (b) | Santhosh; qa-engineer; master | No READY Production deployment | **Before the S3 CR request is posted**; hard limit G8. Master re-rules if it is still open when the S3 package is opened |
+| C112 stop | Santhosh | No fork sync, Create Deployment, Redeploy or Promote until (b) and (c) hold | Standing |
+| C69 | Santhosh (runs); qa-engineer (records); product-owner | Preview SHA; NUT-115 AC-8 on the iPhone and the Android tablet (confirms DEF-046) | First Preview after C112 (b), (c) and the D-074 (3) fix (or AC-8 on a local build over his network) |
+| C23 | Santhosh runs; qa-engineer records | H-02..H-08 | Before or with the first Preview that carries an S2 migration; hard limit G8 |
+| D-036 Safari ring | Santhosh | Date-field focus ring in Safari | Next package that can be tried in Safari; hard limit G8 |
+
+**NUT-246 (#158) merge:** this record blocks nothing. The CR hold ends now. Its story gate, G5, CI on the exact head (D-024 (7)) and D-022 still apply (D-075 (7)).
+**Risks:** none new. RISK-025 is 12 and RISK-008 is 12, both unchanged since D-074. RISK-006 (rework from a non-blocking CR) is not triggered: the answer is APPROVED.
+**Follow-ups for other roles:**
+- **orchestrator:** mark the 7 stories Customer-accepted on the board, and NUT-115 "Done, AC-8 pending". Optionally note "APPROVED, Jira 15769" in `sprint-02-feedback.md`. Start Sprint 3 planning.
+- **scrum-master:** `sprint-03-plan.md` in the D-075 (5) order.
+- **product-owner:** carry the Pending lines into the S3 package.
+- **solution-architect:** D-074 (3) before the S3 package.
+
+## Governance record (no gate) — C112 (a) and (e) closed: hosted production refusal proven for `23556ab` (D-073 follow-up) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's relay of build log lines that Santhosh pasted from the failed Production build of `23556ab`. They are verbatim except for one omitted npm warning. Master did not see Vercel (D-002a). This is the same evidence standard as the D-034 / D-037 (9) refusal line. Not a gate decision.
+- **Lines received** (one unrelated npm warning, `Unknown env config "cache-dir"`, left out):
+
+```
+Running "npm run vercel-build"
+> nutrelia@0.1.0 vercel-build
+> node scripts/vercel-build.ts
+vercel-build refuses to run when VERCEL_ENV is production: v1.0 has no production deployment, and migrations must never run there from a build. Nothing was changed.
+Error: [BUILD_UTILS_SPAWN_1] Command "npm run vercel-build" exited with 1
+```
+
+**The recognition rule (architecture v1.0.35 §9.5 "Production Branch: observations and the pre-sync check", point 3), applied by script:**
+| # | Rule | Result | Evidence |
+|---|------|--------|----------|
+| R1 | Exactly one `vercel-build` line printed by the script | ✅ 1 | The other 4 lines that contain the word are npm and Vercel framing: the `Running` banner, the two `>` npm script echo lines and the exit error. See the wording note below |
+| R2 | It starts `vercel-build refuses to run when` and contains `is production` | ✅ | It is byte-identical to `PRODUCTION_REFUSAL` in `scripts/vercel-build.ts` at `23556ab` (lines 24–27, plus " Nothing was changed.") |
+| R3 | No line starts `vercel-build: ` | ✅ 0 | The migrate, seed and build chain never started |
+| R4 | The exit line belongs to the refusal | ✅ | `exited with 1` comes straight after the refusal line, with no Node error trace |
+
+**Wording note (no effect on the result):** point 3 says "find the lines that contain `vercel-build`. The production refusal is proven when there is exactly one". Read literally, 5 lines contain the word, because npm and Vercel echo the script name. Point 4 shows the intent: "on the production path the script prints one line", and master applied that reading. **solution-architect:** narrow the point 3 wording to the lines the script prints, meaning lines that start `vercel-build ` or `vercel-build:`. Docs only, next architecture pass.
+
+**Rulings:**
+1. **C112 (a) is closed:** the production refusal is proven for the `23556ab` Production build. **C112 (e) is closed:** no build step ran, so no `prisma migrate deploy` or seed ran and no database was touched by the build. The guard refuses before `parseEnv`, so the Neon scope played no part in this build. The defence-in-depth half of (e), "Neon still on Preview and Development only", moves to **C23 H-08**, which now also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production.
+2. **D-073 (2) (ii) is ruled out.** The guard refused, and no NUT-12 defect is raised. This is the second hosted instance of NUT-12 AC-4, after 2026-12-15.
+3. **HS-4 is PROVISIONAL only on C112 (b)**, which asks whether Production has a READY deployment. Nothing else stands between HS-4 and "held". (b) stays due before the S3 CR request, with G8 as the hard limit (D-075 (3)). If (b) shows a READY deployment, D-073 (2) (iii) applies. That deployment would come from a build other than this one, because this build created nothing.
+4. **C112 (c) is still not met**, and the stop stands: no fork sync, Create Deployment, Redeploy or Promote until (b) and (c) hold (D-074 (2)). The second half of (d), push or Redeploy, stays open. It is informational and needs no re-ruling.
+5. **QA should still record (a) and (e)** in `docs/07-qa/c23-hosted-checks.md`, as D-073 (4) planned, because that file is the hosted-evidence register for NUT-12 AC-4 and C23. The record should hold the five lines above, the R1–R4 results, the build's commit `23556ab` and the relay date. It does not block anything and may wait until the low-memory WARN clears. Due with the Sprint 3 package.
+6. The npm warning `Unknown env config "cache-dir"` is a Vercel build-image npm setting, not repo configuration. No finding.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (a) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | Refusal proven (R1–R4) | **Closed 2026-12-23.** QA record due with the S3 package |
+| C112 (e) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | No build step or migration ran. The Neon-scope half moves to C23 H-08 | **Closed 2026-12-23** |
+| C112 (b), (c), (d) second half | Santhosh | — | Unchanged | Open. (b) is due before the S3 CR request, hard limit G8. The stop stands until (b) and (c) hold |
+| C23 H-08 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md`; S3 package | Adds: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production | Open; hard limit G8 |
+| §9.5 point 3 wording (one-off) | solution-architect | architecture §9.5 | Narrow "lines that contain `vercel-build`" to the lines the script prints | Next architecture pass |
+
+**Risks:** RISK-025 is unchanged at 3 × 4 = 12 🟡. The guard has now been proven twice on hosted Production builds, but P is driven by the setting not holding (C112 (c)), which is unchanged.
+
+## Governance record (no gate) — Rulings on the D-074 (3) findings: Ignored Build Step, the one-time (f1) lift, option (a) (D-076) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's brief. **Read first-hand:** architecture §9.5 and §16 at v1.0.36 (`88e7407`) and v1.0.37 (`4603dd7`), and NUT-148 15776 (the architect's hand-off). Master did not re-read Vercel's docs (low-memory WARN). The rulings are built so that HS-4 holds even if those docs are wrong. **Decision:** D-076. Master's fallback hypothesis is withdrawn.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| 1 | May (d) be switched on now, under the D-074 (2) stop? | **Yes.** It is a setting, not a deployment. Reload and confirm it held |
+| 2 | Does a CANCELED Production deployment hold HS-4? | **Yes**, like a refused build. It must never be Redeployed or Promoted, and Production must have no READY deployment |
+| 3 | One-time lift for (f1)? | **Yes, once**, if: (d) on and verified; the Deployments list is empty (cause A); Git shows the fork; System Environment Variables on; fork `master` ≥ `23556ab`. CANCELED or a point 3 refusal is expected. READY or a `vercel-build: ` line means stop |
+| 4 | Option (a)? | **Conditions set, not approved.** Only if B is confirmed and support fails or gives no answer within 7 days, then master confirms in writing. (d) on, branch locked, never pushed |
+| 5 | (d) standing; pre-sync line; C59 (d)? | **Yes**, until G8. The pre-sync line is extended. C59 (d) and the package removal line are amended: remove only READY; never delete CANCELED or ERROR |
+| 6 | RISK-025 | No change now (12). 8 when (d) is verified and the first Production attempt shows CANCELED. 4 when (c) holds and two syncs are clean |
+
+**Steps for Santhosh (plain language, for relay):**
+
+*Step 1, allowed now (a setting only, nothing is deployed).*
+1. Vercel, project `nutrelia`, **Settings > Build and Deployment > Ignored Build Step**: choose **"Only build pre-production"** and click Save.
+2. Reload the page (Ctrl+Shift+R). Check that it still says "Only build pre-production". If it has gone back, tell us.
+3. Check that **"Enable access to System Environment Variables"** is still on.
+4. Do **not** click Create Deployment, Redeploy or Promote, and do **not** sync the fork.
+
+*Step 2, read-only, allowed now. Please answer:*
+1. **Deployments** (all environments, all statuses): is the list empty? If not, list each entry: Production or Preview, Ready / Error / Canceled, and the commit. Have you ever deleted deployments? Which ones?
+2. **Settings > Environments > Production > Branch Tracking**, after a reload: what does it say? Did Save ever show an error?
+3. Has **Settings > Git** ever been disconnected and reconnected, or the project imported again?
+4. **Settings > Git > Connected Git Repository**: does it say `sanprojects76/Nutrelia-App`?
+5. On 22 Dec, did you click **Redeploy**, or did the build start by itself after Sync fork?
+- If a **Production** deployment shows **Ready**: note its time and commit, remove it, and tell us at once. Leave Canceled and Error entries alone.
+
+*Step 3, only if Step 1 held **and** the Deployments list is empty. This is allowed once only.*
+1. Deployments > **Create Deployment** > branch `master` > Create. Do this **once**.
+2. Wait until it stops. **Expected: "Canceled".** Also fine: "Error" with the build-log line `vercel-build refuses to run when VERCEL_ENV is production…`. If so, copy that line.
+3. **Never delete this deployment, and never Redeploy or Promote it.**
+4. If it shows **Ready**, or the log has a line starting `vercel-build: `, stop and tell us at once. If it is Ready, note its time and commit, then remove it.
+5. Reload, then open Create Deployment for `master` again. **If it now offers Preview:**
+   - tick the owner checklist lines (Vercel Authentication on, no links, exceptions or bypass; the HS-6 line);
+   - create the Preview of `master`;
+   - check that it is listed as **Preview** and **Ready**, and that Production has no Ready deployment;
+   - send us the commit (C69).
+6. **If it still offers only Production:** stop. Do not try again. Go to Step 4.
+
+*Step 4, if the setting will not stay set (cause B), or Step 3 did not help.* Contact Vercel support (vercel.com/help) with the facts from Step 2. Change nothing else. Do not create a `release` branch unless master confirms in writing.
+
+*From now on, before every fork sync:*
+- Branch Tracking says `release`.
+- Ignored Build Step says "Only build pre-production".
+
+*After every sync:* the new deployment is Preview, and Production has no Ready deployment. Never delete a Canceled or Error deployment, and never empty the Deployments list.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (b) | Santhosh | Step 2.1 | Met if no Production entry is Ready | Open; before the S3 CR request; hard limit G8 |
+| C112 (c) | Santhosh | Step 3.5 or a reload check | Met when Branch Tracking reads `release` and `master` is offered or built as Preview | Open; the D-074 (2) stop ends when (b) and (c) hold |
+| C112 (d) second half | Santhosh | Step 2.5 | If he cannot recall, closed as not determinable | Open |
+| C59 (d) (amended text) | product-owner | next package; `sprint-02-review.md` line "If you find one, remove it" | Remove only a READY Production deployment; never delete CANCELED or ERROR | Next package |
+| Pre-sync line (extended) | product-owner; solution-architect | package owner checklist; architecture §9.5 action 6 step 0 | Adds "Ignored Build Step reads 'Only build pre-production'; never delete a Canceled or Error deployment, never empty the list" | Next package / next architecture pass |
+| (d) record | qa-engineer | `c23-hosted-checks.md` | A CANCELED Production entry with no `vercel-build` line is the expected (d) result, recorded under C112 | With the S3 package |
+
+**Risks:** RISK-025 stays at 12 today; the re-scoring steps are noted in the register.
+
+## Governance record (no gate) — C112 (b) met, HS-4 confirmed held; cause A ruled out, (f1) lapses (D-077) — 2026-12-23
+
+- **Recorded by:** master. **Evidence:** Santhosh, relayed by the coordinator, reports that Vercel Deployments filtered to Environment = Production shows **4 deployments, all Error, none READY**. Master did not see Vercel (D-002a). **Decision:** D-077, which amends D-076 (3).
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | C112 (b) | ✅ **Met.** No READY Production deployment |
+| 2 | HS-4 | ✅ **Confirmed held.** (a), (b) and (e) are met. The D-075 (3) item is met |
+| 3 | Database question for the other Error records | Settled by C23 H-08 ("no DB vars for Production"). Only if H-08 fails are the 4 logs read (D-073 (2) (ii)) |
+| 4 | What still stops a sync | **C112 (c) only.** The stop is the delivery lead's own rule |
+| 5 | Cause A | **Ruled out:** 4 Production records exist and were not deleted. The (f1) lift of D-076 (3) **lapses unused** |
+| 6 | Cause B | **Leading**, not confirmed. **(e) Vercel support** is the next step; (d) stays recommended now |
+| 7 | Test sync | **Optional, his choice:** one sync after (d) is verified and the owner checklist is ticked. Outcomes are decided in D-077 (4) |
+| 8 | RISK-025 | Unchanged (12). A "Production CANCELED" test result meets the P2 step |
+
+**Steps for Santhosh (plain language, replaces Step 3 of D-076):**
+1. **Step 1 is unchanged:** switch on Ignored Build Step "Only build pre-production", Save, reload, and check that it held.
+2. **Step 2:** you have answered question 1 for Production (4 entries, all Error). Questions 2 to 5 are still wanted: Branch Tracking after a reload; any Save error; any Git disconnect or reconnect; the connected repository; and Redeploy or sync on 22 Dec. **Do not delete the 4 Error entries.**
+3. **Step 3 (old) is cancelled:** do **not** use Create Deployment.
+4. **Contact Vercel support** (vercel.com/help). Say that Branch Tracking is set to `release` (a branch that does not exist), yet `master` is still built and offered as Production. Give the facts from Step 2.
+5. **Optional test, once, only after Step 1 held:**
+   - Before the sync, tick the owner checklist (Vercel Authentication on; no links, exceptions or bypass; the HS-6 line).
+   - When a new `master` commit exists upstream, sync the fork once.
+   - If the new deployment is **Preview, Ready**: send us the commit. The preview is working again.
+   - If it is **Production, Canceled**: the switch worked, but the branch setting is still wrong. Stop and tell support.
+   - If it is **Production, Error**: copy the `vercel-build refuses…` line, stop, and tell us.
+   - If it is **Production, Ready**: note the time and commit, remove it, and tell us at once.
+6. **C23 H-08:** check that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production. Never paste the values.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (b) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | 4 Production entries, all Error, none READY | **Closed 2026-12-23** |
+| C112 (c) | Santhosh | Test sync (optional) or support outcome | Unchanged definition | Open; the stop rests on (c) only |
+| C112 (d) second half | Santhosh | — | Informational | Open; closed as not determinable if he cannot recall |
+| C23 H-08 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | Now also settles the database question for the 4 Production Error records | Open; hard limit G8 |
+| D-076 (3) (f1) | — | — | **Lapsed unused** (cause A ruled out) | Closed |
+
+**Issues for other roles:**
+- **solution-architect:** re-rank the §9.5 causes with this evidence: A is ruled out, B leads. Check whether Vercel's Create Deployment dialog shows the environment from Branch Tracking, or always targets Production. If it always targets Production, the 2026-12-23 dialog observation is not evidence for B, and the D-077 (4) test sync is the better test of (c). Docs only, next pass. Do not wait for it before relaying the steps.
+- **qa-engineer:** record C112 (b) (4 Production Error, none READY, relayed 2026-12-23) in `c23-hosted-checks.md` with the S3 package.
+- **product-owner:** the next package's owner checklist reflects D-076 (5) and D-077 (4).
+
+## Governance record (no gate) — C112 (d) closed; final owner steps approved for relay (D-078) — 2026-12-23
+
+- **Recorded by:** master, on the coordinator's RESUME (05:12). **Evidence (relayed):** the failed Production build appeared by itself after Sync fork on GitHub, and no Redeploy was clicked. Create Deployment still does not offer `master` as Preview. **Decision:** D-078.
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | C112 (d) | ✅ **Closed.** A push build from Sync fork; the setting in force was `master` (cause B). The Redeploy hypothesis is ruled out |
+| 2 | What the stop rests on | **C112 (c) only.** (a), (b), (d) and (e) are closed; HS-4 is confirmed held |
+| 3 | Test of (c) | A **Git push** (fork sync) that builds `master` as Preview. The Create Deployment dialog is not the test |
+| 4 | Optional test sync | **Still allowed, once**, with preconditions (i)–(v) of D-078 (4). It waits for a new gated upstream commit (`origin/master` = fork = `23556ab` today) |
+| 5 | Vercel support | In parallel, with the facts below |
+
+### Final owner steps (approved by master for relay, 2026-12-23)
+
+**What you must not do until we say otherwise:**
+- no Create Deployment, Redeploy or Promote in Vercel;
+- no deleting deployments;
+- no new branches on the fork;
+- no Sync fork, except the one test in Step 4.
+
+**Step 1: turn on the Production safety switch** (a setting; nothing is deployed)
+1. In Vercel, open project `nutrelia` > **Settings > Build and Deployment > Ignored Build Step**.
+2. Choose **"Only build pre-production"** and click **Save**.
+3. Reload the page (Ctrl+Shift+R). Check that it still says "Only build pre-production". If it has gone back, tell us.
+4. Check that **"Enable access to System Environment Variables"** is still on.
+
+**Step 2: look and report back** (read-only; change nothing)
+1. **Settings > Environments > Production > Branch Tracking**, after a reload: what does it say? When you saved `release`, did any error appear?
+2. Has **Settings > Git** ever been disconnected and reconnected, or the project imported again?
+3. **Settings > Git > Connected Git Repository**: does it say `sanprojects76/Nutrelia-App`?
+4. **Settings > Environment Variables:** are `DATABASE_URL` and `DATABASE_URL_UNPOOLED` set **only** for Preview (and Development), and **not** for Production? Answer yes or no. Never paste the values. This is hosted check H-08.
+
+**Step 3: ask Vercel support** (vercel.com/help). Include these facts, and no passwords, keys or variable values:
+- Project `nutrelia` (Hobby plan), connected to `sanprojects76/Nutrelia-App`.
+- We want `master` to build as **Preview** only. Production Branch Tracking is set to `release`, a branch we have not created yet on purpose.
+- Before I reset it on 23 Dec, Branch Tracking showed `master`. I had set it to `release` on 15 Dec.
+- On 15 Dec and 22 Dec, a GitHub "Sync fork" push to `master` started a **Production** build by itself. I did not click Redeploy.
+- After setting `release` again and hard-reloading, Create Deployment still offers `master` only as Production.
+- The project has 4 Production deployments, all Error. None was deleted.
+- Questions:
+  - Why does `master` stay Production?
+  - Does the Production branch have to exist in the repository for the setting to hold?
+  - Does Ignored Build Step "Only build pre-production" also apply to Create Deployment and Redeploy?
+
+**Step 4: optional, one test sync only.** Do this only when **all** of these are true:
+- Step 1 still shows "Only build pre-production" after a reload.
+- Branch Tracking shows `release` after a reload. If not, set it to `release` and reload first.
+- You have ticked the owner checklist for this sync:
+  - Vercel Authentication is on;
+  - no Shareable Links, Protection Exceptions or automation bypass;
+  - the login and reset protection line (HS-6).
+- We have told you that a new `master` commit is ready upstream. Today there is none, so there is nothing to sync yet.
+
+Then:
+1. On GitHub, click **Sync fork** once. Do not click it again.
+2. Open the new deployment in Vercel and wait until it stops:
+   - **Preview, Ready:** send us the commit. The preview works again.
+   - **Preview, Error:** copy the build-log lines that start with `vercel-build`, and send them with the variable names they mention, never the values.
+   - **Production, Canceled:** the switch worked, but the branch setting is still wrong. Tell us, and add it to your support request.
+   - **Production, Error:** copy the line that starts `vercel-build refuses…` and tell us.
+   - **Production, Ready:** note the time and commit, remove that deployment, and tell us at once.
+
+**From then on, before every sync:** Branch Tracking says `release`, and Ignored Build Step says "Only build pre-production". **After every sync:** the new deployment is Preview, and Production has no Ready deployment. Never delete a Canceled or Error deployment.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (d) | Santhosh; qa-engineer (records) | `c23-hosted-checks.md` | Push build from Sync fork, no Redeploy | **Closed 2026-12-23** |
+| C112 (c) | Santhosh | Step 4 or the support outcome | Met when a fork sync builds `master` as Preview | Open; the stop rests on it alone |
+| C23 H-08 | Santhosh runs, qa-engineer records | Step 2.4 | Unchanged (D-077) | Open; hard limit G8 |
+
+**Issues for other roles:**
+- **orchestrator:** tell Santhosh when a gated commit is on upstream `master` (the Step 4 precondition). Until (c) is met, no other Vercel step is relayed.
+- **qa-engineer:** record C112 (b) and (d) in `c23-hosted-checks.md` with the S3 package.
+- **solution-architect:** the D-077 issue (whether the dialog follows Branch Tracking) and §9.5, which records that the test of (c) is a push. Docs only, next pass.
+
+## NUT-246 (C109) story gate: GO, auto-pass (lean rule)
+
+- **Date:** 2026-12-23 · **Decided by:** orchestrator (lean-delivery §3.6 auto-pass) · **PR:** #158 · **Head:** `9194ca1` (code `a86d596`; QA report `fae50a9` and review files on top, docs only)
+- **G5 (orchestrator, `a86d596`):** lint and tsc clean; `npm test` 6,028 passed; the two untouched files that timed out under load passed 62/62 in a locked run (Jira NUT-246 15785).
+- **Reviews (`docs/06-reviews/NUT-246/`):** standards AWC (0/0/0, Minor 5), quality AWC (Minor 4), performance AWC (Minor 3), security AWC (Minor 0, Info 5). Zero Blocker/Critical/Major.
+- **QA:** ACCEPT for AC-1 to AC-5, 0 defects (`docs/07-qa/NUT-246-test-report.md`, fae50a9). AC-6 is post-merge by the story's own definition (NUT-253), so Done waits for it.
+- **Regression:** CI run 51256051118 on `a86d596` green 4/4, plus G5. Merge waits for CI green on the final head (M1).
+- **Rebuttals pending:** none.
+- **Minors:** all deferred to follow-up issue [#161](https://github.com/sankumar76/Nutrelia-App/issues/161). Every reviewer marked them non-blocking, and a failed cache hit already falls back to the network path. PRF-01 (AC-6 wording) goes to the product-owner before NUT-253 is judged. STD-05 (the architecture 9.2 citation exists only on the docs PR #153) is accepted until #153 merges at Sprint 2 status close.
+
+## Governance record (no gate) — C112 (c) root cause confirmed; option 1 (locked `release` at `23556ab`) approved (D-079) — 2026-12-23
+
+- **Recorded by:** master. **Read:** architecture v1.0.39 §9.5 "C112 (c) root cause and options" (`dfeebbc`; NUT-148 15801), and the relayed Save error.
+- **Read first-hand, read-only:**
+  - fork `sanprojects76/Nutrelia-App`: **PUBLIC**, a fork; the only branch is `master` at `23556ab`, not protected;
+  - `a0e600f` is an ancestor of `23556ab`;
+  - upstream `master` is at `1d4b355`: gate-log `738bd2e` auto-pass; PR run 51309534267 success; push run 51311835241 success, 11 of 11.
+- **Decision:** D-079.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| 1 | Cause B confirmed? | **Yes.** Vercel refuses a Production branch that does not exist, so it was `master` all along. D-034's "set `release`" did not take effect (record correction) |
+| 2 | Option 1 approved? | **Yes.** D-076 (4) is settled: "support fails" is waived and this record is the written confirmation. One-branch exception to D-078: `release` only, once |
+| 3 | Rewording | "`release` exists at `23556ab`, locked; never pushed, synced, merged into, renamed, deleted or Promoted; not built READY in Production until G8 GO and the delivery lead's approval." It amends D-031 (4), D-034 (2), C59 (c), D-076 (4) and the package lines; A-ARCH-07 and §9.5 go to the architect |
+| 4 | HS-4 per step; a Production deployment appears | Architect's table accepted. Canceled: leave it, stop, re-rule. Error: copy the line, apply the point 3 rule, stop. Ready: breach; remove it, stop, security review, re-rule |
+| 5 | Test sync | Follows option 1. Preconditions in D-079 (5); `1d4b355` is the ready commit. A READY Preview means (c) is met and the stop ends |
+| 6 | RISK-025 | Today 12. It goes to 8 when the steps up to Branch Tracking are reported clean, and to 4 when the test sync gives a READY Preview and the next sync is clean |
+| 7 | Fork visibility | **PUBLIC** (verified), so the lock is available. Closed |
+
+### Final owner steps for option 1 (approved by master for relay, 2026-12-23)
+
+Do the steps in order. Do each step only once. If anything looks different from what is written here, stop and tell us before you go on.
+
+**Not allowed at any point:**
+- Create Deployment, Redeploy or Promote in Vercel;
+- deleting any deployment;
+- any branch other than `release`;
+- pushing to, syncing, renaming or deleting `release` after you create it.
+
+**Step 1: Vercel safety checks** (nothing is deployed)
+1. In Vercel, open project `nutrelia` > **Settings > Build and Deployment > Ignored Build Step**. If it is not already set, choose **"Only build pre-production"** and click Save.
+2. Reload the page (Ctrl+Shift+R). It must still say "Only build pre-production".
+3. Check that **"Enable access to System Environment Variables"** is on.
+4. **Deployments**, filter Environment = Production: check that **none is Ready**. The 4 Error entries stay; do not delete them.
+5. Tick the owner checklist: Vercel Authentication is on; there are no Shareable Links, Protection Exceptions or automation bypass; and the login and reset protection line (HS-6). Step 2 may build a Preview.
+
+**Step 2: create the `release` branch on your fork**
+1. On GitHub, open your fork `sanprojects76/Nutrelia-App` > **Branches** > **New branch**.
+2. Name: `release`. Source: `master`. Click Create.
+3. Check that `release` is listed at commit **`23556ab`**. If it shows any other commit, stop and tell us.
+
+**Step 3: lock `release`**
+1. Fork > **Settings > Branches > Add branch protection rule**. Branch name pattern: `release`.
+2. Tick **"Lock branch"** and **"Do not allow bypassing the above settings"**. Leave "Allow force pushes" and "Allow deletions" off.
+3. Click Save.
+4. If GitHub says branch protection is not available, stop and tell us.
+
+**Step 4: check Vercel, about 5 minutes after Step 2**
+1. Open **Deployments**. Expected: nothing new, or a **Preview** for `release`. Leave a Preview alone and never Promote it.
+2. If a **Production** entry appears:
+   - **Canceled:** leave it. Stop and tell us.
+   - **Error:** copy the line that starts `vercel-build refuses`. Stop and tell us.
+   - **Ready:** note its time and commit, remove it at once, and tell us. Do nothing else.
+
+**Step 5: point Production at `release`**
+1. **Settings > Environments > Production > Branch Tracking**: enter `release` and click **Save**. No error should appear.
+2. Reload the page. It must now say **`release`**.
+3. If there is an error, or it says `master`, stop and tell us.
+
+**Step 6: check Vercel again**
+1. Open **Deployments**. No new Production entry should appear.
+2. If one does, follow the Step 4 rules.
+
+**Step 7: report to us**
+Tell us the results of Steps 2 to 6: the commit shown for `release`, whether the lock saved, what appeared in Deployments, and what Branch Tracking shows after the reload. **Wait for our go** before Step 8.
+
+**Step 8: the single test sync (only after our go)**
+1. Re-tick the Step 1.5 owner checklist for this sync.
+2. Open your fork's main page with **`master`** selected. Click **Sync fork > Update branch**, **once**.
+3. In Vercel, wait until the new deployment stops:
+   - **Preview, Ready:** send us the commit. It should be `1d4b355`. The preview works again.
+   - **Preview, Error:** copy the build-log lines that start with `vercel-build`, and send them with the variable names they mention, never the values.
+   - **Any Production entry:** follow the Step 4 rules, and stop.
+
+**From then on, every time:**
+- **Before a sync:** Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked.
+- **After a sync:** the new deployment is Preview, and Production has no Ready deployment.
+- Never touch `release`, never Promote, and never delete a Canceled or Error deployment.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (c) | Santhosh | Steps 1–8 | Met when Step 8 gives a READY Preview | Open; the stop rests on it |
+| C59 (c) | — | — | Reads as amended by D-079 (3). C59's end condition is met when Step 8 gives a READY Preview; the transport switch needs its own instruction | Open |
+| A-ARCH-07, §9.5 (one-off) | solution-architect | architecture | D-079 (1) record correction and (3) rewording | Next pass |
+| Package lines (one-off) | product-owner | next package | "`release` is listed at `23556ab` and locked"; the extended pre-sync line | Next package |
+
+**Issues for other roles:**
+- **orchestrator:** relay Steps 1–7. Give the Step 8 go only after master has read the Step 7 report. Update the C59 note.
+- **qa-engineer:** record the Step 4, 6 and 8 results under C112 in `c23-hosted-checks.md`.
+
+## Governance record (no gate) — NUT-116 (PR #125): D-064 P3 met; C100 and the C98 email-line part close at the squash merge (D-065); cleared to merge after M1 — 2026-12-23
+
+- **Recorded by:** master, on the orchestrator's brief. No new decision: this applies the closure criteria of D-064 (7) and D-065 (1)–(3).
+- **Evidence read first-hand:**
+  - branch `feat/NUT-116-observability-core` (worktree wt-s2-dev7, read-only): `efe1a94` (the master merge with NUT-98 `66fddf9`), `4b6e16f` (QA §10), `2d07837` (DEF-043 status), `b7d9487` (P3 delta reviews and consolidated), `6eef788` (the merge of `master` `1d4b355`);
+  - `gh run view 51308203038`: `pull_request`, head `efe1a94`, success; quality, security and e2e Chromium 1/2 and 2/2;
+  - `security-p3-delta.md`: APPROVE WITH COMMENTS, 0/0/0/1/8; SEC-P3-I1 proxy order matches §8; I2 the 401 header set; I5 and I6 no scan or allow-list widened;
+  - `quality-p3-delta.md`: APPROVE WITH COMMENTS, 0/0/0/2/3; §1 step order PASS; T1–T12 present; 6 email-module log calls all `OPS_EVENTS`; no `console.*` or free-text `logError`;
+  - `consolidated-p3-delta.md`;
+  - Jira NUT-116 15638 (P1 confirmed), 15636 (P2 at `61a5a30`, CI 50955099086 green), 15786, 15794, 15795, 15796, 15802 (QA overlap ACCEPT, 0 defects);
+  - `git diff --name-only efe1a94 6eef788 -- src`: **empty**. The non-doc files changed by the `1d4b355` merge are all inside `master`'s own range `66fddf9..1d4b355`, so the merge is clean and adds nothing of the branch's own;
+  - GitHub #148: SEC-P3-01, QLT-01, QLT-02 and QLT-03 recorded.
+
+| # | Item | Result | Evidence |
+|---|------|--------|----------|
+| 1 | **C100** (D-065 (1)): both P3 delta reviewers confirm the merged `proxy.ts` matches §8; T1–T4 green in CI and in the overlap run | ✅ **Met; closes at the NUT-116 squash merge** | SEC-P3-I1 and I2; quality §1; CI 51308203038; QA §10: Chromium 128/0. T1–T4 are request-level, so engine-independent; Chromium-only is enough. `src/proxy.ts` unchanged since `efe1a94` |
+| 2 | **C98, email-line part** (D-065 (2)) | ✅ **Met; closes at the squash merge** | 6 of 6 calls use `OPS_EVENTS`; no `console.*` or free-text `logError`; no allow-list or `.gitleaksignore` entry added (SEC-P3-I6); T5–T7 assert the exact lines with the sentinels kept (SEC-P3-I5). QLT-11, STD-08, STD-12 and STD-13 stay open on #145 |
+| 3 | D-064 P1 | ✅ | 15638 (confirmed 2026-12-21; no agent read the file) |
+| 4 | D-064 P2 | ✅ | `61a5a30`, CI 50955099086 green |
+| 5 | D-064 P3 | ✅ | C100 ruling (v1.0.29); `.env.example` resolved by Santhosh (15786); delta reviews; overlap run (Firefox and WebKit 35/0 each, Chromium 128/0); CI green on `efe1a94` |
+| 6 | DEF-043 / C101 | ✅ closed (D-069) | Branch status file corrected (`2d07837`, QLT-04) |
+| 7 | New Minors | Accepted, non-blocking → #148 (under C103) | SEC-P3-01 = QLT-02 (exact 401 header set not pinned by a test; code correct); QLT-01 (T3 `String(undefined)`); QLT-03 (T10 bound) |
+
+**Ruling: NUT-116 is cleared to merge once M1 holds.** Nothing else from D-064 stays open before the merge. Merge steps (D-064 M1–M5, restated for the final head):
+- **M1:** CI green on the **exact final head** at the moment of merge, either `6eef788` or a later head (D-060 (3), D-024 (7)). If any later head changes `src/`, or changes a test outside `master`'s own range, it comes back to master first.
+- **D-022:** the `master` push matrix is not known red at merge time (`1d4b355` push run 51311835241 is green 11/11).
+- **M2:** the consolidated PR comment and labels, as in D-064.
+- **M3:** squash title `feat(observability): request ID, redacting logger and Sentry contract [NUT-116] (#125)`.
+- **M4:** watch the first `master` push run in all 11 jobs, especially the NUT-12 health specs and the `/dev` specs. A red result caused by this change is a Sev-2 against NUT-116 (D-064).
+- **M5:** QA moves NUT-116 to Done. **C54, C100 and the C98 email-line part close at the merge.** The orchestrator tells every worktree to run `npm ci`.
+
+The merge deploys nothing, because the fork is stopped under D-078 and D-079.
+
+**Conditions still open after the merge (none merge-blocking):**
+- C102: PRF-01 cold start at H6b, Wed 13 Jan.
+- C103 / #148: the R2 items plus the new P3 Minors. SEC-R2-01 is due before H6b or the next `@sentry/nextjs` bump.
+- NUT-220: the AC-2 fields.
+- C98: the remaining parts on #145.
+
+**Issues for other roles:**
+- **solution-architect:** SEC-P3-I8. Decide whether §8 should drop `Authorization` from the forwarded headers once the `/dev/*` gate passes. This is defence in depth only, and it does not block the merge.
+
+**Risks:** none new. RISK-018 applies at M4.
+
+## Governance record (no gate) — C109 closed (NUT-246, `1d4b355`); D-070 (3) order rule met — 2026-12-23
+
+- **Recorded by:** master, on the orchestrator's brief. This is a condition closure with no new decision, following the C13 / C22 precedent.
+- **Evidence read first-hand:**
+  - `ci.yml` at `1d4b355`: "Install Playwright system packages" has `timeout-minutes: 5`; there are two attempts in one 260 s budget, the first capped at 130 s; the apt packages are cached under `~/.cache/playwright-debs`, and the Playwright browsers are cached; the e2e job keeps `timeout-minutes: 20`.
+  - PR #158 checks: 4 of 4 SUCCESS.
+  - `master` push run 51311835241 (`1d4b355`): success 11/11. The setup log has 9 × `path=network attempt=1 result=ok`, the expected cache miss on the first run.
+  - `master` push run 51319540024 (`01f4dcf`): success 11/11. The setup log has 9 × `path=cache attempt=1 limit=130 result=ok`, at 2–32 s, with no network path and no attempt 2.
+  - `origin/master` order: `23556ab` (S2), then `1d4b355` (NUT-246), then `01f4dcf` (NUT-116).
+- **Relayed and not re-read:** `performance.md` (`c317c87`, `a473297`); NUT-253 comments 15800 and 15811; QA's Done moves (`4552883`, NUT-246 15812); gate-log `738bd2e` (the auto-pass).
+
+| # | C109 criterion (D-070 (3)) | Result | Evidence |
+|---|---|---|---|
+| 1 | `timeout-minutes: 5` on the install step | ✅ | `ci.yml` "Install Playwright system packages" |
+| 2 | One retry | ✅ | Attempt 2 shares one 260 s budget with attempt 1, inside the 5-minute step limit |
+| 3 | No per-job `apt-get` download (a package cache or a pinned image) | ✅ | Run 2 took the cache path in 9 of 9 jobs. The network path happens only on a cache miss (run 1, or a new runner image) |
+| 4 | Job timeout kept at 20 | ✅ | `timeout-minutes: 20` |
+| 5 | One PR run and one `master` push run green, with the step time read per job | ✅ | PR #158 4/4; runs 51311835241 and 51319540024, both 11/11, step lines read per job |
+
+**Rulings:**
+1. **C109 is closed** (2026-12-23), well inside its due point of Wed 30 Dec. AC-6 is met under the reworded rule (consistency-report 8.20.13).
+2. **The D-070 (3) order rule is met.** NUT-246 (`1d4b355`) was the first Sprint 3 merge to `master`; NUT-116 (`01f4dcf`) came after it. **The interim infrastructure-failure rule** of D-070 (3) and D-071 (B) ("until C109 lands") **ends now.** From now on, D-071 (C) applies: a setup-step failure gets one infrastructure re-run, counted per workflow re-run, and then goes to the solution-architect. D-023 (1) applies to test failures as before.
+3. **Residuals (not conditions):**
+   - The AWS-runner chromium and webkit cache keys are not saved yet. This is warm-up. If a later run on those runners still takes the network path once the key exists, it is a #161 item.
+   - The Edge Runtime build warning is #162, outside C109.
+4. **RISK-018: no re-score** (3 × 3 = 9 🟡). C109 removes setup stalls that left M4 jobs with no test evidence, which is noise. RISK-018's event is a cross-browser regression that reaches `master`, and that is unchanged; a note is added. Run 51319540024 is also NUT-116's M4 push run, green 11/11. The orchestrator records that under NUT-116 M5.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status |
+|---|---|---|---|---|
+| C109 | solution-architect; developer | `ci.yml`; architecture §9.2 "Setup-step bound" | All 5 criteria met | **Closed 2026-12-23** |
+| D-070 (3) / D-071 (B) interim rule | orchestrator | — | Ends, because C109 has landed; D-071 (C) applies | Closed |
+
+## Governance record (no gate) — D-079 Step 7 report: Steps 1–6 clean; RISK-025 → 8; Step 8 GO at `01f4dcf` (D-080) — 2026-12-23
+
+- **Recorded by:** master, on the orchestrator's relay of Santhosh's Step 7 report.
+- **Read first-hand, read-only:**
+  - the fork's branches: `master` `23556ab`, not protected; `release` `23556ab`, **protected: true**. The protection detail is not readable with this token.
+  - `origin/master` is `01f4dcf`, and push run 51319540024 is green 11/11.
+  - `git diff 23556ab 01f4dcf`: no migration, no change to `vercel-build.ts` or `vercel.json`. It adds `@sentry/nextjs` and an optional `SENTRY_DSN`; every other `SENTRY_*` name is refused. There is no Sentry wrapper in `next.config.ts`.
+  - PO ticks `98d75c3`.
+- **Decision:** D-080.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| a | C112 (c) met now? | **No.** It is met at Step 8, when the new deployment is a Preview (D-078 (3)) |
+| b | RISK-025 | **8 now** (2 × 4), per D-079 (6). It goes to 4 after a READY Preview plus one more clean sync |
+| c | Step 8 | **GO.** Expected commit **`01f4dcf`** (gated; push run green). Approved text below |
+| d | Pre-sync re-check | Yes, the list in D-080 (5). It now includes **no `SENTRY_*` variable in Preview**. No new variable is needed |
+| — | C67 / C69 / HS-6 | C67 variables must still be present. C69: the SHA is recorded at READY. HS-6: the checklist line. Sentry stays inert without a DSN |
+
+### Step 8 (approved by master for relay, 2026-12-23)
+
+**Before you sync, check each of these.** Look at names only, never values.
+1. **Settings > Environments > Production > Branch Tracking**, after a reload: it says `release`.
+2. **Settings > Build and Deployment > Ignored Build Step**: it says "Only build pre-production".
+3. On GitHub, your fork's **Branches**: `release` is listed at `23556ab` with the lock icon.
+4. **Deployments**, filtered to Production: none is Ready.
+5. **Settings > Environment Variables**, Preview:
+   - `RATE_LIMIT_HMAC_SECRET` and `DEV_PAGES_KEY` are there.
+   - `EMAIL_TRANSPORT` is still `outbox`.
+   - **No variable name starts with `SENTRY_`.**
+   If any of this is different, stop and tell us.
+6. Tick the owner checklist again for this sync:
+   - Vercel Authentication is on.
+   - There are no Shareable Links, Protection Exceptions or automation bypass.
+   - Login and reset are reachable only behind Vercel Authentication (HS-6).
+
+**The sync (once):**
+7. On GitHub, open your fork's main page with **`master`** selected. Click **Sync fork > Update branch**, **once**.
+8. In Vercel, open **Deployments** and wait until the new deployment stops. It can take about 5 minutes, because database updates run inside the build.
+
+**What you see, and what to do:**
+9. **Preview, Ready, commit `01f4dcf`:** send us the commit. The preview works again. We will then send you the hosted checks and the phone and tablet checks.
+10. **Preview, Ready, another commit:** stop and tell us the commit.
+11. **Preview, Error,** and the log has `vercel-build stopped before touching the database.`: send us the variable names it lists, never the values. Change nothing until we answer.
+12. **Preview, Error,** and the log has lines starting `vercel-build: `: copy those lines and send them. Do not Redeploy or try again.
+13. **Any Production entry:**
+    - **Canceled:** leave it, stop and tell us.
+    - **Error:** copy the line starting `vercel-build refuses`, stop and tell us.
+    - **Ready:** note its time and commit, remove it at once, and tell us.
+14. **Nothing new after 10 minutes:** tell us, and click nothing.
+
+**Still not allowed:**
+- Create Deployment, Redeploy or Promote;
+- deleting deployments;
+- touching `release`;
+- a second sync before we answer.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 (c) | Santhosh | Step 8 | Met when the Step 8 deployment is a Preview | Open; Step 8 is GO |
+| C23 H-02..H-08 | Santhosh runs, qa-engineer records | `c23-hosted-checks.md` | Triggered by this sync, which carries Sprint 2 migrations | After a READY Step 8 Preview; hard limit G8 |
+| C69 | Santhosh; qa-engineer | `NUT-115-test-report.md` | SHA = the Step 8 commit; then AC-8 on iPhone and Android, which also confirms DEF-046 | After a READY Step 8 Preview |
+| C59 | Santhosh | — | The end condition is met at a READY Step 8 Preview. The `EMAIL_TRANSPORT` switch needs its own instruction | Open |
+
+**Risks:** RISK-025 is now 2 × 4 = 8 🟡.
+
+
+## Governance record (no gate) — D-080 Step 8 result: Preview READY at `01f4dcf`; C112 and C59 closed; C69 SHA `01f4dcf`; final hosted, gate and device check steps (D-081) — 2026-12-23
+
+- **Decided by:** master, 2026-12-23 06:58. Evidence: Santhosh's Step 8 report, relayed by the coordinator (the deployment from the single Step 8 sync is **Preview, READY, commit `01f4dcf`**); product-owner after-sync tick (`0d553f1`, NUT-148 comment 15818). Nothing was seen first-hand in Vercel (NFR-20, D-002a).
+- **Master's own checks (read-only, git):** `01f4dcf` is the NUT-116 squash merge on `master`, push CI run 51319540024 green 11/11 (recorded in D-080). `git diff --name-only 23556ab 01f4dcf` touches no page, component, stylesheet, message file, `next.config`, Tailwind or PostCSS file. The changes are server-side only (`src/server/**`, the `src/actions/auth.ts` server action, `src/proxy.ts` request ID, `src/app/api/health`, `src/instrumentation.ts`, `src/sentry.server.config.ts`), plus CI, e2e, README and docs (NUT-246, NUT-116). `vercel.json` sets `regions: ["sin1"]`. `prisma/migrations` holds 6 migrations at `01f4dcf` (4 at `fa4ef99`), the newest `20261215190000_database_timezone_utc`. `/api/health` still answers `{"status":"ok","db":"ok"}` (`src/app/api/health/route.ts:21`). The `/dev/*` gate (C46) and the preview test-address rule (C45) are in `src/proxy.ts` and `src/actions/auth.ts` at `01f4dcf`.
+
+| # | Ruling | Result |
+|---|--------|--------|
+| 1 | C112 (c): a fork sync builds `master` as Preview | ✅ **Met.** C112 is **closed** ((a)–(e) all met). The D-074 (2) fork-sync stop ends |
+| 2 | Standing checks around every fork sync, until G8 | ✅ Confirmed (list below) |
+| 3 | RISK-025 | Stays **2 × 4 = 8 🟡**. P1 (4 🟢) after the next clean sync |
+| 4 | C69 preview SHA | ✅ **`01f4dcf`**. Device checks on this Preview count for NUT-115 AC-8, DEF-046 and D-036 and stand for the S2 increment `23556ab` (no client-side change between them) |
+| 5 | C59 end condition (C45 and the C42 purge on `master` and on a READY Preview) | ✅ **Met. C59 closed.** `EMAIL_TRANSPORT` stays `outbox` until a separate master instruction |
+| 6 | H6b monitor bypass | **Allowed** under D-026 (3), D-031 (2) and D-040 HS-6 **once check B1 (C46 on the Preview) is reported Pass**; monitor only, `/api/live` only. Not needed before Wed 13 Jan |
+
+**Standing checks (D-073 (5), D-076 (5), D-079, D-080 (5)), confirmed for every fork sync until G8:**
+- **Before each sync:** Branch Tracking reads `release`; Ignored Build Step is "Only build pre-production"; `release` is at `23556ab` and locked; Deployments filtered to Production shows no READY entry; the Preview variables needed by the build are there, `EMAIL_TRANSPORT` is `outbox`, and no variable name starts with `SENTRY_` until the H6b step says so; the owner checklist is ticked (C47 and HS-6: Vercel Authentication on, no Shareable Links or Protection Exceptions, automation bypass only for the monitor and only after B1, login and reset only behind Vercel Authentication).
+- **After each sync:** the new deployment is a Preview; Production shows no READY entry. Any Production entry is handled as in D-080 Step 13 (Canceled: leave it and tell us; Error: copy the `vercel-build refuses` line; Ready: note time and commit, remove it at once, tell us).
+- **Always:** never delete a Canceled or Error deployment; never Promote; never push to, unlock or build `release`; Create Deployment and Redeploy only where a master ruling names them.
+- A fork sync is no longer stopped. Each sync still follows these checks, one sync per orchestrator request.
+
+**Ruling 4 detail (PO question on the "Build to try" row):** the accepted Sprint 2 increment stays `master` at `23556ab` (D-075). The hosted checks and the device checks use the Preview at `01f4dcf`. A device result from a local run of `23556ab` also counts. The product-owner rewords the "Build to try" row of `sprint-02-review.md` to say this. NUT-246 and NUT-116 are on the Preview but are not part of the Sprint 2 review. NUT-116 is shown in the Sprint 3 package.
+
+**Ruling 5 detail:** C59's rules continue under other conditions. `EMAIL_TRANSPORT=outbox` stays until master issues a separate instruction for the H3 switch. Test addresses only is now enforced in code (C45, check B2). No Shareable Link, Protection Exception or custom domain (C47, HS-6). `release` follows D-079.
+
+**Ruling 6 detail:** C46 is on `master` since the NUT-98 merge and is now synced (`01f4dcf`, READY Preview). It **closes when B1 is reported Pass**. The H6b monitor bypass may then be created: only Vercel's Protection Bypass for Automation, used only by the uptime monitor, only on `/api/live` (never `/api/health`, which wakes the database). Its secret is stored in the monitor and never pasted. No Shareable Link and no Protection Exception. Login and reset stay behind Vercel Authentication (HS-6; the bypass is "not by itself a trigger", D-040). It is done with the architect's H6b steps (architecture §9.5), with `SENTRY_DSN` at the same time, by Wed 13 Jan.
+
+### Steps for Santhosh (approved by master for relay, 2026-12-23)
+
+**Before you start**
+1. In Vercel, open **Deployments** and find the entry marked **Preview** and **Ready** for commit `01f4dcf`. Open it with its **Visit** button, in a browser where you are signed in to Vercel. On a phone or tablet, sign in to Vercel in that browser first.
+2. Never paste or send a password, key, connection string or the preview's web address. Send only Pass or Fail and the short notes asked for. No screenshots are needed; if you send one, crop out the address bar.
+3. Still not allowed: Create Deployment, Redeploy or Promote; deleting deployments; touching `release`; another sync before we answer. Keep `EMAIL_TRANSPORT` at `outbox`.
+
+**Part A: hosted checks (C23), about 15 minutes**
+- **A1 (H-02).** Vercel, Settings, Build and Deployment, Build Command. Pass: the Override switch is off. Then open the `01f4dcf` Preview, Build Logs. Pass: `Running "npm run vercel-build"`, then three lines in this order: `vercel-build: prisma migrate deploy`, `vercel-build: prisma db seed`, `vercel-build: next build`. In a Preview build these lines are expected. Also write down the migration names the log says it applied (names only), or "none listed".
+- **A2 (H-03).** Settings, Functions. Pass: the function region is Singapore (`sin1`) and nothing else. A note that `vercel.json` sets it is fine.
+- **A3 (H-04).** Add `/api/health` to the end of the preview address and open it. Pass: the page shows exactly `{"status":"ok","db":"ok"}` and nothing else.
+- **A4 (H-05).** Close every tab of the preview and wait at least 6 minutes in which nobody opens it. Then open `/api/health` again. Pass: the same text. Note "slower: yes or no"; up to about a second is normal. Do A4 before Part B and Part C or after them, not in between.
+- **A5 (H-06).** Nothing to do now. We read it from the build log of your next sync that adds no database change: it must say "No pending migrations to apply". Do not Redeploy to test it.
+- **A6 (H-07).** Neon console, project `nutrelia-preview`, branch `preview/master`, Tables, `_prisma_migrations`. Pass: 6 rows; every row has a value in `finished_at`; `rolled_back_at` is empty in every row; the newest `migration_name` ends with `_database_timezone_utc`. Send the row count and Pass or Fail.
+- **A7 (H-08).** Vercel, Settings, Environment Variables. Look at the names and the environments each is set for. Pass: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for Preview. Pass: neither is set for Production. Pass: no variable name starts with `SENTRY_`. Only if Vercel lets you reveal `DATABASE_URL`: look only at the part after the `@` sign; Pass if it contains `-pooler`. Do not copy it, and hide it again. If Vercel will not show it, write "hidden".
+
+**Part B: gate checks on this Preview (C46, C45), about 5 minutes**
+- **B1 (C46).** Open `/dev/outbox` on the preview. Pass: the browser asks for a user name and password (it may say "Nutrelia dev pages"). Press **Cancel**. Pass: no outbox page is shown. Open it again, type any user name and, as the password, your `DEV_PAGES_KEY` from where you keep it. Pass: the outbox page opens.
+- **B2 (C45).** Open `/register`. Fill it in with made-up details (a made-up User ID, an adult's date of birth, a password you do not use anywhere) and the email `name@gmail.com`, typed exactly like that, not your own address. Submit. Pass: the Email box says "This is a test version of Nutrelia, so it only accepts test email addresses, such as name@example.com. We have not saved your address." Change only the email to `name@example.com` and submit. Pass: the form accepts it. Open `/dev/outbox` again. Pass: any message there is addressed to `name@example.com` only.
+
+**Part C: device checks (C69), about 20 minutes**
+For each device, write down first: the model, the system version, and the browser. On the iPhone, set Page Zoom to 100 % in Safari's "aA" menu. You do not need to submit any form in Part C.
+- **C1 (NUT-115 AC-8), iPhone, Safari; Chrome for iOS as a second pass if you have it.**
+  1. Hold the phone upright. Open `/register` and tap each box in turn: User ID, Email, Date of birth, Password. Pass: the page never zooms in.
+  2. Open `/login` and tap both boxes. Pass: no zoom.
+  3. Turn the phone sideways, reload the page, and repeat 1 and 2. Pass: no zoom.
+  Send: upright Pass or Fail and sideways Pass or Fail, for each browser. On a Fail, say which page and which box.
+- **C2 (DEF-046, NUT-256), Android tablet held sideways, Chrome.**
+  1. Open `/login`. Tap the User ID box so the on-screen keyboard opens, and type `abc`.
+  2. Close the keyboard with the back or down button and watch the text in the box. Pass: the text does not change size when the keyboard closes, and the box does not jump.
+  3. Repeat on `/register` in the Email box.
+  Send: Pass or Fail per page, the tablet model, the Android version and the browser. A Fail does not block anything.
+- **C3 (D-036), Mac, Safari.**
+  1. Open `/register`. Click in the User ID box, then press Tab until you reach Date of birth. If Tab skips it, turn on Safari, Settings, Advanced, "Press Tab to highlight each item", and try again. Pass: a clear ring is drawn around the whole Date of birth box, and it stays while you move through its day, month and year parts.
+  2. Click into the Date of birth box with the mouse. Pass: the ring shows too.
+  Send: Pass or Fail for 1 and 2, the macOS version and the Safari version. If you have no Mac, write "no Mac".
+
+**What to send back (one message):** A1 to A7 (A5 "later"), B1 and B2, C1 to C3, each Pass or Fail with the notes asked for. If anything fails, stop that part, change nothing, and tell us. Nothing in these checks is a reason to Redeploy, Promote or delete anything.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C112 | — | — | (c) met by the Step 8 Preview | **Closed** 2026-12-23 |
+| C59 | — | — | End condition met | **Closed** 2026-12-23; `EMAIL_TRANSPORT` stays `outbox` until a separate instruction |
+| C69 | Santhosh runs; qa-engineer records | `NUT-115-test-report.md`, CR record | SHA `01f4dcf`; Part C | Open until C1 passes (C62 closes only on pass); C2 Fail = defect against AC-12, not blocking |
+| C23 | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` | Part A; H-07 now expects 6 migrations; H-06 from the next sync's log | Open; hard limit G8 |
+| C46 | Santhosh | — | On `master` and synced at `01f4dcf` | Closes when B1 is reported Pass |
+| D-036 | Santhosh; qa-engineer records | gate-log D-036 record | C3 | Open |
+| PO | product-owner | `sprint-02-review.md` | Reword the "Build to try" row per ruling 4; replace the P-5 and P-6 step texts with a pointer to this record | With the next package update; not a blocker for the relay |
+
+**Risks:** RISK-025 stays 2 × 4 = 8 🟡. RISK-008 goes from P4 to P3, so 3 × 3 = 9 🟡: the Preview is READY again, and the S2 fallback is no longer needed.
+
+## Governance record (no gate) — C69 device evidence and the NUT-256 (DEF-046) fix: Part C runs as sent; one sideways iPhone re-check after the fix sync; DEF-046 stays open for the bounded fix (D-082) — 2026-12-23
+
+- **Decided by:** master, 2026-12-23. Asked by the coordinator before Santhosh's D-081 answers arrive (none are in yet).
+- **Evidence (read-only, git):** D-081 (this log, Part C, C69 row); DEF-046 (`docs/07-qa/defects/DEF-046-*.md`, "Fix & Verification"); QA test design `docs/07-qa/NUT-256-test-cases.md` at `d3376de` (R-7, R-8, RD-1 to RD-3, OQ-3; Jira NUT-256 comment 15831). On `master` at `01f4dcf`: `src/app/globals.css:213` (`min-width: 768px` block, `--fs-input: 14px`) and `:225` (`(pointer: coarse) and (max-height: 500px)`, `--fs-input: 16px`); `src/app/layout.tsx:29` viewport export has no `interactiveWidget`. The fix branch `fix/NUT-256-field-text-tablet-keyboard` is not on `origin` yet.
+- **What the fix touches:** only the touch block (`:225`), which matches only when the screen is at most 500 px high. A phone held upright is taller than 500 px, so its 16 px comes from the width rule, which the fix does not change (QA S-2, S-3). A phone held sideways gets its 16 px from the touch block, so the fix does change it (QA R-8). C3 (Mac, D-036) is unrelated.
+
+| # | Question | Ruling |
+|---|----------|--------|
+| 1 | Run Part C now or wait for the fix? | **Run Part C now, as sent. The owner steps do not change.** Reasons: (a) C1 upright depends on the width rule only, so it stays valid after the fix. (b) C1 sideways on `01f4dcf` is the AC-8 evidence for NUT-115 as accepted in the Sprint 2 increment `23556ab` (D-081 ruling 4), so it closes C62 and C69 for NUT-115. (c) C2 is only useful **before** the fix: once the bound is in, "ok" can no longer tell "fixed" from "never happened" (QA RD-2). (d) No sync happens before we answer (D-081 "Before you start" 3), so the Preview Santhosh tests is `01f4dcf` |
+| 2 | Re-check after the fix merges and syncs | **One step: C1 step 3 (iPhone sideways, `/register` and `/login`, Safari, plus Chrome for iOS if he has it), about 5 minutes, on the first Preview at or after the NUT-256 squash merge**, recorded with that SHA (C113). Upright is **not** repeated **if** the merged diff changes only the touch block's media query (QA S-2, S-3, checked by QA at the story gate); if the diff touches anything else that sets the field size, the whole of C1 is repeated. C2 is repeated **only if** C2 on `01f4dcf` is Fail (then the post-fix C2 is the device check of the fix). C3 is not repeated |
+| 3 | Does C2 "not reproduced" close DEF-046? | **No. The fix still merges, as a bounded hardening, through the full story cycle** (four reviews, full QA, its own story gate). A C2 Pass shows only that one tablet keyboard on one browser does not resize the page height. Other real cases still give a touch screen that is at most 500 px high and wide, which the emulation stands for: for example, an Android tablet in split-screen with a short window, or another browser. The defect text's "close as not reproducible" applied when no fix was planned; D-082 replaces it. DEF-046 stays **Sev-4, P3**, and closes when QA verifies the fix (QA section 7 ACCEPT, with N-1 red on the base and green on the head in Chromium) |
+| 4 | Closing DEF-046 after the fix (QA section 7, "master decides") | C2 **Pass** or **not done** on `01f4dcf`: close on the emulated evidence; no device repeat. C2 **Fail** on `01f4dcf`: close only after the post-fix C2 passes on a Preview at or after the merge; until then, keep NUT-256 and #159 open, marked "device pending". Either way, nothing blocks the iPhone part of AC-8 (D-048 (2)). DEF-046 is not a G8 blocker |
+| 5 | QA OQ-3 (a non-CSS answer) | **Out of scope for NUT-256.** Adding `interactiveWidget` to the viewport export changes how every page reacts to the keyboard. That needs an ADR or an architect ruling, not a defect fix. NUT-256 stays CSS-only (QA S-3). The width bound W stays in the range QA set (932 to 1023, written into UX 4.6.1), so every iPhone held sideways still matches the touch block |
+
+**Relay text for Santhosh (optional heads-up; the D-081 steps are unchanged):**
+> Please run Part C exactly as sent, on the `01f4dcf` Preview. Nothing in it changes. Later in Sprint 3 we will fix a small text-size issue on tablets (that is what C2 checks). That fix touches the same rule that stops the iPhone zooming when it is held sideways. So after the fix is on a new Preview, we will ask you to repeat one short step: C1 step 3, with the iPhone held sideways, about 5 minutes. We will send that step with the sync request. You do not need to repeat anything else, unless C2 fails now. In that case we will also ask you to repeat C2 once the fix is in.
+
+**Condition updates**
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C69 | Santhosh runs; qa-engineer records | `NUT-115-test-report.md`, CR record | Unchanged: Part C on `01f4dcf`. C1 Pass closes C62 and C69 for NUT-115 (S2 increment) | Open until C1 is reported |
+| C113 (new) | orchestrator (puts the step in the post-fix sync request); Santhosh runs; qa-engineer records | NUT-256 test report, DEF-046 verification row, Sprint 3 review package | C1 step 3 (iPhone sideways) on the first Preview at or after the NUT-256 merge, with that SHA. Add C2 if C2 on `01f4dcf` failed. Whole C1 if the merged diff goes beyond the touch block query. Until it is reported, QA lists the iPhone sideways result as stale evidence for builds that include the fix (QA RD-3). Not a NUT-256 story-gate blocker | With the first sync after the NUT-256 merge; **hard limit G8** |
+| DEF-046 | qa-engineer | DEF-046 record, NUT-256, #159 | Closing rule per ruling 4; the "close as not reproducible" line is replaced by D-082 | Open; Sev-4 |
+| OQ-3 (QA) | developer, ux-expert | NUT-256 branch, UX 4.6.1 | CSS-only; W in the 932 to 1023 range, written into UX 4.6.1 | At the NUT-256 story gate |
+
+**Risks:** no new risk. RISK-025 and RISK-008 unchanged. The chance that the fix brings back the iPhone sideways zoom (QA R-1, R-8) is covered by QA PH-3 to PH-8 and BW-1 (automated) and by C113 (device).
+
+## Governance record (no gate) — D-081 A2, A4, A7 and C3 rulings; owner steps approved; no-sync hold until Part 1 passes (D-083) — 2026-12-24
+
+- **Decided by:** master, 2026-12-24, on the coordinator's brief (NUT-148). Agents have no Vercel or Neon access (D-002a); every hosted fact below is owner-reported by Santhosh on Preview `01f4dcf`, relayed by the coordinator.
+- **Evidence read first-hand:** `docs/06-reviews/D-081-A7/security.md` (`bc0bcd9`; NUT-148 15937: REQUEST CHANGES, Major SEC-01, Minor SEC-04 and SEC-06, Info SEC-02/03/05/07/08/09); architecture v1.0.41 §9.5 block "D-081 A2, A4 and A7: assessment and owner steps" and the Neon and action 2 rows (`65d21ae`; NUT-148 15938); QA records `1e6f472` and `6244b44` (`c23-hosted-checks.md` §4.2, §7; `NUT-115-test-report.md` and `NUT-98-test-report.md` addenda; DEF-026 "Real-device check C3"; DEF-046 "Real-device check C2"; NUT-148 15936); this log D-036, CR Sprint 1 (D-037 (3)), D-074, D-079 to D-082; decision-log D-036, D-037.
+- **Master's own checks (read-only, git, `origin/master` = `01f4dcf`):** `vercel.json` is `{"regions": ["sin1"]}`; `src/server/health.ts:6` `PROBE_TIMEOUT_MS = 3_000`, raced in `isDatabaseUp` (`:58-62`); `src/app/api/health/route.ts:21` answers `ok`/`ok`, `:25` answers 503 `error`/`down`; `scripts/vercel-build.ts:91-95` refuses before `parseEnv` (`:98`). Vendor behaviour (the `regions` override, the Neon integration's Production-and-Preview default, the Pooler client connections graph) rests on the architect's and the security reviewer's Context7 citations; master did not re-read the vendor docs. Every ruling below holds HS-4 even if those docs are wrong, because no step creates a deployment.
+- **Decision:** D-083.
+
+### Rulings
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | **A2 (H-03), function region** | **Pass once Part 2 is reported `sin1` only** (C116). The design is met in the repository: `vercel.json` sets `sin1` at `01f4dcf`, and the architect cites Vercel's rule that it overrides the dashboard. Settings > Functions is only the fallback; Santhosh's change to Singapore stays. The `x-vercel-id` region codes from Part 3 are accepted as equal evidence if the Resources view is not available. Any `iad1` as the function region: H-03 Fail, and master re-rules against NFR-01/NFR-11. Not a sync prerequisite |
+| 2 | **A4 (H-05), ~20 s first response after idle** | **H-05 Pass** on its written criterion (body exactly `{"status":"ok","db":"ok"}`). Master accepts the architect's bound: the body was `ok`, so the Neon wake-up, connection and `SELECT 1` took under 3 s together (`health.ts:6`, `route.ts:25`). The ~17 s rest is recorded as an **observation**, cause not proven. **No PRD NFR fails** (NFR-01 and NFR-11 are warm-path targets; §9.4). **C102 (cold start ≤ 3 s) is at risk, not failed.** The early re-measure (Part 3) is **requested with this relay**, not left to H6b. Reading: cold wait above 3 s with function region `sin1` = C102 fails, and the solution-architect proposes a start-up performance story before H6b (master rules on scope; a date effect goes to Santhosh). Most of the time in entries to `vercel.com` = Vercel Authentication round trip, preview-only, outside the target. Cold wait at or under 3 s = C102 stands for H6b. New RISK-026 |
+| 3 | **A7 (H-08), Neon variables scoped Production and Preview** | **H-08 = FAIL** (owner-reported, confirmed). **SEC-01 is accepted as Major** (A05, least privilege): not exploitable today (Production builds are cancelled by Ignored Build Step or refused at `vercel-build.ts:91-95`; no READY Production deployment; `release` locked at `23556ab`), but it removes the last §9.5 point 5 layer, and at launch it would connect the real-user app to the preview database (NFR-20). **HS-4 is not breached** (SEC-02: a variable scope is not a deployment). **No credential rotation** (SEC-05; triggers (i)–(iv) kept). The fix is the architect's connection change (Part 1), never an edit of the Neon variables on the Environment Variables page. **SEC-01 deadline: before the next fork sync**; in any case before any HS-4 or perimeter control changes (the H6b bypass and `SENTRY_DSN`, Wed 13 Jan) and before G8. SEC-01 closes on Santhosh's reported Part 1 step 8 Pass, recorded by QA; **no security re-review round is needed** unless a step deviates (step 7 or 9), when master re-rules. **SEC-06 is accepted** and is in Part 1 step 8 ("no variable in the list shows Production"). **SEC-07 is accepted:** the design scope becomes **Preview only**; Development is not added. **SEC-08:** the pooler half of H-08 is checked through Neon's Pooler client connections graph (Part 4), never by revealing a value. **H-08 passes** when Part 1 and Part 4 both pass. A Part 4 with no data does not block a sync; it goes to the solution-architect (NFR-12 correctness), hard limit G8 |
+| 4 | **No-sync hold (coordinator's interim rule)** | **Confirmed, and it lifts when Santhosh reports Part 1 step 8 Pass on all three lines and QA records it.** No further master call is needed for the lift. Parts 2 to 5 are **not** sync prerequisites. The first sync after the lift adds one after-sync line: the new Preview is READY and `/api/health` answers `db ok` (proves the updated connection still serves Preview). A Preview Error that lists a missing database variable: stop, change nothing, master re-rules. If Part 1 stops at step 7 or 9, the hold stays and master re-rules |
+| 5 | **SEC-04 log reads or step 11** | **Step 11 (Part 5) is chosen; SEC-04's log reads are withdrawn as a requirement and kept as the fallback.** Reasons: the question that matters is whether any Production build ever changed the database the Production scope points at. Part 5 answers it for all 4 Production Error records at once, including any whose log cannot be interpreted, and returns no value. The log reads would cover 2 unread logs and test only what each printed. SEC-05's exposure question does not need them: a value printed in a build log reaches only the project members who already hold the variables (SEC-05 (e)). Part 5 is a **read-only exception named by master**, like A6: one `SELECT to_regclass('public._prisma_migrations');` on the default branch, nothing else. Part 5 also lists the branch names, so a Production branch other than the default would show. **Fail** (the table exists) = stop; master rules under D-073 (2) (ii) and QA files the defect against NUT-12 (Sev-1). If Part 5 cannot be done, the SEC-04 log reads apply (copy only lines starting `vercel-build`, never a line with a connection string). Due before RISK-025 goes to P1; hard limit G8 (C115) |
+| 6 | **C3 / D-036 (Safari Tab ring on Date of birth)** | **The D-036 human check is closed on substitute evidence, with a named residual. It is not a Pass of C3.** Evidence: CI push run 51319540024 on `01f4dcf`, WebKit job (Linux, the authority for date controls per D-036): Tab reaches Date of birth in DOM order and a solid ring is measured on entry (`keyboard.spec.ts:26`, `:165`; `nut-16-qa-keyboard.spec.ts:106`, `:284`), cited by QA; the product rule is `input[type="date"]:focus-within` in the base layer (D-036 F1), which by definition matches while focus is anywhere inside the control; Santhosh's iPhone tap check shows the ring on Apple's WebKit. **Residual R-D036-1:** keyboard Tab focus in Apple Safari (macOS segmented date control, the "Press Tab to highlight each item" setting, the ring across day, month and year and on Shift+Tab) is **not person-tested**; that it works there is an inference. Severity of the residual: low (one field, standard rule, sign-up not blocked). **The Mac Tab check moves to the G8 release check as a non-blocking item (C119):** G8 records either a C3 Pass (if a Mac can be borrowed) or the residual accepted by the delivery lead. Nobody is asked to buy or borrow a device |
+| 7 | **QA (a): the H-08 follow-on in `c23-hosted-checks.md` §4.2 and §7.2** | **Withdrawn, replaced by Part 5** (ruling 5). The log reads stand only as the fallback if Part 5 cannot be run. QA marks the §4.2 line "superseded by D-083 (5)" |
+| 8 | **QA (b): D-037 (3) says the Safari ring passed on an iPhone; later records carry it as open** | **Record correction.** D-037 (3) records "passed on an iPhone", with no build commit and no input method. D-036 asked for **Tab** to Date of birth. An iPhone without a hardware keyboard reaches the field by tap, so the D-037 (3) report supports pointer focus only; the item was closed on evidence that did not test what D-036 asked. The later carries (D-074 row, Sprint 2 package line 108, D-081 C3) were right in substance but recorded no reason for reopening; that is master's own inconsistency. **D-083 (6) is now the single standing record of D-036's human check**; D-037 (3), the NUT-113 gate note and CR-7 read "superseded by D-083 (6)". No other D-037 item changes |
+| 9 | **QA (c): C2 report says "phone or tablet"** | **QA's reading is upheld:** C2 is "Pass, device class not confirmed", and it is **not** counted as tablet evidence anywhere (a phone held sideways gets 16 px by design, AC-11). It changes nothing: D-082 (4) gives the same outcome for Pass and not done, so DEF-046 closes on the emulated evidence after QA verifies the NUT-256 fix, with no device repeat. Santhosh is not asked again |
+| 10 | **Other results in the same report** | **C46 closed** (B1 Pass; D-081 (6)); the H6b monitor bypass precondition is met (monitor only, `/api/live` only). **B2 outbox-contents check deferred to NUT-117 (P-13)**, accepted: no code calls `getEmailSender()` at `01f4dcf`, so an empty outbox proves nothing either way. **C1 Pass closes C62 and C69 for NUT-115** (D-082 (1)); the orchestrator marks NUT-115 **Customer-accepted** (D-074 (4)). C113 stays due. Not reported by Santhosh: iPhone model and iOS version; QA records them as not reported, no repeat |
+
+**Standing pre-sync check, added line (until G8; D-081 (1) as amended):** Settings > Environment Variables, after a reload: no variable in the list shows Production (names and environments only). **After-sync, first sync after Part 1 only:** the Preview is READY and `/api/health` answers `db ok`.
+
+### APPROVED TEXT FOR SANTHOSH (relay as is)
+
+> **Nutrelia: one settings fix and four short checks (D-083), about 35 minutes in one sitting**
+>
+> **Before starting**
+> - No Sync fork, Redeploy, Create Deployment or Promote. Do not touch `release`. Do not delete any variable or deployment.
+> - Never reveal, copy, paste or send a variable value, a connection string, a password or the preview's web address. Send only names, environments, Pass or Fail, and the numbers asked for.
+> - If anything looks different from what is written here, stop that part, change nothing and tell the team.
+> - Do the parts in order. The next fork sync waits for Part 1 only; the team sends the sync request after Part 1 passes.
+>
+> **Part 1: remove Production from the Neon connection (required, about 10 minutes)**
+> 1. Vercel: open **Storage** and open the database `nutrelia-preview`. If it is not listed, stop and tell the team.
+> 2. Open its **Projects** tab. Find the row for the project `nutrelia` and note which environments it shows.
+> 3. Click **⋮** next to `nutrelia` and choose **Update Project Connection**. Do not choose anything that disconnects or removes the project.
+> 4. Under **Environments**: untick **Production**. Keep **Preview** ticked. Leave **Development** unticked.
+> 5. Under **Create database branch for deployment**: keep **Preview** ticked. **Production** stays unticked.
+> 6. Leave **Custom Prefix** empty and **Sensitive** on. Click the dialog's save button.
+> 7. If Vercel or Neon offers a redeploy, decline it. If a new deployment appears in **Deployments** by itself after the save, do not click it:
+>    - Production, Canceled: leave it and tell the team.
+>    - Production, Error: copy only the line that starts `vercel-build refuses` and tell the team.
+>    - Production, Ready: note its time and commit, remove it at once and tell the team.
+>    - Preview: tell the team its commit.
+> 8. Check: project `nutrelia` > **Settings** > **Environment Variables**, then reload the page.
+>    - Pass: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` show **Preview** only.
+>    - Pass: no variable in the list shows **Production**. If one that Santhosh added by hand (not one that came from Neon) shows Production: open its **⋮** > **Edit**, untick Production only, keep its other environments and save. If the edit asks for the value to be typed again, cancel and send the team that variable's name instead.
+>    - Pass: still no name starts with `SENTRY_`.
+> 9. If Production cannot be unticked in step 4, or a variable that came from Neon still shows Production after the reload: stop and tell the team. Do not edit or delete the Neon variables on the Environment Variables page.
+>
+> **Part 2: function region (read only, about 2 minutes)**
+> Vercel > **Deployments** > open the Preview, Ready, commit `01f4dcf` > **Resources** (in the sidebar) > **Functions**. Note the region shown for the functions. Pass: `sin1` only. Leave Settings > Functions at Singapore, as already set. If the Resources view is not there, write "not shown"; Part 3 gives the region too.
+>
+> **Part 3: first-load timing (about 15 minutes, most of it waiting; Chrome on the laptop, signed in to Vercel)**
+> 1. Close every tab of the preview, and wait at least 6 minutes in which nobody opens it. Working in the Vercel dashboard or the Neon console does not count as opening it.
+> 2. Open a new tab, press F12, open **Network** and tick **Preserve log**. Then open the preview's address with `/api/health` at the end directly, for example from the browser's history. Do not open the preview's home page first.
+> 3. The page should show exactly `{"status":"ok","db":"ok"}`. In the Network list, note whether any entries come before `health` (for example to `vercel.com`) and how long they took together. Click the `health` row: note the **Status**, and on **Timing**, the **Waiting for server response** time. On **Headers**, under Response Headers, find `x-vercel-id` and note only the region codes in it (four letters and a digit, such as `sin1`). Do not copy the rest.
+> 4. Reload once and note **Waiting for server response** again.
+> 5. Note the total time of the first load (the **Finish** figure at the bottom of the Network panel after step 2).
+>
+> **Part 4: pooled connection (about 3 minutes, within a few minutes after Part 3)**
+> Neon console > project `nutrelia-preview` > **Monitoring** > choose the branch `preview/master` > **Pooler client connections**, last hour. Pass: at least one connection shows at about the time of Part 3. Do not use the SQL Editor for this part.
+>
+> **Part 5: the default branch was never changed by a build (about 5 minutes; one read-only query, allowed by the team for this check only)**
+> 1. Neon console > project `nutrelia-preview` > **Branches**. Note the names of all branches (names only) and which one is marked as the default.
+> 2. Open the default branch (not `preview/master`) and its **Tables** view. Pass: there is no table named `_prisma_migrations` (an empty list is a Pass).
+> 3. If the Tables view is not in the menu: open the **SQL Editor**, choose the default branch, and run only `SELECT to_regclass('public._prisma_migrations');`. Pass: the result is empty or NULL. Run nothing else.
+> 4. If the table is there: stop, change nothing and tell the team. If Part 5 cannot be done at all, say so; the team will send another way to check.
+>
+> **No device checks are needed now.** The Safari date-field ring is accepted on the iPhone tap check and the automated Safari-engine tests. If a Mac can be borrowed before the release, a 5-minute Tab check is welcome; the team will include it in the release check. The tablet check (C2) is not repeated.
+>
+> **What to send back (one message)**
+> - Part 1: the environments seen at step 2; Pass or Fail for each of the three lines in step 8, with the variable names and their environments; anything seen at step 7 or step 9.
+> - Part 2: the region shown, and Pass or Fail (or "not shown").
+> - Part 3: the page text matched (yes or no); the Status; the time before `health` (or "no entries before it"); the first waiting time; the waiting time after the reload; the total first-load time; the region codes from `x-vercel-id`.
+> - Part 4: Pass or Fail.
+> - Part 5: the branch names, which one is the default, and Pass or Fail.
+
+### Condition updates
+
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C114 (new) | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` H-08; `docs/06-reviews/D-081-A7/security.md` (SEC-01 status by QA note) | Part 1 (SEC-01, SEC-06). Closes SEC-01 on a reported step 8 Pass on all three lines | **Before the next fork sync** (no-sync hold); latest before the H6b perimeter change (Wed 13 Jan); hard limit G8 |
+| C115 (new) | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` §4.2 (replaces the follow-on) | Part 5 (step 11). Fallback: SEC-04 log reads | Before RISK-025 goes to P1; hard limit G8 |
+| C116 (new) | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` H-03, H-08 | Part 2 (H-03 Pass on `sin1` only) and Part 4 (H-08 pooler half) | With this relay; not sync prerequisites; hard limit G8 |
+| C102 (amended) | Santhosh (Part 3); qa-engineer records on NUT-116; solution-architect reads | NUT-116 PRF-01, `c23-hosted-checks.md` H-05 | Early reading now (Part 3) with the ruling 2 reading rule; formal figure still at H6b before and after `SENTRY_DSN` | Early: with this relay. A cold wait above 3 s: architect proposes the performance story before H6b. Formal: H6b, Wed 13 Jan |
+| C117 (new) | solution-architect | ADR-001 (revision note), architecture §9.5 Neon row, action 2, point 5, A-ARCH-07 | Record correction: "Production and Preview from setup (Neon integration default) until `<Part 1 date>`"; design scope narrowed to **Preview only** (SEC-07); "Development" removed | Next architecture pass; before G8; not a sync prerequisite |
+| C118 (new) | product-owner | Next review package and sync request: owner checklist and C23 owner line | Add the standing pre-sync line (no variable shows Production) and the one-time after-sync line (Preview READY, `/api/health` `db ok`); C23 owner line per SEC-06 | Before the next fork sync request is relayed |
+| C119 (new) | master (at G8); Santhosh (optional C3) | G8 release check | D-036 residual R-D036-1: G8 records a C3 Pass on a Mac, or the residual accepted by the delivery lead. Not a G8 blocker | G8 |
+| C23 | Santhosh runs; qa-engineer records | `c23-hosted-checks.md` | H-05 **Pass**; H-03 pending C116; H-08 **Fail** until C114 and C116 Part 4; H-06 from the next sync's log | Open; hard limit G8 |
+| SEC-01 | reviewer-security (finding); Santhosh (fix) | security.md | Major accepted; fix tracked as C114 | Open until C114 |
+| SEC-04 | — | security.md | Superseded by C115 (Part 5); fallback only | Closed as superseded |
+| D-036 human check | — | gate-log D-036 / CR Sprint 1 | Closed on substitute evidence; residual to C119. D-037 (3) superseded | **Closed** 2026-12-24 |
+| C46 | — | — | B1 Pass | **Closed** 2026-12-24 |
+| C62, C69 (NUT-115) | orchestrator (board, Customer-accepted mark) | project-state, NUT-115 | C1 Pass (owner-reported) | **Closed** 2026-12-24; C113 stays open |
+
+### Follow-ups and owners
+
+- **qa-engineer:** record D-083 in `c23-hosted-checks.md` (H-03 pending C116; H-05 Pass with the 20 s observation; H-08 Fail until C114 and C116; §4.2 and §7.2 follow-on marked superseded by D-083 (5)); DEF-026 C3 row "substitute evidence accepted, D-083 (6); residual R-D036-1 to C119"; then record Parts 1 to 5 as they arrive (names, environments and numbers only). Part 3 numbers go on NUT-116 under C102.
+- **solution-architect:** C117 (ADR-001 and A-ARCH-07 "Preview only", record correction); read the Part 3 numbers against ruling 2 and, if the cold wait is above 3 s, propose the start-up performance story.
+- **product-owner:** C118 (pre-sync line, the one-time after-sync line, SEC-06 in the C23 owner line).
+- **orchestrator:** relay the approved text as is; keep the no-sync hold until QA records Part 1 Pass; mark NUT-115 Customer-accepted; update the board and the conditions table.
+
+**Risks:** RISK-025 stays **2 × 4 = 8 🟡**; its mitigation text is corrected (Neon was Production and Preview, not "Preview and Development only"), and P1 (4 🟢) now needs C114 Pass, C115 Pass and the next sync clean. RISK-008 stays **3 × 3 = 9 🟡** (note added: two setup deviations from action 2 found by C23). **New RISK-026** (hosted cold start above the ≤ 3 s target), **3 × 3 = 9 🟡**.

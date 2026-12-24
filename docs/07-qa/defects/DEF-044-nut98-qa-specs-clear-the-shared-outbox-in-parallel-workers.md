@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (M4 default; the evidence supports it on delivery impact, not on product risk, see "Severity") |
 | Priority | P1 until `master` push CI is green |
 | Type | Test (two QA specs share mutable state; no product defect) |
-| Status | Open |
+| Status | Verified (fixed by NUT-225, M4 green, 2026-12-22) |
 | Found by / date | qa-engineer, 2026-12-22 |
 | Build / commit | `master` `66fddf9` (NUT-98 squash, PR #138); PR head `989efa9` has the same tree |
 | Environment | GitHub Actions, push run 50957458704, job `e2e (chromium 2/2)`, Ubuntu runner, Postgres 17 service container, `APP_ENV=ci`, `EMAIL_TRANSPORT=outbox`, 2 workers, `--shard=2/2`, `E2E_ALL_BROWSERS=true` with `E2E_BROWSER=chromium` |
@@ -62,6 +62,6 @@ Sev-2 is supported, on delivery impact only. It is deterministic on the push tre
 ## Fix & Verification
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added (guard) | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-22 | `61b6073` (PR #152, squash `cbda769` on `master`): each NUT-98 QA spec owns a scratch database, its server on it, seeds through it and drops it in `afterAll`; no `expect(` changed. Proof (D-067 (2)(d)): 130 of 130 passed twice, Chromium, `--repeat-each=10 --workers=2`; the unfixed specs gave 9 failed of 130 |
+| Regression test added (guard) | developer | 2026-12-22 | `tests/config/e2e-outbox-isolation-guard.test.ts`, 10 cases; QA check: 10 of 10 on the fix, 3 failed and 7 passed on the pre-fix specs (NUT-225 report section 2) |
+| Verified | qa-engineer | 2026-12-22 | PR level: NUT-225 report `docs/07-qa/NUT-225-test-report.md`, full 3-engine run `--retries=0 --workers=2` on `61b6073`, 0 NUT-98 failures. **M4 (D-070 (5)): master push run 51160736873 on `cbda769` is green in all 11 jobs** (quality, security, chromium 1/2 and 2/2, firefox 1/4 to 4/4, webkit 1/3 to 3/3). Chromium 2/2, the job that failed in run 50957458704: AC6-06 (`nut-98-qa-dev-gate.spec.ts:208` and `:233`), AC6-18 (`nut-98-qa-dev-render.spec.ts:56`, `:69`), AC3-11 (`:84`), AC3-12 (`:104`) all passed, 730 passed in the job, no flaky, no retry. Firefox 4/4 and WebKit 3/3: the render cases passed, the gate spec skipped by design (DEF-041). Status set to Verified and closed |
