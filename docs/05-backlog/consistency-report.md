@@ -987,3 +987,11 @@ Read: QA test design `d3376de` (`NUT-255-test-cases.md`, `NUT-256-test-cases.md`
 | Owner | Issue | Severity |
 |-------|-------|----------|
 | qa-engineer | Reword OQ-2 in `NUT-256-test-cases.md` to trace to Q29-AC-12 / Q29-AC-11 as extended; drop "from 300 px up" without the 1024 px width condition. Add a TB cell for 933 to 1023 px wide at most 500 px high expecting 16 px if not present | Minor |
+
+## 8.25 Sprint 2 package row 53: no mail is sent in this build (product-owner, 2026-12-24, NUT-148)
+
+`getEmailSender()` (`src/server/services/email.ts:41`) has no caller in `src/`, so registration sends no mail and `/dev/outbox` is empty. Santhosh's D-081 B2 check passed (relayed by the coordinator). This is expected, not a defect. The first story that wires a mail is **NUT-117** (STORY-02.03a, AC-1 and AC-2; Sprint 3 plan rank 7, ahead of NUT-118).
+
+| Line | Issue | Severity | Ruling |
+|------|-------|----------|--------|
+| `sprint-02-review.md`: row NUT-98 AC-3, 5 and "How to try it" step 3 | Expected a message in the test mailbox, which cannot appear before NUT-117 | Major (package wording; fixed) | Santhosh checks refusal and acceptance now. **Deferred check P-13:** mailbox contents and the 7-day listing move to the NUT-117 review (product-owner adds it to the Sprint 3 package). No AC, scope or defect change |
