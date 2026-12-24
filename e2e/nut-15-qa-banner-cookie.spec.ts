@@ -193,6 +193,13 @@ test.describe("AC8 the banner on a preview server", () => {
 });
 
 test.describe("AC9 the remembered menu state", () => {
+  // These flows reload, open a second page and a new context, or click 20 times in one test, so they
+  // cannot be split; they ran out of the default 30 s on Firefox and WebKit with two workers
+  // (DEF-023, NUT-96). test.slow() triples the timeout of this describe only.
+  test.beforeEach(() => {
+    test.slow();
+  });
+
   test("a click at 1440 writes exactly one cookie with the inventory fields (AC9-01, AC9-02, AC9-11)", async ({
     page,
     context,
