@@ -31,10 +31,13 @@ describe("AC-1: design tokens in globals.css", () => {
             ? [
                 ":root",
                 "@media (min-width: 768px) > :root",
-                "@media (pointer: coarse) and (max-height: 500px) > :root",
+                "@media (pointer: coarse) and (max-height: 500px) and (max-width: 1023px) > :root",
               ]
             : name === "--field-py"
-              ? [":root", "@media (pointer: coarse) and (max-height: 500px) > :root"]
+              ? [
+                  ":root",
+                  "@media (pointer: coarse) and (max-height: 500px) and (max-width: 1023px) > :root",
+                ]
               : [":root", ".dark"];
       for (const path of paths) if (!allowed.includes(path)) stray.push(`${name} in ${path}`);
       if (paths.filter((path) => path === ":root").length !== 1)

@@ -72,7 +72,8 @@
   --tap: 44px;
   /* Text typed or chosen inside a form field (UX section 4.6, Q29): 16 px on the phone layout, so
      iOS Safari does not zoom the page on focus, 14 px from 768 px, and 16 px again on a touch
-     screen at most 500 px high (a phone in landscape, 4.6.1). Switched below; every field reads it
+     screen at most 500 px high and under 1024 px wide (a phone in landscape, 4.6.1; a tablet with its
+     keyboard open is 1024 px or wider and keeps 14 px, DEF-046). Switched below; every field reads it
      through the `field-text` utility, so nothing else in the app changes size. */
   --fs-input: 16px;
   /* Vertical padding of a field. The 24 px line of 16 px text plus 8 px padding twice plus the
@@ -220,9 +221,12 @@
 /* Landscape phones (UX 4.6.1): same token, same 16 px, no new size. This block must stay AFTER the
    min-width block above: both set `--fs-input` on :root with the same specificity, so the later
    one wins on a touch screen that is 768 px wide or more. `--tap` is not touched here, the box
-   height still follows the width. A desktop window has a fine pointer and tablets are taller than
-   500 px, so both keep 14 px. */
-@media (pointer: coarse) and (max-height: 500px) {
+   height still follows the width. A desktop window has a fine pointer, so it keeps 14 px.
+   The width bound (DEF-046): a tablet is taller than 500 px until its on-screen keyboard opens and
+   shrinks the viewport, so height alone cannot tell it from a phone. Phones in landscape are at
+   most about 956 px wide (iPhone Pro Max class); tablets start at 1024 px, the layout breakpoint
+   used above (`width >= 1024px`), so the bound is the px just below it. */
+@media (pointer: coarse) and (max-height: 500px) and (max-width: 1023px) {
   :root {
     --fs-input: 16px;
     --field-py: var(--s1);
