@@ -224,3 +224,18 @@ Recording line: `AC-8 | date | tester | device | iOS | browser | portrait: regis
 - Playwright documents `isMobile` as unsupported in Firefox, but in the stage 2 run Firefox and WebKit still reported a coarse pointer for a `hasTouch` context, so AC-11 is measured on all three engines (emulated touch, not a real device). AC-8 on a real iPhone remains the only proof against the iOS focus zoom.
 - Soft keyboard on an Android tablet may cross 500 px height and flip 14 to 16 px while typing (PRF-01, R-15): observation for the manual landscape step, not asserted.
 - DEF numbers: next free is DEF-037.
+
+## Addendum 2026-12-24: AC-8 real-device result (D-081 C1) and C113
+
+Recorded by qa-engineer. Owner-reported by Santhosh, relayed by the coordinator; nothing was seen first-hand (D-002a) and nothing was run. This addendum supersedes the "PENDING HUMAN CHECK" status of AC-8 above.
+
+| Item | Value |
+|------|-------|
+| Build | Vercel Preview `01f4dcf` (C69 SHA, D-081 ruling 4; stands for the Sprint 2 increment `23556ab`) |
+| Device and browser | iPhone, Safari, Page Zoom 100 % |
+| Upright, `/register` and `/login` | **PASS** (no zoom) |
+| Sideways, `/register` and `/login` | **PASS** (no zoom) |
+| Not reported | iPhone model, iOS version, Chrome for iOS second pass (optional) |
+
+- **AC-8: PASS** (owner-reported). By D-082 ruling 1 and the C69 condition row, a C1 Pass closes C62 and C69 for NUT-115. The Customer-accepted mark and the condition status are for master and the orchestrator to record. The Android step (C2) is recorded in `defects/DEF-046-*.md`.
+- **C113 is due (not run).** After NUT-256 reaches a Preview, repeat C1 step 3 (iPhone sideways, `/register` and `/login`, Safari, plus Chrome for iOS if available) on the first Preview at or after the NUT-256 squash merge, and record that SHA. The whole of C1 is repeated if the merged diff changes more than the touch block's media query (D-082 ruling 2). Until then the sideways PASS above is evidence for builds without the fix only, and is stale for builds that include it. Hard limit G8.

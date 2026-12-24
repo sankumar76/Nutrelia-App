@@ -89,3 +89,18 @@ No Sev-1 or Sev-2 defect. Both defects raised by QA for this story are closed (D
 - A permission denial stopped one attempt of mine (a helper script that chained build, unit and both browser runs unattended). I did not retry that script; I ran each locked command separately, as the brief says.
 - Builds, Vitest and e2e used a private database; stop-state: servers and browsers stopped, lock released by the wrapper; database `nutrelia_e2e_qa98` can be dropped by the housekeeper.
 - Story status is not changed by QA; it moves after the story gate.
+
+## Addendum 2026-12-24: hosted checks B1 (C46) and B2 (C45), D-081 Part B
+
+Recorded by qa-engineer. Owner-reported by Santhosh on Vercel Preview `01f4dcf`, relayed by the coordinator; agents did not see Vercel (D-002a) and nothing was run.
+
+| Check | Expected | Reported | Result |
+|-------|----------|----------|--------|
+| B1 (C46) `/dev/outbox` | Refused without the key; opens with the key | Refused without the key; opened with Santhosh's own `DEV_PAGES_KEY` | **PASS** |
+| B2 (C45) refusal | `name@gmail.com` refused with the test-version message | Refused with that message | **PASS** |
+| B2 (C45) acceptance | `name@example.com` accepted | Accepted | **PASS** |
+| B2 outbox contents | Any message is addressed to `name@example.com` only | The outbox was **empty** | **Deferred**, not checked |
+
+- **Why the outbox is empty (expected):** at `01f4dcf`, `getEmailSender()` is defined in `src/server/services/email.ts` and no code calls it (checked by QA with `git grep`). An empty outbox is therefore no evidence for or against the recipient rule on stored mail. That part stays covered by the automated tests above only.
+- **Deferred to:** the first story that wires an email. The product-owner names it. That story's test report should record on the Preview that the outbox shows `name@example.com` only.
+- **C46:** its closing condition (B1 Pass, D-081 ruling 6) is met. This also meets the precondition for the H6b monitor bypass (monitor only, `/api/live` only). Status changes are for master and the orchestrator to record.

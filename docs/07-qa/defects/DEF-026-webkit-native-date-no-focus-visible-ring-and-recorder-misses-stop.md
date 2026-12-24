@@ -54,3 +54,21 @@ Not part of this defect: the `✘` rows for required-fields, nut-14 AC3-14 and n
 | Fixed | developer | 2026-12-15 | `7f729c7` on `fix/NUT-113-webkit-date-focus-ring` (PR #92): `input[type="date"]:focus-within` ring in `src/app/globals.css`; recorder reconcile in `e2e/support/keyboard.ts`; same rule in the `keyboard.spec.ts:165` fixture |
 | Regression test added | developer | 2026-12-15 | the seven tests above are unchanged; new pin AC7-01b in `tests/acceptance/nut-14/ac7-ac8-ac9-source.test.ts` (date rule equals the base rule) |
 | Verified | qa-engineer | 2026-12-15 | Master push run 49495335035 on `e3c4df7`: `e2e (webkit)` 1,030 passed, 207 skipped, 0 failed. `keyboard.spec.ts:26` (Register at 360 and 1440 px), `keyboard.spec.ts:165` and `nut-16-qa-keyboard.spec.ts:106` (`/register`, 360 and 1440 px, light and dark) all passed. Part (b) is verified on Linux WebKit only; **Safari on a real Apple device is still unchecked and stays a human check before G8 (D-036)** |
+
+## Real-device check C3 (D-036, D-081), recorded 2026-12-24
+
+Recorded by qa-engineer. The device result is owner-reported by Santhosh, relayed by the coordinator; not seen first-hand (D-002a).
+
+| Part of C3 | Result |
+|------------|--------|
+| Mac, Safari, Tab to Date of birth | **Not run.** Santhosh has no Mac. **Safari Tab focus is not person-tested** |
+| Substitute chosen by Santhosh | Master and QA rule on the Playwright WebKit evidence plus an iPhone tap check |
+| iPhone tap check | **PASS**: the focus ring shows around the Date of birth box |
+
+**Automated evidence (read by QA from CI, nothing run here):** push run 51319540024 on `01f4dcf` (the Preview commit), all 11 jobs green. WebKit job logs show passes for `keyboard.spec.ts:26` (Register at 360 and 1440 px), `nut-16-qa-keyboard.spec.ts:106` (`/register`, 360 and 1440 px, light and dark), the keyboard-only journey (`nut-16-qa-keyboard.spec.ts:284`) and the date-field fixture `keyboard.spec.ts:165`.
+
+**QA view (master rules):**
+- **Covered, in Playwright WebKit on Linux:** Tab reaches Date of birth in DOM order, none skipped and no trap, and a solid ring is measured when focus enters the field. Shift+Tab order is checked.
+- **Not covered:** (a) Apple Safari itself, including its macOS date control and the "Press Tab to highlight each item" setting; engine ports are known to differ here (DEF-026 was specific to Linux WebKit, and Windows WebKit treats the control as plain text); (b) the ring staying while focus moves through day, month and year, because it is measured once on entry; (c) the ring during Shift+Tab; (d) a mouse click in macOS Safari.
+- **What the iPhone tap adds:** the ring shows on Apple's WebKit. The iOS date picker is not the macOS segmented control, and a tap is not Tab.
+- **Recommendation:** enough to stop holding D-036 for G8, recorded as substitute evidence with the residual "Safari Tab focus not person-tested". It is not a Pass of C3 as written. Residual risk is low: one field and a standard `:focus-within` rule. That it works in macOS Safari is an inference, not an observation. If a Mac can be borrowed, run C3; not blocking.

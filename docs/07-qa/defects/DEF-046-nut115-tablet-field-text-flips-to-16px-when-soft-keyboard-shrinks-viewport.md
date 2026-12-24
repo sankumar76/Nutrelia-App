@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Product (UX rule edge case); evidence is emulated |
-| Status | New |
+| Status | Open (fix still to merge: NUT-256, D-082). Real-device check C2 passed on `01f4dcf`; this does not close the defect |
 | Found by / date | qa-engineer, 2026-12-22 (exploratory charter EXP-6, C86) |
 | Build / commit | `23556ab` (master) |
 | Environment | Windows 11, Playwright Chromium, Firefox and WebKit, `next start` on a production build, `APP_ENV=ci`; touch context with the viewport resized by `setViewportSize` (no real keyboard) |
@@ -38,6 +38,22 @@ The AC-11 rule is keyed on viewport height (at most 500 px) and a coarse pointer
 
 ## Fix & Verification
 Suggested (PRF-01, C69): bound the AC-11 rule by width as well; developer with ux-expert. A real Android tablet (C69 step 8, Santhosh) confirms or clears it: if it does not reproduce on a real device, close as not reproducible. It does not fail the iPhone part of AC-8 (D-048 (2)).
+
+**D-082 (2026-12-23) replaces the "close as not reproducible" line above:** the fix merges as a bounded hardening whatever C2 shows. The defect closes when QA verifies the fix.
+
+### Real-device check C2 (D-081), recorded 2026-12-24
+
+Owner-reported by Santhosh, relayed by the coordinator; not seen first-hand (D-002a), nothing run.
+
+| Item | Value |
+|------|-------|
+| Build | Vercel Preview `01f4dcf` (without the fix) |
+| Device and browser | A borrowed Android phone or tablet, Chrome, held sideways |
+| `/login` and `/register` | **PASS**: text size was fine after the keyboard closed |
+| Not reported | Whether it was a phone or a tablet, the model, the Android version |
+
+- **Limit of this evidence:** the report does not say whether the device was a tablet. On a phone held sideways, field text is 16 px by design (AC-11), so a phone says nothing about this tablet case. Read C2 as "Pass, device class not confirmed". D-082 ruling 4 gives the same outcome for "Pass" and "not done": close later on the emulated evidence, with no device repeat.
+- **Effect:** DEF-046 stays open (D-082 ruling 3). No post-fix C2 is needed (D-082 ruling 2). C113 (iPhone sideways re-check after the fix) is still due.
 
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
