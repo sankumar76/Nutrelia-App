@@ -995,3 +995,9 @@ Read: QA test design `d3376de` (`NUT-255-test-cases.md`, `NUT-256-test-cases.md`
 | Line | Issue | Severity | Ruling |
 |------|-------|----------|--------|
 | `sprint-02-review.md`: row NUT-98 AC-3, 5 and "How to try it" step 3 | Expected a message in the test mailbox, which cannot appear before NUT-117 | Major (package wording; fixed) | Santhosh checks refusal and acceptance now. **Deferred check P-13:** mailbox contents and the 7-day listing move to the NUT-117 review (product-owner adds it to the Sprint 3 package). No AC, scope or defect change |
+
+## 8.26 Sync checks and C23 owner line per D-083, C118 (product-owner, 2026-12-24, NUT-148)
+
+| Line | Issue | Severity | Ruling |
+|------|-------|----------|--------|
+| `sprint-02-review.md` owner checklist and C23 section; `sprint-review-package.md` "How to try it" | The sync checks did not cover a variable scoped to Production (D-081 A7, SEC-01, SEC-06) | Major (package wording; fixed) | Added: the standing pre-sync line (until G8, no variable shows Production), the one-time after-sync line (Preview Ready, `/api/health` `db ok`) and the SEC-06 C23 owner line. Both new checklist items are unticked. The no-sync hold stays until QA records Part 1 Pass (D-083 (4)). No AC, scope or story change |
