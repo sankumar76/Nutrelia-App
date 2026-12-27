@@ -165,3 +165,10 @@ Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
 - Needs a person: deletion commands for merged local/remote branches, scratch and databases are in the hand-off; master fast-forward in the main folder.
 - Toolkit issue (fifth repeat): `scripts/housekeeping.sh` still lacks `--keep`/`--older-than` and a merged-worktree removal step, so the clean step cannot be applied mid-sprint.
 - Activity Log line for orchestrator: `housekeeper · deleted 0 files, 5 worktrees, 1 DB · pushed 1 · issues 4`.
+
+### 2026-12-27 - after NUT-256 (#164, 9d2909d), report only
+- Nothing deleted; no branch or worktree removed or moved. `--apply` not run. Preview run with `--clean-only` from the main folder: 547 items.
+- **Do not apply while runs are live:** the preview includes `build-lock-3/` (held by qa255-b1b at 15:08), `build-lock-3-queue/`, `locked3.sh` and the live NUT-255 / NUT-117 logs in `.claude/tmp/`.
+- Candidates for the coordinator: worktrees wt-qa256-base (3 untracked specs, identical to the copies on master) and wt-s3-dev256 (clean, #164 merged); older clean worktrees and unregistered leftover folders; squash-merged local and remote branches; `wt-status/.claude-tmp-c23` (older draft of `docs/07-qa/c23-hosted-checks.md`, not byte-identical to any commit); old `.claude/tmp/` scratch.
+- Build-lock queue: ticket `...-10939` (qa255-b1b, the current lock owner) still queued; left for the wrapper.
+- Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 2`.
