@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { getEnv } from "@/server/config/env";
-import type { EmailMessage } from "@/server/email";
+import { isMailboxOpen, type EmailMessage } from "@/server/email";
 import { getEmailSender } from "./email";
 
 // How an auth flow sends mail (architecture section 8 "Email verification" rule 2, "Mail leaves the
@@ -21,8 +21,10 @@ export function sendAfterResponse(message: EmailMessage): void {
 
 /**
  * Whether messages go to the test mailbox instead of a real inbox, so a screen may say where to read
- * them (ux-spec 4.8.2). Only the outbox transport: it is never true where the mailbox is closed.
+ * them (ux-spec 4.8.2). Both must hold: the mailbox page exists in this environment (the same rule
+ * the route uses, so the note can never show where it is closed) and the transport is the outbox.
  */
 export function isTestMailboxActive(): boolean {
-  return getEnv().EMAIL_TRANSPORT === "outbox";
+  const env = getEnv();
+  return isMailboxOpen(env) && env.EMAIL_TRANSPORT === "outbox";
 }

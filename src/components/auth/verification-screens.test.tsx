@@ -64,6 +64,7 @@ describe("Check your email (AC-8)", () => {
 
   it("shows the test mailbox note only when told to, as a plain note", () => {
     expect(html).not.toContain("/dev/outbox");
+    expect(html).not.toContain('data-slot="test-mailbox-note"');
     const withNote = checkEmail(EMAIL, true);
     expect(withNote).toContain('href="/dev/outbox"');
     expect(textOf(withNote)).toContain("Test version: no real email is sent.");
@@ -96,6 +97,17 @@ describe("the unverified banner (AC-10)", () => {
 
   it("names the address in the status text it will announce", () => {
     expect(bannerLabels.resend.sent).toBe(`A new link is on its way to ${EMAIL}.`);
+  });
+
+  it("shows the test mailbox note only when told to, as a plain note", () => {
+    expect(html).not.toContain("/dev/outbox");
+    expect(html).not.toContain('data-slot="test-mailbox-note"');
+    const withNote = renderToStaticMarkup(
+      <UnverifiedBanner email={EMAIL} labels={bannerLabels} showMailboxNote />,
+    );
+    expect(withNote).toContain('href="/dev/outbox"');
+    expect(textOf(withNote)).toContain("Test version: no real email is sent.");
+    expect(withNote).not.toContain('role="alert"');
   });
 });
 

@@ -244,7 +244,7 @@ describe("AC4-16 / AC4-19 / AC4-20 table and route conventions", () => {
 });
 
 describe("AC5-10 not discoverable, AC8-09 not wired", () => {
-  it("nothing in src links to /dev/outbox, and there is no sitemap or robots route advertising it", () => {
+  it("only the test-mailbox note links to /dev/outbox, and no sitemap or robots route advertises it", () => {
     const linking = tracked.filter(
       (p) =>
         /^src\/.*\.(ts|tsx)$/.test(p) &&
@@ -252,11 +252,21 @@ describe("AC5-10 not discoverable, AC8-09 not wired", () => {
         p !== "src/app/dev/outbox/page.tsx" &&
         /["'`]\/dev\/outbox/.test(withoutComments(readText(p))),
     );
-    expect(linking).toEqual([]);
+    // NUT-117, product owner ruling (consistency report 8.30): the test-mailbox note is the one file
+    // that may link to the mailbox, shown only while the outbox transport is active. The exact list
+    // fails for a second file and for a stale exemption. A new linking file needs a new ruling.
+    expect(linking).toEqual(["src/components/auth/test-mailbox-note.tsx"]);
     expect(tracked.filter((p) => /^src\/app\/(sitemap|robots)\./.test(p))).toEqual([]);
     expect(
       tracked.filter((p) => /^public\/(robots\.txt|sitemap)/.test(p) && /outbox/.test(readText(p))),
     ).toEqual([]);
+  });
+
+  // NUT-117: `next/link` would prefetch the gated page from every screen that shows the note.
+  it("the test-mailbox note links with a plain anchor, never next/link", () => {
+    const note = withoutComments(readText("src/components/auth/test-mailbox-note.tsx"));
+    expect(note).not.toContain("next/link");
+    expect(note).toMatch(/<a\s+href=\{MAILBOX_PATH\}/);
   });
 
   // NUT-98 AC-5 (C42) contract change: the retention delete was unwired (no caller, a daily job was the

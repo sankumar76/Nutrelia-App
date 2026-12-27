@@ -38,10 +38,12 @@ export async function generateMetadata({ params }: DiaryPageProps): Promise<Meta
  */
 export default async function DiaryDayPage({ params }: DiaryPageProps) {
   // First, so a guest gets the login redirect for any date, valid or not (NUT-17 AC-8).
-  const user = await requireUser();
+  await requireUser();
   const { date } = await params;
   if (!isValidDateParam(date)) notFound();
 
+  // The session is read once per request (the guard is cached), so asking again costs nothing.
+  const user = await requireUser();
   const t = await getTranslations("Diary");
 
   return (

@@ -87,7 +87,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       const path = await verificationPath(credentials.email);
       await loginThroughForm(page, credentials.username, credentials.password);
-      await expect(page.getByRole("region", { name: t.banner.title })).toBeVisible();
+      // A CSS locator, not getByRole("region"): Firefox's content process crashes when a getByRole
+      // region query runs between two axe scans in the same tab (issue #169). The region's role and
+      // name are asserted in nut-117-banner.spec.ts and the Diary page test.
+      await expect(page.locator('[data-slot="unverified-banner"]')).toBeVisible();
       await expectNoBlockingViolation(page);
 
       await page.goto(path);
