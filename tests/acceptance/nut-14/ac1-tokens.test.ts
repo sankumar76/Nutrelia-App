@@ -98,7 +98,7 @@ describe("AC-1: defined once", () => {
       ":root",
       ".dark",
       "@media (min-width: 768px) > :root",
-      "@media (pointer: coarse) and (max-height: 500px) > :root",
+      "@media (pointer: coarse) and (max-height: 500px) and (max-width: 1023px) > :root",
     ]);
     const offenders: string[] = [];
     for (const [name, paths] of tokens.where) {
@@ -143,7 +143,7 @@ describe("AC-1: defined once", () => {
     expect(tokenRules.map((rule) => [rule.parents, rule.own.replaceAll(/\s+/g, "")])).toEqual([
       [["@media (min-width: 768px)"], "--tap:40px;--fs-input:14px;"],
       [
-        ["@media (pointer: coarse) and (max-height: 500px)"],
+        ["@media (pointer: coarse) and (max-height: 500px) and (max-width: 1023px)"],
         "--fs-input:16px;--field-py:var(--s1);",
       ],
     ]);

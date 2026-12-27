@@ -144,6 +144,25 @@ function problems(source: string): string[] {
   check("mouse 1280x400", mouse(1280, 400), 14, 40);
   check("mouse 1280x300", mouse(1280, 300), 14, 40);
   check("mouse 900x500", mouse(900, 500), 14, 40);
+  // DEF-046 (NUT-256): a tablet whose soft keyboard shrinks the viewport keeps 14 px. The landscape
+  // condition is bounded by width too: phones are at most about 956 px wide in landscape (written
+  // bound: below 1024 px), tablets from 1024 px up never match it, whatever the height.
+  for (const height of [800, 501, 500, 450, 400, 300])
+    check(`touch 1280x${String(height)} (DEF-046)`, touch(1280, height), 14, 40);
+  for (const height of [768, 500, 300])
+    check(`touch 1024x${String(height)} (DEF-046)`, touch(1024, height), 14, 40);
+  check("touch 1133x744 (iPad mini landscape)", touch(1133, 744), 14, 40);
+  check("touch 1133x400 (iPad mini keyboard)", touch(1133, 400), 14, 40);
+  // Phones in landscape keep 16 px (AC-8): the widest current iPhone is 956 x 440; 1023 is the edge.
+  check("touch 956x440 (iPhone Pro Max landscape)", touch(956, 440), 16, 40);
+  check("touch 1023x500 (edge of the width bound)", touch(1023, 500), 16, 40);
+  check("touch 1023x300 (edge of the width bound)", touch(1023, 300), 16, 40);
+  check("touch 1024x300 (just over the width bound)", touch(1024, 300), 14, 40);
+  check("touch 1023x450 (edge of the width bound)", touch(1023, 450), 16, 40);
+  check("touch 1024x400 (just over the width bound)", touch(1024, 400), 14, 40);
+  check("touch 1023x501 (edge of the height bound)", touch(1023, 501), 14, 40);
+  check("touch 767x450 (width rule, short)", touch(767, 450), 16, 44);
+  check("touch 768x450 (width rule, short)", touch(768, 450), 16, 40);
   // The height condition: 500 or less switches, 501 does not; 767 stays 16 at any height.
   for (const height of [380, 450, 499, 500])
     check(`touch 844x${String(height)}`, touch(844, height), 16, 40);
@@ -182,7 +201,7 @@ describe("the stylesheet gives QA's field size and box in every window (AC-1, AC
       css,
     )?.[0] ?? "";
   const touchBlock =
-    /@media \(pointer: coarse\) and \(max-height: 500px\) \{\s*:root \{[^}]*\}\s*\}/.exec(
+    /@media \(pointer: coarse\) and \(max-height: 500px\)[^{]*\{\s*:root \{[^}]*\}\s*\}/.exec(
       css,
     )?.[0] ?? "";
   const MUTANTS: readonly (readonly [string, (source: string) => string])[] = [
@@ -211,6 +230,30 @@ describe("the stylesheet gives QA's field size and box in every window (AC-1, AC
     [
       "M12 no pointer condition",
       (s) => s.replace("(pointer: coarse) and (max-height: 500px)", "(max-height: 500px)"),
+    ],
+    [
+      "M15 no width bound (DEF-046: a tablet with a keyboard flips to 16 px)",
+      (s) => s.replace(" and (max-width: 1023px)", ""),
+    ],
+    [
+      "M15b width bound at 1279 px (a 1024 px tablet still flips)",
+      (s) => s.replace("(max-width: 1023px)", "(max-width: 1279px)"),
+    ],
+    [
+      "M15c width bound at 900 px (a Pro Max iPhone in landscape loses 16 px)",
+      (s) => s.replace("(max-width: 1023px)", "(max-width: 900px)"),
+    ],
+    [
+      "M15d width bound at 931 px (932 x 430 loses 16 px)",
+      (s) => s.replace("(max-width: 1023px)", "(max-width: 931px)"),
+    ],
+    [
+      "M15e width bound at 955 px (956 x 440 loses 16 px)",
+      (s) => s.replace("(max-width: 1023px)", "(max-width: 955px)"),
+    ],
+    [
+      "M15f width bound at 1024 px (a 1024 px tablet flips again)",
+      (s) => s.replace("(max-width: 1023px)", "(max-width: 1024px)"),
     ],
     ["M12b max-height 600 px", (s) => s.replace("(max-height: 500px)", "(max-height: 600px)")],
     ["M12c max-height 400 px", (s) => s.replace("(max-height: 500px)", "(max-height: 400px)")],
