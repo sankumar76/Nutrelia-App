@@ -1015,3 +1015,17 @@ Read: security pre-review `pre-review-167-security.md` (branch `docs/NUT-117-167
 | solution-architect | Add SEC-01 to threat row B1 and section 15. The SEC-12 row calls itself "the cheapest existence check left" after NUT-117; #167 needs one origin, so re-check that line. Confirm the NUT-257 wiring | Minor |
 | ux-expert | Notice mail copy for NUT-257 (before Ready) | Minor |
 | scrum-master | Place NUT-257 after NUT-117 and NUT-118, before G8; set points | Minor |
+
+## 8.28 C76 story written and C120 drafted (product-owner, 2026-12-27, NUT-258, NUT-1)
+
+Read: PRD v0.15 NFR-17, architecture v1.0.44 section 5.2, gate-log D-081 to D-084. No master record of the C76 scope at the time of writing.
+
+**Done.** **NUT-258** (STORY-02.15, never-verified accounts deleted after 7 days; EPIC-02; 10 ACs; not planned; Done before G8), blocked by NUT-117 and NUT-119, linked to #167. It answers the 8.27 product-manager row on N and the privacy line. **C120** drafted in `c120-sync-request-draft.md`; not to be relayed before PR #164 merges and M4 is green.
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| product-manager | Accept or reject the preview limit (architecture 5.2 rule 6): a quiet preview can keep a never-verified account past day 8, while NFR-17 says every deployment that keeps accounts | Major |
+| scrum-master | Place NUT-258 after NUT-117 and NUT-119, before G8; set points. The C16 daily job route was not on `master` at `01f4dcf`, so it may add to the estimate | Minor |
+| scrum-master | The NUT-119 privacy draft must not include the C76 line; it ships with the purge (NUT-258 AC-10) | Minor |
+| master | Log the C76 scope (about 0.5 story outside the D-068 count) | Minor |
+| product-owner | C120: fill the range, migrations and new commit from git before relay | Minor |
