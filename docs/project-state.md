@@ -308,6 +308,7 @@ RUNNING 2026-12-27 15:01. NUT-256 DONE (gate 749b747, merged 9d2909d, M4 green 1
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 15:17 | orchestrator | NUT-117: Firefox "Page crashed" bisected to a browser/tooling crash (axe scan + getByRole region query + second scan, Firefox 159 only); approved one-line locator swap in nut-117-answers-a11y.spec.ts with conditions (comment, tech-debt issue, Dev Record deviation, role assertion kept in 2 other tests). Dev denial (rm of temp spec) reported; coordinator: zz-ff-diag.spec.ts on person list, Santhosh removes it; e2e on named specs only, never staged | NUT-117 |
 | 2026-12-27 15:01 | orchestrator | C120 fork-sync request (PO 3e2b690, READY TO RELAY; range 01f4dcf..9d2909d, one CSS commit, no migration, no NUT-258) relayed verbatim to coordinator for Santhosh; merge hold on master until reported. PO denial (git touching .env.example blocked by deny rule; not retried) reported. Housekeeper briefed report-only | NUT-1 |
 | 2026-12-27 15:00 | qa-engineer | NUT-256 M5: Done in Jira (16052); DEF-046 Verified and closed as hardening under D-082, C69 step 8 + C113 open (e58841c); #168 recorded; asked to close mirror #159 | NUT-256, DEF-046 |
 | 2026-12-27 14:58 | orchestrator | NUT-256 M4: master push run 52161764299 green 11/11 on 9d2909d. QA asked for M5 (Done, DEF-046 verified); PO asked to finalise C120 sync request (with C113) for relay | NUT-256 |
