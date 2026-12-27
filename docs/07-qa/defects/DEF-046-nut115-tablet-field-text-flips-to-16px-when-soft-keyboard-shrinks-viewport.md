@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Product (UX rule edge case); evidence is emulated |
-| Status | Open (fix still to merge: NUT-256, D-082). Real-device check C2 on `01f4dcf`: "Pass, device class not confirmed" (D-083 (9)); this does not close the defect |
+| Status | Closed 2026-12-27: verified on emulated evidence, merged as hardening (D-082) in `9d2909d` (PR #164). Real-device checks C69 step 8 and C113 are still open. C2 on `01f4dcf` is "Pass, device class not confirmed" (D-083 (9)) and is not tablet evidence |
 | Found by / date | qa-engineer, 2026-12-22 (exploratory charter EXP-6, C86) |
 | Build / commit | `23556ab` (master) |
 | Environment | Windows 11, Playwright Chromium, Firefox and WebKit, `next start` on a production build, `APP_ENV=ci`; touch context with the viewport resized by `setViewportSize` (no real keyboard) |
@@ -58,6 +58,13 @@ Owner-reported by Santhosh, relayed by the coordinator; not seen first-hand (D-0
 
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-27 (merge) | `9d2909d` (squash of PR #164) |
+| Regression test added | developer | 2026-12-27 (merge) | `e2e/nut-115-field-text-landscape.spec.ts`, `tests/acceptance/nut-115/field-text-cascade.test.ts`; QA: `e2e/nut-256-qa-*.spec.ts` |
+| Verified | qa-engineer | 2026-12-27 | Code `53e1713`, emulated evidence, ACCEPT (`docs/07-qa/NUT-256-test-report.md`); master push run 52161764299 green, 11 of 11 jobs |
+
+**Hardening under D-082.** The fix is verified by emulated viewport resize in Chromium, Firefox and WebKit, not by a real keyboard. Still open, not claimed:
+
+- **C69 step 8:** real Android tablet, keyboard open.
+- **C113:** iPhone sideways re-check on the first Preview at or after `9d2909d`.
+
+**Follow-up:** GitHub [#168](https://github.com/sankumar76/Nutrelia-App/issues/168) holds the non-blocking review Minors (C-01 to C-06) and I-01 from the NUT-256 reviews.
