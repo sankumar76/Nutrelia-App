@@ -53,8 +53,10 @@ and the OQ-05 legal review):
 - **Fork deployment.** The team works only in `sankumar76/Nutrelia-App`. Santhosh's fork
   `sanprojects76/Nutrelia-App` is the repo connected to the Vercel project `nutrelia` (Next.js preset, root `./`).
   Agents never push to or change the fork. Santhosh presses **Sync fork** when a sprint's review package is ready.
-- **Production branch = `release`**, a branch that is never created, so every build of the fork's `master` is a
-  **Preview** deployment and no production deployment happens in v1.0.
+- **Production branch = `release`** (rev 5, D-079): `release` exists on the fork at `23556ab`, locked. It is never
+  pushed to, synced, merged into, renamed, deleted or Promoted, and it is not built READY in Production until G8 GO
+  and the delivery lead's approval. So every build of the fork's `master` is a **Preview** deployment and no
+  production deployment happens in v1.0 (architecture.md A-ARCH-07).
 - **Database:** `nutrelia-preview` (Singapore) created through Vercel's **native Neon integration**, connected
   to the **Preview environment only** (rev 4, D-083 SEC-07). Synthetic data only (NFR-20, D-005). The integration
   creates one Neon branch per **Git branch** (`preview/<git-branch>`) from the default branch and reuses it for
@@ -100,10 +102,12 @@ trigger or at launch planning, whichever comes first.
   Decision unchanged otherwise.
 - 2026-12-24 rev 4 (D-083 C117, SEC-07; architecture.md v1.0.42): **record correction.** The Neon connection was
   never "Preview + Development only" as rev 2 recorded: it was scoped **Production and Preview from setup** (the
-  Vercel-managed Neon integration's default, kept at action 2) **until `<Part 1 date>`**, the day Santhosh unticks
-  Production on the connection (D-083 Part 1, C114; the placeholder is filled when QA records the Part 1 step 8
-  Pass). **Design scope narrowed to Preview only:** Development is removed, because agents and local development
+  Vercel-managed Neon integration's default, kept at action 2) **until 2026-12-27**, the day Santhosh's untick of
+  Production on the connection was reported (D-083 Part 1, C114; QA recorded the step 8 Pass that day). **Design scope narrowed to Preview only:** Development is removed, because agents and local development
   never use the Development variables (local development uses Docker Postgres). Production builds in that period are
   cancelled by the Ignored Build Step or refused by the `vercel-build` guard before the environment is parsed (D-076,
   D-077); D-083 Part 5 (C115) checks, value-free, that no build ever migrated the default branch. Decision unchanged
   otherwise.
+- 2026-12-27 rev 5 (architecture.md v1.0.43): the rev 4 date is filled (2026-12-27). The Production branch line now
+  follows D-079: `release` exists on the fork at `23556ab`, locked, replacing "a branch that is never created", which
+  D-079 (1) found wrong in fact (Vercel refuses a Production branch that does not exist). Decision unchanged.
