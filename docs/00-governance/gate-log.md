@@ -3467,3 +3467,14 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 - **orchestrator:** update the board; no transitions are implied by this record.
 
 **Risks:** RISK-022 text gains #167 SEC-01 next to SEC-12; score unchanged **2 × 3 = 6 🟢** (same impact class, behind HS-6). RISK-001 unchanged (20); C123 re-checks it. No new risk.
+
+## NUT-256 (DEF-046) story gate: GO, auto-pass (lean rule)
+
+- **Date:** 2026-12-27 · **Decided by:** orchestrator (lean-delivery §3.6 auto-pass) · **PR:** #164 · **Head:** `e8e5e83` (code `53e1713`; review files `b812625`, QA report and QA specs on top, docs and tests only)
+- **G5 (orchestrator, `53e1713`):** lint, tsc and build clean; `npm test` under load showed 10 failures in 11 DB/migration/integration files untouched by the change; those 11 files alone in a locked run passed 333/333 (`.claude/tmp/g5-256r2-test.log`).
+- **Reviews (`docs/06-reviews/NUT-256/`, consolidated `b812625`):** standards AWC (Minor 3, Info 4), quality AWC (Minor 4, Info 3), performance APPROVE (Info 1), security APPROVE (Info 2). Zero Blocker/Critical/Major.
+- **QA:** ACCEPT (`docs/07-qa/NUT-256-test-report.md`, `e8e5e83`), emulated evidence only: AC-12a, AC-12b, AC-11a, the 1023 px boundary and the ruled gray zone pass on 3 engines; 0 new defects (Sev-1 to Sev-4 all 0). Base 28 red per engine, fix 0; all 5 CSS mutants killed.
+- **Regression:** Chromium 1578 passed / 11 skipped; Firefox 1333 / 256; WebKit 1302 / 287 (rerun alone, clean); `npm test` 6517 passed, 1 todo; 0 failed, 0 flaky. Merge waits for CI green on `e8e5e83` (M1).
+- **Rebuttals pending:** none.
+- **Minors:** C-01 to C-06 and I-01 go to a follow-up issue (non-blocking per every reviewer); C-02 (explicit 1022/767 px mutants) noted by QA as worth adding.
+- **Record correction for the squash body:** the PR description says the C2 check "passed on a real Android device"; the record is "Pass, device class not confirmed" (D-083 (9)). It is not tablet evidence. DEF-046 closes as hardening under D-082; C69 step 8 (real Android tablet) and C113 (iPhone sideways, first Preview after this merge) stay open.
