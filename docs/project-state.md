@@ -303,6 +303,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:02 | orchestrator | Briefed 4: QA (NUT-256 WebKit + npm test + mutants, final report), QA (record D-083 Parts 1-5 in c23-hosted-checks.md), architect (D-083 Part 3/4 reading, recheck steps if needed), NUT-117 developer resumed (3 e2e reruns, lint, tsc, npm test, PR). Master rules D-083 after QA + architect | NUT-1, NUT-256, NUT-117 |
 | 2026-12-27 13:01 | orchestrator | RESUMED on coordinator's dated RESUME (2026-12-27). Cap 4 agents, max 2 dev worktrees, one heavy run team-wide (npm ci, lint, tsc, vitest, e2e, build) under build-lock-3. D-083 Parts 1-5 results from Santhosh received for QA to record and master to rule | NUT-1 |
 | 2026-12-24 10:55 | developer | NUT-117 paused hand-off (PARTIAL): head 92c957d pushed, no PR; NUT-117 + NUT-172..183 In Progress; follow-ups #166, #167 opened. Open question for PO, architect, security: account-enumeration gap via repeat sign-up or log-in (#167). Draft PR body in scratchpad n117-pr-body.md | NUT-117 |
 | 2026-12-24 10:54 | orchestrator | Pause complete: lock free, ports free; stale queue ticket 21747 (dead process) left for the next waiter. QA heads 5e5d587 (#164) / 7eafbf7 (#165), interim reports, WebKit interrupted. NUT-117 dev at 92c957d (pushed; build, tsc pass; 3-engine relevant specs 875 pass / 3 fail to rerun; npm test not yet run; no PR). One earlier Bash denial (trace unzip with stray rm -rf), not retried | NUT-1 |
