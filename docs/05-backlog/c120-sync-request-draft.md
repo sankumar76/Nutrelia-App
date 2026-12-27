@@ -1,19 +1,21 @@
-# C120: next fork-sync request (draft)
+# C120: next fork-sync request
 
-**DRAFT, do not relay before PR #164 merges and M4 is green.**
+**READY TO RELAY** (product-owner, 2026-12-27). PR #164 is merged (`9d2909d`) and master push run 52161764299 is green.
+Relay only the part under "Message to relay". If `origin/master` is no longer `9d2909d` when it is relayed or synced,
+stop: the product-owner re-checks the range first.
 
 Owner: product-owner (draft), orchestrator (relay). Source: `docs/00-governance/gate-log.md` D-084 ruling 9 (a) to (g),
 with the D-081 and D-083 standing checks and D-082 (C113).
 
-## Fill in before relay (not part of the message)
+## Filled in before relay (not part of the message)
 
 | # | Item | State on 2026-12-27 |
 |---|------|---------------------|
-| 1 | Synced range: `git log 01f4dcf..origin/master`, and the new `master` commit (`<NEW>` below) | `origin/master` is still `01f4dcf`. PR #164 (head `5e5d587`) is open |
-| 2 | Migrations in the range: `git diff --stat 01f4dcf origin/master -- prisma/migrations` | None today. PR #164 changes no migration. If one is in the range, use step 9B |
-| 3 | New environment variables needed by anything in the range | None known. PR #164 changes only `src/app/globals.css` |
-| 4 | C113 scope | PR #164 changes only the touch media query (and its comment), so C1 step 3 is enough (D-082). C2 passed on `01f4dcf`, so it is not repeated |
-| 5 | If no sync request is sent before Wed 13 Jan | Text B goes with the H6b request instead (D-084 ruling 6) |
+| 1 | Synced range `01f4dcf..9d2909d` (last synced commit to new `master`) | One commit: `9d2909d` "fix(ui): keep field text size when the tablet keyboard opens (DEF-046) [NUT-256]" (`9d2909d745dade5170ede760c063ac1182b78b1f`) |
+| 2 | Migrations in the range (`git diff --stat 01f4dcf origin/master -- prisma`) | No change under `prisma/`. Migration count stays **6**, newest ends `_database_timezone_utc`. Database line: "No pending migrations to apply" (H-06) |
+| 3 | New environment variables | None: the range changes only `src/app/globals.css` under `src/`, and nothing in `vercel.json` or `package.json` |
+| 4 | NUT-258 in the range? | **No.** NUT-258 is not built; the range is the one CSS commit. The C124 line is not needed here |
+| 5 | C113 scope | Only the touch media query and its comment changed, so C1 step 3 is enough (D-082). C2 passed on `01f4dcf`, so it is not repeated |
 
 ## Keep for a later request (not part of C120)
 
@@ -35,7 +37,7 @@ the "Before the sync" part.
 
 **Santhosh, one fork sync and a few short checks, about 30 minutes in one sitting**
 
-This brings the tablet text-size fix to the test version. New changes: `<commits from git>`. Database changes: `<none / names>`.
+This brings one small fix to the test version: text in the form boxes keeps its size when a tablet's keyboard opens (commit `9d2909d`). There are no database changes and no new settings.
 
 **Always**
 - Never delete a Canceled or Error deployment.
@@ -73,16 +75,14 @@ Look at names and states only.
 
 ### After the sync
 
-9. The new deployment must be a **Preview**, **Ready**, at commit `<NEW>`, and Production must have no Ready entry. Then:
+9. The new deployment must be a **Preview**, **Ready**, at commit `9d2909d`, and Production must have no Ready entry. Then:
    - **Preview, Error,** and the log lists a missing database variable: stop, change nothing and tell the team.
    - **Preview, Error,** any other reason: copy only the lines starting `vercel-build` and send them. Do not try again.
    - **Preview, Ready, another commit:** stop and tell us the commit.
    - **Any Production entry:** Canceled: leave it, stop and tell us. Error: copy the line starting `vercel-build refuses`, stop and tell us. Ready: note its time and commit, remove it at once, and tell us.
    - **Nothing new after 10 minutes:** tell us, and click nothing.
 10. Once only: open the new preview with `/api/health` at the end. It must show `{"status":"ok","db":"ok"}`.
-11. Database line in the build log. **Use one of these two (the team deletes the other before sending):**
-    - **9A, no database change in this sync:** open the new Preview's **Build Logs**. Pass: it says "No pending migrations to apply" and the build succeeded. Do not Redeploy to test it.
-    - **9B, this sync has a database change:** Neon console, project `nutrelia-preview`, branch `preview/master`, **Tables**, `_prisma_migrations`. Pass: `<count>` rows, every row has a value in `finished_at`, `rolled_back_at` is empty in every row, and the newest `migration_name` ends with `<name>`. The "No pending migrations" check moves to the next sync with no database change.
+11. Open the new Preview's **Build Logs**. Pass: it says "No pending migrations to apply" and the build succeeded. Do not Redeploy to test it.
 
 ### Pooled connection recheck
 
@@ -111,6 +111,6 @@ Names, states and numbers only. No values, no web address, no screenshots needed
 
 - **Before the sync:** steps 1 to 6 each OK or different (say which); step 7: Ready, Canceled or Error.
 - **After the sync:** the deployment type, state and commit; whether any Production entry is Ready; what `/api/health` showed (ok or not).
-- **Database line:** 9A Pass or Fail, or 9B row count and Pass or Fail.
+- **Build log (step 11):** Pass or Fail.
 - **Recheck B:** what its step 8 lists.
 - **iPhone:** Pass or Fail for each browser, with the iPhone model, iOS version and browser. On a Fail, say which page and which box.
