@@ -1052,3 +1052,20 @@ Read: gate-log D-085 (`1c0d179`), `sprint-03-plan.md` "Sprint 4 candidates" (`d0
 | UX screen or journey link, states, accessibility | Notice mail copy, UX reference and accessibility notes missing | Links SCR-32; states and accessibility notes for the added line and the log-in answer not stated | ux-expert, product-owner |
 | Sub-tasks listed | Missing | Missing | scrum-master |
 | Estimated | Met (2) | Met (5) | - |
+
+## 8.30 Link to `/dev/outbox` versus the NUT-13 discoverability guard (product-owner, 2026-12-27, NUT-117, NUT-13)
+
+**Conflict.** The NUT-13 static guard (test condition AC5-10) says nothing in `src/` links to `/dev/outbox`. ux-spec
+4.8.2 and 4.9.1 require a test-mailbox note with that link while the outbox transport is active.
+
+**Ruling: option A** (NUT-117 comment 16054). Only `src/components/auth/test-mailbox-note.tsx` may link, next to the
+mailbox page itself. Conditions, checked at the NUT-117 gate: (1) exact-path exemption that fails if the file no longer
+holds the link; (2) rendered tests, flag on and off, for `CheckEmail` and `UnverifiedBanner`, with the flag taken from
+`isTestMailboxActive()`; (3) a plain `<a>`; (4) later screens reuse the component, and another linking file needs a new
+ruling. The path string in the client bundle is accepted: the `DEV_PAGES_KEY` gate and the mailbox gate protect the
+page, not the secrecy of its name. No Jira AC changes. No security view was posted before the ruling.
+
+| Issue | Severity | Owner |
+|-------|----------|-------|
+| ux-spec 4.8.2 says a closed developer-key gate leads to the unknown-URL page; architecture section 8 says 401 with a password prompt | Minor | ux-expert |
+| `docs/07-qa/NUT-13-test-cases.md` AC5-10 still says no link in any page; add the one exemption | Minor | qa-engineer |
