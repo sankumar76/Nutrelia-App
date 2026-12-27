@@ -304,6 +304,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:38 | product-owner | NUT-258 (STORY-02.15, 7-day purge, 10 ACs, blocked by NUT-117 + NUT-119) created; C120 sync-request DRAFT written (docs/05-backlog/c120-sync-request-draft.md, not to relay before #164 merge + M4); §8.28 (3b275b4). PM briefed: idle-preview limit and treatment of pre-verification preview accounts | NUT-258, #167 |
 | 2026-12-27 13:36 | orchestrator | WARN LIFTED (coordinator). Limits: 4 agents, 2 dev worktrees, one heavy run. Heavy order: NUT-256 WebKit → npm test → 5 CSS mutants (each locked) → NUT-117 checks (its queued 4-test Firefox diagnosis may run in between). Briefed master (#167 acceptance, C76 scope) and PO (C76 purge story, C120 draft, not to relay before #164 merge + M4) | NUT-1 |
 | 2026-12-27 13:23 | solution-architect | arch v1.0.44 (3608f44): H6b steps (1 cold + 3 warm, Time column); #167 residual in threat row B1 + §15; §8 notice-mail placeholder; §5.2 never-verified purge (daily job + sign-up/log-in triggers, works on preview); preview-idle gap raised to PM | NUT-1 |
 | 2026-12-27 13:19 | orchestrator | Coordinator approved committing PRD v0.15 as plain separate commands: committed f0bd2bb and pushed. New standing rule sent to all running agents: commit and push as separate simple commands, no chained edit scripts; edits via Edit/Write | NUT-1 |
