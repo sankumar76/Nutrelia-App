@@ -3424,3 +3424,46 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 - **orchestrator:** no sync request until PR #164 merges and M4 is green; then relay the C120 request; optional one-line status note on SEC-01 and SEC-06 in `docs/06-reviews/D-081-A7/security.md`; update the board.
 
 **Risks:** RISK-025 stays **2 × 4 = 8 🟡** (P1 needs only the next clean sync now). RISK-026 stays **3 × 3 = 9 🟡** with the new rule in ruling 7. RISK-008 stays **3 × 3 = 9 🟡**. No new risk.
+
+---
+
+## Governance record (no gate) — #167 residual accepted under HS-6; C76 closed and converted to NUT-258 (C121); C76 and NUT-257 are estimate additions, no scope or date change; NFR-17 preview exception and A-17 logged (D-085) — 2026-12-27
+
+- **Decided by:** master, 2026-12-27, on the coordinator's brief and the coordinator's add-on for PRD v0.16 (NUT-1).
+- **Evidence read first-hand:** security pre-review `docs/06-reviews/NUT-117/pre-review-167-security.md` (branch `docs/NUT-117-167-assessment`, `7ef8d7e`; SEC-01 Minor, SEC-02..04 Info); `consistency-report.md` 8.27 (`b06cebd`) and 8.28 (`3b275b4`); PRD v0.15 (`f0bd2bb`) and v0.16 (`b26bab4`): NFR-17, A-16, A-17, change rows 0.15 and 0.16; architecture v1.0.44 (`3608f44`): §5.2 "Never-verified accounts" rules 1 to 6, C16, NFR-17 row, threat row B1, §15 #167 row; Jira NUT-257 and NUT-258 (descriptions, links: NUT-258 blocked by NUT-117 and NUT-119); this log and the decision log D-013, D-040, D-044, D-056, D-057, D-068; release plan v1.0; project-state board (NUT-98 Done 2026-12-22).
+- **Master's own checks:** commit order `f0bd2bb` (N set) before `3b275b4` (NUT-258 created), so D-044 (2) was respected; D-068 arithmetic re-run by script (0.8 a calendar day from Thu 24 Dec, whole days): 72.25 → Wed 24 Mar, 73.25 → Thu 25 Mar, 74.0 → Fri 26 Mar; points read from the scrum-master's `sprint-03-plan.md` (`d0adcdd`); no other code or hosted check was needed (docs-only ruling, no heavy run).
+- **Decision:** D-085.
+
+### Rulings
+
+| # | Item | Ruling |
+|---|------|--------|
+| 1 | **#167 / SEC-01 (CWE-204, Minor)** | **Accepted as a residual while HS-6 holds** (reviewer-security option C, product-owner 8.27). Pre-existing, not a NUT-117 regression; NUT-117 removes the one-request oracle (F-14, D-013) and leaves a two-request one that is throttled, `GLOBAL`-capped and noisy. Synthetic data, Vercel Authentication on every hosted deployment, nothing in production. NUT-117 scope and ACs unchanged; SEC-01 does not block its story gate |
+| 2 | **Re-review triggers** | **Before HS-6 lifts** (any deployment running sign-up, log-in or reset request reachable without Vercel Authentication; D-040 (3) as amended by D-056 (3)), inside the C95 pre-review, **and at G8**. No automatic Major expiry (no fix inside OQ-1). Re-acceptance needs NUT-258 and NUT-257 on `master`, or their formal deferral by the product-manager with Santhosh; otherwise master re-rules. Option A (OQ-1 reversal) is a product-owner and product-manager decision; a date effect goes to Santhosh |
+| 3 | **SEC-04 and the characterisation test** | The Better Auth logger stays disabled; enabling it is at least a Major pre-merge finding in any story. QA adds the pre-review's characterisation test with NUT-257 (synthetic addresses, marked to flip if option A is chosen) |
+| 4 | **C76; may the purge story exist?** | **C76 closed.** N = 7 days (A-16), privacy line drafted, NUT-258 created after N was set: D-044 (2) met, NUT-258 may be planned. Not Ready until points and the DoR check. Successor **C121**: NUT-258 Done before G8, privacy line in the same merge as the purge (AC-10); hard limit G8 |
+| 5 | **Scope and date (C76 + NUT-257 against D-068)** | **Not a scope change** (no FR added or removed; C76 has been v1.0 work since D-044 (2); NUT-257 hardens AUTH-03). **Estimate addition**, pointed by the scrum-master (`d0adcdd`): NUT-258 5 pts = 1.25 stories (it also builds the C16 daily-job route), NUT-257 2 pts = 0.5; together 1.75. On D-068 arithmetic the base is 72.25 (NUT-98 Done 22 Dec): 74.0 stories → **about Fri 26 Mar**, one day into the buffer, Sat 27 and Sun 28 Mar left; the buffer holds Sun 28 Mar down to about 0.79 a day. **G8-ready unchanged (about Thu 25 Mar, Sun 28 Mar at the latest); Sun 28 Mar is not breached, so Santhosh is told the projection, not asked.** Release plan not re-dated. C123: the Tue 5 Jan re-forecast counts both and every addition since D-068; a story still in the buffer is a date effect for Santhosh with options (D-068 (2)(c), (d); D-021); past Sun 28 Mar goes to him at once |
+| 6 | **NFR-17 preview exception (PRD v0.16)** | **Logged. No separate security review:** no new route, secret or bypass; sign-up purges before the lookups, so a squatted email or User ID is freed when someone needs it; only synthetic rows behind Vercel Authentication can outlive day 8. Bound: synthetic data only; any deployment with real personal data runs the daily job. The NUT-258 security review covers rule 4, the `CRON_SECRET` refusal and "no bypass added". At G8, master checks the production daily job (cron entry and `CRON_SECRET`) before HS-4 lifts |
+| 7 | **A-17 (existing unverified preview accounts purged)** | **Logged.** Irreversible, synthetic data only. C124: the NUT-258 comment 16040 line goes into the pre-sync part of the first fork-sync request that carries NUT-258 (not C120); if Santhosh names an account to keep, there is no sync until the A-17 fallback criterion is added |
+| 8 | **Idle-preview question (arch §5.2 rule 6)** | Answered by the product-manager (v0.16). Not a scope matter; not re-decided. AUTH-09 deletion has the same preview gap (rule 7): product-manager and architect at that story's refinement |
+
+### Condition updates
+
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C76 | — | PRD v0.15/v0.16 NFR-17, A-16, A-17; NUT-258 | N = 7 days, privacy line drafted, story created after N | **Closed** 2026-12-27; successor C121 |
+| **C121 (new)** | scrum-master (points, placement after NUT-117 and NUT-119); product-owner (DoR) | NUT-258 | Done before G8; AC-10 line only in the merge that ships the purge | Hard limit G8 |
+| **C122 (new)** | reviewer-security + master | #167 SEC-01 | Re-review before HS-6 lifts (with C95, indicative Wed 24 Feb) and at G8; NUT-258 and NUT-257 on `master` or formally deferred; QA characterisation test with NUT-257 | Earlier of any HS-6 trigger and G8 |
+| **C123 (new)** | scrum-master | S3-end re-forecast (`c8-reforecast.md` method, C105) | Count C76 (NUT-258), NUT-257 and every item added since D-068 at their points; state the projection against Thu 25 Mar; any story in the buffer goes to Santhosh with options | Tue 5 Jan |
+| **C124 (new)** | product-owner (draft); orchestrator (relay) | first fork-sync request carrying NUT-258 | Pre-sync line from NUT-258 comment 16040 (A-17); stop rule if Santhosh names an account to keep | Before that request is relayed |
+| C95 | reviewer-security + master | HS-6 pre-review | Adds #167 SEC-01 to its list (C122) | S7 end, indicative Wed 24 Feb (unchanged) |
+
+### Follow-ups and owners
+
+- **scrum-master:** points and Sprint 4 placement done (`d0adcdd`: NUT-258 5, NUT-257 2); Sprint 4 at 11.75 of 10 units must still be brought under the cap; C123 at Tue 5 Jan.
+- **product-owner:** NUT-258 DoR; C124 in the request that first carries NUT-258.
+- **qa-engineer:** #167 characterisation test with NUT-257.
+- **reviewer-security:** add #167 SEC-01 to the C95 list.
+- **orchestrator:** update the board; no transitions are implied by this record.
+
+**Risks:** RISK-022 text gains #167 SEC-01 next to SEC-12; score unchanged **2 × 3 = 6 🟢** (same impact class, behind HS-6). RISK-001 unchanged (20); C123 re-checks it. No new risk.
