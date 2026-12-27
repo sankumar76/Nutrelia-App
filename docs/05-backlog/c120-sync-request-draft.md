@@ -15,6 +15,16 @@ with the D-081 and D-083 standing checks and D-082 (C113).
 | 4 | C113 scope | PR #164 changes only the touch media query (and its comment), so C1 step 3 is enough (D-082). C2 passed on `01f4dcf`, so it is not repeated |
 | 5 | If no sync request is sent before Wed 13 Jan | Text B goes with the H6b request instead (D-084 ruling 6) |
 
+## Keep for a later request (not part of C120)
+
+C76 (NUT-258) is not in this sync. The **first fork-sync request that carries NUT-258** must have this line in its
+pre-sync part, before the purge reaches the preview (PRD v0.16 A-17; NUT-258 comment 16040):
+
+> Santhosh, before you sync: this version deletes any account on the test version that never confirmed its email and was made more than 7 days ago, including test accounts you made earlier. You can sign up again with the same test address and confirm it; demo accounts are not affected. If there is an account you must keep, do not sync and tell the team.
+
+Before relaying C120, check that the synced range (row 1) does not include NUT-258. If it does, add the line above to
+the "Before the sync" part.
+
 ---
 
 ## Message to relay

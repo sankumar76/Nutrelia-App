@@ -1029,3 +1029,5 @@ Read: PRD v0.15 NFR-17, architecture v1.0.44 section 5.2, gate-log D-081 to D-08
 | scrum-master | The NUT-119 privacy draft must not include the C76 line; it ships with the purge (NUT-258 AC-10) | Minor |
 | master | Log the C76 scope (about 0.5 story outside the D-068 count) | Minor |
 | product-owner | C120: fill the range, migrations and new commit from git before relay | Minor |
+
+**Update, same day (PRD v0.16, `b26bab4`).** The preview-limit row (Major) is closed: the product-manager accepted it. NUT-258 now has AC-11 (accounts made before the purge are not exempt, A-17) and the preview text on AC-5. The pre-sync line to Santhosh belongs in the first sync request that carries NUT-258, not in C120; it is noted in the C120 draft file.
