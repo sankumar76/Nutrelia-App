@@ -304,6 +304,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:14 | reviewer-security | #167 pre-review (7ef8d7e, branch docs/NUT-117-167-assessment): leak pre-existing on master, NUT-117 reduces it; Minor residual (CWE-204) under HS-6; follow-up story before G8 (notice mail + purge C76). PO briefed to decide | NUT-117, #167 |
 | 2026-12-27 | master | D-084: C114, SEC-01, SEC-06, C115, C117, C118 closed; A2, A4 closed; A7 open for pooler half (C116); step 7 and step 2 no deviation; no-sync hold confirmed lifted, next sync only after PR #164 merges (C120 content); Part 4 recheck approved with 3 amendments (text B, with next sync); C102 stands for H6b; RISK-026 stays 9 (P2 declined), RISK-025 stays 8 | gate-log D-084; NUT-1 |
 | 2026-12-27 13:08 | solution-architect | D-083 reading (arch v1.0.43, ADR-001 rev 5, 1353b2a): P3 2.43 s cold meets target, no recheck; Finish 2.9 min not a load time; P4 empty pooler chart proves nothing, 8-step recheck proposed (before G8, not before sync); RISK-026 3→2 recommended. Master briefed to rule | NUT-1 |
 | 2026-12-27 13:03 | qa-engineer | D-083 Parts 1-5 recorded (c23-hosted-checks §8, 2e2e5c9): P1 Pass (Part 1 step 8 Pass recorded, no-sync hold lifts), P2 Pass, P3 Pass early reading (C102/RISK-026 open), P4 Inconclusive pending architect, P5 Pass | NUT-1, NUT-116 |
