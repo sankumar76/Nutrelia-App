@@ -304,6 +304,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:18 | product-manager | C76 decided: never-verified accounts deleted after 7 days (NFR-17 amended, PRD v0.15, ASSUMPTION A-16); privacy-page line drafted; purge story allowed (~0.5 story outside D-068 count). PARTIAL: Bash denial on python-edit+commit+push; PRD edited via Edit tool, NOT committed; reported to coordinator. Purge trigger on preview (no Vercel cron) for architect | NUT-1 |
 | 2026-12-27 13:17 | orchestrator | MEMORY WARN (coordinator 13:17, 2.3-3.0 GB): slow-down. Only QA's locked NUT-256 WebKit run continues (counts only if clean); no new agents or heavy runs; NUT-117 dev at most one queued waiter; 2 light docs agents (architect, PM) continue | NUT-1 |
 | 2026-12-27 13:16 | product-owner | #167 accepted as Minor residual under HS-6 (re-decide before HS-6 lifts and at G8); NUT-117 scope unchanged; follow-up NUT-257 (notice mail, blocked by NUT-117 + NUT-118, not Ready, Done before G8); C76 retention flagged Major to PM (b06cebd). PM briefed on C76; master to log the #167 acceptance | NUT-117, NUT-257, #167 |
 | 2026-12-27 13:15 | orchestrator | D-084 received (0bd78f0): C114, SEC-01, SEC-06, A2, A4, C115, C117, C118 closed; no-sync hold lifted; next sync request (C120, PO drafts) only after #164 merges and M4 green, with approved texts A and B; RISK-026 stays 9. Architect briefed: H6b warm readings + #167 residual row | NUT-1 |
