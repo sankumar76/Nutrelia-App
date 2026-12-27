@@ -11,12 +11,12 @@
 |----|-------|----------|----------|--------|--------|
 | H-01 | Build log order on the Preview build of `fa4ef99` | `prisma migrate deploy`, then `prisma db seed`, then the Next.js build; build Ready; no connection string or password in the log | Log order correct; no secrets in the log; Preview deployment READY (also in D-034). The feedback row reads "Same as described" | Santhosh 2026-12-15; feedback form row "H-01 log order"; D-034 for "READY" | **Pass** for log order and no secrets. Not separately reported: that the `..._enable_pg_trgm` migration line shows as applied (covered by H-07) |
 | H-02 | Settings, Build and Deployment: Build Command is the default (no Override); log shows `vercel-build` ran | `vercel-build` script runs, not plain `build` | **Answered 2026-12-23 (D-081 A1), owner-reported, on the Preview at `01f4dcf`:** Override is off; log shows `Running "npm run vercel-build"`, then `vercel-build: prisma migrate deploy`, `vercel-build: prisma db seed`, `vercel-build: next build`, in that order. Details in section 6. (On 2026-12-15 there was no row in the feedback form and nothing was reported.) | Santhosh, relayed by the coordinator 2026-12-23 (D-081 Part A, A1) | **Pass** (owner-reported). Supersedes the 2026-12-15 "Not recorded" |
-| H-03 | Settings, Functions: region Singapore (`sin1`) | `sin1` | **Reported 2026-12-23 (D-081 A2): found `iad1` in the dashboard, corrected by Santhosh** to `sin1`. **D-083 (1), 2026-12-24:** Pass once Part 2 (C116) reports `sin1` only for the functions of the `01f4dcf` Preview; not yet reported (section 8). (Not reported on 2026-12-15.) | Santhosh, relayed by the coordinator | **Pending C116** |
+| H-03 | Settings, Functions: region Singapore (`sin1`) | `sin1` | **Reported 2026-12-23 (D-081 A2): found `iad1` in the dashboard, corrected by Santhosh** to `sin1`. **D-083 (1), 2026-12-24:** Pass once Part 2 (C116) reports `sin1` only for the functions of the `01f4dcf` Preview; not yet reported (section 8). (Not reported on 2026-12-15.) **2026-12-27 (D-083 Part 2):** `sin1` only (section 8.3). | Santhosh, relayed by the coordinator | **Pass** (owner-reported) |
 | H-04 | `<preview>/api/health` while signed in to Vercel | `{"status":"ok","db":"ok"}` and nothing else | **2026-12-23 (D-081 A3):** exactly `{"status":"ok","db":"ok"}` | Santhosh, relayed by the coordinator | **Pass** (owner-reported) |
-| H-05 | `/api/health` again after more than 5 minutes idle (Neon scale-to-zero) | Still `ok`; first call may be 0.5 to 1 s slower | **2026-12-23 (D-081 A4):** after 6 minutes idle the first response took about 20 s. The body was exact. **D-083 (2):** Pass on the written criterion (exact body); the ~20 s is an **observation**, cause not proven (section 8.1) | Santhosh, relayed by the coordinator | **Pass** (owner-reported), with observation |
+| H-05 | `/api/health` again after more than 5 minutes idle (Neon scale-to-zero) | Still `ok`; first call may be 0.5 to 1 s slower | **2026-12-23 (D-081 A4):** after 6 minutes idle the first response took about 20 s. The body was exact. **D-083 (2):** Pass on the written criterion (exact body); the ~20 s is an **observation**, cause not proven (section 8.1). **2026-12-27 (D-083 Part 3):** 2.43 s first wait after idle, 1.08 s after a reload (section 8.3). | Santhosh, relayed by the coordinator | **Pass** (owner-reported), with observation |
 | H-06 | Second build with no new commits | "No pending migrations to apply"; seed finishes; build succeeds | Not reported. **D-081 A5:** to be read from the build log of the next sync that adds no database change | none | **Pending** (next sync) |
 | H-07 | Neon console, `nutrelia-preview` / `preview/master`: `_prisma_migrations` has one migration, no other tables (**D-081 A6 now expects 6 rows**, newest `_database_timezone_utc`; see section 6.2) | As stated | **2026-12-23 (D-081 A6):** 6 rows; every `finished_at` set; `rolled_back_at` empty; newest ends `_database_timezone_utc` | Santhosh, relayed by the coordinator (one read-only `SELECT` in the Neon SQL Editor) | **Pass** (owner-reported) |
-| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | **2026-12-23 (D-081 A7):** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for "Production and Preview". No `SENTRY_` name. `-pooler` not checkable (value shows empty in the UI). **D-083 (3):** Fail; passes only when Part 1 (C114) and Part 4 (C116) both pass | Santhosh, relayed by the coordinator | **Fail** until C114 and C116 (owner-reported) |
+| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | **2026-12-23 (D-081 A7):** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for "Production and Preview". No `SENTRY_` name. `-pooler` not checkable (value shows empty in the UI). **D-083 (3):** Fail; passes only when Part 1 (C114) and Part 4 (C116) both pass. **2026-12-27 (D-083 Parts 1 and 4):** both variables show Preview only and no variable shows Production (scope half Pass); the pooler chart was empty (pooler half Inconclusive) (section 8). | Santhosh, relayed by the coordinator | **Not yet passed:** scope Pass, pooler Inconclusive (owner-reported) |
 | H-09 | Do not create a Production deployment or `release` branch to test the guard | n/a; guard tested locally by QA | Santhosh did not run a test. A Production build happened by accident (Production Branch was `master`) and the guard refused it. Per D-034 (rejected alternative c) this does not close H-09: it is a do-not-test instruction, not a check | D-034; gate-log addendum 3 | **n/a** (see Production refusal row) |
 | QLT-10 | `Generated Prisma Client` appears in the Vercel build log (install part) | Text present | Yes | Santhosh 2026-12-15; feedback form row | **Pass** |
 | Production refusal (AC-4, hosted) | The Production build is refused by the guard, with the AC-4 wording | `vercel-build refuses to run when VERCEL_ENV is production...` | Seen in Santhosh's earlier Production build log, as recorded in D-034 and gate-log addendum 3. The full line was not pasted into this record. **The feedback form's "refusal message" row holds `[NEXT_NO_VERSION] No Next.js version detected...`. That is a different build error (Root Directory misconfiguration) and is unrelated to the guard. It is not the refusal and is not counted as evidence either way** | Santhosh 2026-12-15 via the earlier Production build log; D-034; gate-log addendum 3. Not the feedback row | **Pass** for "guard refused a Production build" (AC-4 hosted corroboration; local AC4 tests remain the primary evidence). The exact wording was not compared here |
@@ -29,6 +29,7 @@
 - **H-01:** the feedback row says "Same as described". The description is log order plus no secrets. The `pg_trgm` migration line was not reported on its own.
 - **H-02..H-08:** the feedback form has no row for them, so they were never asked in the review package and had no evidence on 2026-12-15. **Answered on 2026-12-23 (sections 6 and 7):** H-02, H-04 and H-07 pass; H-08 fails on scope; H-03 and H-05 waited for a ruling; H-06 waits for the next sync. **Ruled by D-083 on 2026-12-24 (section 8):** H-05 passes; H-03 is pending C116; H-08 fails until C114 and C116.
 - **Environment note:** the Sprint 1 "C23 hosted checks" table asks "Refusal message text from the first build that ran as Production". The `NEXT_NO_VERSION` answer there came from a different, misconfigured build. Product-owner may want to reword the row. The guard's own message is defined in `scripts/vercel-build.ts` (`vercel-build refuses to run...`).
+- **Update 2026-12-27:** H-03 passes. H-08 passes its scope half; its pooler half is Inconclusive. H-06 still waits for the next sync (section 8).
 - **Defects:** none raised. No check had failed when this list was written; H-08 failed on 2026-12-23 (section 7.2).
 - **C112 (Vercel Production build incident, 2026-12-22/23):** recorded in section 4.
 
@@ -191,14 +192,69 @@ Recognition rule (architecture §9.5 point 3), as applied by master in the `4d76
 
 - **No-sync hold (D-083 (4)):** no fork sync until Santhosh reports Part 1 step 8 Pass on all three lines and QA records it here. Parts 2 to 5 are not sync prerequisites.
 
-### 8.2 Parts 1 to 5: results
+### 8.2 Parts 1 to 5: results (recorded 2026-12-27)
 
-Santhosh's results are **not in yet**. Pending is not failed.
+- **Recorded by:** qa-engineer, 2026-12-27. Documentation only: nothing was run, QA did not touch Vercel or Neon and read no environment files.
+- **Evidence from:** Santhosh, who checked Vercel and Neon; results relayed by the coordinator on 2026-12-27. Owner-reported: no agent saw them (D-002a). The date Santhosh ran the checks was not relayed.
 
-| Part | Condition | Closes | To record | Result |
-|------|-----------|--------|-----------|--------|
-| 1 (remove Production from the Neon connection) | C114 | SEC-01, SEC-06; H-08 scope half | Environments at step 2; the three lines of step 8; anything seen at step 7 or 9 | **Pending** |
-| 2 (function region) | C116 | H-03 | Region shown, or "not shown" | **Pending** |
-| 3 (first-load timing) | C102 (early reading) | none; numbers go on NUT-116 | Body match, Status, time before `health`, first and reload waiting times, total first-load time, region codes | **Pending** |
-| 4 (pooled connection) | C116 | H-08 pooler half | Pass or Fail (no data: to the solution-architect, not a sync block, hard limit G8) | **Pending** |
-| 5 (default branch never changed by a build) | C115 | SEC-04 (superseded) | Branch names, which is the default, Pass or Fail | **Pending** |
+**Part 1 step 8 Pass recorded by QA (2026-12-27).** All three lines pass: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` show Preview only; no variable shows Production; no name starts with `SENTRY_`. This is the record D-083 (4) requires to lift the no-sync hold (section 8.4).
+
+| Part | D-083 condition and item | Result | Read against | What it meets, and what stays open |
+|------|--------------------------|--------|--------------|------------------------------------|
+| 1 | C114; A7 (H-08 scope half); SEC-01, SEC-06 | **Pass** | Step 8, all three lines | Meets the D-083 (3) closing test for C114, SEC-01 and SEC-06 (step 8 Pass recorded by QA). Lifts the no-sync hold |
+| 2 | C116 (first half); A2 (H-03) | **Pass** | `sin1` only | H-03 meets D-083 (1). C116 is not complete until Part 4 |
+| 3 | C102 early reading; A4 (H-05); RISK-026 | **Pass** (early reading only) | D-083 (2): first wait after idle at or under 3 s, region `sin1` | 2.43 s, so C102 stands for H6b. It does **not** close C102 or RISK-026; the formal figure is at H6b (Wed 13 Jan 2027) |
+| 4 | C116 (second half); H-08 pooler half (SEC-08) | **Inconclusive**, pending the solution-architect's reading | At least one connection at about the time of Part 3 | Nothing closes: H-08 is not yet passed and C116 stays open. Not a sync prerequisite; hard limit G8 |
+| 5 | C115 (replaces the SEC-04 log reads) | **Pass** | No `_prisma_migrations` on the default branch | Meets C115. The SEC-04 fallback log reads are not needed |
+
+QA records which tests are met. Closure of conditions, findings and risks is master's.
+
+### 8.3 Reported details
+
+**Part 1 (Neon connection)**
+
+- Step 2: the `nutrelia` connection showed **Preview**. QA observation: the A7 report of 2026-12-23 had both variables as "Production and Preview" (section 7.2). The relayed results do not explain the difference. The pass test is step 8, which passed.
+- Step 7: after the save a **Preview** deployment appeared at commit `01f4dcf`; nothing appeared for Production. Its Ready state was not reported. The approved step text provides for this outcome ("Preview: tell the team its commit") and does not treat it as a stop. D-083 (3) has master re-rule if a step deviates (7 or 9); QA reads this as no deviation, for master to confirm.
+- Step 8: all three lines Pass (above).
+- Step 9: none.
+
+**Part 2 (function region):** `sin1` only.
+
+**Part 3 (first-load timing), for C102**
+
+| Item | Reported |
+|------|----------|
+| Page text matched | Yes |
+| Status | 200 |
+| Entries before `health` | None |
+| Waiting for server response, first load after the idle wait | **2.43 s** |
+| Waiting for server response, after one reload | **1.08 s** |
+| Network Finish | 2.9 min. Probably includes the time the panel stayed open, so it is not used as the first-load time; a total first-load time is therefore not established |
+| Region in `x-vercel-id` | `sin1` |
+
+- **Reading (QA):** with no entry before `health`, the 2.43 s holds no visible Vercel sign-in round trip. It is under the 3 s target by 0.57 s, on **one sample**. The about 20 s of A4 was not seen this time; its cause is still not proven.
+
+**Part 4 (pooled connection):** the chart Neon Postgres Monitoring, Pooler client connections, for `preview/master` was **empty**, viewed about 35 minutes after Part 3. The time range may not have covered Part 3 (the step asked for a view within a few minutes, last hour). An empty chart shows neither that the pooled host is used nor that it is not. D-083 (3) sends a Part 4 with no data to the solution-architect (NFR-12 correctness).
+
+**Part 5 (default branch)**
+
+- Branches: `main` (Default, labelled Production in Neon) and `preview/master` (Preview).
+- Default branch: no `_prisma_migrations` in Tables, and the `to_regclass` query named in the step returned NULL.
+
+### 8.4 No-sync hold
+
+- **Lifted by the record in 8.2** (D-083 (4): no further master call is needed). Parts 2 to 5 were never sync prerequisites.
+- **Still applies until G8:** the standing checks around every fork sync (D-081 (2)), plus the D-083 line: after a reload, no variable in Settings, Environment Variables shows Production.
+- **Once, at the first sync after this lift:** the new Preview is READY and `/api/health` answers `db ok`. **Not yet done.** Part 3 does not replace it.
+
+### 8.5 Open after these results
+
+This replaces the open lists in sections 5, 6.3 and 7.3.
+
+- **C23:** open for H-06 (next sync's build log) and the H-08 pooler half. H-03 now passes. Hard limit G8.
+- **C116:** open for Part 4. **C102 and RISK-026:** open until H6b. **RISK-025:** D-083 also needs the next sync to be clean before it goes to P1.
+- **Defects:** none raised. Part 5 passed, so no defect against NUT-12 under D-083 (5).
+- **master:** record closure of C114, C115, SEC-01 and SEC-06; confirm the step 7 reading.
+- **solution-architect:** read Part 4 (Inconclusive) and the Part 3 numbers. For the C117 record correction, the date of the Part 1 change was not relayed.
+- **product-owner:** C118 (the pre-sync and after-sync lines) is due before the next fork sync request is relayed.
+- **reviewer-security:** C114 names a SEC-01 status note in `docs/06-reviews/D-081-A7/security.md`; that file was not edited here.
