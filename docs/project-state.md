@@ -308,6 +308,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 14:03 | developer | NUT-117 PARTIAL, idle until QA's NUT-256 npm test + mutants finish: nut-97-login-lockout passes; Firefox "Page crashed" on second axe scan in same tab (single scan passes 4/4); cause (code vs browser/harness) not yet known, no committed test changed. Next: 2nd 4-test diagnosis, lint, tsc, npm test, e2e reruns, PR. Head 92c957d | NUT-117 |
 | 2026-12-27 13:47 | product-owner | D-085 follow-ups (c351442): NUT-257 AC-7 characterisation test mandatory, 2 pts; NUT-258 5 pts; C124 with stop rule in C120 draft. Both NOT READY; DoR gaps in consistency-report §8.29 (NUT-258 11 ACs vs limit 10, NUT-257 no Dev Context). Sprint 4 refinement queued: UX mail copy, architect wiring, SM sub-tasks, PO DoR | NUT-257, NUT-258 |
 | 2026-12-27 13:47 | qa-engineer | D-084 recorded in c23-hosted-checks §8.6–8.7 (9940e11): C114, SEC-01, SEC-06, C115, C117, C118, A2, A4 closed; A7 pooler half, H-08, C116, C23, C102, RISK-026, RISK-025, C120 open; text B with next sync or H6b by 13 Jan | NUT-1 |
 | 2026-12-27 13:46 | orchestrator | D-085 received (1c0d179): #167 residual accepted under HS-6 (C122); C76 closed → NUT-258 (C121); +1.75 stories, release ~26 Mar inside buffer, G8-ready stays ~25 Mar (latest 28 Mar), Santhosh informed not asked; C123 re-forecast 5 Jan; C124 A-17 line. Briefed QA (record D-084) and PO (D-085 follow-ups on NUT-257/258) | NUT-1 |
