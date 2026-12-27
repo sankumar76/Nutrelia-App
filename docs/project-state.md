@@ -308,6 +308,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:46 | orchestrator | D-085 received (1c0d179): #167 residual accepted under HS-6 (C122); C76 closed → NUT-258 (C121); +1.75 stories, release ~26 Mar inside buffer, G8-ready stays ~25 Mar (latest 28 Mar), Santhosh informed not asked; C123 re-forecast 5 Jan; C124 A-17 line. Briefed QA (record D-084) and PO (D-085 follow-ups on NUT-257/258) | NUT-1 |
 | 2026-12-27 13:43 | scrum-master | NUT-257 (2 pts) and NUT-258 (5 pts, builds the daily job route) placed in Sprint 4 (sprint 73), not Ready; Sprint 3 has 8.0 units open for ~8.0 capacity; Sprint 4 at 11.75 vs 10 (≥1.75 to move later); release ~26 Mar inside D-085 buffer (d0adcdd). Follow-ups: PO NUT-257 text fixes, UX mail copy, architect wiring check, PM release plan by 5 Jan | NUT-257, NUT-258 |
 | 2026-12-27 13:55 | master | D-085: #167 SEC-01 accepted under HS-6 (re-review before HS-6 lifts and at G8, C122); C76 closed → NUT-258 (C121); C76 + NUT-257 estimate additions, no scope change, G8-ready target unchanged (re-forecast C123, Tue 5 Jan); NFR-17 preview exception logged, no separate security review; A-17 pre-sync line C124 | `00-governance/gate-log.md` D-085, NUT-1 |
 | 2026-12-27 13:41 | product-owner | NUT-258 updated with PRD v0.16 rulings (AC-11 no exemption, AC-5 preview note, preview limit accepted); Santhosh pre-sync line kept for the first sync carrying NUT-258, noted in C120 draft (c5d1f61) | NUT-258 |
