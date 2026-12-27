@@ -3478,3 +3478,40 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 - **Rebuttals pending:** none.
 - **Minors:** C-01 to C-06 and I-01 go to a follow-up issue (non-blocking per every reviewer); C-02 (explicit 1022/767 px mutants) noted by QA as worth adding.
 - **Record correction for the squash body:** the PR description says the C2 check "passed on a real Android device"; the record is "Pass, device class not confirmed" (D-083 (9)). It is not tablet evidence. DEF-046 closes as hardening under D-082; C69 step 8 (real Android tablet) and C113 (iPhone sideways, first Preview after this merge) stay open.
+
+## Governance record (no gate) — NUT-117 automated-scan findings: SEC-07 and SEC-02 to follow-ups with triggers (#173, #172; C122 amended, C125, C126); `keys.find` tripwire fixed now; SEC-04 is the D-085 (1) residual (D-086) — 2026-12-27
+
+- **Decided by:** master, 2026-12-27, on the coordinator's brief (NUT-117, PR #171, head `2770807`). Not the NUT-117 story gate: the quality review is pending and security is REQUEST CHANGES for SEC-01.
+- **Evidence read first-hand:** `docs/06-reviews/NUT-117/security.md` (branch `docs/NUT-117-reviews`, `dea4031`; worktree read only): SEC-02, SEC-04, SEC-07, their escalation triggers and the scan mapping table; Jira NUT-117 description (AC-1, AC-3, AC-6, AC-10) and comments 16036, 16054 to 16060 (16057 and 16058 security; 16059 standards AWC, 7 Minor; 16060 performance AWC, 1 Minor); Jira NUT-257 and NUT-258 descriptions; D-033, D-085 and the D-085 record above; RISK-022.
+- **Master's own checks (read only, no heavy run):** `git show 2770807:src/config/rate-limits.ts`: `VERIFY_RESEND_LIMITS` has `IP` 5 / 60 s and `EMAIL` 1 / 60 s only; `LOGIN_LIMITS`, `SIGNUP_LIMITS` and `VERIFY_RESEND_LIMITS` each have unique key types. `throttle.ts` `recordAndCount` uses `limits.keys.find(...)` at `2770807:220` and already at `origin/master:218` (NUT-97), so the defect is pre-existing and latent. GitHub search found no existing issue for SEC-02 or SEC-07 (only #166, #167).
+- **Decision:** D-086.
+
+### Rulings
+
+| # | Finding | Ruling | Who acts |
+|---|---------|--------|----------|
+| 1 | **SEC-07** account pre-hijacking (Minor, CWE-287; scan 1) | **Follow-up #173, not in NUT-117.** Behind HS-6 with synthetic data; squatting pre-exists on `master`; option (a) alone does not end access (the squatter keeps the password and logs in again) but would change AC-3 and AC-10 on the critical path. **Added to C122.** Turns **Major and blocking at the first C122 trigger** (before HS-6 lifts, in C95; or G8) unless master has re-ruled on (A) a merged credential-binding mitigation or (B) a recorded acceptance with NUT-118, NUT-257 and NUT-258 on `master` and a reviewer-security re-review. Binding: disabling `revokeSessionsOnPasswordReset` or keeping sessions on reset is at least a Major pre-merge finding in any story | reviewer-security + master (C122); solution-architect, product-owner, product-manager (C126) |
+| 2 | **Credential-binding ruling (OQ-1 / AC-3)** | **Wanted (C126).** Architect: threat-model row and options note (a, b, b-variant "set your password", the NUT-257/118/258 combination) with the effect on OQ-1, AC-3, AC-10 by Tue 5 Jan; product-owner with product-manager choose; any change lands in a follow-up story, not NUT-117; a new story is counted in C123; a date effect goes to Santhosh | solution-architect; product-owner; product-manager |
+| 3 | **SEC-02** no cumulative resend limit (Minor; scan 3) | **Follow-up #172 with a hard stop (C125).** Long windows and the hosted `GLOBAL` cap need architect numbers, a product-owner AC and an oracle-safe `GLOBAL` design. On `master` before the earliest of: any deployment with `EMAIL_TRANSPORT=resend` reachable without Vercel Authentication; HS-6 lifted for any deployment; G8. Otherwise **Major and blocking** then, with no acceptance exit. Resend on the preview behind Vercel Authentication (C59) is not a trigger | solution-architect (§8 rule 3, threat row); product-owner (story and AC); developer, QA, four reviewers (story cycle) |
+| 4 | **`recordAndCount` `keys.find`** (latent, pre-existing since NUT-97) | **Silent part fixed now in NUT-117:** one tripwire unit test that fails when any exported `ActionLimits` in `src/config/rate-limits.ts` has two rules with the same `keyType`. No AC change, no throttle behaviour change. Checked at the NUT-117 story gate. #172 replaces it with evaluation of every rule and its tests | developer (fix pass); reviewer-security and QA (verify) |
+| 5 | **SEC-04** enumeration via `usernameExists` (Info; scan 2) | **D-085 (1) covers this exact path** (the two-request User-ID oracle of #167; log-in needs the password, so no added oracle; NUT-117 does not widen it). No code change. **AC-1 stays as written** (accurate per single response); the product-owner adds a non-normative note to AC-1 and keeps the Sprint 3 review package and release notes from claiming more. Not a story-gate check | product-owner |
+| 6 | **Effect on NUT-117, scope and date** | One fix list: SEC-01, the ruling 4 tripwire, the standards and performance Minors, and the quality findings when they arrive. SEC-02 and SEC-07 do not block the NUT-117 story gate. #172 and any SEC-07 story are estimate additions (no FR added or removed), counted in C123 on Tue 5 Jan. **Nothing goes to Santhosh now** | developer; scrum-master (C123) |
+
+### Condition updates
+
+| # | Owner agent | Artefact | Change | Status / due |
+|---|-------------|----------|--------|--------------|
+| C122 (amended) | reviewer-security + master | #167 SEC-01 **and NUT-117 SEC-07** (#173) | Same re-review moments (before HS-6 lifts, with C95; at G8). For SEC-07 only: Major and blocking at the first trigger unless master has re-ruled on mitigation (A) or acceptance (B) (ruling 1) | Earlier of any HS-6 trigger and G8 |
+| **C125 (new)** | solution-architect (numbers, §8 rule 3, threat row); product-owner (story, AC); developer (build) | #172 (NUT-117 SEC-02) | Long-window `EMAIL` and `IP` limits, hosted `GLOBAL` cap counted on scheduled mail only with no per-address answer change, every rule of a key type evaluated; abuse-case test from the security review | **Hard stop:** on `master` before the earliest of Resend reachable without Vercel Authentication, HS-6 lifted, or G8 |
+| **C126 (new)** | solution-architect (options note, threat row); product-owner with product-manager (choice) | #173 (NUT-117 SEC-07) | Options note with the effect on OQ-1, AC-3 and AC-10; the choice and any follow-up story recorded so C123 can count it | Tue 5 Jan |
+
+### Follow-ups and owners
+
+- **developer:** add the ruling 4 tripwire test in the same fix pass as SEC-01 and the Minors.
+- **solution-architect:** C125 numbers and design; C126 options note; threat-model rows for mail-quota exhaustion and pre-hijacking.
+- **product-owner:** AC-1 note (ruling 5); story or AC for #172; C126 choice with the product-manager.
+- **reviewer-security:** in the NUT-117 re-review, check SEC-01 and the tripwire; add SEC-07 to the C95 list (C122).
+- **scrum-master:** count #172 and any C126 story in C123.
+- **orchestrator:** put the tripwire on the consolidated fix list; no transitions are implied by this record.
+
+**Risks:** RISK-022 text gains NUT-117 SEC-07 and SEC-02 with their triggers; score unchanged **2 × 3 = 6 🟢** (behind HS-6, synthetic data only, no outsider path). No new risk.
