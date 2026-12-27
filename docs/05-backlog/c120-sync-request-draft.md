@@ -17,10 +17,14 @@ with the D-081 and D-083 standing checks and D-082 (C113).
 
 ## Keep for a later request (not part of C120)
 
-C76 (NUT-258) is not in this sync. The **first fork-sync request that carries NUT-258** must have this line in its
-pre-sync part, before the purge reaches the preview (PRD v0.16 A-17; NUT-258 comment 16040):
+C76 (NUT-258) is not in this sync. **C124** (D-085 (7); product-owner drafts, orchestrator relays): the **first
+fork-sync request that carries NUT-258** must have this line in its pre-sync part, before the purge reaches the preview
+(PRD v0.16 A-17; NUT-258 comment 16040):
 
 > Santhosh, before you sync: this version deletes any account on the test version that never confirmed its email and was made more than 7 days ago, including test accounts you made earlier. You can sign up again with the same test address and confirm it; demo accounts are not affected. If there is an account you must keep, do not sync and tell the team.
+
+**Stop rule (C124):** if Santhosh names an account to keep, there is no sync until the A-17 fallback criterion is added
+to NUT-258.
 
 Before relaying C120, check that the synced range (row 1) does not include NUT-258. If it does, add the line above to
 the "Before the sync" part.

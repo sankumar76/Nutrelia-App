@@ -1031,3 +1031,24 @@ Read: PRD v0.15 NFR-17, architecture v1.0.44 section 5.2, gate-log D-081 to D-08
 | product-owner | C120: fill the range, migrations and new commit from git before relay | Minor |
 
 **Update, same day (PRD v0.16, `b26bab4`).** The preview-limit row (Major) is closed: the product-manager accepted it. NUT-258 now has AC-11 (accounts made before the purge are not exempt, A-17) and the preview text on AC-5. The pre-sync line to Santhosh belongs in the first sync request that carries NUT-258, not in C120; it is noted in the C120 draft file.
+
+## 8.29 D-085 follow-ups and DoR gaps for NUT-257 and NUT-258 (product-owner, 2026-12-27, NUT-257, NUT-258)
+
+Read: gate-log D-085 (`1c0d179`), `sprint-03-plan.md` "Sprint 4 candidates" (`d0adcdd`), definition-of-ready.
+
+**Done.** NUT-257: the #167 characterisation test is mandatory (new AC-7, D-085 (3)); the "C76 has no story" text is replaced by NUT-258. Points (2 and 5) are on both descriptions. C124 is recorded as product-owner's, with the D-085 (7) stop rule, on NUT-258 and in the C120 draft. The 8.28 master row is closed by D-085. **Both stories stay Draft, NOT READY.**
+
+| DoR item not met | NUT-257 | NUT-258 | Owner |
+|------------------|---------|---------|-------|
+| MoSCoW priority stated | Missing | Missing | product-owner |
+| Business rules (BR-IDs) listed, or "none apply" | Missing | Missing | product-owner |
+| 3 to 10 ACs | Met (7) | **11**: fold AC-11 into AC-3, or a master-ruled exception. AC-10 keeps its number (D-085, C121) | product-owner |
+| ACs in Given/When/Then | Met | AC-9 is not in that form | product-owner |
+| Measurable NFR criteria | No time or accessibility figure for the mail path | No figure for the cost of the purge at sign-up and log-in | product-owner, solution-architect |
+| Dev Context with architecture sections and source-tree locations | **No Dev Context** | Cites 5.2 only; no source-tree paths, C16 or section 8 | product-owner, solution-architect |
+| Data model and API changes | Not stated (expected: none) | Met (one index migration; the cron route) | product-owner |
+| Dependencies unblocked | NUT-117 (In Progress), NUT-118 | NUT-117 (In Progress), NUT-119 | delivery order |
+| No blocking open question | `onExistingUserSignUp` and `after()` wiring unconfirmed | Met | solution-architect |
+| UX screen or journey link, states, accessibility | Notice mail copy, UX reference and accessibility notes missing | Links SCR-32; states and accessibility notes for the added line and the log-in answer not stated | ux-expert, product-owner |
+| Sub-tasks listed | Missing | Missing | scrum-master |
+| Estimated | Met (2) | Met (5) | - |
