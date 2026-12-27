@@ -16,7 +16,7 @@
 | H-05 | `/api/health` again after more than 5 minutes idle (Neon scale-to-zero) | Still `ok`; first call may be 0.5 to 1 s slower | **2026-12-23 (D-081 A4):** after 6 minutes idle the first response took about 20 s. The body was exact. **D-083 (2):** Pass on the written criterion (exact body); the ~20 s is an **observation**, cause not proven (section 8.1). **2026-12-27 (D-083 Part 3):** 2.43 s first wait after idle, 1.08 s after a reload (section 8.3). | Santhosh, relayed by the coordinator | **Pass** (owner-reported), with observation |
 | H-06 | Second build with no new commits | "No pending migrations to apply"; seed finishes; build succeeds | Not reported. **D-081 A5:** to be read from the build log of the next sync that adds no database change | none | **Pending** (next sync) |
 | H-07 | Neon console, `nutrelia-preview` / `preview/master`: `_prisma_migrations` has one migration, no other tables (**D-081 A6 now expects 6 rows**, newest `_database_timezone_utc`; see section 6.2) | As stated | **2026-12-23 (D-081 A6):** 6 rows; every `finished_at` set; `rolled_back_at` empty; newest ends `_database_timezone_utc` | Santhosh, relayed by the coordinator (one read-only `SELECT` in the Neon SQL Editor) | **Pass** (owner-reported) |
-| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | **2026-12-23 (D-081 A7):** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for "Production and Preview". No `SENTRY_` name. `-pooler` not checkable (value shows empty in the UI). **D-083 (3):** Fail; passes only when Part 1 (C114) and Part 4 (C116) both pass. **2026-12-27 (D-083 Parts 1 and 4):** both variables show Preview only and no variable shows Production (scope half Pass); the pooler chart was empty (pooler half Inconclusive) (section 8). | Santhosh, relayed by the coordinator | **Not yet passed:** scope Pass, pooler Inconclusive (owner-reported) |
+| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | **2026-12-23 (D-081 A7):** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for "Production and Preview". No `SENTRY_` name. `-pooler` not checkable (value shows empty in the UI). **D-083 (3):** Fail; passes only when Part 1 (C114) and Part 4 (C116) both pass. **2026-12-27 (D-083 Parts 1 and 4):** both variables show Preview only and no variable shows Production (scope half Pass); the pooler chart was empty (pooler half Inconclusive) (section 8). **D-084 (1), (6):** scope half met; pooler recheck with the next sync (section 8.6). | Santhosh, relayed by the coordinator | **Not yet passed:** scope Pass, pooler Inconclusive (owner-reported) |
 | H-09 | Do not create a Production deployment or `release` branch to test the guard | n/a; guard tested locally by QA | Santhosh did not run a test. A Production build happened by accident (Production Branch was `master`) and the guard refused it. Per D-034 (rejected alternative c) this does not close H-09: it is a do-not-test instruction, not a check | D-034; gate-log addendum 3 | **n/a** (see Production refusal row) |
 | QLT-10 | `Generated Prisma Client` appears in the Vercel build log (install part) | Text present | Yes | Santhosh 2026-12-15; feedback form row | **Pass** |
 | Production refusal (AC-4, hosted) | The Production build is refused by the guard, with the AC-4 wording | `vercel-build refuses to run when VERCEL_ENV is production...` | Seen in Santhosh's earlier Production build log, as recorded in D-034 and gate-log addendum 3. The full line was not pasted into this record. **The feedback form's "refusal message" row holds `[NEXT_NO_VERSION] No Next.js version detected...`. That is a different build error (Root Directory misconfiguration) and is unrelated to the guard. It is not the refusal and is not counted as evidence either way** | Santhosh 2026-12-15 via the earlier Production build log; D-034; gate-log addendum 3. Not the feedback row | **Pass** for "guard refused a Production build" (AC-4 hosted corroboration; local AC4 tests remain the primary evidence). The exact wording was not compared here |
@@ -29,7 +29,7 @@
 - **H-01:** the feedback row says "Same as described". The description is log order plus no secrets. The `pg_trgm` migration line was not reported on its own.
 - **H-02..H-08:** the feedback form has no row for them, so they were never asked in the review package and had no evidence on 2026-12-15. **Answered on 2026-12-23 (sections 6 and 7):** H-02, H-04 and H-07 pass; H-08 fails on scope; H-03 and H-05 waited for a ruling; H-06 waits for the next sync. **Ruled by D-083 on 2026-12-24 (section 8):** H-05 passes; H-03 is pending C116; H-08 fails until C114 and C116.
 - **Environment note:** the Sprint 1 "C23 hosted checks" table asks "Refusal message text from the first build that ran as Production". The `NEXT_NO_VERSION` answer there came from a different, misconfigured build. Product-owner may want to reword the row. The guard's own message is defined in `scripts/vercel-build.ts` (`vercel-build refuses to run...`).
-- **Update 2026-12-27:** H-03 passes. H-08 passes its scope half; its pooler half is Inconclusive. H-06 still waits for the next sync (section 8).
+- **Update 2026-12-27:** H-03 passes. H-08 passes its scope half; its pooler half is Inconclusive. H-06 still waits for the next sync (section 8). D-084 closed A2 and A4; A7 stays open for the pooler half (section 8.6).
 - **Defects:** none raised. No check had failed when this list was written; H-08 failed on 2026-12-23 (section 7.2).
 - **C112 (Vercel Production build incident, 2026-12-22/23):** recorded in section 4.
 
@@ -249,7 +249,7 @@ QA records which tests are met. Closure of conditions, findings and risks is mas
 
 ### 8.5 Open after these results
 
-This replaces the open lists in sections 5, 6.3 and 7.3.
+This replaces the open lists in sections 5, 6.3 and 7.3. **Superseded by D-084: the current list is section 8.7.**
 
 - **C23:** open for H-06 (next sync's build log) and the H-08 pooler half. H-03 now passes. Hard limit G8.
 - **C116:** open for Part 4. **C102 and RISK-026:** open until H6b. **RISK-025:** D-083 also needs the next sync to be clean before it goes to P1.
@@ -258,3 +258,50 @@ This replaces the open lists in sections 5, 6.3 and 7.3.
 - **solution-architect:** read Part 4 (Inconclusive) and the Part 3 numbers. For the C117 record correction, the date of the Part 1 change was not relayed.
 - **product-owner:** C118 (the pre-sync and after-sync lines) is due before the next fork sync request is relayed.
 - **reviewer-security:** C114 names a SEC-01 status note in `docs/06-reviews/D-081-A7/security.md`; that file was not edited here.
+
+### 8.6 D-084 rulings on Parts 1 to 5 (recorded 2026-12-27)
+
+- **Source:** master's D-084 in `docs/00-governance/gate-log.md` and `decision-log.md` (`0bd78f0`). Recorded by qa-engineer. Documentation only: nothing was run.
+
+| Item | D-084 | State |
+|------|-------|-------|
+| C114 (Part 1, step 8) | (1) | **Closed** |
+| SEC-01, SEC-06 | (1) | **Closed.** The gate-log entry is the closure record; no security re-review |
+| Step 7 (Preview after the save) | (2) | **No deviation.** Its state is read once, by approved text A, before the next sync |
+| Step 2 (connection showed Preview) | (3) | **No deviation**, no further check |
+| No-sync hold | (4) | **Lifted** (confirmed). No sync is asked until PR #164 (NUT-256) has merged and its M4 is green |
+| A2, H-03 (Part 2) | (5) | **Closed; H-03 Pass.** C116 first half met |
+| Part 4, H-08 pooler half | (6) | **Still Inconclusive**, neither Pass nor Fail. A7, H-08 and C116 stay open |
+| A4, H-05 (Part 3) | (7) | **A4 closed.** The cold-start part is carried by C102 |
+| C102 | (7) | Stands for H6b on one sample. **Open**; no start-up performance story |
+| RISK-026 | (7) | Stays 9 (P3 x I3) |
+| C115 (Part 5) | (8) | **Closed.** No defect against NUT-12; the SEC-04 fallback is not needed |
+| RISK-025 | (8) | Stays 8; lowering it needs the next sync to be clean under the standing checks |
+| C117, C118 | condition table | **Closed** |
+| C120 (new) | (9) | **Open:** content of the next fork-sync request (draft: `docs/05-backlog/c120-sync-request-draft.md`) |
+
+**Part 4 recheck: approved text B** (gate-log D-084, "APPROVED TEXT FOR SANTHOSH"; used as written there, not copied here).
+
+- **When:** with the next fork-sync request, in the same sitting, and only after the after-sync check shows the new Preview Ready and `/api/health` ok. **If no sync request is sent before Wed 13 Jan, it goes with the H6b request instead.** Hard limit G8; not a sync prerequisite.
+- **How QA reads the result (pre-ruled in D-084 (6)):**
+
+| Reported | Record |
+|----------|--------|
+| Pooler client connections above 0 | **Pass**: H-08 pooler half met; C116 and A7 close |
+| Pooler empty, Postgres connections count above 0 | Stop; solution-architect and master re-rule (NFR-12) |
+| Both empty, also after the extra 10-minute wait (step 7) | Master accepts the document-and-code evidence with residual **R-D084-1** "pooled use on the hosted preview not observed" (non-blocking item at G8); C116 and A7 close on that basis |
+
+**H6b cold-start note (architect, O-D083-1; architecture v1.0.44 section 9.5, "Re-measure method")**
+
+- The first-load total is the `health` row's **Time** column. DevTools **Finish** is not used; it is not a load time.
+- Take **three warm readings** (Waiting for server response; reload, about 15 seconds apart) as well as the cold one. If all three are above 1 s, no NFR fails, but the architect investigates the warm hosted path before G8.
+- The steps run once before and once after `SENTRY_DSN` (Wed 13 Jan), each after its own idle wait.
+- **RISK-026 (D-084 (7)):** P2 when the cold wait before `SENTRY_DSN` is at or under 3 s; close when the figure after it is at or under 3 s and no first load after idle above about 5 s has been reported; P4 and a performance story if any cold wait is above 3 s with `sin1`.
+
+### 8.7 Open now
+
+- **C23:** H-06 (build log of the next sync that adds no database change) and the H-08 pooler half (text B). H-01, H-02, H-03, H-04, H-05, H-07, QLT-10 and SEC-12 pass; H-09 n/a. Hard limit G8.
+- **A7 and C116:** pooler half only.
+- **C102, RISK-026:** H6b. **RISK-025:** next clean sync.
+- **Still to record as they arrive:** approved text A, the after-sync line (Preview Ready, `/api/health` `db ok`) and approved text B.
+- **Defects:** none raised.
