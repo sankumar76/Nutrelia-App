@@ -303,6 +303,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:03 | qa-engineer | D-083 Parts 1-5 recorded (c23-hosted-checks §8, 2e2e5c9): P1 Pass (Part 1 step 8 Pass recorded, no-sync hold lifts), P2 Pass, P3 Pass early reading (C102/RISK-026 open), P4 Inconclusive pending architect, P5 Pass | NUT-1, NUT-116 |
 | 2026-12-27 13:02 | orchestrator | Briefed 4: QA (NUT-256 WebKit + npm test + mutants, final report), QA (record D-083 Parts 1-5 in c23-hosted-checks.md), architect (D-083 Part 3/4 reading, recheck steps if needed), NUT-117 developer resumed (3 e2e reruns, lint, tsc, npm test, PR). Master rules D-083 after QA + architect | NUT-1, NUT-256, NUT-117 |
 | 2026-12-27 13:01 | orchestrator | RESUMED on coordinator's dated RESUME (2026-12-27). Cap 4 agents, max 2 dev worktrees, one heavy run team-wide (npm ci, lint, tsc, vitest, e2e, build) under build-lock-3. D-083 Parts 1-5 results from Santhosh received for QA to record and master to rule | NUT-1 |
 | 2026-12-24 10:55 | developer | NUT-117 paused hand-off (PARTIAL): head 92c957d pushed, no PR; NUT-117 + NUT-172..183 In Progress; follow-ups #166, #167 opened. Open question for PO, architect, security: account-enumeration gap via repeat sign-up or log-in (#167). Draft PR body in scratchpad n117-pr-body.md | NUT-117 |
