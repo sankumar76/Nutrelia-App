@@ -308,6 +308,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 14:45 | orchestrator | NUT-256: M1 CI 4/4 green on e8e5e83; M2 PR comment + gate:g6-pass; M3 squash-merged #164 as 9d2909d; M4 master push run 52161764299 running. Follow-up #168 (C-01..C-06, I-01). QA NUT-255 briefed | NUT-256, #164, #168 |
 | 2026-12-27 14:10 | orchestrator | NUT-256 story gate GO, auto-pass (gate-log 749b747): 4 reviews AWC/APPROVE 0 B/C/M; QA ACCEPT (e8e5e83), Chromium 1578/0, Firefox 1333/0, WebKit 1302/0, npm test 6517/0, 5/5 mutants killed, 0 defects. M1 CI on e8e5e83 running. NUT-117 developer released to its locked runs. QA's wt-qa256-base removal denied (reported, for person list) | NUT-256, #164 |
 | 2026-12-27 14:03 | developer | NUT-117 PARTIAL, idle until QA's NUT-256 npm test + mutants finish: nut-97-login-lockout passes; Firefox "Page crashed" on second axe scan in same tab (single scan passes 4/4); cause (code vs browser/harness) not yet known, no committed test changed. Next: 2nd 4-test diagnosis, lint, tsc, npm test, e2e reruns, PR. Head 92c957d | NUT-117 |
 | 2026-12-27 13:47 | product-owner | D-085 follow-ups (c351442): NUT-257 AC-7 characterisation test mandatory, 2 pts; NUT-258 5 pts; C124 with stop rule in C120 draft. Both NOT READY; DoR gaps in consistency-report §8.29 (NUT-258 11 ACs vs limit 10, NUT-257 no Dev Context). Sprint 4 refinement queued: UX mail copy, architect wiring, SM sub-tasks, PO DoR | NUT-257, NUT-258 |
