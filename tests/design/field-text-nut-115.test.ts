@@ -22,7 +22,7 @@ const css = readText(GLOBALS_CSS);
 const tokens = readThemeTokens(css);
 
 const WIDTH_BLOCK = "@media (min-width: 768px)";
-const TOUCH_BLOCK = "@media (pointer: coarse) and (max-height: 500px)";
+const TOUCH_BLOCK = "@media (pointer: coarse) and (max-height: 500px) and (max-width: 1023px)";
 
 function rootDeclarations(parent: string): Map<string, string> {
   const found = parseBlocks(css).filter(
@@ -71,6 +71,14 @@ describe("--fs-input in globals.css (AC-1, AC-2, AC-11)", () => {
     expect(code.match(/pointer:\s*coarse/g)).toHaveLength(1);
     // The media condition only: a `max-height` property (a dialog, a toast) is not a copy of it.
     expect(code.match(/@media[^{]*max-height/g)).toHaveLength(1);
+  });
+
+  it("is bounded by width below the 1024 px layout breakpoint, so a tablet keeps 14 px with its keyboard open (DEF-046)", () => {
+    // Phones are at most about 956 px wide in landscape; tablets start at 1024 px, the same
+    // breakpoint the app shell uses (`width >= 1024px`). One px below it, no gap, no overlap.
+    expect(TOUCH_BLOCK).toContain("(max-width: 1023px)");
+    expect(css).toMatch(/@media \(width >= 1024px\)/);
+    expect(stripComments(css).match(/@media[^{]*max-height[^{]*max-width/g)).toHaveLength(1);
   });
 });
 
