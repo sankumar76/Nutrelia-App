@@ -304,6 +304,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 13:16 | product-owner | #167 accepted as Minor residual under HS-6 (re-decide before HS-6 lifts and at G8); NUT-117 scope unchanged; follow-up NUT-257 (notice mail, blocked by NUT-117 + NUT-118, not Ready, Done before G8); C76 retention flagged Major to PM (b06cebd). PM briefed on C76; master to log the #167 acceptance | NUT-117, NUT-257, #167 |
 | 2026-12-27 13:15 | orchestrator | D-084 received (0bd78f0): C114, SEC-01, SEC-06, A2, A4, C115, C117, C118 closed; no-sync hold lifted; next sync request (C120, PO drafts) only after #164 merges and M4 green, with approved texts A and B; RISK-026 stays 9. Architect briefed: H6b warm readings + #167 residual row | NUT-1 |
 | 2026-12-27 13:14 | reviewer-security | #167 pre-review (7ef8d7e, branch docs/NUT-117-167-assessment): leak pre-existing on master, NUT-117 reduces it; Minor residual (CWE-204) under HS-6; follow-up story before G8 (notice mail + purge C76). PO briefed to decide | NUT-117, #167 |
 | 2026-12-27 | master | D-084: C114, SEC-01, SEC-06, C115, C117, C118 closed; A2, A4 closed; A7 open for pooler half (C116); step 7 and step 2 no deviation; no-sync hold confirmed lifted, next sync only after PR #164 merges (C120 content); Part 4 recheck approved with 3 amendments (text B, with next sync); C102 stands for H6b; RISK-026 stays 9 (P2 declined), RISK-025 stays 8 | gate-log D-084; NUT-1 |
