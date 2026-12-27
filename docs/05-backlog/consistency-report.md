@@ -1001,3 +1001,17 @@ Read: QA test design `d3376de` (`NUT-255-test-cases.md`, `NUT-256-test-cases.md`
 | Line | Issue | Severity | Ruling |
 |------|-------|----------|--------|
 | `sprint-02-review.md` owner checklist and C23 section; `sprint-review-package.md` "How to try it" | The sync checks did not cover a variable scoped to Production (D-081 A7, SEC-01, SEC-06) | Major (package wording; fixed) | Added: the standing pre-sync line (until G8, no variable shows Production), the one-time after-sync line (Preview Ready, `/api/health` `db ok`) and the SEC-06 C23 owner line. Both new checklist items are unticked. The no-sync hold stays until QA records Part 1 Pass (D-083 (4)). No AC, scope or story change |
+
+## 8.27 GitHub #167, account enumeration through a second sign-up or log-in (product-owner, 2026-12-27, NUT-117, NUT-257)
+
+Read: security pre-review `pre-review-167-security.md` (branch `docs/NUT-117-167-assessment`, `7ef8d7e`), #167, NUT-117.
+
+**Decision.** NUT-117 scope and ACs are unchanged. #167 is accepted as a Minor residual (CWE-204) while HS-6 holds, to be decided again before HS-6 is lifted and at G8. Follow-up **NUT-257** (STORY-02.14, notice mail to the existing address; EPIC-02; not planned; Done before G8) replaces one NUT-117 AC-1 clause ("no mail is sent to the existing address by this path") when it merges. It does not close the oracle. Fully uniform answers (option A) are not chosen, because they reverse OQ-1. C76 stays separate and has no Jira story (D-044 (2)).
+
+| Owner | Issue | Severity |
+|-------|-------|----------|
+| product-manager | C76 retention N and privacy-page line were due at Sprint 3 planning and are not set; hard limit G8. NUT-257 is also new work against the D-068 date | Major (blocks the C76 story) |
+| master | Log the acceptance of #167 (security SEC-01) under HS-6 | Minor |
+| solution-architect | Add SEC-01 to threat row B1 and section 15. The SEC-12 row calls itself "the cheapest existence check left" after NUT-117; #167 needs one origin, so re-check that line. Confirm the NUT-257 wiring | Minor |
+| ux-expert | Notice mail copy for NUT-257 (before Ready) | Minor |
+| scrum-master | Place NUT-257 after NUT-117 and NUT-118, before G8; set points | Minor |
