@@ -1,6 +1,19 @@
 # Sprint 3 plan (Thu 24 Dec 2026 to Tue 5 Jan 2027)
 
-Lean profile: the board in `docs/project-state.md` and Jira sprint 72 are the plan; this page holds only what they do not. Written by the scrum-master, 2026-12-22, for C107 under D-068. **Status: PO DoR 7 of 9 READY (consistency-report 8.19); the NUT-171, NUT-219 and STORY-13.03 gaps were closed 22 Dec and re-validation is requested** (see "Validation").
+Lean profile: the board in `docs/project-state.md` and Jira sprint 72 are the plan; this page holds only what they do not. Written by the scrum-master, 2026-12-22, for C107 under D-068. **Status at 27 Dec: in progress (see "State at 27 Dec").** The DoR gaps of 22 Dec (NUT-171, NUT-219, STORY-13.03) were closed and the stories moved to Ready For Dev (see "Gaps and assumptions"). NUT-257 and NUT-258 are placed in Sprint 4, not here (see "Sprint 4 candidates").
+
+## State at 27 Dec (S3 day 4 of the dated sprint)
+
+| Item | Units | State |
+|------|-------|-------|
+| NUT-246 (C109), NUT-116 second merge | 1.0 | Done |
+| NUT-256 (DEF-046) | 0.25 | In QA (PR #164) |
+| NUT-255 with NUT-96 | 0.5 | Awaits QA (PR #165), after #164 |
+| NUT-117 email verification | 1.25 | Finishing its checks, PR not yet open |
+| NUT-153, NUT-119, NUT-118, NUT-219, NUT-120, NUT-171, NUT-215 | 5.25 | Ready For Dev, not Done |
+| NUT-226 (STORY-13.03) | 0.75 | Starts Fri 1 Jan |
+
+**Open: 8.0 of the 9.0 units. Days left: 10 (Sun 27 Dec to Tue 5 Jan), which is 8.0 units at the measured 0.8 a day.** There is no elapsed room for the Diary start, although the cap still shows 1.0 of room: expect the Diary start to slip. The team-wide rule of one heavy run at a time (24 Dec) adds to that risk. The order and the slip order below are unchanged. These figures are arithmetic from the board, not a re-forecast (the next is Tue 5 Jan).
 
 **Updated 22 Dec for D-071 (1): the cap is counted in story units; NUT-225 has left the count; NUT-224 leaves on merge of #150; the freed units are room, not new commitment (see "Dates and capacity").**
 
@@ -62,6 +75,21 @@ NUT-220 is not here: it is S4 (D-066 (7)(c), D-068 (6)(c)). Jira sprint 73 holds
 | One more pause (RISK-023), about one story per lost day | Memory guard and build lock; the 2 Jan check reports the pause share |
 | NUT-116 second merge touches `proxy.ts` and the env schema, so a second security delta pass is likely | Budget one day, not half |
 | STORY-13.03 competes with overflow for the same slot | Fixed slot Fri 1 Jan; fallback is a Santhosh proposal (H6a Wed 13 Jan, H6c Tue 19 or Wed 20 Jan) |
+
+## Sprint 4 candidates (NUT-257, NUT-258; placed 27 Dec)
+
+**Decision: both go to Sprint 4 (Jira sprint 73, label `sprint-04`), not Sprint 3.** Sprint 3 has no elapsed room (see "State at 27 Dec"), and both blockers include a story that is not yet on `master`. Neither story is Ready. Both must be Done before G8.
+
+| Item | Pts | Stories | Blocked by | Before Ready |
+|------|-----|---------|------------|--------------|
+| NUT-258 never-verified purge (C76, NFR-17) | 5 | 1.25 | NUT-117, NUT-119 | sub-tasks; PO DoR validation (C76 scope is logged: D-085; Done before G8 is C121) |
+| NUT-257 notice mail to an existing address (#167) | 2 | 0.5 | NUT-117, NUT-118 | ux-expert: subject and body copy; solution-architect: confirm the `onExistingUserSignUp` and `after()` wiring (architecture section 8); sub-tasks; PO DoR validation |
+
+NUT-258 is 5 points, above the product-manager's estimate of about 2 (0.5 story): `master` at 27 Dec has no `src/app/api/cron` route (only `health` and `live`), so the story also builds the daily job route, its secret check and its schedule, besides the purge function, three triggers, one migration, the privacy-page line and 11 ACs.
+
+**Sprint 4 order.** S3 overflow; NUT-258 (after NUT-117 and NUT-119); NUT-257 (after NUT-117 and NUT-118); NUT-220; then the S4 slice of the release plan. The dated S4 items (constants summary and licence record, by Sun 17 Jan) do not slip. **S4 is over the cap:** 9.25 slice + 0.75 NUT-220 + 1.75 new = 11.75 before any S3 overflow, so at least 1.75 stories of slice move to S5 and ripple to S10 (product-manager sets this in the release plan before the S4 plan).
+
+**Effect on the release date (D-085 (5); arithmetic at 0.8 a day, not a re-forecast).** The target does not move: **G8-ready about Thu 25 Mar 2027, Sun 28 Mar at the latest.** D-085 rules both stories an estimate addition, not a scope change, and Santhosh is not asked now. With the points set here the two are 1.75 stories (about 2.2 days): on the 72.25 basis (NUT-98 Done) the arithmetic gives 74.0 stories, **about Fri 26 Mar**, one day past the target and inside the buffer, which leaves 2 days. Other items added since D-068 are not in this figure. The Tue 5 Jan re-forecast (C123) counts every one of them; if it puts any story in the buffer, D-085 (5) and D-068 (2) make that a date question for Santhosh with options.
 
 ## Checks in the sprint
 
