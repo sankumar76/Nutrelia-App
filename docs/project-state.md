@@ -308,6 +308,7 @@ RESUMED 2026-12-27. In progress: QA reruns NUT-256 full WebKit alone (interrupte
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2026-12-27 15:00 | qa-engineer | NUT-256 M5: Done in Jira (16052); DEF-046 Verified and closed as hardening under D-082, C69 step 8 + C113 open (e58841c); #168 recorded; asked to close mirror #159 | NUT-256, DEF-046 |
 | 2026-12-27 14:58 | orchestrator | NUT-256 M4: master push run 52161764299 green 11/11 on 9d2909d. QA asked for M5 (Done, DEF-046 verified); PO asked to finalise C120 sync request (with C113) for relay | NUT-256 |
 | 2026-12-27 14:45 | orchestrator | NUT-256: M1 CI 4/4 green on e8e5e83; M2 PR comment + gate:g6-pass; M3 squash-merged #164 as 9d2909d; M4 master push run 52161764299 running. Follow-up #168 (C-01..C-06, I-01). QA NUT-255 briefed | NUT-256, #164, #168 |
 | 2026-12-27 14:10 | orchestrator | NUT-256 story gate GO, auto-pass (gate-log 749b747): 4 reviews AWC/APPROVE 0 B/C/M; QA ACCEPT (e8e5e83), Chromium 1578/0, Firefox 1333/0, WebKit 1302/0, npm test 6517/0, 5/5 mutants killed, 0 defects. M1 CI on e8e5e83 running. NUT-117 developer released to its locked runs. QA's wt-qa256-base removal denied (reported, for person list) | NUT-256, #164 |
