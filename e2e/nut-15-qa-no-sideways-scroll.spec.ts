@@ -5,6 +5,7 @@ import {
   FOUR_WIDTHS,
   MENU_EXPANDED_PX,
 } from "../tests/acceptance/nut-15/ux-shell";
+import { waitForRequestQuiet } from "./support/app-ready";
 import {
   box,
   DIARY,
@@ -142,9 +143,14 @@ test.describe("AC10 no sideways scroll, ever", () => {
     page.on("response", (response) => {
       if (response.status() === 200) settled.add(response.url());
     });
+    // DEF-047 (NUT-259): leave a page only once it has stopped starting requests. Next.js prefetches
+    // in two steps, the second starting when the first answers; WebKit refuses a fetch started while
+    // our next `goto` is under way and reports it as a page error. Waiting also covers errors raised
+    // after hydration, including on the last page. No page error is filtered.
     for (const width of FOUR_WIDTHS) {
       for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
         await open(page, width, 800, path);
+        await waitForRequestQuiet(page);
       }
     }
     expect(responses.subresourceFailures()).toEqual([]);
