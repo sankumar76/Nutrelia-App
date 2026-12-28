@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { resendVerificationAction } from "@/actions/auth";
 import { RETRY_AFTER_SECONDS } from "@/config/rate-limits";
 import { settle } from "./auth-outcome";
-import { secondsLeft, sendOutcome, type SendOutcome } from "./resend-state";
+import { MS_PER_SECOND, secondsLeft, sendOutcome, type SendError } from "./resend-state";
 
-const COOLDOWN_MS = RETRY_AFTER_SECONDS.VERIFY_RESEND * 1000;
+const COOLDOWN_MS = RETRY_AFTER_SECONDS.VERIFY_RESEND * MS_PER_SECOND;
 /** How often the countdown is read; below a second, so the shown number never lags a whole tick. */
 const TICK_MS = 250;
 
@@ -55,8 +55,8 @@ export interface Resend {
   readonly sending: boolean;
   readonly seconds: number;
   readonly notice: ResendNotice;
-  /** The last refusal, shown as an alert until the next press. */
-  readonly error: Exclude<SendOutcome, "sent"> | null;
+  /** The last refusal, shown until the next press. */
+  readonly error: SendError | null;
   /** Sends a new link; does nothing while sending or cooling down. */
   readonly press: () => void;
 }

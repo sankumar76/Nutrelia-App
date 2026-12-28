@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
 import { waitForAppReady, waitForRequestQuiet } from "./support/app-ready";
 import {
@@ -8,13 +8,8 @@ import {
   signUpThroughForm,
   uniqueCredentials,
 } from "./support/auth";
-import {
-  ageMail,
-  isVerified,
-  mailCount,
-  useOwnClientIp,
-  verificationPath,
-} from "./support/verification";
+import { isVerified } from "./support/db";
+import { ageMail, mailCount, useOwnClientIp, verificationPath } from "./support/verification";
 
 // NUT-117 (AUTH-03) in a real browser on a production build: sign up, Check your email, the mailed
 // link, the bad links, resend and its cooldown. The banner is in nut-117-banner.spec.ts, the
@@ -90,6 +85,97 @@ test.describe("sign-up to verified (AC-1, AC-3, AC-8)", () => {
     await openLink(page, path);
     await page.getByRole("link", { name: t.confirmed.toDiary }).click();
     await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+/** Takes over the Server Action posts of the landing page, so the states on the way can be seen. */
+async function interceptPosts(
+  page: Page,
+  handle: (route: Route, call: number) => Promise<void>,
+): Promise<void> {
+  let calls = 0;
+  await page.route("**/verify-email", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    calls += 1;
+    await handle(route, calls);
+  });
+}
+
+test.describe("on the way to the result (AC-3)", () => {
+  test("says it is checking after a moment, then focuses the result heading", async ({ page }) => {
+    const credentials = uniqueCredentials("v117w");
+    await signUpThroughForm(page, credentials);
+    const path = await verificationPath(credentials.email);
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await interceptPosts(page, async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await openLink(page, path);
+    await expect(heading(page)).toHaveText(t.checking.title);
+    release();
+    await expect(heading(page)).toHaveText(t.confirmed.title);
+    await expect(heading(page)).toBeFocused();
+  });
+
+  test("offers a retry after a fault, and the retry confirms", async ({ page }) => {
+    const credentials = uniqueCredentials("v117f");
+    await signUpThroughForm(page, credentials);
+    const path = await verificationPath(credentials.email);
+    await interceptPosts(page, (route, call) => (call === 1 ? route.abort() : route.continue()));
+
+    await openLink(page, path);
+    await expect(heading(page)).toHaveText(t.failed.title);
+    await expect(heading(page)).toBeFocused();
+    expect(await isVerified(credentials.email)).toBe(false);
+    await page.getByRole("button", { name: t.failed.retry }).click();
+    await expect(heading(page)).toHaveText(t.confirmed.title);
+    await expect(heading(page)).toBeFocused();
+    expect(await isVerified(credentials.email)).toBe(true);
+  });
+
+  test("reads a link pasted into the same tab, and removes its fragment", async ({ page }) => {
+    const credentials = uniqueCredentials("v117p");
+    await signUpThroughForm(page, credentials);
+    const path = await verificationPath(credentials.email);
+    await openLink(page, "/verify-email#token=header.payload.signature");
+    await expect(heading(page)).toHaveText(t.expired.title);
+
+    await page.evaluate(
+      (fragment) => {
+        window.location.hash = fragment;
+      },
+      path.slice(path.indexOf("#")),
+    );
+    await expect(heading(page)).toHaveText(t.confirmed.title);
+    await expect(heading(page)).toBeFocused();
+    await expect(page).toHaveURL(/\/verify-email$/);
+  });
+});
+
+test.describe("send a new link while signed in and unverified (AC-6)", () => {
+  test("states the session address, asks for none, and mails that address", async ({ page }) => {
+    const credentials = uniqueCredentials("v117o");
+    await signUpThroughForm(page, credentials);
+    await verificationPath(credentials.email);
+    await loginThroughForm(page, credentials.username, credentials.password);
+    await page.goto("/verify-email");
+    await waitForAppReady(page);
+
+    await expect(heading(page)).toHaveText(t.sendNew.title);
+    await expect(page.getByLabel(t.sendNew.email)).toHaveCount(0);
+    await expect(page.locator("main strong")).toHaveText(credentials.email);
+    await page.getByRole("button", { name: t.sendNew.submit }).click();
+    await expect(heading(page)).toHaveText(t.checkEmail.title);
+    await expect(page.locator("main strong")).toHaveText(credentials.email);
+    await expect.poll(() => mailCount(credentials.email)).toBe(2);
   });
 });
 

@@ -142,6 +142,7 @@
         "documentTitle": "Send a new link",
         "title": "Send a new link",
         "intro": "Enter the email address you signed up with. If it can be used, we will send a new link.",
+        "toOwn": "We will send a new link to {email}.",
         "email": "Email",
         "submit": "Send me a new link",
         "submitting": "Sending...",

@@ -27,6 +27,14 @@ export async function markEmailVerified(email: string): Promise<void> {
   );
 }
 
+/** Whether the address has been confirmed. */
+export function isVerified(email: string): Promise<boolean> {
+  return withDb(async (db) => {
+    const user = await db.appUser.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
+    return user.emailVerified;
+  });
+}
+
 /** How many accounts have this User ID (as typed or lower-cased). */
 export function countAccountsNamed(username: string): Promise<number> {
   return withDb((db) => db.appUser.count({ where: { username: username.toLowerCase() } }));

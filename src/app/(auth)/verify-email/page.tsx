@@ -17,11 +17,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * nothing about any account, and confirming an address signs nobody in.
  */
 export default async function VerifyEmailPage() {
-  const signedIn = (await getSessionUser()) !== null;
+  const user = await getSessionUser();
+  const signedIn = user !== null;
   return (
     <VerifyEmailScreen
       labels={await loadVerifyEmailLabels(signedIn)}
       signedIn={signedIn}
+      // Their own address, on their own page: a new link for them goes there (AC-6).
+      sessionEmail={user !== null && !user.emailVerified ? user.email : undefined}
       showMailboxNote={isTestMailboxActive()}
     />
   );

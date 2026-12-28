@@ -1,5 +1,7 @@
 import type * as ReactModule from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { hashPassword } from "../../src/server/auth/argon2";
+import type * as Argon2Module from "../../src/server/auth/argon2";
 import type * as GuardsModule from "../../src/server/auth/guards";
 import messages from "../../src/messages/en.json";
 import { captureLogs, type Capture } from "../support/qa-logs";
@@ -27,6 +29,11 @@ vi.mock("next/headers", () => nextHeadersModule());
 vi.mock("next/headers.js", () => nextHeadersModule());
 vi.mock("next/navigation", () => nextNavigationModule());
 vi.mock("next-intl/server", () => intlServerModule());
+// The real hasher, watched.
+vi.mock("../../src/server/auth/argon2", async (importOriginal) => {
+  const actual = await importOriginal<typeof Argon2Module>();
+  return { ...actual, hashPassword: vi.fn(actual.hashPassword) };
+});
 // Without a request there is no per-request cache to share: run the function every time.
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof ReactModule>()),
@@ -126,6 +133,15 @@ describe("AC-1 the uniform sign-up answer", () => {
     expect(await verified(account.email)).toBe(false);
     expect(await app.db.authSession.count()).toBe(0);
     expect(nextState().jar.size).toBe(0);
+  });
+
+  // The same work on both paths, so the time of the answer does not tell them apart (NUT-17 SEC-05).
+  it("hashes the password once for a new address and once for an existing one", async () => {
+    vi.mocked(hashPassword).mockClear();
+    const first = await signUp();
+    expect(hashPassword).toHaveBeenCalledTimes(1);
+    await app.register({ ...person(), email: first.email }, "203.0.113.21");
+    expect(hashPassword).toHaveBeenCalledTimes(2);
   });
 
   it("answers an existing email with the same bytes, writes no second user and sends nothing", async () => {

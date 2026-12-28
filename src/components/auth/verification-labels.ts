@@ -40,6 +40,8 @@ export interface SendNewLinkLabels {
   readonly documentTitle: string;
   readonly title: string;
   readonly intro: string;
+  /** "We will send a new link to {email}." */
+  readonly toOwn: string;
   readonly allRequired: string;
   readonly email: string;
   readonly emailInvalid: string;

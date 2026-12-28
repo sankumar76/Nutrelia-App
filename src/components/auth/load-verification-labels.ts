@@ -59,6 +59,7 @@ async function loadSendNewLabels(): Promise<SendNewLinkLabels> {
     documentTitle: await documentTitle(t("documentTitle")),
     title: t("title"),
     intro: t("intro"),
+    toOwn: t("toOwn", { email: "{email}" }),
     allRequired: auth("allFieldsRequired"),
     email: t("email"),
     emailInvalid: register("emailInvalid"),

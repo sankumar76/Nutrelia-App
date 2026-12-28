@@ -67,6 +67,48 @@ test.describe("an unverified person who signed in", () => {
   });
 });
 
+test.describe("a send that does not happen", () => {
+  test.use({ storageState: GUEST_STATE });
+
+  test.beforeEach(async ({ context }) => {
+    await useOwnClientIp(context);
+  });
+
+  test("is said in the banner's one polite region, never in an alert", async ({
+    page,
+    context,
+  }) => {
+    const credentials = uniqueCredentials("v117n");
+    await signUpThroughForm(page, credentials);
+    await verificationPath(credentials.email);
+    await loginThroughForm(page, credentials.username, credentials.password);
+    const status = banner(page).getByRole("status");
+    const alerts = banner(page).locator('[role="alert"]');
+
+    // Another tab uses up the address's one link a minute.
+    const other = await context.newPage();
+    await other.goto("/diary");
+    await waitForAppReady(other);
+    await banner(other).getByRole("button", { name: t.resend.button }).click();
+    await expect(banner(other).getByRole("status")).toHaveText(
+      t.resend.sentToOwn.replace("{email}", credentials.email),
+    );
+    await other.close();
+
+    await banner(page).getByRole("button", { name: t.resend.button }).click();
+    await expect(status).toHaveText(t.errors.rateLimited);
+    await expect(alerts).toHaveCount(0);
+
+    await page.route("**/diary/**", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.fallback(),
+    );
+    await banner(page).getByRole("button", { name: t.resend.button }).click();
+    await expect(status).toHaveText(t.errors.internal);
+    await expect(alerts).toHaveCount(0);
+    await expect(banner(page).getByRole("status")).toHaveCount(1);
+  });
+});
+
 test.describe("a verified person", () => {
   test("has no banner", async ({ page }) => {
     await page.goto("/diary");

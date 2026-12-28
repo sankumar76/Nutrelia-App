@@ -1,7 +1,7 @@
 "use client";
 
-import { SentenceWithEmail } from "./email-template";
 import { ResendLink } from "./resend-link";
+import { SentenceWithEmail } from "./sentence-with-email";
 import { StateHeading } from "./state-heading";
 import { TestMailboxNote } from "./test-mailbox-note";
 import { useDocumentTitle } from "./use-document-title";

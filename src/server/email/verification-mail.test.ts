@@ -9,7 +9,8 @@ vi.mock("@/server/log/log-event", () => ({ logError: vi.fn() }));
 
 const INPUT = {
   to: "sana@example.test",
-  token: "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InNhbmEifQ.c2lnbmF0dXJl",
+  // Synthetic and not shaped like a JWT, so secret scanners stay quiet; the builder never parses it.
+  token: "header.payload.signature",
   baseUrl: "https://nutrelia.example.test",
 };
 const MAX_BODY_BYTES = 20_000;

@@ -4,7 +4,7 @@ import type { Settled } from "./auth-outcome";
 // The pure part of "Send the link again" (ux-spec 4.8.2), so the countdown and the reading of the
 // answer are unit-tested without a browser.
 
-const MS_PER_SECOND = 1000;
+export const MS_PER_SECOND = 1000;
 
 /**
  * Whole seconds left until `endsAt`, never below 0. It is computed from the end time, not counted
@@ -25,6 +25,15 @@ export function cooldownText(
 }
 
 export type SendOutcome = "sent" | "rateLimited" | "failed";
+export type SendError = Exclude<SendOutcome, "sent">;
+
+/** The sentence for a send that did not happen (ux-spec 4.8.2). */
+export function sendErrorText(
+  error: SendError,
+  labels: { readonly rateLimited: string; readonly internal: string },
+): string {
+  return error === "rateLimited" ? labels.rateLimited : labels.internal;
+}
 
 /** What the settled resend call means. A thrown error (network, server) is a failure. */
 export function sendOutcome(settled: Settled): SendOutcome {

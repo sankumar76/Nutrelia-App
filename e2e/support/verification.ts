@@ -46,10 +46,3 @@ export async function ageMail(email: string, days: number): Promise<void> {
     db.emailOutbox.updateMany({ where: { toAddress: email.toLowerCase() }, data: { createdAt } }),
   );
 }
-
-export async function isVerified(email: string): Promise<boolean> {
-  return withOutboxDb(async (db) => {
-    const user = await db.appUser.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
-    return user.emailVerified;
-  });
-}

@@ -13,10 +13,13 @@ export function useDocumentTitle(title: string | undefined): void {
   useEffect(() => {
     if (title === undefined) return undefined;
     const apply = (): void => {
-      if (document.title !== title) document.title = title;
+      if (document.title === title) return;
+      document.title = title;
+      // Forget our own write: a title the browser reads back differently must not loop.
+      observer.takeRecords();
     };
-    apply();
     const observer = new MutationObserver(apply);
+    apply();
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
     return () => {
       observer.disconnect();

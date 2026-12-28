@@ -15,6 +15,8 @@ vi.mock("next-intl/server", async () =>
 );
 
 const { CheckEmail } = await import("./check-email");
+const { ResendView } = await import("./resend-view");
+const { SendNewLinkForm } = await import("./send-new-link-form");
 const { UnverifiedBanner } = await import("./unverified-banner");
 const { VerifyEmailScreen } = await import("./verify-email-screen");
 const { viewAfterVerify } = await import("./use-verify-link");
@@ -108,6 +110,70 @@ describe("the unverified banner (AC-10)", () => {
     expect(withNote).toContain('href="/dev/outbox"');
     expect(textOf(withNote)).toContain("Test version: no real email is sent.");
     expect(withNote).not.toContain('role="alert"');
+  });
+});
+
+describe("where a refusal or a failure of the resend is said (AC-10, ux-spec 4.8.2 and 4.9.1)", () => {
+  const view = (messagesIn: "alert" | "status", error: "rateLimited" | "failed"): string =>
+    renderToStaticMarkup(
+      <ResendView
+        sending={false}
+        seconds={0}
+        notice="none"
+        error={error}
+        press={() => undefined}
+        labels={bannerLabels.resend}
+        messages={messagesIn}
+      />,
+    );
+  const statusOf = (html: string): string =>
+    /<p role="status"[^>]*>(.*?)<\/p>/.exec(html)?.[1] ?? "";
+  const cases = [
+    ["rateLimited", t.errors.rateLimited],
+    ["failed", t.errors.internal],
+  ] as const;
+
+  it.each(cases)(
+    "says %s in the one polite status region on the banner, with no alert",
+    (error, text) => {
+      const html = view("status", error);
+      expect(statusOf(html)).toBe(text);
+      expect(html).not.toContain('role="alert"');
+      expect(html.match(/role="status"/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(cases)("says %s in an alert on Check your email, and not twice", (error, text) => {
+    const html = view("alert", error);
+    expect(html).toContain('role="alert"');
+    expect(textOf(html)).toContain(text);
+    expect(statusOf(html)).toBe("");
+  });
+});
+
+describe("Send a new link, for whom it asks (AC-6 session-email rule)", () => {
+  const form = async (signedIn: boolean, sessionEmail?: string): Promise<string> =>
+    renderToStaticMarkup(
+      <SendNewLinkForm
+        labels={(await loadVerifyEmailLabels(signedIn)).sendNew}
+        focusHeading={false}
+        sessionEmail={sessionEmail}
+        onSent={() => undefined}
+      />,
+    );
+
+  it("asks a guest for the address", async () => {
+    const html = await form(false);
+    expect(html).toContain('type="email"');
+    expect(textOf(html)).toContain(t.sendNew.intro);
+  });
+
+  it("names the session address to a signed-in unverified person, with no field", async () => {
+    const html = await form(true, EMAIL);
+    expect(html).not.toContain("<input");
+    expect(html).toContain(`>${EMAIL}</strong>`);
+    expect(textOf(html)).not.toContain(t.sendNew.intro);
+    expect(textOf(html)).toContain(t.sendNew.submit);
   });
 });
 

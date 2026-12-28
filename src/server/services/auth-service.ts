@@ -160,13 +160,8 @@ function isRefusedOnPreview(email: string): boolean {
   return getEnv().APP_ENV === "preview" && !isSyntheticRecipient(email);
 }
 
-async function createAccount(
-  input: RegisterInput,
-  today: string,
-  onCreated: () => void,
-): Promise<RegisterOutcome> {
-  // Set by the profile hook, inside the sign-up transaction; it counts only if the call succeeds.
-  const profile = { written: false };
+/** The checks that need the server, before Better Auth looks at the input; `null` lets it through. */
+async function refusalBeforeSignUp(input: RegisterInput): Promise<RegisterOutcome | null> {
   if (isRefusedOnPreview(input.email)) return REFUSED.email_not_allowed;
 
   try {
@@ -185,26 +180,43 @@ async function createAccount(
     logError(AUTH_EVENTS.REGISTER_FAILED, { reason: "username_lookup_failed" });
     return REFUSED.internal;
   }
+  return null;
+}
+
+/** Calls Better Auth; true when this call wrote a new profile, which an existing email never does. */
+async function signUpAccount(input: RegisterInput, today: string): Promise<boolean> {
+  // Set by the profile hook, inside the sign-up transaction; it counts only if the call succeeds.
+  const profile = { written: false };
+  await runAsAdultRegistration(
+    input.dateOfBirth,
+    today,
+    () =>
+      getAuth().api.signUpEmail({
+        body: {
+          // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
+          name: input.username,
+          username: input.username,
+          email: input.email,
+          password: input.password,
+        },
+      }),
+    () => {
+      profile.written = true;
+    },
+  );
+  return profile.written;
+}
+
+async function createAccount(
+  input: RegisterInput,
+  today: string,
+  onCreated: () => void,
+): Promise<RegisterOutcome> {
+  const refusal = await refusalBeforeSignUp(input);
+  if (refusal !== null) return refusal;
 
   try {
-    await runAsAdultRegistration(
-      input.dateOfBirth,
-      today,
-      () =>
-        getAuth().api.signUpEmail({
-          body: {
-            // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).
-            name: input.username,
-            username: input.username,
-            email: input.email,
-            password: input.password,
-          },
-        }),
-      () => {
-        profile.written = true;
-      },
-    );
-    if (profile.written) onCreated();
+    if (await signUpAccount(input, today)) onCreated();
     return ACCEPTED;
   } catch (error) {
     const outcome = await classifyFailure(error, input);

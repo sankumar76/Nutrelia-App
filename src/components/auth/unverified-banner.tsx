@@ -1,8 +1,8 @@
 import { InfoIcon } from "lucide-react";
 import { useId } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { SentenceWithEmail } from "./email-template";
 import { ResendLink } from "./resend-link";
+import { SentenceWithEmail } from "./sentence-with-email";
 import { TestMailboxNote } from "./test-mailbox-note";
 import type { UnverifiedBannerLabels } from "./verification-labels";
 
@@ -31,7 +31,7 @@ export function UnverifiedBanner({ email, labels, showMailboxNote }: UnverifiedB
             <SentenceWithEmail template={labels.body} email={email} />
           </span>
           {showMailboxNote ? <TestMailboxNote labels={labels.mailbox} /> : null}
-          <ResendLink email={email} labels={labels.resend} />
+          <ResendLink email={email} labels={labels.resend} messages="status" />
         </AlertDescription>
       </Alert>
     </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { verifyEmailAction } from "@/actions/auth";
 import { settle, type Settled } from "./auth-outcome";
 import { useFragmentToken } from "./use-fragment-token";
@@ -30,37 +30,45 @@ export function viewAfterVerify(settled: Settled, token: string): VerifyView {
 }
 
 /**
- * The state of the landing page: reads the fragment once, posts the token, and keeps "Checking"
- * hidden for the first 300 ms. A newer link wins over an answer still in flight.
+ * Posts a token and reports the states on the way: "Checking" stays hidden for the first 300 ms, and
+ * a newer token wins over an answer still in flight. `cancel` drops a pending "Checking".
  */
+export function createLinkVerifier(
+  post: (token: string) => Promise<Settled>,
+  show: (view: VerifyView) => void,
+) {
+  let attempt = 0;
+  let delay: ReturnType<typeof setTimeout> | undefined;
+  const cancel = (): void => {
+    clearTimeout(delay);
+  };
+  const verify = async (token: string): Promise<void> => {
+    const own = ++attempt;
+    cancel();
+    show({ kind: "reading" });
+    delay = setTimeout(() => {
+      show({ kind: "checking" });
+    }, CHECKING_DELAY_MS);
+    const settled = await post(token);
+    if (own !== attempt) return;
+    cancel();
+    show(viewAfterVerify(settled, token));
+  };
+  return { verify, cancel };
+}
+
+/** The state of the landing page: reads the fragment once and verifies the token it held. */
 export function useVerifyLink() {
   const [view, setView] = useState<VerifyView>({ kind: "reading" });
-  const attempt = useRef(0);
-  const delay = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(delay.current);
-    },
-    [],
+  const [verifier] = useState(() =>
+    createLinkVerifier((token) => settle(verifyEmailAction({ token })), setView),
   );
-
-  const verify = async (token: string): Promise<void> => {
-    const own = ++attempt.current;
-    clearTimeout(delay.current);
-    setView({ kind: "reading" });
-    delay.current = setTimeout(() => {
-      setView({ kind: "checking" });
-    }, CHECKING_DELAY_MS);
-    const settled = await settle(verifyEmailAction({ token }));
-    if (own !== attempt.current) return;
-    clearTimeout(delay.current);
-    setView(viewAfterVerify(settled, token));
-  };
+  useEffect(() => verifier.cancel, [verifier]);
 
   useFragmentToken((token) => {
     if (token === undefined) setView({ kind: "sendNew", focus: false });
-    else void verify(token);
+    else void verifier.verify(token);
   });
 
-  return { view, setView, retry: verify };
+  return { view, setView, retry: verifier.verify };
 }
