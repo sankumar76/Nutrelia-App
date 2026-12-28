@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.45 (2026-12-27: **D-086 C125 and C126** (Jira NUT-1, NUT-117; GitHub [#172](https://github.com/sankumar76/Nutrelia-App/issues/172), [#173](https://github.com/sankumar76/Nutrelia-App/issues/173)), in §8 "Email verification" rules 6 and 7, §6 "Rate limits" and two new threat rows. **C125 (SEC-02):** `VERIFY_RESEND` keeps its 60 s windows and gains `EMAIL` 5 per hour and 10 per 24 h, `IP` 20 per hour, and a hosted-only `GLOBAL` cap of 30 scheduled resend mails per 24 h, sized so that sign-up (30) plus resend (30) stays under the 80-a-day capacity alarm and leaves the reset mail room (the SEC-07 recovery path). `GLOBAL` is reserved inside the mail callback, only for a mail that is really scheduled, and never refuses visibly: at the cap the mail is skipped and the answer stays the uniform accepted answer, so it cannot become an existence oracle (the callback must never throw, because Better Auth 1.7.30 rethrows a callback error only on the unverified-account branch). `recordAndCount` evaluates every rule of a key type (one row per key, one count per window, no short-circuit), with a config validator that replaces the D-086 (4) tripwire. `retryAfter` stays 60. **C126 (SEC-07):** options note (a), (b) "log in to finish", (b-variant) "set your password" and the NUT-257/118/258 combination, with their effect on OQ-1, AC-3 and AC-10; **recommended (b) together with the planned NUT-257, NUT-118 and NUT-258** (changes AC-3 only; OQ-1 and AC-10 unchanged); the choice is the product-owner's with the product-manager. Checked in the Better Auth 1.7.30 source and Context7 `/better-auth/better-auth`. Docs only; no FR, AC text, scope or date change) |
-| Previous | 1.0.44 (2026-12-27: **D-084 (7) and the #167 security assessment** (Jira NUT-1). **H6b cold-start steps** (§9.5 block "D-081 A2, A4 and A7", the re-measure method, now marked as the H6b steps): three warm waits are taken after the cold one (O-D083-1), and the first-load total is the `health` row's **Time** column, never DevTools **Finish** (D-084 (7)); a reading line for the warm waits is added. **#167 (CWE-204, Minor):** a second sign-up with the same User ID shows whether the first one created an account, so it tells a new email from a registered one; a log-in with the chosen User ID and password does the same. Pre-existing, not a NUT-117 regression. Recorded in threat row B1 and in §15 next to SEC-12, accepted while every hosted deployment stays behind Vercel Authentication (HS-6), re-reviewed at G8 or when HS-6 changes. Source: `docs/06-reviews/NUT-117/pre-review-167-security.md` SEC-01. The follow-up story is the product owner's decision and is not ruled here; §8 "Email verification" gains a one-line placeholder for the notice-mail option. **C76 (product-manager, PRD v0.15 NFR-17):** never-verified accounts are deleted 7 days after creation; §5.2 gains the rule and the purge story's needs, C16 and the NFR-17 row follow. Trigger: the daily job where cron runs, plus purge on sign-up and log-in, which works on the preview; a quiet preview can keep a synthetic account past day 8, so acceptance on the preview is recommended to the product-manager. No ADR (cheap to reverse). Docs only; no FR, AC text, scope or date change; the NFR-17 target change is the PRD's) |
+| Version | 1.0.46 (2026-12-28: **NUT-153 rulings and three queued items** (Jira NUT-153, NUT-1). **AC-9 (C40, DEF-016, DEF-011): redirected for `/dev/*`, confirmed for the Diary.** A closed developer page is rewritten in `src/proxy.ts` to the DEF-009 unknown-URL path (`NOT_FOUND_REWRITE_PATH`) for every method, after the C46 gate, and the page gates go back to `notFound()` as a second layer. Reason: the 404 status of a `NextResponse.next()` answer is not documented; it is applied only by Next.js's own router (`next/dist/server/lib/router-utils/resolve-routes.js:394` in 16.5.0), which does not run the proxy in minimal mode (`:349`), and nothing shows that Vercel copies it, so the CI result (`next start`) would not prove the preview; the rewrite is the documented way ("rewrite it to a not-found route") and gives the unknown-URL status and body on every platform. A bad Diary day keeps the developer's design (status 404 on `NextResponse.next()` for `GET` and `HEAD`, the page returns the not-found content inside the shell), the only design that also keeps NUT-15 AC5-05 (shell) and NUT-17 AC-8 (guest redirect); two owner checks on the preview and a recorded fallback. **AC-10 accepted:** `src/instrumentation-node.ts` as v1.0.21 planned; `onRequestError` becomes a function that passes its arguments unchanged to `Sentry.captureRequestError` and then logs the new `request.failed` (error, no fields, the forwarded request ID; §9.3), with the log step in a `finally`. **D-087 (2):** `RESET_REQUEST` `EMAIL` 10 per 24 h and hosted `GLOBAL` 20 reset mails per 24 h in `sendResetPassword` (§6, §8 rule 6 and "Reset-request throttle", threat row B1 → B3); NUT-257 notice-mail share 10, so every hosted cap together is 90, under the 100 quota; the §9.4 Resend trigger becomes inclusive (80 or more a day); the D-087 (3) residual line. **OQ-2 reload note** per ux-spec 0.9.15 (`e5fc0d8`): a reload of `/register` shows the empty form; only `/verify-email` without a fragment shows "Send a new link". **§10 tree:** NUT-117 files (STD-10) and NUT-153 files. **#176:** `withErrorBoundary` is not part of NUT-153; it comes with the first JSON route handler story (§9.3). New §15 row and GitHub [#178](https://github.com/sankumar76/Nutrelia-App/issues/178) for the Diary status risk. Docs only; no FR, AC text, scope or date change) |
+| Previous | 1.0.45 (2026-12-27: **D-086 C125 and C126** (Jira NUT-1, NUT-117; GitHub [#172](https://github.com/sankumar76/Nutrelia-App/issues/172), [#173](https://github.com/sankumar76/Nutrelia-App/issues/173)), in §8 "Email verification" rules 6 and 7, §6 "Rate limits" and two new threat rows. **C125 (SEC-02):** `VERIFY_RESEND` keeps its 60 s windows and gains `EMAIL` 5 per hour and 10 per 24 h, `IP` 20 per hour, and a hosted-only `GLOBAL` cap of 30 scheduled resend mails per 24 h, sized so that sign-up (30) plus resend (30) stays under the 80-a-day capacity alarm and leaves the reset mail room (the SEC-07 recovery path). `GLOBAL` is reserved inside the mail callback, only for a mail that is really scheduled, and never refuses visibly: at the cap the mail is skipped and the answer stays the uniform accepted answer, so it cannot become an existence oracle (the callback must never throw, because Better Auth 1.7.30 rethrows a callback error only on the unverified-account branch). `recordAndCount` evaluates every rule of a key type (one row per key, one count per window, no short-circuit), with a config validator that replaces the D-086 (4) tripwire. `retryAfter` stays 60. **C126 (SEC-07):** options note (a), (b) "log in to finish", (b-variant) "set your password" and the NUT-257/118/258 combination, with their effect on OQ-1, AC-3 and AC-10; **recommended (b) together with the planned NUT-257, NUT-118 and NUT-258** (changes AC-3 only; OQ-1 and AC-10 unchanged); the choice is the product-owner's with the product-manager. Checked in the Better Auth 1.7.30 source and Context7 `/better-auth/better-auth`. Docs only; no FR, AC text, scope or date change) |
+| Earlier | 1.0.44 (2026-12-27: **D-084 (7) and the #167 security assessment** (Jira NUT-1). **H6b cold-start steps** (§9.5 block "D-081 A2, A4 and A7", the re-measure method, now marked as the H6b steps): three warm waits are taken after the cold one (O-D083-1), and the first-load total is the `health` row's **Time** column, never DevTools **Finish** (D-084 (7)); a reading line for the warm waits is added. **#167 (CWE-204, Minor):** a second sign-up with the same User ID shows whether the first one created an account, so it tells a new email from a registered one; a log-in with the chosen User ID and password does the same. Pre-existing, not a NUT-117 regression. Recorded in threat row B1 and in §15 next to SEC-12, accepted while every hosted deployment stays behind Vercel Authentication (HS-6), re-reviewed at G8 or when HS-6 changes. Source: `docs/06-reviews/NUT-117/pre-review-167-security.md` SEC-01. The follow-up story is the product owner's decision and is not ruled here; §8 "Email verification" gains a one-line placeholder for the notice-mail option. **C76 (product-manager, PRD v0.15 NFR-17):** never-verified accounts are deleted 7 days after creation; §5.2 gains the rule and the purge story's needs, C16 and the NFR-17 row follow. Trigger: the daily job where cron runs, plus purge on sign-up and log-in, which works on the preview; a quiet preview can keep a synthetic account past day 8, so acceptance on the preview is recommended to the product-manager. No ADR (cheap to reverse). Docs only; no FR, AC text, scope or date change; the NFR-17 target change is the PRD's) |
 | Earlier | 1.0.43 (2026-12-27: **D-083 Part 3 and Part 4 read** (Jira NUT-1), in the new §9.5 block "D-083 Part 3 and Part 4: architecture reading". **Part 3:** the first `/api/health` after the idle wait waited **2.43 s** for the server (region `sin1`, no entries before it), so the cold-start target (≤ 3 s, C102) is met on one sample and stands for H6b; no start-up performance story is proposed. The reload's 1.08 s is an observation for H6b, not an NFR result. DevTools **Finish** (2.9 min) is not a load time and is discarded. **Part 4:** an empty Pooler client connections chart proves nothing either way; a value-free recheck is proposed for master (not a sync prerequisite; hard limit G8). The `-pooler` look stays impossible while the variables are Sensitive. Also: the Part 1 date placeholder filled with 2026-12-27 here and in ADR-001 (rev 5), and ADR-001's Production branch line aligned with D-079. Docs only; no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.42 (2026-12-24: **master's C117 (D-083) done** (Jira NUT-148), in ADR-001 (rev 4), the §9.5 Neon row, action 2, point 5, A-ARCH-07 and, for consistency, the §15 RISK-025 row. **Record correction:** the Neon connection was scoped **Production and Preview from setup** (the Vercel-managed integration's default) **until 2026-12-27**, not "Preview and Development only" as recorded (date filled in v1.0.43: the day Part 1 was reported; QA recorded the step 8 Pass that day, C114). **Design scope narrowed to Preview only** (SEC-07); Development is removed. Docs only; ADR-001 decision unchanged, and no FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.41 (2026-12-24: **D-081 A2, A4 and A7 assessed for master** (Jira NUT-148), in the new §9.5 block "D-081 A2, A4 and A7: assessment and owner steps" and the Function region, Neon and action 2 rows. **A2:** `regions` in `vercel.json` overrides the dashboard Function Region (Vercel docs), so the `01f4dcf` Preview was built for `sin1`; recommended Pass after one read-only look at the deployment's Resources > Functions. **A4:** the 3 s `/api/health` probe budget bounds the Neon wake-up to under 3 s, so about 17 s of the ~20 s was spent outside the database path (most likely a function cold start plus a sign-in round trip; not proven). Recommended: H-05 Pass on its text criterion; no PRD NFR fails; the ≤ 3 s cold-start target (C102) is at risk and is re-measured with a value-free split method, once early and formally at H6b. **A7:** the Vercel-managed Neon connection ticks Production and Preview by default. The owner steps untick Production on the connection (Storage > `nutrelia-preview` > Projects > Update Project Connection), never on the Environment Variables page. The `-pooler` look is replaced by Neon's Pooler client connections graph. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
@@ -611,10 +612,12 @@ text. When one `code` covers outcomes that the client must handle differently, t
 
 **Rate limits (v1.0):** login per AUTH-06; **sign-up per §8 "Sign-up throttle" (v1.0.9)**; verification resend 60 s
 cooldown, **plus the long windows and hosted `GLOBAL` cap of §8 "Email verification" rule 6 (v1.0.45, C125, #172; not
-built yet)**; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
+built yet)**; password reset 5 per hour per email key and per IP key, **plus `EMAIL` 10 per 24 h and a hosted `GLOBAL`
+cap of 20 reset mails per 24 h (v1.0.46, D-087 (2), C125, NUT-260; not built yet)** (same `auth_attempt` table, each action counted
 separately through its `action` column; order and counting rule in §8 "Reset-request throttle", v1.0.16). **`retryAfter` per action (v1.0.14):** the action's window in seconds, a
 constant in `src/config/rate-limits.ts`: `LOGIN` 900, `SIGNUP` 3600, `RESET_REQUEST` 3600, `VERIFY_RESEND` 60. It is
-never computed from the rows of the key that tripped (§8 "Sign-up throttle", Response).
+never computed from the rows of the key that tripped (§8 "Sign-up throttle", Response), and the 24 h rules of
+`VERIFY_RESEND` and `RESET_REQUEST` do not change it.
 Search and match: no app limit in v1.0 (session required); Vercel WAF custom rule available if abused. **Pagination:** search page size 20 with "Show more" (offset; ≤ 20,000 rows).
 
 ## 7. NFR tactics
@@ -1067,13 +1070,58 @@ page nonce or is switched off, as follows:
   `cookies` are `false`, and `scrubSentryEvent` drops `request`).
   Its strings come from `src/messages/error-page.en.json`, the root error-boundary exception in §10 (v1.0.7), not
   from `en.json`. The developer states its first-load JS (§7 budget).
-- `/dev/fail` (**STORY-01.08**): `src/app/dev/fail/page.tsx`, a Server Component that throws a fixed
-  `Error("DEV_FAIL_PROBE")` while rendering. `notFound()` unless `APP_ENV` is `local`, `ci` or `preview` (the
-  `/dev/components` gate); never in production. The nearest `error.tsx` renders; the log line has the request ID; Sentry
-  receives the event. A permanent CI e2e check asserts the status (500 expected), the error page and that neither the
+- `/dev/fail` (**STORY-01.08b**, NUT-153): `src/app/dev/fail/page.tsx`, a Server Component that throws a fixed
+  `Error("DEV_FAIL_PROBE")` while rendering. Open only when `APP_ENV` is `local`, `ci` or `preview` (`isDevPageEnv`, the
+  `/dev/components` rule); never in production. Closed, it answers like an unknown URL ("Closed pages" below). The
+  nearest `error.tsx` renders; the `request.failed` line (§9.3) has the request ID; Sentry receives the event. A permanent CI e2e check asserts the status (500 expected), the error page and that neither the
   stack nor `DEV_FAIL_PROBE` is in the body; a stub-transport test proves the report. Santhosh's H6b alert test uses it.
 - Until STORY-01.08 merges, a root-layout fault shows Next.js's default error page (generic text, no stack). Accepted for
   the synthetic S1 preview (product-owner, NUT-15).
+- **`onRequestError` (v1.0.46, NUT-153).** A function in `src/instrumentation.ts`. It passes its three arguments
+  unchanged to `Sentry.captureRequestError` (without a client this does nothing), then, only when `NEXT_RUNTIME` is
+  `nodejs`, logs `request.failed` through `src/server/log/log-request-error.ts` (dynamic import, because the logger is
+  Node.js-only): level `error`, no fields, the request ID taken only from the forwarded `x-request-id` header and
+  re-checked by `runWithRequestId` (A-01; a missing or malformed ID gives a line without one). Never the error, its
+  message or digest, the path, the method or any other header (NFR-04). **The log step runs in a `finally`** after the
+  Sentry call, so a throw from the SDK cannot drop the line. Next.js does not call it for `notFound()` or a redirect.
+  This line is AC-7's "the log line carries the request ID". The Sentry alert (§9.3) counts Sentry events, not log
+  lines, so a fault is not counted twice. T7 is unchanged: the only Sentry name used is `captureRequestError`.
+- **Closed pages answer like an unknown URL (v1.0.46; NUT-153 AC-9, C40, DEF-016, DEF-011; architect ruling on the
+  `src/proxy.ts` change).** Root cause: the status of a response is fixed when it starts to stream, and a
+  `notFound()` thrown in these pages after an awaited call answered an RSC request with 200 (DEF-016) and a bad Diary
+  day with an empty error shell in the server HTML (DEF-011). Rules (`src/server/security/closed-pages.ts` holds the
+  pure predicates; the proxy and the pages read the same `isDevPageEnv` / `isMailboxOpen` in
+  `src/server/config/dev-pages-config.ts`):
+  1. **A closed developer page** (`/dev/components` and `/dev/fail` outside `local`, `ci`, `preview`; `/dev/outbox`
+     unless `isMailboxOpen`) is **rewritten** in the proxy to `NOT_FOUND_REWRITE_PATH`, the DEF-009 path that no route
+     matches, with `search` cleared, for **every method**, after the C46 gate (step 5 of "Proxy order with the request
+     ID"). The request is then the unknown URL: the same status (404 for a document, an RSC request and a prefetch),
+     the same not-found page in the server HTML, on `next start` and on Vercel alike. The match uses the
+     percent-decoded path (the malformed-path check runs first, so decoding cannot throw), so an encoded spelling of a
+     closed page is rewritten too. The page's own gate stays as the second layer and calls `notFound()` as on
+     `master`. **Accepted residual (Info):** the answer carries `x-middleware-rewrite`, as DEF-009 answers already do,
+     so a caller can tell the proxy rewrote it; it holds no row, address or text, and the route list is in the source.
+     **Rejected:** a 404 status on `NextResponse.next()` for these pages. It is not documented; in Next.js 16.5.0 it is
+     applied only by the framework's own router (`next/dist/server/lib/router-utils/resolve-routes.js:394`), which
+     skips the proxy in minimal mode (`:349`), and nothing shows that Vercel copies the status of a `next()` answer. CI
+     runs `next start`, so it would pass while the preview could answer 200, and C40 is the production hard stop. The
+     Next.js docs name the rewrite: "check the slug in Proxy, then rewrite it to a not-found route".
+  2. **A bad Diary day** (`/diary/<day>` where `isValidDateParam` fails) keeps the not-found content **inside the
+     shell** (NUT-15 AC5-05, product-owner OQ-1) and the **login redirect for a guest** (NUT-17 AC-8), so it cannot be
+     rewritten to the unknown URL. For `GET` and `HEAD` only, the proxy answers `NextResponse.next({ ...init,
+     status: 404 })`, and the page, after `requireUser()`, returns `<NotFoundContent />` instead of throwing
+     `notFound()`, so the server HTML holds it. A guest's redirect status still wins on `next start` (the render sets
+     it, `app-page-runtime.js:1457`). A `POST` (a Server Action such as sign-out from that page) keeps its own status.
+     This uses the undocumented status of rule 1; it is accepted here because no documented design meets AC-9 and both
+     Done ACs together, and the failure mode is a soft 404 (status 200, `noindex`, the not-found text, no data).
+     **Owner checks on the preview** (Santhosh, with the H6b steps, Wed 13 Jan; agents cannot reach the preview):
+     (a) signed in, open `/diary/not-a-date`: the browser's network panel shows **404** and the page shows the
+     not-found text inside the shell; (b) signed out, open the same address: the login page. **Fallback if (a) shows
+     200 or (b) fails:** the product-owner chooses between (i) the Diary goes back to `notFound()` (404 on every
+     platform, shell kept, DEF-011's server-HTML part deferred again with #52; recommended, because status and browser
+     content are right in all three engines) and (ii) a rewrite to the unknown URL for requests that carry a Better
+     Auth session cookie (`getSessionCookie`, an optimistic check), which drops the shell and changes NUT-15 AC5-05.
+     Neither is a security issue. Tracked in [#178](https://github.com/sankumar76/Nutrelia-App/issues/178) and §15.
 
 **Sentry contract (v1.0.15; NFR-04, NFR-13, threat B3; NUT-19 SEC-01, QLT-01, QLT-02, QLT-05).** This replaces the v10
 control (`sendDefaultPii: false` plus a `beforeSend` that deletes `event.request`). Sentry SDK v11 has no
@@ -1089,8 +1137,10 @@ T8, and the C54 (b) runtime test proves it.
   ExhaustiveDataCollection` turns it into a type error, so nothing new is collected silently. `@sentry/nextjs` is the
   only direct `@sentry/*` dependency. Major 12 or later fails until the architecture rules on it again.
 - **S2 Runtime: Node.js only, no client SDK.** One `Sentry.init`, in `src/sentry.server.config.ts`, imported by
-  `src/instrumentation.ts` `register()` inside its existing `NEXT_RUNTIME === "nodejs"` branch, plus
-  `export const onRequestError = Sentry.captureRequestError` in `src/instrumentation.ts`. `dsn` comes from the
+  `src/instrumentation.ts` `register()` inside its existing `NEXT_RUNTIME === "nodejs"` branch (from NUT-153 through
+  the boot function of `src/instrumentation-node.ts`, T4), plus `onRequestError` in `src/instrumentation.ts`, which
+  calls `Sentry.captureRequestError` with its arguments unchanged (v1.0.46: then logs `request.failed`, §8 "Error
+  surfaces"; until v1.0.45 it was `export const onRequestError = Sentry.captureRequestError`). `dsn` comes from the
   validated env (`SENTRY_DSN`), never a literal; without a DSN there is no init. **No client init:** no
   `instrumentation-client.*` and no `sentry.client.config.*`, and no `@sentry/` import in any `"use client"` file, in
   `src/app/global-error.tsx` or under `src/components/`. **No Edge init** (`sentry.edge.config.*`): v1.0 has no Edge
@@ -1641,8 +1691,11 @@ with the 1.7.30 source.
 3. **OQ-2: the Check email screen gets the address from the form, nothing else.** The register form keeps the submitted
    email in client state. On the uniform success answer it renders SCR-03 **in place** at `/register` (no navigation;
    title and focus per ux-spec 4.8) and clears the password from state. "Send the link again" posts that email in the
-   action body to `resendVerificationAction`. A reload, a new tab or a direct visit to `/verify-email` loses the state
-   and shows the "Send a new link" state, which asks for the email and gives the same uniform answer. No cookie (the
+   action body to `resendVerificationAction`. **(v1.0.46, ux-spec 0.9.15 `e5fc0d8`, NUT-117 QA-OQ-1)** A reload or a
+   new tab of `/register` loses the state and shows the **empty Register form**, with no redirect and no notice; the
+   link already sent keeps working, and a signed-in unverified person resends from the SCR-09 banner. Only
+   `/verify-email` without a fragment (opened or reloaded, or reached from the Expired page) shows the "Send a new
+   link" state, which asks for the email and gives the same uniform answer. No cookie (the
    §8 cookie inventory is unchanged), no URL parameter, no `sessionStorage`. A signed-in unverified user (SCR-09
    banner) resends for the session's email, and the action ignores any email in the body. `resendVerificationAction`
    order: Zod, the `VERIFY_RESEND` throttle (`IP`, then the `EMAIL` key of the submitted normalised address; NUT-97
@@ -1675,10 +1728,14 @@ with the 1.7.30 source.
    Auth 1.7.30 `api/routes/email-verification.mjs:95-123` and Context7 `/better-auth/better-auth`
    (`sendVerificationEmail` endpoint). **Hard stop (D-086 (3)):** on `master` before the earliest of any deployment with
    `EMAIL_TRANSPORT=resend` reachable without Vercel Authentication, HS-6 lifted for any deployment, or G8.
-   - **Mail budget.** Resend free sends 100 a day; §9.4 sets the capacity alarm at more than 80 a day. Shares per
-     sliding 24 h on a hosted environment: sign-up verification mail at most 30 (the `SIGNUP` `GLOBAL` cap), resend at
-     most 30 (below), which leaves at least 20 under the alarm (40 under the hard quota) for reset mail (NUT-118),
-     change-of-email mail (NUT-171) and the #167 / NUT-257 notice mail. The security review's example of about 80 for
+   - **Mail budget (amended v1.0.46, D-087 (2) (b)).** Resend free sends 100 a day; the §9.4 Resend trigger is 80 or
+     more a day. Hosted caps per sliding 24 h, each its own `GLOBAL` key: sign-up verification mail **30** (the
+     `SIGNUP` cap); resend **30** (below; NUT-171's change-of-email mail runs in the resend context and uses this
+     share); reset mail **20** ("Reset-request throttle"); the #167 / NUT-257 notice mail **10** (rule 5: reserved in
+     its mail callback with the same never-throw rule as below, at most one notice per address per 24 h; its keys are
+     written with NUT-257). The sum is **90**, under the 100 quota, so full use of every cap never exhausts it; the
+     three caps built or in NUT-260 sum to 80. A new mail flow gets its own share here first, and the sum stays at or
+     below 100. The security review's example of about 80 for
      resend alone is not taken: with 30 sign-up mails it passes the quota and would starve reset mail, which is the
      SEC-07 recovery path (rule 7).
    - **`VERIFY_RESEND_LIMITS`** (`src/config/rate-limits.ts`); refused when the count is greater than the limit, as for
@@ -1733,7 +1790,16 @@ with the 1.7.30 source.
        answer. The reservation is a few milliseconds and runs inside the floor (the database is already awake from
        the `IP` and `EMAIL` rows).
      - At the cap a real tester sees "A new link is on its way" and gets nothing until the window moves. Accepted on
-       the invite-only service: the log line and the §9.4 capacity alarm tell the delivery lead.
+       the invite-only service.
+     - **How the delivery lead learns that caps are full (v1.0.46, D-087 (2) (c)).** The §9.4 Resend trigger is
+       **inclusive: 80 or more mails in a day**, read on the Resend dashboard with the other §9.4 triggers, so a day
+       on which the three caps of sign-up, resend and reset (30 + 30 + 20 = 80) are all full is flagged; with the
+       NUT-257 share the caps reach 90, and 80 still flags a nearly full day. The `*.suppressed` lines are diagnostics
+       only (Vercel keeps runtime logs for 1 h), not an alarm. One cap full on an otherwise quiet day is not
+       signalled; accepted while HS-6 holds (a tester who gets no mail reports it) and re-reviewed with C122.
+       Rejected: a Sentry event per suppressed mail. It spends the Sentry quota in exactly the abuse that causes it,
+       and the reservation count cannot tell the first suppression from later ones (refused reservations are set to
+       `false`), so it cannot be sent once per window without another query.
    - **Tests the product-owner can turn into ACs** (QA, real Postgres, clock moved, never slept): (1) the security
      review's abuse case: one unverified account, one request a minute from a new IP each time; mail scheduled stops at
      5 in the hour and 10 in 24 h, and the next request answers `RATE_LIMITED` with `retryAfter` 60. (2) One IP, many
@@ -1743,11 +1809,15 @@ with the 1.7.30 source.
      (4) A forced reservation failure gives the same accepted answer, no mail and `auth.throttle.failed`. (5) Sign-up
      mail is not counted in the resend `GLOBAL`. (6) `GLOBAL` is off on `local` and `ci`. (7) The validator test above,
      including a rule over 24 h being refused.
-   - **Same class, not in #172 (issue for master and the product-owner).** `RESET_REQUEST` has only hourly keys (5 per
-     `IP`, 5 per `EMAIL`), so from many IPs one registered address can be sent up to 120 reset mails a day, and a few
-     addresses can use up the quota. If the product-owner adds it to #172, the numbers are `EMAIL` 10 per 24 h and a
-     hosted `GLOBAL` of 20 per 24 h reserved in the reset mail callback with the same never-throw rule; with them the
-     shares are 30 + 30 + 20 = 80, exactly the alarm.
+   - **`RESET_REQUEST` daily keys (v1.0.46, D-087 (2) (a); in NUT-260 under C125, same hard stop).** `RESET_REQUEST`
+     had only hourly keys (5 per `IP`, 5 per `EMAIL`), so from many IPs one registered address could be sent up to 120
+     reset mails a day, more than the quota on its own. It gains `EMAIL` 10 per 24 h and a hosted `GLOBAL` of 20 reset
+     mails per 24 h reserved in `sendResetPassword` with the same never-throw rule ("Reset-request throttle").
+   - **Accepted residual (D-087 (3)).** The per-address keys here and in `RESET_REQUEST` count refused requests too,
+     so someone who knows an address can keep its resend, or its reset request, refused for the day with 11 requests;
+     counting only scheduled mail would not remove this. D-040 lockout class (RISK-022): accepted only while every
+     deployment that runs the resend or the reset request is behind Vercel Authentication, and on the HS-6 re-review
+     list (C122, inside C95).
 7. **Credential binding for verification: options note (C126, D-086 (1) and (2), NUT-117 SEC-07,
    [#173](https://github.com/sankumar76/Nutrelia-App/issues/173); v1.0.45; the choice is the product-owner's with the
    product-manager, due Tue 5 Jan).** Threat: someone signs up first with another person's address and their own
@@ -1900,6 +1970,21 @@ counting rule is fixed here so that the throttle itself cannot become an enumera
   count is every row of the action and key in the sliding 60-minute window; **`success` is not read** for
   `RESET_REQUEST` (unlike `LOGIN`, which counts `success = false` rows only). Limits: 5 per key; refused when the
   count is greater than 5, as for login.
+- **Daily keys (v1.0.46, D-087 (2) (a), C125, NUT-260; not built yet, NUT-260 is blocked by NUT-118).**
+  The `RESET_REQUEST` `ActionLimits` in `src/config/rate-limits.ts` (added by NUT-118) gain a second `EMAIL` rule,
+  **10 per sliding 24 h**, counted like the hourly one (every row,
+  `success` not read; one row serves both rules, evaluated as in §8 "Email verification" rule 6, and the config
+  validator applies). `retryAfter` stays 3600 for both. A hosted-only `GLOBAL` cap of **20 reset mails per 24 h**
+  (`APP_ENV=preview`, production later; off on `local` and `ci`) is reserved **inside `sendResetPassword`**, the
+  library's mail callback, which only a known email reaches: insert the `GLOBAL` row with `success: true` and count the
+  `success = true` rows in 24 h; at most 20, schedule the mail as today; over 20, set the reservation to `false`,
+  schedule nothing, log `auth.reset_request.suppressed` (fixed name, request ID, `key_type` `GLOBAL`; joins the
+  catalogue with #166) and return normally. **The callback never throws**: a store failure of the reservation means no
+  mail, one `auth.throttle.failed` line with `key_type` `GLOBAL`, and a normal return. So the answer is the uniform
+  accepted answer for a known and an unknown email at the cap too, and the cap is no existence oracle (CWE-204). Tests
+  as rule 6 (3), (4) and (6), with `sendResetPassword`. **Accepted residuals:** at the cap a real owner gets no reset
+  mail for up to 24 h (availability only, behind HS-6; this also delays the SEC-07 recovery path), and the D-087 (3)
+  refused-request residual of rule 6.
 - **Answers:** a refusal is the identical `RATE_LIMITED` answer with `retryAfter` 3600 (§6), whichever key tripped. An
   accepted request gives the identical answer for a known and an unknown email (EAC-2). Insert-then-count, fail
   closed, purge on write and logging (`key_type` only, no IP or email) are as for the other actions on the helper.
@@ -2164,7 +2249,9 @@ per-request `APP_ENV` gate of each page (C40) stays.
      answers `refused`, return `devPagesChallenge(csp, requestId)` at once.
   4. The forwarded request headers: copy `request.headers`, then set `x-nonce`, the request CSP, `x-pathname`
      (`PATHNAME_HEADER`) and `x-request-id` (`REQUEST_ID_HEADER`), each overwriting any client value.
-  5. The malformed-path rewrite (DEF-009) or `NextResponse.next`, with the forwarded headers.
+  5. The rewrite to `NOT_FOUND_REWRITE_PATH` for a malformed path (DEF-009) or a closed developer page (v1.0.46,
+     NUT-153 AC-9), else `NextResponse.next`, with status 404 for a `GET` or `HEAD` of a bad Diary day; all with the
+     forwarded headers (§8 "Error surfaces", "Closed pages").
   6. On that response, set the CSP and `x-request-id`.
 
   **The `/dev/*` 401 carries `x-request-id`.** Its headers are exactly: `WWW-Authenticate` (the challenge),
@@ -2212,7 +2299,8 @@ per-request `APP_ENV` gate of each page (C40) stays.
   - Key unset: on `local` and `ci` the gate is off (today's behaviour), so the developer flow and the existing e2e
     specs do not change. On the preview this cannot happen past the schema. The proxy still answers `401` if the key
     is absent while `APP_ENV=preview`, which fails closed.
-  - Once the gate passes, the page's own `APP_ENV` gate decides as today (open, or the unknown-URL 404 of C40).
+  - Once the gate passes, a closed page is rewritten to the unknown-URL path in the same proxy step 5 (v1.0.46, C40;
+    §8 "Error surfaces", "Closed pages"); the page's own `APP_ENV` gate stays as the second layer.
 - **Hosted signal (v1.0.26, NUT-98 SEC-02; binding, built in NUT-98's current fix pass).** Before this ruling, "hosted"
   came from `APP_ENV` alone. A Vercel deployment given `APP_ENV=local` or `ci` by mistake, for example through a
   copied env block, with no key would leave `/dev/*` open and relax the throttle. Vercel's own variables are now also
@@ -2285,7 +2373,7 @@ Reviewers flag any `redirects()` entry as a Major finding.
 | B1 | XSS via food names | T, E | React escaping; Zod length/charset limits; CSP |
 | B1 | Abuse of search/match (cost) | D | Session required; 30-item cap; WAF rule fallback; Vercel DDoS mitigation |
 | B1 | Mass registration: Argon2 CPU and memory, Neon storage, User ID or email squatting (v1.0.9, NUT-17 SEC-01) | D, S | Sign-up throttle per IP, per email, per User ID and a hosted global cap, before any lookup or hash (above); Vercel Authentication on the preview until both throttles merge (D-013 extended); a Vercel WAF rule on `POST /register` as an interim fallback. **v1.0.25:** both throttles are on `master` and C48 lifted at NUT-97 M4 (D-056 (1)); the perimeter stays required for sign-up under HS-6 because of the griefing residual (§15, D-056 (3)) |
-| B1 → B3 | **Mail-quota exhaustion and inbox flooding through "Send the link again"** (v1.0.45; NUT-117 SEC-02, Minor, CWE-770 / CWE-799; #172, C125). `VERIFY_RESEND` has 60 s windows only: one known unverified address can be sent 1,440 mails a day from rotating IPs, and five such addresses use up the Resend 100-a-day quota in about 20 minutes, after which no verification or reset mail reaches anyone that day. Same class for `RESET_REQUEST` (hourly keys only) | D | §8 "Email verification" rule 6: `EMAIL` 5 per hour and 10 per 24 h, `IP` 20 per hour, every rule of a key type evaluated, all before any account read; hosted `GLOBAL` 30 scheduled resend mails per 24 h, reserved in the mail callback inside the resend context, which at the cap skips the mail and keeps the uniform accepted answer and never throws (no CWE-204 oracle); mail budget 30 sign-up + 30 resend under the 80-a-day alarm; `auth.verify_resend.suppressed` and #166 events. Today: outbox transport and HS-6, so no outsider path. **Trigger (D-086 (3)):** on `master` before the earliest of `EMAIL_TRANSPORT=resend` reachable without Vercel Authentication, HS-6 lifted for any deployment, or G8; otherwise **Major and blocking**, with no acceptance exit. C59 (Resend on the preview behind Vercel Authentication) is not a trigger. `RESET_REQUEST` daily keys: issue for master and the product-owner (rule 6) |
+| B1 → B3 | **Mail-quota exhaustion and inbox flooding through "Send the link again"** (v1.0.45; NUT-117 SEC-02, Minor, CWE-770 / CWE-799; #172, C125). `VERIFY_RESEND` has 60 s windows only: one known unverified address can be sent 1,440 mails a day from rotating IPs, and five such addresses use up the Resend 100-a-day quota in about 20 minutes, after which no verification or reset mail reaches anyone that day. Same class for `RESET_REQUEST` (hourly keys only) | D | §8 "Email verification" rule 6: `EMAIL` 5 per hour and 10 per 24 h, `IP` 20 per hour, every rule of a key type evaluated, all before any account read; hosted `GLOBAL` 30 scheduled resend mails per 24 h, reserved in the mail callback inside the resend context, which at the cap skips the mail and keeps the uniform accepted answer and never throws (no CWE-204 oracle); mail budget 30 sign-up + 30 resend under the 80-a-day alarm; `auth.verify_resend.suppressed` and #166 events. Today: outbox transport and HS-6, so no outsider path. **Trigger (D-086 (3)):** on `master` before the earliest of `EMAIL_TRANSPORT=resend` reachable without Vercel Authentication, HS-6 lifted for any deployment, or G8; otherwise **Major and blocking**, with no acceptance exit. C59 (Resend on the preview behind Vercel Authentication) is not a trigger. **v1.0.46 (D-087 (2), (3)):** `RESET_REQUEST` gains `EMAIL` 10 per 24 h and a hosted `GLOBAL` of 20 reset mails per 24 h reserved in `sendResetPassword` with the same never-throw rule, in NUT-260 under the same trigger; hosted caps 30 + 30 + 20 + the NUT-257 share 10 = 90, under the 100 quota; the §9.4 trigger becomes 80 or more a day. Residual: the per-address keys count refused requests, so a known address's resend or reset request can be kept refused for a day (D-040 class), accepted behind HS-6 and on the C122 re-review list |
 | B1 | **Account pre-hijacking through email verification** (v1.0.45; NUT-117 SEC-07, Minor, CWE-287 "unexpired session" variant; #173, C122 amended, C126). A squatter signs up with the owner's address and their own password and User ID and may stay signed in (OQ-1); the owner, after a uniform sign-up answer, resends and opens a link for the squatter's account, which becomes verified while the squatter keeps password and sessions, and leaves the NUT-258 purge | S, E | Today: HS-6 and synthetic data only (D-005); the squatting itself pre-exists on `master`. Recovery: NUT-118 reset with `revokeSessionsOnPasswordReset: true` (binding: turning it off or keeping sessions on reset is at least a Major pre-merge finding in any story, D-086 (1)); NUT-257 notice at the duplicate sign-up; NUT-258 seven-day purge of never-verified accounts. Mitigation options with their effect on OQ-1, AC-3 and AC-10: §8 "Email verification" rule 7; **recommended (b) "log in to finish"** (`beforeEmailVerification` refuses unless the request holds the token account's session), with NUT-257/118/258. **Trigger (D-086 (1), C122):** reviewer-security re-review and master re-rule before HS-6 lifts (inside C95) and at G8; **Major and blocking at the first trigger** unless master has re-ruled on (A) a merged credential-binding mitigation or (B) a recorded acceptance with NUT-118, NUT-257 and NUT-258 on `master` and a reviewer-security re-review |
 | B1 | Reading the preview test mailbox, or other `/dev/*` pages, after passing Vercel's perimeter (bypass secret, Shareable Link, protection off) (v1.0.9, NUT-13 SEC-PM-01) | I, E | `DEV_PAGES_KEY` gate in `proxy.ts` (C46); only synthetic recipients stored or shown (C45); 7-day retention, no rows in backups (C42); owner checklist line in each review package (C47) |
 | B2 app ↔ Neon | Credential leak, SQL injection | I, T | Secrets in Vercel env only; Prisma parameterisation; least-privilege backup role |
@@ -2715,16 +2803,22 @@ added to this table first.
 | `health.db.failed` | error | `reason`: one of `timeout`, `unreachable`, `authentication`, `error` (`ProbeFailure`) | `/api/health` answers 503 | `"health: database check failed (…)"` (`src/app/api/health/route.ts`) |
 | `email.preview.recipient_refused` | error | none | On the preview, `createEmailSender` drops a real-looking recipient (C45, §8 "Preview outbox"); the send answers `VALIDATION` (v1.0.29, C100) | `"email: preview recipient refused"` (`create-email-sender.ts`, `recipientRefused`; NUT-98) |
 | `email.outbox.purge_failed` | error | none | The purge on write (`deleteOutboxOlderThan`) fails; the send result stands (C42, §8 "Outbox retention") (v1.0.29, C100) | `"email_outbox_purge_failed"` (`src/server/services/email.ts`, `outboxStore.add`; NUT-98) |
+| `request.failed` | error | none; the request ID comes from the forwarded `x-request-id` header through `runWithRequestId` | Next.js calls `onRequestError` for a failed server request (a Server Component, route handler or Server Action fault; never `notFound()` or a redirect); logged after the Sentry report, in a `finally` (v1.0.46, NUT-153; §8 "Error surfaces") | new, no line before (`src/server/log/log-request-error.ts`, called from `src/instrumentation.ts`; constant key `REQUEST_FAILED`) |
 
-**The last two rows (v1.0.29, C100)** come from NUT-98. They join `OPS_EVENTS` in the merge resolution of whichever
+**The `email.preview.recipient_refused` and `email.outbox.purge_failed` rows (v1.0.29, C100)** come from NUT-98. They join `OPS_EVENTS` in the merge resolution of whichever
 of NUT-98 and NUT-116 reaches `master` second. Until then, each branch keeps its own form. The level stays `error`,
 the same as the `console.error` and `logError` calls they replace, so nothing about alerting changes. The level and
 the fields are the only things fixed here. The constant keys are `EMAIL_PREVIEW_RECIPIENT_REFUSED` and
 `EMAIL_OUTBOX_PURGE_FAILED`. Readers of the §9.3 auth catalogue must stop at this table's heading, not at §9.4
 (C100 item T10).
 
-`/api/health` runs inside `withRequestContext`, so its line carries the request ID (AC-1 (a)). The generic route
-handler boundary (`withErrorBoundary`) stays with NUT-153.
+`/api/health` runs inside `withRequestContext`, so its line carries the request ID (AC-1 (a)). **The generic route
+handler boundary (`withErrorBoundary`) is not part of NUT-153 (v1.0.46, ruling on
+[#176](https://github.com/sankumar76/Nutrelia-App/issues/176)).** From NUT-153 an unhandled route handler fault already
+reaches Sentry and the `request.failed` line through `onRequestError`, so the wrapper is needed only for the §6 error
+model of JSON route handlers (a typed `INTERNAL` body instead of Next.js's bare 500). It is built with the first story
+that adds such a handler (`api/foods/search`, `api/log/match` or `api/diary/[date]/meals`); the product-owner names it
+in that story's Dev Context.
 
 Structured JSON logs to stdout (Vercel keeps 1 h on Hobby). **v1.0 field set (NUT-116, product-owner ruling 15605
 (1)):** `level`, `event`, `requestId` (from the request carrier, never a caller field), `status`, `code`, `reason`,
@@ -2808,7 +2902,7 @@ function cold start, excluded and tracked separately (≤ 3 s, coding standards 
 | Vercel runtime logs | 1 h, no drains | NFR-13 met through Sentry |
 | GitHub Actions (private repo, Free plan) | 2,000 min / month (now stated as a $12 monthly allowance, about 2,000 Linux minutes) | > 1,500 min used → cut matrix, or GitHub Pro / paid minutes (§15). The backup job uses at most ~120 min/month (§9.7) |
 | GitHub artifact storage (Free) | 500 MB, shared with Packages | > 350 MB → shorten CI report retention first (Playwright and `nfr.yml` reports: 7 days), then backup retention (NFR-17 only sets a 35-day maximum). Backups need about 70 × < 1 MB |
-| Resend free | ~3,000 / month, 100 / day (verify at setup) | > 80 / day → paid |
+| Resend free | ~3,000 / month, 100 / day (verify at setup) | **80 or more in a day** → paid (v1.0.46, D-087 (2) (c): inclusive, so a day on which the sign-up, resend and reset caps, 30 + 30 + 20, are all full is flagged; caps in §8 "Email verification" rule 6) |
 
 ### 9.5 Preview environment and Santhosh setup actions (C5 b)
 
@@ -3543,10 +3637,11 @@ src/
     api/                     foods/search, log/match, diary/[date]/meals, me/export, cron/daily, health, live;
                              auth/[...all] only when a story mounts an allow-listed Better Auth handler (§8, v1.0.7)
     dev/                     every /dev/* route sits behind the DEV_PAGES_KEY gate in proxy.ts when the key is set
-                             (required on the preview; v1.0.9, C46, §8)
+                             (required on the preview; v1.0.9, C46, §8); a closed one is rewritten there to the
+                             unknown-URL path, and its page's own gate is the second layer (v1.0.46, NUT-153 AC-9)
     dev/outbox/              test mailbox (NUT-13; 404 unless EMAIL_TRANSPORT=outbox or APP_ENV=preview; on the
                              preview lists synthetic recipients of the last 7 days only, C45, C42)
-    dev/fail/                alert-test probe (STORY-01.08; 404 unless APP_ENV is local, ci or preview; never production; §8)
+    dev/fail/                alert-test probe (NUT-153; 404 unless APP_ENV is local, ci or preview; never production; §8)
     error.tsx                root error boundary (NUT-15, SCR-24); strings from messages/error-page.en.json (§10 exception)
     not-found.tsx            404 page (NUT-15)
     global-error.tsx         root-layout fault page (STORY-01.08; §8 error surfaces; same message file as error.tsx)
@@ -3564,6 +3659,11 @@ src/
                              auth-text-field.tsx, auth-submit-button.tsx, described-by.ts, password-field.tsx,
                              password-strength.tsx (meter view), register-labels.ts, login-labels.ts,
                              logout-button.tsx, register-login-link.tsx + keep-focus-on-press.ts (DEF-021, NUT-19);
+                             (v1.0.46, NUT-117) register-screen.tsx, check-email.tsx + lazy-check-email.tsx,
+                             verify-email-screen.tsx, send-new-link-form.tsx, unverified-banner.tsx, resend-*.ts(x)
+                             and use-resend.ts, use-verify-link.ts, use-fragment-token.ts, verification-labels.ts
+                             + load-verification-labels.ts and small view parts (state-heading, send-error-alert,
+                             sentence-with-email, test-mailbox-note, use-document-title);
                              values only from contracts/*-fields.ts, never a Zod schema (§7 "Form routes" rule 1)
   components/common/         theme-provider, theme-init-script.tsx and theme-constants.ts (pre-paint theme script),
                              logo, style-nonce/ (CSP nonce bridges, §8), label-tooltip.tsx + label-tooltip-impl.tsx
@@ -3575,7 +3675,10 @@ src/
                              nutrition, parser, targets, text/ (initials.ts: avatar initials, NUT-15), dates.ts,
                              contracts/ (Zod DTOs: auth.ts holds the register schema; zod-free auth-fields.ts holds
                              field names, message keys, length constants and key guards for client modules;
-                             field-errors.ts maps field-error keys; §7 "Form routes"),
+                             field-errors.ts maps field-error keys; §7 "Form routes"; verification.ts, the
+                             verification action schemas, NUT-117),
+                             fragment-token.ts (builds and reads `#token=` mail links, §8 "Email verification" rule
+                             2; NUT-117),
                              zod-form-resolver.ts (lazy-schema resolver), zod-config.ts (jitless `z`, the only zod
                              import, §8), zod-surface.ts (the named Zod calls the contracts use, NUT-17),
                              password-strength.ts (meter scoring, NUT-17), safe-next.ts (`next` path guard and the
@@ -3592,7 +3695,9 @@ src/
   server/                    server-only (`import "server-only"`): db.ts, health.ts (deep check behind /api/health),
                              config/ (env-schema.ts pure, env.ts server-only, sentry-env.ts (NUT-116: the pure S6
                              `SENTRY_*` name allow-list that `parseEnv` calls, so `scripts/vercel-build.ts` runs it
-                             too; no `process.env` read, no `server-only`, §8 S6)), redirect-to-today.ts,
+                             too; no `process.env` read, no `server-only`, §8 S6); dev-pages-config.ts (NUT-98 gate
+                             config; from NUT-153 also `isDevPageEnv` and `isMailboxOpen`, read by the proxy and the
+                             /dev pages, no `server-only`)), redirect-to-today.ts,
                              auth/ (NUT-17: auth.ts Better Auth config, argon2.ts, common-passwords.ts (fail-closed
                              loader), guards.ts (`requireUser`, `getSessionUser`), origins.ts (base URL, trusted
                              origins, `secureCookies`); NUT-19: registration.ts (server-only registration context and
@@ -3600,11 +3705,15 @@ src/
                              later account context; §5.1 rule 1, §8 rule 2)),
                              email/ (NUT-13: index.ts, email-sender.ts (port + `validateMessage`), email-policy.ts
                              (mailbox gate, `isSyntheticRecipient` C45), create-email-sender.ts (transport choice and
-                             preview routing), outbox-adapter.ts, resend-adapter.ts),
+                             preview routing), outbox-adapter.ts, resend-adapter.ts; verification-mail.ts, the
+                             verification message and its C43 key, NUT-117),
                              services/ (auth-service.ts, login-service.ts (NUT-18), email.ts (`OutboxStore`, purge
                              on write), outbox.ts, throttle.ts (NUT-97, v1.0.18 STD-01: decision, record, count and
                              purge on write of `auth_attempt`; generic in action and limits, §8 "Sign-up throttle";
-                             here and not in rate-limit/ because only services may import repositories, ESLint zone)),
+                             here and not in rate-limit/ because only services may import repositories, ESLint zone);
+                             verification-service.ts (verify and resend, Better Auth called without request headers,
+                             §8 "Email verification" rules 2 and 3; NUT-117); mail-delivery.ts (`sendAfterResponse`:
+                             auth mail scheduled with `after()`, reused by reset and change of email; NUT-117)),
                              repositories/ (user-repository.ts, email-outbox.ts, session-repository.ts,
                              auth-attempt-repository.ts (NUT-97; called only by services/throttle.ts)),
                              log/ (v1.0.27, STD-04: log-event.ts: `logError`/`logWarn`/`logInfo`, one JSON line,
@@ -3615,25 +3724,32 @@ src/
                              so its lines carry the forwarded ID, NUT-116; auth-events.ts: `AUTH_EVENTS`, the §9.3
                              auth catalogue, NUT-116 AC-3; ops-events.ts: `OPS_EVENTS`, the §9.3 email and health
                              events, NUT-116 fix pass; sentry-scrub.ts: `scrubSentryEvent` allow-list, §8 S4;
+                             log-request-error.ts: the `request.failed` line of `onRequestError`, NUT-153;
                              `import "server-only"` in all but the two event-name files),
                              rate-limit/ (NUT-97: keys.ts HMAC key derivation, client-ip.ts parsing,
                              request-ip.ts reads `x-forwarded-for`; no database access),
                              security/ (NUT-98, v1.0.26 STD-03: dev-pages-gate.ts, the pure decision half of the
                              `/dev/*` key gate, C46; it uses node:crypto, so it is not in lib/. `src/proxy.ts` imports
-                             it, so it has no `import "server-only"`, like env-schema.ts, and its header says so)
+                             it, so it has no `import "server-only"`, like env-schema.ts, and its header says so;
+                             closed-pages.ts, NUT-153: which closed /dev page or bad Diary day the proxy answers
+                             as not found, pure, same rule)
   config/                    traced-files.ts (files traced into password-setting routes, §8 rule 5; NUT-17),
                              rate-limits.ts (S2: AUTH-06 and sign-up limits, §8),
+                             verification.ts (link life and the `/verify-email` path; NUT-117, STD-10),
                              nutrition-guidelines.ts, units.ts, matching.ts, features.ts, diary-columns.ts,
                              app.ts (DEFAULT_TIME_ZONE until profile.time_zone, AS-SM-03),
                              nav.ts (shell navigation items; the only file that names feature items, NUT-15)
   messages/en.json           every user-visible string (NFR-10)
   messages/error-page.en.json  root error-boundary strings only (the single §10 exception, v1.0.7)
   generated/                 Prisma client (gitignored, `postinstall`, §9.2 rule 3)
-  instrumentation.ts         runtime env check at boot (incl. the S6 `SENTRY_*` allow-list), then the Sentry import
-                             in the Node.js branch and `onRequestError` (STORY-01.08)
-  sentry.server.config.ts    the only `Sentry.init`, one call, imported only by instrumentation.ts (STORY-01.08;
+  instrumentation.ts         `register()`: the runtime guard, then a dynamic import of instrumentation-node.ts;
+                             `onRequestError`: Sentry report, then the `request.failed` line (NUT-153, §8)
+  instrumentation-node.ts    the boot module from NUT-153 (AC-10): env check at boot (incl. the S6 `SENTRY_*`
+                             allow-list) and `process.exit`, then the Sentry import (§8 T4)
+  sentry.server.config.ts    the only `Sentry.init`, one call, imported only by the boot module (STORY-01.08;
                              §8 "Sentry contract" S2 to S6, T4)
-  proxy.ts                   CSP nonce, security headers, malformed-path rewrite, `x-pathname` request header for
+  proxy.ts                   CSP nonce, security headers, malformed-path and closed-page rewrite, bad-Diary-day 404
+                             (NUT-153, §8 "Closed pages"), `x-pathname` request header for
                              the guards (always overwritten), `/dev/*` key gate (C46); request ID (NUT-116: always
                              generated, set on the forwarded request and the response, §9.3 v1.0.27);
                              step order and the 401's headers per §8 "Proxy order with the request ID"
@@ -4003,6 +4119,7 @@ the sprint in every cell matches the PRD.
 | **Sign-up griefing (v1.0.25, C88, D-056 (3); NUT-97 SEC-05).** The sign-up throttle (§8) refuses for 60 min any email or User ID that reached 5 attempts (`EMAIL` / `USERNAME` keys), whoever made them, and on hosted environments the `GLOBAL` key refuses **all** sign-ups for 24 h once 30 valid sign-ups were made in a day (for example 3 IPs × 10) | Availability only: a chosen person cannot register with their email or User ID for an hour; nobody can register for a day. No read, no takeover, invite-only v1.0 | **Accepted for v1.0 only while every deployment that runs sign-up is reachable only through Vercel Authentication**, on the same basis as RISK-022 (availability only, invite-only D-010, synthetic data D-005). No code change (D-039 (1)). The values are config (`src/config/rate-limits.ts`, A-ARCH-13). Inputs for the HS-6 re-review: a Vercel WAF rate rule on `POST /register`, alerting on `auth.signup.throttled` volume by `key_type`, and the purge-on-write row growth (PRF-04, D-056 (4)) | **HS-6** (D-040 (3) as amended by D-056 (3)): the trigger and the re-review scope read "login, reset request **or sign-up**". Reviewer-security re-reviews, master re-rules. RISK-022 carries these items. C88 |
 | Throttle and outbox rows on the preview are never purged by the daily job (Vercel cron runs on production only) | `auth_attempt` and `email_outbox` grow; old links linger | Purge on write for both tables; read filter on the outbox (§8, v1.0.9) | The S2 throttle story and the hardening story |
 | Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
+| Bad Diary day 404 relies on the undocumented status of a `NextResponse.next()` answer (v1.0.46, NUT-153 AC-9) | On Vercel the bad-date page may answer 200 (soft 404, `noindex`, no data); CI (`next start`) cannot show it | Closed `/dev/*` pages use the documented rewrite instead (C40 not affected); two owner checks on the preview and a recorded fallback (§8 "Error surfaces", "Closed pages" rule 2) | Santhosh (H6b, Wed 13 Jan); product-owner (fallback); [#178](https://github.com/sankumar76/Nutrelia-App/issues/178) |
 
 ## 16. Open questions, assumptions, issues for other roles
 
