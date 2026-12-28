@@ -31,7 +31,10 @@ async function loadStrengthText(): Promise<RegisterFormLabels["strength"]["text"
   };
 }
 
-/** Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07). */
+/**
+ * Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07).
+ * Over 40 lines by design: it is a data mapping with no branches.
+ */
 async function loadLabels(): Promise<RegisterFormLabels> {
   const t = await getTranslations("Auth.register");
   const auth = await getTranslations("Auth");

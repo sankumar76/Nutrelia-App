@@ -42,7 +42,7 @@ export function runAsAdultRegistration<T>(
  * `databaseHooks.user.create.before`: `false` aborts the insert. A user can only be created inside
  * a registration context (architecture section 8, rule 2).
  */
-export function allowUserCreate(): boolean {
+export function isUserCreateAllowed(): boolean {
   return registrations.getStore() !== undefined;
 }
 
@@ -119,7 +119,7 @@ export const registrationDatabaseHooks = {
   user: {
     create: {
       before: (): Promise<false | undefined> =>
-        Promise.resolve(allowUserCreate() ? undefined : false),
+        Promise.resolve(isUserCreateAllowed() ? undefined : false),
     },
   },
   account: {

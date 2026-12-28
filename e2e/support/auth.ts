@@ -111,7 +111,7 @@ export function dateOfBirthYearsAgo(years: number, extraDays = 0, now: Date = ne
 }
 
 /** An adult date of birth for the happy path: 30 years ago. */
-export const ADULT_DATE_OF_BIRTH = (): string => dateOfBirthYearsAgo(30);
+export const adultDateOfBirth = (): string => dateOfBirthYearsAgo(30);
 
 /** A User ID and email nobody has used. `example.test` never receives mail. */
 export function uniqueCredentials(prefix = "e2e"): Credentials {
@@ -119,7 +119,7 @@ export function uniqueCredentials(prefix = "e2e"): Credentials {
   return {
     username: `${prefix}_${id}`,
     email: `${prefix}.${id}@example.test`,
-    dateOfBirth: ADULT_DATE_OF_BIRTH(),
+    dateOfBirth: adultDateOfBirth(),
     password: STRONG_PASSWORD,
   };
 }

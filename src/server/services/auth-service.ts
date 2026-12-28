@@ -28,6 +28,9 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
  * - `account_conflict`: the email already has an account, or the library refused for a reason that
  *   belongs to no field. One answer for all of them, so the response never says that an email exists;
  * - `internal`: a real failure (database down, the list file missing, a bug). Reveals nothing.
+ *
+ * Spelling (STD-04): `underage` is the literal in these union types; identifiers spell it `underAge`
+ * (the message key, the label and the helpers).
  */
 export type RegisterFailure =
   | "underage"

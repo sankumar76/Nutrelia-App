@@ -124,7 +124,7 @@ describe("AC5-06 the only paths that create an app_user", () => {
 
   it("the auth instance refuses a user outside a registration context (databaseHooks.user.create.before)", () => {
     const hooks = code("src/server/auth/registration.ts");
-    expect(hooks).toMatch(/allowUserCreate\(\) \? undefined : false/u);
+    expect(hooks).toMatch(/isUserCreateAllowed\(\) \? undefined : false/u);
     expect(code("src/server/auth/auth.ts")).toMatch(/\.\.\.registrationDatabaseHooks/u);
   });
 });
