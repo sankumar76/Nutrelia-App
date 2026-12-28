@@ -83,6 +83,9 @@ Final wording after the ux-expert spec lands (UX §7 rule "type sizes never chan
 - Keep the C47, C48 and C59 owner checklist lines until C48 and C59 lift.
 - When asking for a refusal message, quote the exact expected line, so the answer can be compared (see the triage note on the Production build message).
 
+## Sprint 3 review package: add when `sprint-03-review.md` is written (D-087 (1b), ASSUMPTION, default accept)
+Under known changes: "Later, confirming your email will ask you to log in first (safety fix, #173). If you do not want this, say so at this review; if you say nothing, we go ahead." Testers then log in before an email address is confirmed (C127, NUT-261). An objection before NUT-261 is built goes to master (fallback (c)).
+
 ## STORY-13.03 (S6 backup enabler): C41 additions (from consistency-report section 7.3, D-039 (4))
 Two ACs to add when the story is written: (1) `restore.sh` sets the database time zone (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture section 5.3) before `pg_restore`; (2) `verify.sh` fails unless `SHOW TIME ZONE` = `UTC`. The migration, test and guard themselves are STORY-01.12 (NUT-149, Sprint 2).
 

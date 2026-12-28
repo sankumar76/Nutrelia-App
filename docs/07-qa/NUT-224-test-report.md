@@ -5,7 +5,7 @@
 | Tester | qa-engineer (independent check: the fix was authored by another QA run) |
 | Build / commit | PR #150, head `b0cfd97d794521fe9ce5bb28215f4c55c170f44f` on `fix/NUT-224-webkit-race-specs` (one commit, two files, base = current `origin/master` `66fddf9`) |
 | Environment | Evidence review only. No new e2e run (D-067 lock order: NUT-225, then C101). The author's runs: worktree `wt-s2-fix224`, `locked3.sh` hold, private database `nutrelia_e2e_qa224`, port 3524, `APP_ENV=ci`, `--workers=1 --retries=0`, Windows 11 |
-| Date | 2026-12-22 |
+| Date | 2026-12-22 (M5 verification added the same day, section 10) |
 | Test design | None new. The tests under check are the two existing specs; defect doc DEF-043 (on `083b037`, NUT-116's branch) is the baseline |
 | **Recommendation** | **ACCEPT (PASS)**, with one condition that is not QA's to waive: PR CI `e2e (chromium 1/2)` and `(chromium 2/2)` must finish green before the merge (still running when this was written; `quality` and `security` are green) |
 
@@ -92,7 +92,7 @@ Charter: find a way the new waits could hide a real fault, or pass for the wrong
 ## 8. Defects
 | ID | Title | Severity | Status | Linked AC |
 |----|-------|----------|--------|-----------|
-| DEF-043 (NUT-224, #147) | WebKit: NUT-17 AC2-07 counts messages without waiting; NUT-14 AC3-12 hydration race recurs | Sev-4 (test) | Fix verified by QA on evidence (this report). The defect file `DEF-043-...md` lives on NUT-116's branch (`083b037`), so its Fix & Verification rows are updated there or at that merge; the GitHub issue closes with PR #150 (`closes #147`) | NUT-17 AC2-07, NUT-14 AC3-12 |
+| DEF-043 (NUT-224, #147) | WebKit: NUT-17 AC2-07 counts messages without waiting; NUT-14 AC3-12 hydration race recurs | Sev-4 (test) | **Verified and Closed** (M5, section 10: both target tests pass on Firefox and WebKit in `master` push run 51166787858). The GitHub issue closed with PR #150 (`closes #147`) | NUT-17 AC2-07, NUT-14 AC3-12 |
 
 New defects raised by this check: none. Open Sev-1/2 on this change: 0.
 
@@ -100,3 +100,22 @@ New defects raised by this check: none. Open Sev-1/2 on this change: 0.
 - C101 asks for: wait for state (AC2-07), wait for hydration (AC3-12), no assertion weakened, proven by `--repeat-each` on WebKit. All four are met on the evidence above.
 - Pending before merge: PR CI `e2e (chromium 1/2)` and `(chromium 2/2)` green (check name, not only the roll-up), and the G6/G7 decision by master (the four reviews are already in: standards APPROVE WITH COMMENTS, quality APPROVE WITH COMMENTS, performance APPROVE, security APPROVE; 0 Blocker, Critical or Major).
 - After the merge: watch the first master push run for these two specs on WebKit and Firefox; then C101 closes. Jira status is not changed by this report; Done follows the merge (M5).
+
+## 10. M5: post-merge verification on `master` (C101 closes, DEF-043 Verified and Closed)
+Read first-hand from the job logs of `master` push run **51166787858** (`gh run view 51166787858 --log --job <id>`; scratch copies in `.claude/tmp/`, not committed). Merge commit **`23556ab`** (PR #150, squash). The run is `success` in all 11 jobs: `quality`, `security`, `e2e (chromium 1/2, 2/2)`, `e2e (firefox 1/4..4/4)`, `e2e (webkit 1/3..3/3)`. The e2e jobs run on Linux with all browsers; CI retries are 1 (`playwright.config.ts:34`).
+
+| Engine | NUT-17 AC2-07 `nut-17-qa-journey.spec.ts:121` "show/hide changes no message and the typed value stays as typed (AC2-07)" | NUT-14 AC3-12 `nut-14-qa-components.spec.ts:263` "the form has autocomplete attributes and no placeholder-only labels" |
+|--------|----------|----------|
+| WebKit | pass, job `webkit 3/3` (158028421388), test no. 55, 937 ms; job: 402 passed, 94 skipped | pass, job `webkit 1/3` (158028421417), test no. 326, 1.0 s; job: 423 passed, 64 skipped |
+| Firefox | pass, job `firefox 3/4` (158028421376), test no. 299, 2.0 s; job: 334 passed, 31 skipped | pass, job `firefox 1/4` (158028421404), test no. 324, 703 ms; job: 303 passed, 62 skipped |
+| Chromium (reference) | pass, job `chromium 2/2` (158028421483), 310 ms | pass, job `chromium 1/2` (158028421373), 576 ms |
+
+How the count was made: each target title was searched in all 9 e2e job logs. It appears exactly once per engine (sharding puts it in one job), and every line is a pass. There is no `(retry #1)` line and no failed line for either title on any engine, so neither test passed on a retry. The shards `webkit 2/3`, `firefox 2/4` and `firefox 4/4` hold neither title, as expected.
+
+Name check: similar names were not counted. `nut-16-qa-axe` "AC2-07 non-text contrast" is a different test. In `nut-14-qa-components`, the first AC3-12 test ("an invalid field shows a linked, announced message ...") also passes on all three engines but is not the DEF-043 target; the target is the "autocomplete attributes and no placeholder-only labels" test (the one PR #150 changed). `nut-98-qa-dev-render` AC3-12 belongs to NUT-98.
+
+Other `✘` marks in these logs are `test.fail` expected failures (for example `nut-14-qa-toast` "AC3-14 DEF-005"), which the jobs report as passed. None involves the two target tests.
+
+**M5 result: PASS.** Both target tests pass on Firefox and on WebKit in the first `master` push run after the merge, which is D-069 (6) and the C101 closing condition. Not shown by this run, by design (D-069 (3)): a statistical bound. The fix is accepted on cause, and later runs stay the watch: if either test fails again in a CI-representative run, DEF-043 reopens and D-023 (1) decides from the measured rate.
+
+Actions: C101 closed; DEF-043 Verified and Closed; Jira NUT-224 and the DEF-043 Bug moved to Done; GitHub #147 closed by the merge (`closes #147`). Open follow-up: #151 (C108, Minors, owner qa-engineer).

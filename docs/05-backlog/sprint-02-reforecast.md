@@ -72,24 +72,25 @@ That is about **8.5 to 9.5 stories of overflow and follow-ups in a 10-story spri
 | S3 has about 1 story of room for new work | Overflow first; Diary slice accepts a later start | scrum-master, PM |
 | NUT-116 P3 resolution touches security files (`proxy.ts`, env schema) and may need a second delta pass | Budget 1 day, not half | developer, security |
 
-## 7. Addendum, Wed 23 Dec 2026 18:00 (TEMPLATE, to be filled at 18:00)
+## 7. Addendum, Wed 23 Dec 2026 18:00 (final S2 numbers; prepared Tue 22 Dec from Jira and `master` 23556ab)
 
-Method: C105 (`c8-reforecast.md`). Counts come from the story gate and the Done list, not from the Jira sprint report (open items were moved to sprint 72 on 22 Dec).
+Method: C105 (`c8-reforecast.md`). Counts come from the story gate and the Done list, not from the Jira sprint report (open items were moved to sprint 72 on 22 Dec; sprint 71 now lists only the 7 Done stories). **Status of this table:** every row was read on 22 Dec, after NUT-98, NUT-225 and NUT-224 closed. NUT-116 is the only Sprint 2 item that could still move, and it is blocked on the user's `.env.example` resolution. If anything changes before 18:00 on 23 Dec, the scrum-master appends a dated line and does not edit these rows (8.19.4 (2)).
 
 | Item | Value |
 |------|-------|
-| Done at 18:00 | <n> of 14 stories, <p> of 48 points (22 Dec: 7 of 14, 19 of 48) |
-| NUT-98 | closed / built and awaiting final check (if QA closes it later it stays a Sprint 2 story and does not enter Sprint 3 points) |
-| NUT-225 (AC6-06 fix) | merged / not merged; `master` push run green / red |
-| NUT-224 (DEF-043, C101) | done / open |
-| Carries to Sprint 3 | <list> |
-| Remaining stories | <73.25, or 72.25 if NUT-98 closed>; change since 22 Dec: <n> |
-| Raw rate 3 to 23 Dec | <stories> / 21 days = <x> |
-| Rate per working day | <y> |
-| Pause share | <pause days> / 21 = <z %> (cite any pause since 22 Dec) |
-| Projection at the raw rate | <date> against target Thu 25 Mar; buffer <days> to Sun 28 Mar |
-| Trigger status | none / <which> (D-068 (4)) |
-| S2 review package | go / no-go decided at 16:00; sent <time> |
-| Notes | |
+| Done at 18:00 | **8 of 14 stories, 27 of 48 points** (22 Dec morning: 7 of 14, 19 of 48; NUT-98 adds 1 story and 8 points). Defects Done outside the 48: NUT-223, 221, 222, 216, 217, 168, 225, 224 |
+| NUT-98 | **Closed 22 Dec (Jira 15716, QA Done)**, so it is a Done Sprint 2 story (8 points), reported once as "closed 22 Dec, before the sprint end". Jira still lists it in sprint 72; that is a display artefact (8.19.4 (4)), not S3 points |
+| NUT-225 (AC6-06 fix) | **Merged** (#152, cbda769); `master` push run 51160736873 green in 11 of 11 jobs; DEF-044 Verified; Jira Done |
+| NUT-224 (DEF-043, C101) | **Done**: #150 squash-merged as 23556ab; C101 closes at its M4; Jira Done |
+| Carries to Sprint 3 | **6 stories, 21 points**, all in Jira sprint 72: NUT-116 (3, In Review, second merge, blocked on the `.env.example` conflict; D-064, D-065), NUT-117 (5), NUT-118 (4), NUT-119 (5), NUT-120 (2), NUT-153 (2), all Ready For Dev except NUT-116. Why: the sprint's build capacity went to the master-red fix, DEF-043 and the NUT-116 P3 chain, and about 8 days were lost to pauses (section 4); NUT-117 to NUT-153 were not started. 27 + 21 = 48, so no points are lost |
+| Carry-over labels (Jira, read 22 Dec) | The Sprint field is correct: the 7 Done stories in sprint 71, the 6 carried stories in sprint 72. **Label gap:** the 6 carried stories still carry `sprint-02` only, with no `sprint-03` or `carry-over`. The Sprint field is what D-071 counts, so I have not relabelled; recommended on Thu 24 Dec when sprint 72 starts: add `carry-over` and `sprint-03` to the 6 (orchestrator or scrum-master). NUT-215 and NUT-219 have no `sprint-0N` label (cosmetic) |
+| Remaining stories | **72.25** (73.25 less NUT-98's close, 8.19.4 (3)); change since the 22 Dec baseline: **-1.0**, no growth |
+| Raw rate 3 to 23 Dec | 17 stories (S1 9, S2 8) / 21 days = **0.81** per calendar day (D-068 uses 0.8) |
+| Rate per working day | about **1.3** (17 / 13 working days, with 8 lost days from section 4). My arithmetic from sprint dates, not a measured series |
+| Pause share | 8 / 21 = **38 %** (S1 6 to 9 Dec; S2 16 to 21 Dec). No pause since 22 Dec is recorded in what I read; master to confirm |
+| Projection at the raw rate | 72.25 / 0.81 = about 89 days from 23 Dec = **Mon 22 Mar** (at 0.8: Tue 23 Mar), against target Thu 25 Mar; buffer **3 days to the target, 6 days to Sun 28 Mar** |
+| Trigger status | **None met** (D-068 (4)): the projection is not later than Thu 25 Mar, the buffer to Sun 28 Mar is 6 days (not under 3), and the remaining load fell by 1. RISK-001 stays on watch: the margin is thin, and one more 3-day pause moves the projection to about Sun 28 Mar |
+| S2 review package | Go / no-go is decided at 16:00 by the orchestrator with master (not here); sent: not yet. Prerequisite 6 (8.18.4) is met by this section |
+| Notes | The S2 goal is **partly met** (throttles and the login lock landed; register consent, verification and reset carry over). Jira velocity for sprint 71 will show 7 Done and sprint 72 will include NUT-98; use this table instead (8.19.4 (4)) |
 
-If NUT-98 closes, S10 shrinks to 2.25 stories (see `sprint-10-split.md`).
+S10 shrinks to 2.25 stories now that NUT-98 is closed (see `sprint-10-split.md`).

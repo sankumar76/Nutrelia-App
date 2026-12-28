@@ -6,8 +6,8 @@
 | Severity | Sev-2 Major |
 | Priority | P2 |
 | Type | Product |
-| Status | New |
-| Tracking | Jira NUT-168, GitHub #107 |
+| Status | Verified / Closed (fixed in 4edf0c7, verified 2026-12-21, on `master` in 08eb44b) |
+| Tracking | Jira NUT-168 (Done 2026-12-21), GitHub #107 (closed, completed) |
 | Found by / date | qa-engineer, 2026-12-15 (independently of reviewer-quality QLT-01; both reproduce it) |
 | Build / commit | bd16fd0 (PR head when found); still present at 7109b35 (tests only) |
 | Environment | Local, Node 24, PostgreSQL 17 (Docker `nutrelia-db`, port 55432), `APP_ENV=ci`, real actions and services on a throwaway migrated database |
@@ -33,6 +33,8 @@ The ordinary invalid-credentials answer (the same as for any other unknown ident
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | `AC4-06` already in the QA suite |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-15 | 4edf0c7 on PR #100: the cap also applies to the case-folded identifier before the throttle (`login-service.ts` lines 126 to 131) |
+| Regression test added | developer | 2026-12-15 | `AC4-06` in the QA suite (expected-failure marker removed; no `.fails` left on `master`); `login-service.test.ts` over the cap and exactly at the cap |
+| Verified | qa-engineer | 2026-12-21 | AC4-06 passes as a normal test: invalid credentials, no `auth.throttle.failed`; 26-file targeted set 596 of 596 at ab95635; full unit regression at cee6011 4776 passed, 0 failed; PR #100 head 52cdd01 CI run 49823983772 green (`docs/07-qa/NUT-97-test-report.md`) |
+| Merged to `master` | orchestrator | | 08eb44b (PR #100 squash) |
+| Status reconciled | qa-engineer | 2026-12-22 | file was still "New" after the 2026-12-21 verification; Jira NUT-168 and GitHub #107 were already closed |

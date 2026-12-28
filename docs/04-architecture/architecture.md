@@ -2,8 +2,23 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
-| Previous | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
+| Version | 1.0.45 (2026-12-27: **D-086 C125 and C126** (Jira NUT-1, NUT-117; GitHub [#172](https://github.com/sankumar76/Nutrelia-App/issues/172), [#173](https://github.com/sankumar76/Nutrelia-App/issues/173)), in §8 "Email verification" rules 6 and 7, §6 "Rate limits" and two new threat rows. **C125 (SEC-02):** `VERIFY_RESEND` keeps its 60 s windows and gains `EMAIL` 5 per hour and 10 per 24 h, `IP` 20 per hour, and a hosted-only `GLOBAL` cap of 30 scheduled resend mails per 24 h, sized so that sign-up (30) plus resend (30) stays under the 80-a-day capacity alarm and leaves the reset mail room (the SEC-07 recovery path). `GLOBAL` is reserved inside the mail callback, only for a mail that is really scheduled, and never refuses visibly: at the cap the mail is skipped and the answer stays the uniform accepted answer, so it cannot become an existence oracle (the callback must never throw, because Better Auth 1.7.30 rethrows a callback error only on the unverified-account branch). `recordAndCount` evaluates every rule of a key type (one row per key, one count per window, no short-circuit), with a config validator that replaces the D-086 (4) tripwire. `retryAfter` stays 60. **C126 (SEC-07):** options note (a), (b) "log in to finish", (b-variant) "set your password" and the NUT-257/118/258 combination, with their effect on OQ-1, AC-3 and AC-10; **recommended (b) together with the planned NUT-257, NUT-118 and NUT-258** (changes AC-3 only; OQ-1 and AC-10 unchanged); the choice is the product-owner's with the product-manager. Checked in the Better Auth 1.7.30 source and Context7 `/better-auth/better-auth`. Docs only; no FR, AC text, scope or date change) |
+| Previous | 1.0.44 (2026-12-27: **D-084 (7) and the #167 security assessment** (Jira NUT-1). **H6b cold-start steps** (§9.5 block "D-081 A2, A4 and A7", the re-measure method, now marked as the H6b steps): three warm waits are taken after the cold one (O-D083-1), and the first-load total is the `health` row's **Time** column, never DevTools **Finish** (D-084 (7)); a reading line for the warm waits is added. **#167 (CWE-204, Minor):** a second sign-up with the same User ID shows whether the first one created an account, so it tells a new email from a registered one; a log-in with the chosen User ID and password does the same. Pre-existing, not a NUT-117 regression. Recorded in threat row B1 and in §15 next to SEC-12, accepted while every hosted deployment stays behind Vercel Authentication (HS-6), re-reviewed at G8 or when HS-6 changes. Source: `docs/06-reviews/NUT-117/pre-review-167-security.md` SEC-01. The follow-up story is the product owner's decision and is not ruled here; §8 "Email verification" gains a one-line placeholder for the notice-mail option. **C76 (product-manager, PRD v0.15 NFR-17):** never-verified accounts are deleted 7 days after creation; §5.2 gains the rule and the purge story's needs, C16 and the NFR-17 row follow. Trigger: the daily job where cron runs, plus purge on sign-up and log-in, which works on the preview; a quiet preview can keep a synthetic account past day 8, so acceptance on the preview is recommended to the product-manager. No ADR (cheap to reverse). Docs only; no FR, AC text, scope or date change; the NFR-17 target change is the PRD's) |
+| Earlier | 1.0.43 (2026-12-27: **D-083 Part 3 and Part 4 read** (Jira NUT-1), in the new §9.5 block "D-083 Part 3 and Part 4: architecture reading". **Part 3:** the first `/api/health` after the idle wait waited **2.43 s** for the server (region `sin1`, no entries before it), so the cold-start target (≤ 3 s, C102) is met on one sample and stands for H6b; no start-up performance story is proposed. The reload's 1.08 s is an observation for H6b, not an NFR result. DevTools **Finish** (2.9 min) is not a load time and is discarded. **Part 4:** an empty Pooler client connections chart proves nothing either way; a value-free recheck is proposed for master (not a sync prerequisite; hard limit G8). The `-pooler` look stays impossible while the variables are Sensitive. Also: the Part 1 date placeholder filled with 2026-12-27 here and in ADR-001 (rev 5), and ADR-001's Production branch line aligned with D-079. Docs only; no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.42 (2026-12-24: **master's C117 (D-083) done** (Jira NUT-148), in ADR-001 (rev 4), the §9.5 Neon row, action 2, point 5, A-ARCH-07 and, for consistency, the §15 RISK-025 row. **Record correction:** the Neon connection was scoped **Production and Preview from setup** (the Vercel-managed integration's default) **until 2026-12-27**, not "Preview and Development only" as recorded (date filled in v1.0.43: the day Part 1 was reported; QA recorded the step 8 Pass that day, C114). **Design scope narrowed to Preview only** (SEC-07); Development is removed. Docs only; ADR-001 decision unchanged, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.41 (2026-12-24: **D-081 A2, A4 and A7 assessed for master** (Jira NUT-148), in the new §9.5 block "D-081 A2, A4 and A7: assessment and owner steps" and the Function region, Neon and action 2 rows. **A2:** `regions` in `vercel.json` overrides the dashboard Function Region (Vercel docs), so the `01f4dcf` Preview was built for `sin1`; recommended Pass after one read-only look at the deployment's Resources > Functions. **A4:** the 3 s `/api/health` probe budget bounds the Neon wake-up to under 3 s, so about 17 s of the ~20 s was spent outside the database path (most likely a function cold start plus a sign-in round trip; not proven). Recommended: H-05 Pass on its text criterion; no PRD NFR fails; the ≤ 3 s cold-start target (C102) is at risk and is re-measured with a value-free split method, once early and formally at H6b. **A7:** the Vercel-managed Neon connection ticks Production and Preview by default. The owner steps untick Production on the connection (Storage > `nutrelia-preview` > Projects > Update Project Connection), never on the Environment Variables page. The `-pooler` look is replaced by Neon's Pooler client connections graph. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.40 (2026-12-23: **A-ARCH-07 and §9.5 aligned with master's D-079** (Jira NUT-148). Cause B is confirmed and option 1 is approved: `release` exists on the fork at `23556ab`, locked, and is never pushed to, synced, merged into, renamed, deleted or Promoted, and is not built READY in Production until G8 GO and the delivery lead's approval. This replaces "`release` is never created" in A-ARCH-07, §9 and §9.5. Owner Steps 1–7 (gate-log D-079 record) are released; Step 8, the single test sync, waits for master's go. The pre-sync line now reads: Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked. **Record correction (D-079 (1)):** D-034's "set Production Branch = `release`" never took effect. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.39 (2026-12-23: **C112 (c) root cause and options** (Jira NUT-148), in the new §9.5 block of that name. Vercel refuses to save a Production branch that does not exist in the connected repository (`Branch "release" not found in the connected Git repository.`), so Branch Tracking has stayed `master` and cause B is confirmed. Options assessed with their HS-4 effect at each step. **Recommended:** option 1, `release` from the fork's `master` (`23556ab`, which has the guard; never before `a0e600f`), locked on GitHub and never pushed until G8. Owner steps are given for master to approve. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.38 (2026-12-23: **§9.5 aligned with master's HS-4 rulings D-076, D-077 and D-078** (Jira NUT-148), in the new block "HS-4 controls in force" and the affected rows. (1) Ignored Build Step "Only build pre-production" is a standing HS-4 control until G8 and is switched off only in the G8 release (D-076 (5)). (2) A CANCELED Production deployment, or an ERROR one whose log meets the point 3 rule, holds HS-4; Canceled and Error records are never deleted, and only a READY Production deployment is removed, after its time and commit are noted (D-076 (2), (5)). (3) Cause A is ruled out and cause B is the working cause; (f1) lapsed unused (D-077 (3)). (4) C112 (c) is tested by a Git push (a fork sync that builds `master` as Preview), not by the Create Deployment dialog, whose link to Branch Tracking is unproven (D-078 (3)); this answers the D-077 issue for the solution-architect. (5) A Preview Error with `vercel-build stopped before touching the database.` is a Preview environment-variable gap, not an HS matter (D-078 (4)). Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.37 (2026-12-23: **wording after master closed C112 (a) and (e)** (4d76e6e; Jira NUT-148 15775), §9.5 only. **Point 3 recognition rule narrowed:** read literally, "lines that contain `vercel-build`" also counted the npm and Vercel echo lines (five in the real log). The rule now counts only the lines the script prints, those that **start** with `vercel-build`, as point 4 already meant. The result does not change: the 2026-12-22 log meets the rule. **Point 5:** the "Neon on Preview and Development only" check moved from C112 (e) to **C23 H-08**, which also asks that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are not set for Production. The 22 Dec observation row records the refusal as proven, with HS-4 provisional only on C112 (b). No design change; no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.36 (2026-12-23: **D-074 (3) cause analysis and fix options** for the Production Branch that does not hold (C112 (c) not met; RISK-025), in the new §9.5 block "Why `master` stays Production, and the fix options". **Master's fallback hypothesis is not supported by the docs and is contradicted by 2026-12-15:** with `release` set and no `release` branch, a Preview of `master` was built READY (D-034). **Most likely, to be confirmed by Santhosh with three read-only checks:** (1) the project has **no remaining deployments** (if deployments were deleted, Vercel's documented "first deployment is always Production" rule applies again, whatever the branch); (2) the Branch Tracking value did not persist (it was found at `master` on 2026-12-22, cause unknown). The upstream repository and the default branch are unlikely causes. **Recommended:** set Ignored Build Step to **"Only build pre-production"** (a Vercel setting; Production builds are cancelled as they enter `BUILDING`, before `vercel-build`), then the read-only checks; then, only with master's ruling, one cancelled Production deployment of `master` as the "first deployment", never deleted. Creating `release`, changing the default branch and `git.deploymentEnabled` are not recommended now. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change. Rulings and owners in §16) |
+| Earlier | 1.0.35 (2026-12-22: **D-073 (5) architecture action (HS-4 incident; RISK-025; C112)** in §9.5 "Production Branch: observations and the pre-sync check", the Production Branch row and actions 1 and 6. The fork's Vercel Production Branch Tracking was observed **off `release` twice**: at `master` on 2026-12-15 (D-034; the guard refused the build) and on 2026-12-22 (D-073: the C69 fork sync started a Production build of `master` that failed with `npm run vercel-build exited with 1`; cause unknown, C112 pending). The setting is no longer treated as set once: it is **checked before and after every fork sync** (D-073 (5) wording). **Exit 1 alone does not prove a refusal:** the block lists every `vercel-build` exit-1 outcome and how to tell them apart in the log. **The production refusal message is distinct enough** for the owner to recognise (read at `origin/master` `23556ab`), so no code follow-up is raised; the open #30 wording item gets one constraint (§16). §15 gains a RISK-025 row. Docs only; no ADR, and no FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.34 (2026-12-22: **NUT-226 OQ-11 ruling** (QA `docs/07-qa/NUT-226-test-cases.md` v0.2 at 38d7f18; Jira NUT-226 comment 15731) in §9.7 "NUT-226 rulings" (new OQ-11 block, OQ-9 points 3 and 5) and §5.3 rule 2. **(a) The guard scope is widened** to what the scope rule already meant: `.github/` recursive and type-blind except Markdown (`.yaml` workflows, subfolders, the Lighthouse configs), root Compose files `{docker-,}compose*.{yml,yaml}` and root `*.config.{ts,mts,cts,js,mjs,cjs}`. JSON configs other than `vercel.json` and `.github/`, configs below the root and `*.bak` stay out on purpose. **(b) The second-database precondition is an exact `Asia/Kolkata`**, not "other than `UTC`", so a zero-offset zone such as `GMT` fails it; the drill and README checks match. **(c) Image risk:** QA AC7-18 is the pre-build check, and there is no design change unless it fails. The NUT-226 AC-7 and AC-9 (b) text changes (§16); no new AC, no re-point, no FR, NFR, scope or date change) |
+| Earlier | 1.0.33 (2026-12-22: **C109 attempt budget (D-071 (2) Minor; Jira NUT-246)** in §9.2 "Setup-step bound" rules 3, 4 and 5 and acceptance checks 2 and 5. The 130 s attempt bound of v1.0.31 did not fit the 4m04s `master` install (run 51160736873, `e2e (chromium 2/2)`, 22.2 MB at 94.3 kB/s): attempt 2 deleted attempt 1's `.deb` files and started again, so both attempts would fail. Of 55 install steps in 21 CI runs of 21 and 22 Dec, three took over 120 s (172 s, 244 s, 801 s), and all three would fail both attempts, so about 4 new cache keys in 10 would need an infrastructure re-run. **Rule now:** both attempts share one 260 s budget (attempt 1 at most 130 s, attempt 2 the rest); the network-path delete runs once per step, so attempt 2 continues attempt 1's download; the log line adds `limit=<n>`. The 172 s and 244 s installs now pass; only the 801 s one fails (about 1 key in 7). The step `timeout-minutes: 5`, the 20 min job timeout, the cache key and the worst case are unchanged. No ADR, and no FR, NFR target, scope or date change. The NUT-246 AC-2 and AC-5 text and two sub-task descriptions change (§16)) |
+| Earlier | 1.0.32 (2026-12-22: **NUT-226 (STORY-13.03) rulings OQ-5, OQ-8 and OQ-9** (`docs/07-qa/NUT-226-test-cases.md` §16; consistency-report §8.20.1), in the new §9.7 block "NUT-226 rulings". **OQ-5:** the manifest's row counts and latest migration are read in the snapshot that `pg_dump` uses. One `psql` session opens a `REPEATABLE READ READ ONLY` transaction, exports its snapshot, counts inside it, and stays open while `pg_dump --snapshot=<id>` runs. The fallback (count the rows inside the dump) is decided in advance and is used only if Neon refuses the import. **OQ-8:** yes. `backup.sh` refuses a Neon pooled address (`-pooler.` in the value) before it opens any connection, and `restore.sh` refuses one for `--target-url`. Neon's docs require a direct connection for `pg_dump` and `pg_restore`, and the OQ-5 snapshot needs one session. **OQ-9:** option (iii). The `selftest` Postgres service container starts with `TZ: Asia/Kolkata`, so initdb makes that the cluster default. The migrated source database is UTC by rule 1, a newly created second database is not, and the job asserts both before `restore.sh` runs. No third allow-list entry. `TZ` is not a session-zone pattern and does not become one (§5.3 rule 2). One new shared file, `ops/backup/lib.sh`. The AC-1, AC-4, AC-7 and AC-9 wording goes to the product-owner (§16). No ADR. No FR, NFR target, scope or date change) |
+| Earlier | 1.0.31 (2026-12-22: **C109 rule (D-070 (3), NUT-225 PRF-03, GitHub [#156](https://github.com/sankumar76/Nutrelia-App/issues/156))** in §9.2 "Setup-step bound". On PR run 51124160365 the e2e step "Install Playwright browsers" took 13m21s on one runner (an `apt-get` mirror download at 29 kB/s), and the job ended 15 s short of the 20-minute kill. **Rule:** the step is split into "system packages" and "browser". Each has `timeout-minutes: 5` and makes at most two attempts of 130 s (plus a 10 s kill) inside that bound; the job timeout stays 20 min. **The per-job `apt-get` download stops through a `.deb` package cache** (the `actions/cache` SHA already pinned, an exact key over the runner's installed-package state, no `restore-keys`). The Playwright container image is rejected for now and recorded as the fallback. The interim D-070 (3) infrastructure-failure rule and six acceptance checks for the chore are in the same block. No ADR (CI only, reversed by one PR). No FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.30 (2026-12-22: **merge of `master` into docs PR #94** (D-067 (3)). `master` had the v1.0.20 to v1.0.24 syncs (#118, #124, #134); every `master` line is either kept or was already replaced on purpose by v1.0.25 to v1.0.29, so the merged text is this branch's text and no ruling changes. **SEC-I2 / QLT-I1 (NUT-223, D-063 (3)):** §11 no longer says `npm ls mysql2` "shows one path only". One copy is installed. `npm ls` lists it twice: `deduped` under `prisma` and `overridden` under `better-auth`'s optional-peer edge. Wording only, no design change. **D-066 (7)(c) ASSUMPTION confirmed:** H6b (Wed 13 Jan) does not need NUT-220's `route`, `durationMs` or opaque user ID. The Sentry alert, the `/dev/fail` test, the `/api/live` monitor and the C102 cold-start figure all use the v1.0 field set or timings taken outside the app (§9.3 "H6b and the target set"). So NUT-220 may go anywhere from S4 to S8. No FR, NFR target, AC text, scope or date change) |
+| Earlier | 1.0.29 (2026-12-21: **C100 ruling (D-064 (7))** on the NUT-98 (PR #138, `989efa9`) / NUT-116 (PR #125, `083b037`) overlap. **Proxy order:** nonce and CSP, then the generated request ID, then the `/dev/*` gate (still the first decision), then the forwarded headers, the rewrite or `next`, and the response headers. **The `/dev/*` 401 carries `x-request-id`.** It is a fresh random UUID, like the nonce already on the 401, so it is derived from nothing in the request and cannot tell a wrong key from none. NUT-116 AC-1 ("every response") holds with no carve-out. **Two semantic conflicts outside the listed files:** NUT-98's `console.error("email: preview recipient refused")` and `logError("email_outbox_purge_failed")` fail NUT-116's QA-3.2 and QA-3.3 scans. They become the new `OPS_EVENTS` `email.preview.recipient_refused` and `email.outbox.purge_failed` (§9.3). This takes over C98's email-line part. **Env fixtures:** NUT-116's preview fixtures need the test `DEV_PAGES_KEY`, and QA-E5's `ci` with `VERCEL=1` uses `VERCEL_ENV=development`. **T10:** the auth-catalogue reader must stop at the ops table, whatever the merge order. File-by-file resolution, tests T1 to T12 and the merge order (**NUT-98 first, NUT-116 second with P3**) are in §16. No ADR (cheap to reverse). No FR, NFR target, AC text, scope or date change) |
 | Earlier | 1.0.28 (2026-12-21: NUT-223 / DEF-042 ruling. CI `npm audit --audit-level=high` fails on GHSA-f763-mv98-7rv9 (mysql2 ≤ 3.24.6, high), reached only through `prisma` 7.10.1, which pins `mysql2` **exactly** `3.24.4`. **Fix: a scoped npm override `"prisma": { "mysql2": "3.27.0" }`, no audit exception, no Prisma bump.** No stable Prisma above 7.10.1 exists (8.x is RC only, and npm audit's `prisma@6.19.3` is a major downgrade), so a bump is not available. The override is safe outside Prisma's pin: `mysql2` is loaded only by a lazy `import("mysql2/promise")` in the `prisma` CLI's Studio MySQL executor; `@prisma/client` and `@prisma/adapter-pg` never reference it, and `prisma` is a devDependency. Recorded in §11 next to the `effect` exception, with its removal trigger and verification list; tracked with #13. No FR, NFR target, scope or date change) |
 | Earlier | 1.0.27 (2026-12-21: NUT-116 rulings before its story gate (PR #125 at `e4a10a6`; `docs/06-reviews/NUT-116/security.md`, `standards.md`, `quality.md`; GitHub #140; Jira comment 15605). **#140 item 1 = SEC-02 = QLT-05:** release-health sessions are **switched off**. S3 gains one required `integrations` key with one exact shape (drop `ProcessSession`, replace `Http` by `httpIntegration({ disableIncomingRequestSpans: true, sessions: false })`); T5 and T7 are amended to allow exactly that and nothing more; the C54 (b) proof runs with a release known. In NUT-116, before H6b. **#140 item 2 = QLT-03:** the product-owner's AC-6 wording is confirmed, including the characterisation test (bypassed init plus `SENTRY_TRACES_SAMPLE_RATE=1` does trace). **SEC-01:** `transaction` and `fingerprint` leave the S4 allow-list; in NUT-116. **SEC-03:** the request ID is always generated; `x-vercel-id` is never read (§9.3); in NUT-116; AC-1 wording to the product-owner. **PO 15605 (b), (c):** §9.3 gains the email and health log events, and keeps `route`, `durationMs` and an opaque user ID as the target set (NUT-220). **STD-04:** §10 lists the NUT-116 files. **SEC-I3:** the FSL-1.1 licence of the build-time `sentry` CLI is accepted (§11). No FR, NFR target, scope or date change) |
 | Earlier | 1.0.26 (2026-12-21: three rulings from the NUT-98 round 1 reviews (PR #138 at `92bc4ab`; `docs/06-reviews/NUT-98/consolidated.md`). **SEC-02 (security, Minor):** a Vercel deployment counts as hosted whatever `APP_ENV` says. New pure `isVercelDeployment(source)` in `env-schema.ts`: `VERCEL` non-empty after trim and lower-case, and `VERCEL_ENV` not `development`. The schema refuses `APP_ENV` `local` or `ci` on a Vercel deployment, so `vercel-build` and boot fail, naming the variables only. `devPagesGateConfig` treats such a deployment as hosted, so `/dev/*` stays shut even if validation never ran. `isHostedEnv(appEnv)` keeps its signature. Built in NUT-98's current fix pass (§8 "Developer pages", "Hosted signal"). **STD-03:** `src/server/security/` (`dev-pages-gate.ts`) is added to the §10 source tree and to the C15 row. **STD-09:** D-025 (2) exception (d) is **closed** by NUT-98: `deleteOutboxOlderThan` uses `emailOutbox.deleteMany` and the C44 guard allows raw SQL only in `src/server/health.ts` and `prisma/seed/preview.ts`. Coding standards §10 never carried a clause (d), so nothing is deleted there. The (d) text proposed in D-025 (2) is withdrawn (§5.3 point 5). No FR, NFR target, scope or date change) |
@@ -55,6 +70,9 @@ is a plain `const`" and (2) "`process` is the Node.js global" (v1.0.23); the tes
 The NUT-214 review items (v1.0.24) are answered in §8 T4 (reason labels, the `process` rule's scope and residuals),
 §8 "C54 (b) runtime proof" (the SEC-02 condition for NUT-116 T7) and §10 (the new tripwire files).
 GitHub #88 PRF-02 (CI time budget, RISK-014) is answered in §9.2 "CI time budget"; the enabler it needs is specified there.
+Gate condition C109 (NUT-225 story gate, D-070 (3); GitHub #156, PRF-03) is answered in §9.2 "Setup-step bound" (v1.0.31; attempt budget amended in v1.0.33 for D-071 (2)).
+The D-074 (3) cause and fix analysis is in §9.5 "Why `master` stays Production, and the fix options" (v1.0.36).
+The D-073 (5) architecture action (HS-4 incident, RISK-025) is answered in §9.5 "Production Branch: observations and the pre-sync check" (v1.0.35).
 Gate conditions C55 and C56 (NUT-19 story gate, D-033) are answered in §6 "Refusal reason" (C55), §8 "Sign-up and
 sign-in surface" rule 2, §5.1 rule 2 and §10 (C56).
 Gate condition C26 (NUT-12 story gate, D-019) is answered in §10 (1, STD-09), §5.3 (2, QLT-07), §11 (3, STD-18) and §9.2 rule 3 (4, QLT-10) and rule 1 (5, SEC-12).
@@ -139,7 +157,7 @@ Layering (enforced, §10): `app` (routes, pages, components) → `actions` / rou
 | C13 | Text and strings | `src/lib/text`, `src/messages/en.json` | `toTitleCase()` (UI-CAP), normalisation for search keys, all UI strings (NFR-10; one recorded exception for root error boundaries, §10) |
 | C14 | Email | `src/server/email` | `EmailSender` port; `resend` and `outbox` adapters (`EMAIL_TRANSPORT`); when `APP_ENV=preview` a message is copied to the outbox **only when its recipient is synthetic**, and a real-looking recipient is refused for both transports (v1.0.9, C45; §8 "Preview outbox"); templates from `en.json` |
 | C15 | Platform services | `src/proxy.ts`, `src/server/security` (NUT-98: `dev-pages-gate.ts`, v1.0.26 STD-03), `src/server/log`, `src/server/config/env.ts`, `src/server/rate-limit`, `src/server/services/throttle.ts`, `src/server/repositories/auth-attempt-repository.ts` | Request ID, CSP nonce and security headers, the `/dev/*` key gate (v1.0.9, C46; §8 "Developer pages"; the pure decision with `node:crypto` lives in `security/dev-pages-gate.ts`, the thin request wrapper in `proxy.ts`), Zod-validated env, structured redacting logger, Sentry init (`instrumentation.ts` `onRequestError`), `global-error.tsx` and the `/dev/fail` probe (STORY-01.08, v1.0.6), `auth_attempt` throttle. **Throttle placement (v1.0.18, NUT-97 STD-01):** `rate-limit/` holds the pure and request-reading parts only (`keys.ts` HMAC key derivation, `client-ip.ts`, `request-ip.ts`); the decision, record, count and purge-on-write live in `services/throttle.ts`, the only caller of `repositories/auth-attempt-repository.ts`, because the ESLint layering zone lets only `src/server/services` import repositories |
-| C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days. Because this job never runs on the preview, the outbox and `auth_attempt` also purge **on write** (v1.0.9, C42; §8) |
+| C16 | Scheduled jobs | `src/app/api/cron/daily/route.ts` | Daily (Vercel cron, `CRON_SECRET`; Vercel runs cron only on production deployments, so it is inactive on the v1.0 preview and tested in CI): purge accounts past grace, expired sessions/tokens, `auth_attempt` > 24 h, soft-deleted diary rows > 24 h, outbox > 7 days, never-verified accounts > 7 days (C76, v1.0.44). Because this job never runs on the preview, the outbox and `auth_attempt` also purge **on write** (v1.0.9, C42; §8), and never-verified accounts purge on sign-up and log-in (§5.2 "Never-verified accounts") |
 
 **TGT-07 safety rule (D-007, BR-014; S3).** One pure function in C05, `evaluateTargetSafety(profile)` in
 `src/lib/targets/safety.ts`, returns `{ applies, reasons: ('PREGNANCY' | 'BREASTFEEDING' | 'LOW_BMI')[] }`. The rule applies when
@@ -290,9 +308,45 @@ columns from config); `import_job` (IMP-06). Deletion "hidden from friends" uses
 | Class | Data | Retention / deletion |
 |-------|------|----------------------|
 | Restricted (health, special category) | profile health fields, DOB, weights, targets, diary entries, personal foods, match memory | Until account purge: deletion request → hidden at once (sessions revoked, status DELETION_SCHEDULED) → hard delete (FK `ON DELETE CASCADE`) by the daily job after 30 days (+1 day tolerance, NFR-17); backups age out ≤ 35 days later (A-08) |
-| Confidential | email, username, password hash, session tokens (raw in the table, HMAC-signed in the cookie), verification identifiers (hashed from S2), HMAC'd attempt keys | Sessions 24 h; tokens at expiry; attempts 24 h; soft-deleted diary rows 24 h |
+| Confidential | email, username, password hash, session tokens (raw in the table, HMAC-signed in the cookie), verification identifiers (hashed from S2), HMAC'd attempt keys | Sessions 24 h; tokens at expiry; attempts 24 h; soft-deleted diary rows 24 h; **never-verified accounts: whole account deleted 7 days after creation, complete by day 8 (C76, NFR-17, v1.0.44; rule below)** |
 | Internal | reference foods, config, outbox (preview, synthetic recipients only) | Reference until replaced; outbox 7 days, never in backups (C42) |
 | Public | landing/legal pages, attribution | n/a |
+
+**Never-verified accounts (C76, PRD v0.15 NFR-17, A-16; v1.0.44).** An `app_user` row with `email_verified = false`
+and `created_at` more than 7 days ago is deleted with everything that belongs to it. Rules for the purge story:
+1. **One function, three callers.** `purgeNeverVerifiedAccounts(now)` in a server service, with the 7 days as one
+   config value (A-16: Santhosh may change it before G8). Callers: (a) the daily job (C16) wherever Vercel cron runs;
+   (b) **sign-up**, after the throttle and before the email and User ID lookups, so an email or User ID held by an
+   expired unverified account is free again (#167 SEC-02); (c) **log-in**, before the credential check, so an expired
+   account answers the normal `invalid_credentials` and its owner never signs in after day 7. (b) and (c) are the
+   preview trigger, the same purge-on-write pattern as the outbox (C42), because Vercel cron never runs on the preview
+   (C16) and §9.2 forbids a database write secret in CI.
+2. **What is deleted.** `app_user` with `ON DELETE CASCADE` to `profile`, `auth_session` and `auth_account`; the
+   consent fields live on `app_user`. Rows that name the user without a foreign key (`auth_verification`, the preview
+   `email_outbox`) are deleted in the same transaction; the story lists which ones name the user in Better Auth 1.7.30
+   (checked against the installed source, not assumed). `auth_attempt` keys are HMACs and age out in 24 h.
+3. **Query.** Query builder only (§5.3 "Database time zone" point 5; coding standards §10): select at most a
+   configured batch of ids where `emailVerified: false` and `createdAt: { lt: cutoff }` (cutoff computed in the app,
+   like the `auth_attempt` purge), then delete those ids with `emailVerified: false` repeated in the delete. A new
+   index on (`email_verified`, `created_at`) keeps the per-request call to one index probe; it is one migration.
+   **0 verified accounts** may ever match: the `email_verified = false` condition is in the delete itself, so a
+   verification that lands first wins and a link opened after the delete shows the invalid-link state.
+4. **Never fails the request.** A purge error logs one fixed `OPS_EVENTS` line (no email, no id) and the sign-up or
+   log-in goes on, like the outbox purge. The call is the same for every identifier, so it adds no per-identifier
+   answer; the few-ms gap when it deletes the account being probed is the SEC-03 row-write class, behind the throttles.
+5. **Tests.** The PRD's integration test (day 6 kept, day 8 gone, also after a resend or an email change; verified
+   account kept) calls the function directly and through sign-up and log-in; plus cascade completeness (no row left
+   that names the user) and the invalid-link state after deletion.
+6. **Preview limit (issue for product-manager).** On the preview the purge runs only when someone signs up or logs in.
+   A quiet preview can keep a never-verified account past day 8 until the next sign-up or log-in. Preview accounts are
+   synthetic only (D-005, C45), and production meets day 8 through the daily job. NFR-17 says "every deployment that
+   keeps accounts", so this needs either acceptance for the preview or a scheduled trigger. The alternative, a GitHub
+   Actions schedule that calls `/api/cron/daily` with `CRON_SECRET` and the Protection Bypass, puts the bypass in a
+   second place (C47 line: "automation bypass only for the monitor") and needs reviewer-security and master.
+   **Recommended: accept on the preview.**
+7. **Account deletion (AUTH-09, S8) has the same preview gap** (30-day purge, daily job only). The AUTH-09 story
+   reuses callers (b) and (c) or records the same acceptance; it is not decided here.
+No ADR: one function, two new call sites and one index, cheap to reverse.
 
 Owner of all personal data: the user (data principal); Nutrelia (Santhosh) is the data fiduciary/controller.
 Processors: Vercel (compute, logs 1 h), Neon (storage, Singapore region), Resend (email address + message),
@@ -385,12 +439,20 @@ into a fresh database or a new Neon project would silently shift every instant (
      - Scan roots are `src/`, `prisma/` and `scripts/` (whole folders), skipping only `src/generated`, plus the
        root config inputs below. `ops/backup/` joins with
        STORY-13.03, and the `ALTER DATABASE` in `restore.sh` (rule 3) becomes a second path-and-content entry.
+       **There is no third entry (v1.0.32, NUT-226 OQ-9).** The `selftest` job makes its second database non-UTC
+       through the service container's server default (`TZ`, §9.7 "NUT-226 rulings"), not through a statement. `TZ`
+       is not a session-zone pattern. initdb reads it once to write the cluster default, and rule 1 overrides that
+       default for each database. libpq and `pg` read `PGTZ`, never `TZ`. A guard case pins this boundary: a workflow
+       fixture with `TZ: Asia/Kolkata` is clean, and the same fixture with `PGTZ: Asia/Kolkata` is flagged.
      - **Root config inputs join (v1.0.18; NUT-149 SEC-03, QLT-05; GitHub
        [#106](https://github.com/sankumar76/Nutrelia-App/issues/106)).** `pg` reads `PGOPTIONS` from the environment
        and libpq tools read `PGTZ`, so every file that sets the environment or startup options of a runtime, test,
        seed or database session is in scope. The same patterns apply to: the values of `package.json` `scripts`
-       (parsed as JSON, so dependency names are not scanned), root `*.config.{ts,mts,mjs,js}`, `.env.example`,
-       `docker-compose.yml`, `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml`. Not scanned:
+       (parsed as JSON, so dependency names are not scanned), root `*.config.{ts,mts,cts,js,mjs,cjs}`, `.env.example`,
+       the root Compose files (`{docker-,}compose*.{yml,yaml}`, overrides included), `docker/postgres-init/`,
+       `vercel.json` and every file under `.github/` except Markdown (recursive and type-blind: `*.yml` and `*.yaml`
+       workflows, the Lighthouse configs, whose `startServerCommand` can set an environment, and any later composite
+       action). The list was widened in v1.0.34 (NUT-226 OQ-11, §9.7). Not scanned:
        `node_modules`, `.next`, lockfiles and Markdown. One flagged fixture per new input kind; the scan floor counts
        them. It is built by the next story that edits `tests/config/session-zone-guard.test.ts`, and by STORY-13.03
        at the latest, not in NUT-149. Until then the rule 2 runtime test catches a zone that reaches the integration
@@ -548,7 +610,8 @@ text. When one `code` covers outcomes that the client must handle differently, t
   - The existing AC-2 and AC-8 e2e cases pass unchanged.
 
 **Rate limits (v1.0):** login per AUTH-06; **sign-up per §8 "Sign-up throttle" (v1.0.9)**; verification resend 60 s
-cooldown; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
+cooldown, **plus the long windows and hosted `GLOBAL` cap of §8 "Email verification" rule 6 (v1.0.45, C125, #172; not
+built yet)**; password reset 5 per hour per email key and per IP key (same `auth_attempt` table, each action counted
 separately through its `action` column; order and counting rule in §8 "Reset-request throttle", v1.0.16). **`retryAfter` per action (v1.0.14):** the action's window in seconds, a
 constant in `src/config/rate-limits.ts`: `LOGIN` 900, `SIGNUP` 3600, `RESET_REQUEST` 3600, `VERIFY_RESEND` 60. It is
 never computed from the rows of the key that tripped (§8 "Sign-up throttle", Response).
@@ -574,7 +637,7 @@ Search and match: no app limit in v1.0 (session required); Vercel WAF custom rul
 | NFR-14 | Consent + privacy policy at sign-up; export/erasure; attribution page (INDB, IFCT 2017); licence terms recorded before launch; legal review before any public launch (D-010) | Versioned consent stored on `app_user`; consent notice and privacy policy draft (S2 enabler); licence and attribution record (S3 enabler, issue #4, H4); attributions and final privacy/terms pages (S8 enabler); source badges (LOG-SRC-01, S8) | C02, C03, C07 | G8 checklist; e2e on pages and consent capture; licence evidence reference in `data/reference/README.md` |
 | NFR-15 | Targets 100% golden; scaling ≤ 0.5 kcal; MET exact (v1.1); constants validated in writing by a dietitian before G8 (D-008) | Pure functions in `lib/targets`, `lib/nutrition`; full precision stored, rounding only for display; every constant, including the TGT-07 BMI threshold, in `config/nutrition-guidelines.ts` so the dietitian reviews one file (S2 constants summary) | C05, C12 | Golden-value unit tests (reference profiles from config, incl. TGT-07 cases); dietitian sign-off record (H5, human action) |
 | NFR-16 | Email p95 ≤ 60 s to provider acceptance; link expiry | Send synchronously in the action (provider call ~0.3 s), failures logged and retriable via "Send the link again" | C14 | Resend log check from S2 (sends to Resend test recipients `delivered+<label>@resend.dev`, A-ARCH-08); every preview mail to a synthetic recipient is also copied to `/dev/outbox` (C45) |
-| NFR-17 | Export 12 months ≤ 60 s; hide at once; purge ≤ 30 d (+1); backups ≤ 35 d | Streamed export (cursor reads, `fflate` zip for CSV), well under 300 s function limit; deletion = status + session revoke; daily purge job; backup retention 35 days | C03, C16 | e2e with date manipulation of `deletion_scheduled_for`; DB check; export timing test with 12 months of synthetic data |
+| NFR-17 | Export 12 months ≤ 60 s; hide at once; purge ≤ 30 d (+1); backups ≤ 35 d | Streamed export (cursor reads, `fflate` zip for CSV), well under 300 s function limit; deletion = status + session revoke; daily purge job; backup retention 35 days. **Never-verified accounts (C76, v1.0.44):** deleted after 7 days by the daily job and, on the preview, on every sign-up and log-in (§5.2 rule) | C03, C16 | e2e with date manipulation of `deletion_scheduled_for`; DB check; export timing test with 12 months of synthetic data; C76 integration test (day 6 kept, day 8 gone, verified kept) |
 | NFR-18 | Constants in one config; ESLint + tsc 0 errors | `src/config/nutrition-guidelines.ts` only; grep test fails if a constant appears elsewhere | C05 | Unit grep test; CI |
 | NFR-19 | Usable screens every sprint | Vertical-slice source tree (feature folders); stories merge to `master` after their story gate, and the fork sync turns `master` into the preview (§9.5) | all | Review package checklist (names the `master` commit) |
 | NFR-20 | Preview per sprint, separate DB, 0 real personal data, owner-run setup | ADR-001 topology; §9.5 setup actions; synthetic seed (`prisma/seed/preview.ts`) with demo accounts; preview mail only to synthetic recipients, enforced in code (C45, v1.0.9); "test version" banner | DB, C14 | QA verifies the review steps on a local build of the named `master` commit; Santhosh confirms the synced preview opens (review step 3); seed-data scan in CI |
@@ -1603,6 +1666,129 @@ with the 1.7.30 source.
    - Links sent to the wrong address stop working at once: the token's email no longer matches the account.
    - Size: an action, a form step and their tests. The product-owner decides whether this stays in NUT-117 or becomes
      its own story; until it ships, "Wrong email?" is not shown and the person can register again with another User ID.
+5. **#167 notice mail (placeholder, v1.0.44).** If the product owner chooses the notice mail to the existing address
+   (Better Auth `emailAndPassword.onExistingUserSignUp`, which the docs say is called on the duplicate-email path when
+   `autoSignIn` is `false`), its architecture note is written here first; see
+   [#167](https://github.com/sankumar76/Nutrelia-App/issues/167) and threat row B1.
+6. **Cumulative resend limits and the mail budget (C125, D-086 (3), NUT-117 SEC-02,
+   [#172](https://github.com/sankumar76/Nutrelia-App/issues/172); v1.0.45; not built yet).** Checked against Better
+   Auth 1.7.30 `api/routes/email-verification.mjs:95-123` and Context7 `/better-auth/better-auth`
+   (`sendVerificationEmail` endpoint). **Hard stop (D-086 (3)):** on `master` before the earliest of any deployment with
+   `EMAIL_TRANSPORT=resend` reachable without Vercel Authentication, HS-6 lifted for any deployment, or G8.
+   - **Mail budget.** Resend free sends 100 a day; §9.4 sets the capacity alarm at more than 80 a day. Shares per
+     sliding 24 h on a hosted environment: sign-up verification mail at most 30 (the `SIGNUP` `GLOBAL` cap), resend at
+     most 30 (below), which leaves at least 20 under the alarm (40 under the hard quota) for reset mail (NUT-118),
+     change-of-email mail (NUT-171) and the #167 / NUT-257 notice mail. The security review's example of about 80 for
+     resend alone is not taken: with 30 sign-up mails it passes the quota and would starve reset mail, which is the
+     SEC-07 recovery path (rule 7).
+   - **`VERIFY_RESEND_LIMITS`** (`src/config/rate-limits.ts`); refused when the count is greater than the limit, as for
+     every action on the helper:
+
+     | Key | Window | Limit | Counts | Reason |
+     |-----|--------|-------|--------|--------|
+     | `IP` | 60 s | 5 | all | unchanged (NUT-117): testers behind one address do not block each other |
+     | `IP` | 60 min | **20** | all | new: one host can ask at most 20 times an hour whatever addresses it cycles (4 testers x 5 an hour behind one NAT); the daily total is bounded by `GLOBAL` |
+     | `EMAIL` | 60 s | 1 | all | unchanged: the client cooldown (AC-6) |
+     | `EMAIL` | 60 min | **5** | all | new: covers a slow or filtered inbox (five tries an hour) |
+     | `EMAIL` | 24 h | **10** | all | new: flooding of one inbox stops at 10 a day, down from 1,440 |
+     | `GLOBAL` | 24 h | **30** | successes (reservation) | new, **hosted only** (`APP_ENV=preview`, production later; off on `local` and `ci` as for sign-up): scheduled resend mails, see below. 30 matches the 30 sign-ups a day: about one resend per new account |
+
+   - **Every rule of a key type counts (replaces the D-086 (4) tripwire).** `ActionLimits.keys` may hold several rules
+     for one key type, each with its own window. `recordAndCount` takes **all** rules of the key type
+     (`filter`, not `find`; none means the existing "no limit is configured" error), inserts **one** attempt row for the
+     key, then counts once per rule in that rule's window, each count still capped at `limit + 1` (PRF-02). The key
+     trips when any of its rules is over. Every rule is counted, with no short-circuit, so the steps are the same
+     whatever the counts. Cost for a resend: 2 inserts and 5 indexed counts (index `action, key_type, key_hash,
+     attempted_at DESC`), plus 1 insert and 1 count for `GLOBAL` when a mail is scheduled. A count error after a
+     reservation still releases it (DEF-032). **Config validator**, a pure function run by a unit test over every
+     exported `ActionLimits`: no two rules with the same key type **and** window; `limit` a positive integer;
+     `windowSeconds` at most `ATTEMPT_RETENTION_SECONDS` (a longer window would undercount silently, because rows are
+     purged on write after 24 h); all rules of one key type have the same `counts` (one row serves them all). The
+     D-086 (4) "no duplicate key type" test is replaced by this validator and by throttle tests in which a quiet short
+     window and a full long window of the same key give `RATE_LIMITED`.
+   - **`IP` and `EMAIL` stay oracle-free.** All their rows are recorded and counted before any account read (rule 3
+     order unchanged), for unknown, verified and unverified addresses alike, and the refusal is the one `RATE_LIMITED`
+     answer. **`retryAfter` stays 60** (AC-6 unchanged) for every key: it is the window the client cooldown already
+     shows, the screen shows no number (ux-spec 4.8.2 "Rate limited"), and one value for every key reveals nothing.
+     It is not an upper bound for the hour and day windows; that is accepted for the same reason as the sign-up
+     `GLOBAL` window being longer than its `retryAfter`. No UX copy changes.
+   - **`GLOBAL` counts only scheduled mail and never refuses visibly.** Only an existing unverified account reaches the
+     library's `sendVerificationEmail` callback (1.7.30 no-session path: `findUserByEmail`, then the callback only when
+     the user exists and is unverified, all under a 500 ms floor). So `GLOBAL` lives **in the callback**, not in
+     `throttleVerifyResend`:
+     - The resend action (and NUT-171's change-email action) run the library call inside a server-only
+       `AsyncLocalStorage` context naming the `VERIFY_RESEND` action (the D-033 named-context pattern). The callback
+       reserves `GLOBAL` only inside that context, so sign-up mail (`sendOnSignUp`, already capped by `SIGNUP`
+       `GLOBAL`) never uses the resend share.
+     - Reservation as for sign-up (v1.0.15): insert the `GLOBAL` row with `success: true`, count the `success = true`
+       rows in 24 h including it. At most 30: schedule the mail with `after()` as today; the reservation stays `true`
+       (a later provider failure over-counts, fail closed). Over 30: set the reservation to `false`, **schedule
+       nothing**, log `auth.verify_resend.suppressed` (fixed event name, request ID, `key_type` `GLOBAL`; added to the
+       event catalogue with #166), and **return normally**.
+     - **The callback never throws.** In 1.7.30 an error from the callback on the no-session path is held, the 500 ms
+       floor is served, and then the error is rethrown; `resendVerification` maps it to `INTERNAL`. Only an unverified
+       account reaches that branch, so a throw would answer `INTERNAL` for exactly the unverified addresses: a CWE-204
+       existence oracle. Therefore a store failure of the reservation is fail closed **for the mail only**: no mail,
+       one `auth.throttle.failed` line with `key_type` `GLOBAL`, normal return, and the caller gets the uniform accepted
+       answer. The reservation is a few milliseconds and runs inside the floor (the database is already awake from
+       the `IP` and `EMAIL` rows).
+     - At the cap a real tester sees "A new link is on its way" and gets nothing until the window moves. Accepted on
+       the invite-only service: the log line and the §9.4 capacity alarm tell the delivery lead.
+   - **Tests the product-owner can turn into ACs** (QA, real Postgres, clock moved, never slept): (1) the security
+     review's abuse case: one unverified account, one request a minute from a new IP each time; mail scheduled stops at
+     5 in the hour and 10 in 24 h, and the next request answers `RATE_LIMITED` with `retryAfter` 60. (2) One IP, many
+     addresses: the 21st request in an hour answers `RATE_LIMITED`. (3) `GLOBAL` on a hosted `APP_ENV` with 30
+     reservations in the window: requests for an unknown, a verified and an unverified address give byte-equal
+     answers (apart from the request ID), and none schedules a mail; the unverified one writes the suppressed line.
+     (4) A forced reservation failure gives the same accepted answer, no mail and `auth.throttle.failed`. (5) Sign-up
+     mail is not counted in the resend `GLOBAL`. (6) `GLOBAL` is off on `local` and `ci`. (7) The validator test above,
+     including a rule over 24 h being refused.
+   - **Same class, not in #172 (issue for master and the product-owner).** `RESET_REQUEST` has only hourly keys (5 per
+     `IP`, 5 per `EMAIL`), so from many IPs one registered address can be sent up to 120 reset mails a day, and a few
+     addresses can use up the quota. If the product-owner adds it to #172, the numbers are `EMAIL` 10 per 24 h and a
+     hosted `GLOBAL` of 20 per 24 h reserved in the reset mail callback with the same never-throw rule; with them the
+     shares are 30 + 30 + 20 = 80, exactly the alarm.
+7. **Credential binding for verification: options note (C126, D-086 (1) and (2), NUT-117 SEC-07,
+   [#173](https://github.com/sankumar76/Nutrelia-App/issues/173); v1.0.45; the choice is the product-owner's with the
+   product-manager, due Tue 5 Jan).** Threat: someone signs up first with another person's address and their own
+   password and User ID, and may sign in (OQ-1). The owner's later sign-up gets the uniform success; the owner then
+   uses "Send the link again" or "Send a new link" and opens a link **for the squatter's account**, which becomes
+   verified. Verification touches no session and no password (1.7.30 `verifyEmail` writes only `emailVerified`), so
+   the squatter keeps both. Verification also takes the account out of the NUT-258 seven-day purge (§5.2), which
+   deletes never-verified accounts only. Checked in 1.7.30 `email-verification.mjs:270-290` and Context7: after the
+   token signature, expiry and `userId` binding checks and the "already verified" early return,
+   `beforeEmailVerification(user, request)` runs before `emailVerified` is written, and a throw there stops the write;
+   there is no built-in option that revokes sessions on verification. Our `verifyEmailAction` calls `verifyEmail`
+   without headers (rule 2), so `request` is empty and the hook learns who is signed in only from a server-only context.
+
+   | Option | What it does | Ends the squatter's access? | OQ-1 | AC-3 | AC-10 | Size and notes |
+   |--------|--------------|-----------------------------|------|------|-------|----------------|
+   | (a) Revoke on verification | `afterEmailVerification` deletes every session of the account (`internalAdapter.deleteUserSessions`) | **No**: the squatter logs in again with the password they chose (D-086 (1)) | Setting unchanged, but every unverified sign-in ends at verification | **Changes**: "Go to my diary" for a signed-in visitor goes; everyone gets "Log in" | **Changes**: the user who confirms in another tab is signed out instead of seeing the banner clear | Small. Not enough alone |
+   | **(b) "Log in to finish"** | Verification completes only when the request holds a session of the token's account. The action reads `getSessionUser()` and puts its user id in a server-only context; `beforeEmailVerification` throws a typed error when the id is missing or different; the page then shows a log-in step (User ID or email and password through the **existing login path**, `LOGIN` throttle and timing class, as in rule 4) and posts the same token again (kept in memory; the fragment is already gone) | **Yes**: the owner does not know the squatter's password, so the squatter's account stays unverified, cannot save diary rows (EAC-1) and is purged on day 7 (NUT-258); the owner can take it over at once by reset (NUT-118, below) | **Unchanged**, and (b) depends on it: the log-in step needs `requireEmailVerification: false` | **Changes**: "in any browser, signed in or not" becomes "signed in as that account, or after logging in on the page"; the result is always "Go to my diary"; a second use on a verified account and the bad-link cases (AC-4, AC-5) are unchanged, because the library answers them before the hook | **Unchanged**: the signed-in user verifies with their own session and the banner clears on the next load | Small to medium (about the size of rule 4): one hook, one context, one page state reusing the log-in form, tests. Friction: opening the link on another device needs a log-in there. The log-in step appears only for a valid token, so it is shown only to the inbox owner and is no oracle |
+   | (b-variant) "Set your password" | Opening the link of a never-verified account asks for a new password; the server checks the token, sets the password (Argon2id, common-password check), marks the email verified and deletes every session, in one transaction | **Yes**: password and sessions both replaced | Setting unchanged, but the sign-up password then lasts only until verification (a product question about asking for it at sign-up) | **Changes**: a password step in every browser; the result is "Log in" only | **Changes**: the signed-in user is signed out at verification | Largest, and **not recommended**: the verification JWT is stateless and reusable for 24 h, with nothing stored to revoke (rule 2, SEC-05), so it would become a password-setting credential that is neither single-use nor revocable, unlike the reset token (stored hashed, consumed once); no library API, so custom password and session writes |
+   | (c) NUT-257 + NUT-118 + NUT-258 (acceptance route (B)) | Owner told at the duplicate sign-up (NUT-257); reset ends access (NUT-118); never-verified squats deleted on day 7 (NUT-258) | **Only when the owner resets.** If the owner opens the link instead, the squatter keeps a verified account in the owner's name, now outside the purge, until the owner resets; it can be permanent if the owner never does. The owner cannot log in without a reset, so none of the owner's data enters the account before that | Unchanged | Unchanged | Unchanged | No new story (all three are planned). Needs master's re-rule with a reviewer-security re-review (D-086 (1) (B)) |
+
+   - **Recommendation: (b) together with NUT-257, NUT-118 and NUT-258** (all three are needed anyway: NUT-258 frees the
+     address within 8 days, NUT-118 is the owner's immediate recovery, NUT-257 tells the owner). (b) is the only option
+     that closes SEC-07 without turning the link into a credential; it keeps `autoSignInAfterVerification: false` (a
+     mailed link is never a log-in), changes AC-3 only and leaves OQ-1 and AC-10 as they are. (a) is not needed with
+     (b): the squatter's sessions stay unverified and cannot write diary rows. If the product-owner and the
+     product-manager refuse the AC-3 change, the fallback is (c) as a recorded acceptance with its residual stated as
+     above, for master to re-rule at the first C122 trigger.
+   - **How the NUT-118 reset fits.** Under every option the reset is the owner's way back: it proves control of the
+     inbox, replaces the password and, with `revokeSessionsOnPasswordReset: true` (Context7: all sessions revoked, in
+     one transaction with the password change for database sessions when adapter transactions are on; ours are on,
+     §8 "Password reset link and session revocation" rule 3), ends every squatter session. Under (b) the log-in step
+     links to "Forgot your password?": the owner resets, logs in, and the same verification link still works, because
+     the JWT binds the user id and email, not the password. The reset itself does not verify the email (1.7.30
+     `resetPassword` writes no `emailVerified`), so the account still passes through the verification step. Binding
+     (D-086 (1)): any change that sets `revokeSessionsOnPasswordReset` to false or lets a reset keep sessions is at
+     least a Major pre-merge finding in any story. Under (b) the owner who takes a squatted account over by reset also
+     inherits what the squatter entered (User ID, profile); they can change it in Settings, which is acceptable.
+   - **Placement:** a follow-up story, not NUT-117 (D-086 (2)); counted in C123. Under (b), the story's tests: the link
+     opened without a session shows the log-in step and verifies nothing; opened with another account's session, the
+     same; after the log-in step it verifies; the squatter scenario end to end (owner cannot verify, reset, then
+     verifies; squatter's session gone); AC-4 and AC-5 cases never show the log-in step.
 
 **Login throttle order (AUTH-06, NUT-97; G-1 confirmed in writing, v1.0.14 amended, C66; `IP` short-circuit from
 STORY-02.04, v1.0.16, NUT-118 AC-D and SEC-04).** **After the schema parse, the login action records and counts the
@@ -2095,10 +2281,12 @@ Reviewers flag any `redirects()` entry as a Major finding.
 | B1 | Targeted lockout of a known account's login and reset request (v1.0.16, NUT-118 SEC-01) | D | `IP` short-circuit (STORY-02.04) limits one IP to one locked account per window; residual (one IP, one account, indefinitely) accepted only behind Vercel Authentication, HS-6 re-review trigger (D-040, RISK-022; §15, §16 OQ-ARCH-15). **v1.0.25 (C88, D-056 (3)):** sign-up has the same exposure (5 attempts refuse one email or User ID for 60 min; 30 valid sign-ups refuse all sign-ups for 24 h on hosted environments); same acceptance, and the HS-6 trigger names sign-up. **C72 redesign (C91):** the visible lock becomes per spelling and the per-account cap silent (§8 "Login lockout redesign"), so the availability residual stays while the existence oracle closes |
 | B1 | Session theft, CSRF | S, T | HttpOnly Secure SameSite=Lax cookies; origin checks on actions and Better Auth; CSP with nonce |
 | B1 | IDOR: reading another user's diary or food | I | `userId` from session in every repository; `NOT_FOUND` for others' IDs; cross-user test per function |
-| B1 | Account / email enumeration | I | Uniform register/reset responses; login error does not say which field. **v1.0.18:** sign-up uniformity comes from `autoSignIn: false` (hash on both paths, no session either way); residual few-ms row-write gap accepted behind the sign-up throttle; resend and change-email answer alike for every address (§8 "Email verification"). **v1.0.25 (SEC-12, D-057; supersedes SEC-08):** login reveals no existence **per spelling** only. Today the shared `ACCOUNT` key lets an attacker with 2 origins confirm an (email, User ID) pair, and a yes proves the email is registered (CWE-204, Minor). Accepted only while HS-6 holds; Major and blocking at the earlier of any HS-6 trigger and G8. Fix: §8 "Login lockout redesign (C72 with SEC-12)": visible lock per spelling, silent per-account cap with a decoy row, no account-derived key ever answers `RATE_LIMITED`; proof T-ENUM-1..6 |
+| B1 | Account / email enumeration | I | Uniform register/reset responses; login error does not say which field. **v1.0.18:** sign-up uniformity comes from `autoSignIn: false` (hash on both paths, no session either way); residual few-ms row-write gap accepted behind the sign-up throttle; resend and change-email answer alike for every address (§8 "Email verification"). **v1.0.25 (SEC-12, D-057; supersedes SEC-08):** login reveals no existence **per spelling** only. Today the shared `ACCOUNT` key lets an attacker with 2 origins confirm an (email, User ID) pair, and a yes proves the email is registered (CWE-204, Minor). Accepted only while HS-6 holds; Major and blocking at the earlier of any HS-6 trigger and G8. Fix: §8 "Login lockout redesign (C72 with SEC-12)": visible lock per spelling, silent per-account cap with a decoy row, no account-derived key ever answers `RATE_LIMITED`; proof T-ENUM-1..6. **v1.0.44 (#167, [GitHub #167](https://github.com/sankumar76/Nutrelia-App/issues/167); `docs/06-reviews/NUT-117/pre-review-167-security.md` SEC-01):** the sign-up answer is uniform (NUT-117 AC-1), but a new email creates an account under the chosen User ID and a registered email creates nothing, so a second sign-up with that User ID (`username_taken` or not), or a log-in with that User ID and the chosen password, tells which it was (CWE-204, Minor; two requests, throttled, noisy, capped by the hosted `GLOBAL` key). Pre-existing, not a NUT-117 regression. **Accepted while every hosted deployment stays behind Vercel Authentication (HS-6); re-reviewed at G8 or when HS-6 changes** (§15 row next to SEC-12). The follow-up is the product owner's decision (§8 "Email verification" placeholder) |
 | B1 | XSS via food names | T, E | React escaping; Zod length/charset limits; CSP |
 | B1 | Abuse of search/match (cost) | D | Session required; 30-item cap; WAF rule fallback; Vercel DDoS mitigation |
 | B1 | Mass registration: Argon2 CPU and memory, Neon storage, User ID or email squatting (v1.0.9, NUT-17 SEC-01) | D, S | Sign-up throttle per IP, per email, per User ID and a hosted global cap, before any lookup or hash (above); Vercel Authentication on the preview until both throttles merge (D-013 extended); a Vercel WAF rule on `POST /register` as an interim fallback. **v1.0.25:** both throttles are on `master` and C48 lifted at NUT-97 M4 (D-056 (1)); the perimeter stays required for sign-up under HS-6 because of the griefing residual (§15, D-056 (3)) |
+| B1 → B3 | **Mail-quota exhaustion and inbox flooding through "Send the link again"** (v1.0.45; NUT-117 SEC-02, Minor, CWE-770 / CWE-799; #172, C125). `VERIFY_RESEND` has 60 s windows only: one known unverified address can be sent 1,440 mails a day from rotating IPs, and five such addresses use up the Resend 100-a-day quota in about 20 minutes, after which no verification or reset mail reaches anyone that day. Same class for `RESET_REQUEST` (hourly keys only) | D | §8 "Email verification" rule 6: `EMAIL` 5 per hour and 10 per 24 h, `IP` 20 per hour, every rule of a key type evaluated, all before any account read; hosted `GLOBAL` 30 scheduled resend mails per 24 h, reserved in the mail callback inside the resend context, which at the cap skips the mail and keeps the uniform accepted answer and never throws (no CWE-204 oracle); mail budget 30 sign-up + 30 resend under the 80-a-day alarm; `auth.verify_resend.suppressed` and #166 events. Today: outbox transport and HS-6, so no outsider path. **Trigger (D-086 (3)):** on `master` before the earliest of `EMAIL_TRANSPORT=resend` reachable without Vercel Authentication, HS-6 lifted for any deployment, or G8; otherwise **Major and blocking**, with no acceptance exit. C59 (Resend on the preview behind Vercel Authentication) is not a trigger. `RESET_REQUEST` daily keys: issue for master and the product-owner (rule 6) |
+| B1 | **Account pre-hijacking through email verification** (v1.0.45; NUT-117 SEC-07, Minor, CWE-287 "unexpired session" variant; #173, C122 amended, C126). A squatter signs up with the owner's address and their own password and User ID and may stay signed in (OQ-1); the owner, after a uniform sign-up answer, resends and opens a link for the squatter's account, which becomes verified while the squatter keeps password and sessions, and leaves the NUT-258 purge | S, E | Today: HS-6 and synthetic data only (D-005); the squatting itself pre-exists on `master`. Recovery: NUT-118 reset with `revokeSessionsOnPasswordReset: true` (binding: turning it off or keeping sessions on reset is at least a Major pre-merge finding in any story, D-086 (1)); NUT-257 notice at the duplicate sign-up; NUT-258 seven-day purge of never-verified accounts. Mitigation options with their effect on OQ-1, AC-3 and AC-10: §8 "Email verification" rule 7; **recommended (b) "log in to finish"** (`beforeEmailVerification` refuses unless the request holds the token account's session), with NUT-257/118/258. **Trigger (D-086 (1), C122):** reviewer-security re-review and master re-rule before HS-6 lifts (inside C95) and at G8; **Major and blocking at the first trigger** unless master has re-ruled on (A) a merged credential-binding mitigation or (B) a recorded acceptance with NUT-118, NUT-257 and NUT-258 on `master` and a reviewer-security re-review |
 | B1 | Reading the preview test mailbox, or other `/dev/*` pages, after passing Vercel's perimeter (bypass secret, Shareable Link, protection off) (v1.0.9, NUT-13 SEC-PM-01) | I, E | `DEV_PAGES_KEY` gate in `proxy.ts` (C46); only synthetic recipients stored or shown (C45); 7-day retention, no rows in backups (C42); owner checklist line in each review package (C47) |
 | B2 app ↔ Neon | Credential leak, SQL injection | I, T | Secrets in Vercel env only; Prisma parameterisation; least-privilege backup role |
 | B2 | Database or backup read yields a working reset link or session (v1.0.9, NUT-17 SEC-03) | I, E | Verification identifiers stored hashed (`storeIdentifier: "hashed"`, STORY-02.03); session cookie HMAC-signed with `BETTER_AUTH_SECRET`, so a stored token alone cannot be replayed; backups `age`-encrypted |
@@ -2151,7 +2339,8 @@ repository variable `BACKUP_AGE_RECIPIENT` and kept as an artifact for 35 days. 
 variable `BACKUP_ENABLED` is `true`. `dependabot.yml`: weekly npm and Actions.
 
 **Deployment (Vercel, owned by Santhosh):** the Vercel project `nutrelia` is connected to the fork
-`sanprojects76/Nutrelia-App`, root directory `./`, Production Branch `release` (never created). Syncing the fork's
+`sanprojects76/Nutrelia-App`, root directory `./`, Production Branch `release` (v1.0.40, D-079: `release` exists on the fork at `23556ab`, locked,
+and is never pushed to or built READY in Production until G8; §9.5). Syncing the fork's
 `master` produces a **Preview** deployment. Vercel's install step (`npm install`) runs `postinstall` → `prisma generate`
 (no database access); then Vercel runs the `vercel-build` script from `package.json`:
 `prisma migrate deploy` (over `DATABASE_URL_UNPOOLED`) → `prisma db seed` (idempotent, synthetic only) → `next build`.
@@ -2334,6 +2523,145 @@ returns), each shard adds about 1.3 min of fixed overhead: 9 jobs instead of 3 i
   4. The unchanged items above are confirmed in the diff.
 - **Branch protection:** if the PRF-08 `ci-gate` lands later, `needs: e2e` already covers every matrix leg.
 
+**Setup-step bound (v1.0.31, 2026-12-22; C109, D-070 (3), NUT-225 PRF-03, GitHub
+[#156](https://github.com/sankumar76/Nutrelia-App/issues/156)).**
+
+*Why.* On PR run 51124160365 `e2e (chromium 2/2)` took 19m45s, 15 s short of the 20 min kill. 13m21s of that was the
+step "Install Playwright browsers": "Fetched 22.2 MB in 12min 37s (29.3 kB/s)". The tests took 5m15s. The same step
+took 8 s on shard 1/2 of the same run and 22 s on the master baseline (`docs/06-reviews/NUT-225/performance.md` at
+626d552, PRF-03). The cause is in the workflow, not the code. On a browser cache hit the step still runs
+`npx playwright install-deps`, which means an `apt-get update` and a download from the Ubuntu mirror in every e2e job,
+with no time limit of its own. A push runs 9 e2e jobs, so one slow mirror route can turn `master` red with no code
+change.
+
+*Decision: cache the system packages (`.deb` files) with the `actions/cache` action already pinned. Do not move the job
+into the Playwright container image now.* No ADR: the change is CI only, has no product effect and is reversed by one PR.
+
+| Option | For | Against |
+|--------|-----|---------|
+| **(a) `.deb` package cache (chosen)** | The host, the `localhost:5432` service mapping, the user, the Node setup, the fonts and the system libraries stay as they are, so no test runs in a new environment. One more `actions/cache` step at the SHA already pinned, no new action. Reverted by deleting the step | One mirror download per new cache key (a new runner image or a new Playwright version), bounded by the rules below. The cached files are installed without apt's signature check: the same trust as the browser cache the job already runs (see *Security*) |
+| (b) Playwright container image `mcr.microsoft.com/playwright:v1.65.2-noble`, by digest | No `apt-get` at all. The browsers are in the image, so the browser cache step goes too | The image tag must equal `@playwright/test`, or Playwright cannot find the browser executables (Playwright docs, Docker "Image tags"). Every weekly Dependabot npm group that moves Playwright then needs a hand edit of the image. In a container job the services are reached by name, so `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and `SHADOW_DATABASE_URL` move from `localhost` to `postgres`. The documented `--user 1001` and, for Chromium in Docker, `--ipc=host` are needed. The image's fonts and libraries replace the runner's on all three engines, so every viewport and layout assertion runs in a new environment. The large image pull happens in "Initialize containers", which no step timeout bounds |
+| (c) Bound and retry only | Smallest diff | Keeps the per-job download. Does not meet D-070 (3) |
+
+Option (b) is the fallback (see *After C109 lands*). Because it changes the runtime of every e2e test, it then needs an ADR.
+
+*Rules for the e2e job (`ci.yml`, developer; the architect does not edit `ci.yml`).*
+1. **The job timeout stays 20 min.** The job's `timeout-minutes`, the matrix, `fail-fast`, `retries`, `workers`, the
+   job env, the Postgres service, the browser cache step (key and path), the test step and the artifact step do not
+   change.
+2. **Two bounded steps replace "Install Playwright browsers".**
+   - "Install Playwright system packages": always runs, `timeout-minutes: 5`.
+   - "Install Playwright browser": runs only on a browser cache miss
+     (`if: steps.playwright-cache.outputs.cache-hit != 'true'`). It runs `npx playwright install "$E2E_BROWSER"`
+     without `--with-deps`, under `timeout-minutes: 5`.
+3. **One retry, inside the 5 minutes (amended v1.0.33, D-071 (2)).** Each step makes at most two attempts, in shell,
+   with no new third-party action. The two attempts share **one attempt budget of 260 s**, counted from the start of
+   attempt 1 (bash `SECONDS`, set to 0 just before it).
+   - Attempt 1 runs under `timeout --kill-after=10s 130s`.
+   - Attempt 2 runs under `timeout --kill-after=10s "$((260 - SECONDS))s"`: the rest of the budget. That is about
+     115 to 125 s after an attempt 1 that used its full 130 s, and up to about 255 s after an attempt 1 that failed fast
+     (a bad cache hit, a DNS or `apt-get update` error). If less than 30 s is left, attempt 2 does not start and the
+     step fails with `result=fail`.
+   - 260 s plus the 10 s kill plus the copy and the marker fit inside 300 s. The step's `timeout-minutes: 5` stays the
+     hard outer bound.
+   - Before attempt 2, no `apt-get` or `dpkg` process from attempt 1 is left running, and `sudo dpkg --configure -a`
+     repairs an interrupted install. Attempt 2 **continues** attempt 1's download; it does not start again (rule 4,
+     network path).
+   - This is a setup retry. It is not the Playwright `retries` setting, and it does not use the D-023 (1) re-run.
+   - **Why the budget is shared (v1.0.33).** With 130 s per attempt and attempt 2 starting from zero, as v1.0.31 read,
+     a miss failed whenever one attempt could not finish the whole download. The 4m04s install on `master` (run
+     51160736873, `e2e (chromium 2/2)`) downloaded 22.2 MB in 3m55s (94.3 kB/s). Under v1.0.31 both attempts fail on
+     it. In 21 CI runs of 21 and 22 Dec 2026 (the last 25, less 4 cancelled), 55 "Install Playwright browsers" steps all took the network path (there is no package
+     cache yet): median 16 s, 90th percentile 31 s, and three over 120 s, all Chromium: 172 s (137 kB/s, run
+     51117635824), 244 s (94.3 kB/s, run 51160736873) and 801 s (29.3 kB/s, run 51124160365). Under v1.0.31 all three
+     fail both attempts. That is about 1 network-path job in 18, and with 9 such jobs on a new key, about 4 new keys in
+     10 would need an infrastructure re-run. With the shared budget, about 245 s of the 260 s is download time, after
+     two `apt-get update` runs of about 4 s each, the install of about 4 s and the clean-up. The 172 s and 244 s
+     installs pass, the 244 s one with about 10 s to spare. Only the 801 s install fails (about 1 job in 55, so about
+     1 new key in 7 needs a re-run), and no bound under 5 min can pass it: that is what the package cache is for. The
+     sample is small (two days); QA's fallback-trigger count (*After C109 lands*) watches the real rate.
+   - **Lowest mirror rate a miss passes at** (download size from the run 51160736873 logs ÷ 245 s): Chromium 22.2 MB,
+     about 91 kB/s; Firefox 54.7 MB, about 225 kB/s; WebKit 140 MB, about 570 kB/s. On that run the three engines
+     fetched at 12.4 MB/s, 3.0 MB/s and 2.7 MB/s. A slower route fails both attempts, and (*After C109 lands*) the job
+     gets its one infrastructure re-run. That re-run normally takes the hit path, because another shard of the same
+     engine that passed has saved the key (the key has no shard).
+4. **No per-job `apt-get` download.**
+   - A second `actions/cache` step, at the SHA already pinned, holds a package directory (for example
+     `~/.cache/playwright-debs`).
+   - **Key:** `playwright-debs-${{ runner.os }}-${{ runner.arch }}-<Playwright version>-${{ matrix.browser }}-<dpkg state>`.
+     `<dpkg state>` is the first 16 hex characters of the SHA-256 of
+     `dpkg-query -W -f='${Package}=${Version}\n'`. It is computed in the "Resolve Playwright version" step, before any
+     install. No shard in the key, as for the browser cache.
+   - **Exact key only, no `restore-keys`.** Files cached on a different package state could downgrade or conflict. A
+     new runner image or Playwright version misses once and is then cached again.
+   - **Hit path** (cache hit and a `.complete` marker present): attempt 1 runs `sudo dpkg -i <dir>/*.deb`, with no
+     `apt-get update` and no network. If it fails, attempt 2 takes the network path.
+   - **Network path** (a miss, or a failed hit): **once per step, before the first network attempt** (v1.0.33), delete
+     `/var/cache/apt/archives/*.deb` and set `APT::Keep-Downloaded-Packages "true";` in a file under
+     `/etc/apt/apt.conf.d/`. Each network attempt then runs `npx playwright install-deps "$E2E_BROWSER"`; Playwright
+     keeps its own package list, and we never copy it. **A second network attempt does not delete anything:** apt
+     skips the `.deb` files attempt 1 finished and goes on with the partial file under
+     `/var/cache/apt/archives/partial/`, so the two attempts add up to one download. After the attempt that succeeds,
+     copy every `.deb` file in `/var/cache/apt/archives/` to the package directory and write `.complete` last. If
+     nothing was downloaded, the marker alone is cached and the hit path does nothing.
+   - The cache is saved only by a successful job (the default `actions/cache` post step), so a failed install never
+     becomes a hit. Shards of one engine that miss at the same time each download once; the first save wins, which is
+     harmless.
+5. **One log line per attempt:**
+   `playwright-setup step=<packages|browser> path=<cache|network> attempt=<1|2> limit=<n> seconds=<n> result=<ok|fail>`.
+   `limit` is the attempt's `timeout` bound in seconds (130 for attempt 1, the rest of the 260 s budget for attempt 2;
+   v1.0.33).
+   reviewer-performance and QA read the setup time per job from it ("Who checks" above).
+6. **Worst case** is 2 × 5 min of setup, plus about 1m15s of fixed overhead, plus today's largest test step of about
+   5–6 min: about 17 min, under the 20 min kill. A normal hit path takes seconds.
+7. The comments on both steps point to this section.
+
+*Security.* Only this repository's workflow runs write these caches. A PR run writes caches scoped to its own ref, and
+a `master` run never restores a PR's cache (GitHub cache scoping). The hit path installs `.deb` files as root without
+apt's signature check. That is the same trust the job already gives the browser cache, whose binaries it runs. The e2e
+job holds no real secret (throwaway values only), and `permissions: contents: read` and the triggers are unchanged
+(no `pull_request_target`). reviewer-security confirms these points at the chore's gate.
+
+*Until C109 lands (D-070 (3); due before the first Sprint 3 story merges to `master`, at the latest Wed 30 Dec 2026).*
+- **A setup-step stall is an infrastructure failure.** This covers an e2e job that fails or is killed in a setup step
+  before the Playwright test step, or whose install step takes more than 5 min. It has no test evidence and is re-run
+  without using the D-023 (1) one re-run. After two such re-runs on the same commit, the orchestrator goes back to
+  master. D-070 (3) wrote this for the NUT-225 M4 run; this section applies it to every e2e job until C109 lands.
+- **The time-budget band is read from the clean re-run,** never from the stalled run.
+- **Escalation:** if the install step again takes more than 5 min in any run first, C109 blocks the next story merge
+  (D-070 (3), #156).
+
+*After C109 lands.* The interim clause lapses: no setup step can now run longer than 5 min.
+- A job that fails in a bounded setup step after both attempts still has no test evidence. It is re-run once as an
+  infrastructure failure, not as the D-023 (1) re-run.
+- A second setup failure on the same commit goes to solution-architect as a C109 regression.
+- **Fallback trigger** (QA reads it in `sprint-NN-regression.md`): the architect reviews the design, with option (b)
+  and an ADR, when either of these happens:
+  - the network path runs in more than a third of the e2e jobs of a sprint's `master` push runs;
+  - a setup step fails both attempts twice in one sprint.
+
+*Acceptance checks for the chore.*
+1. **Diff.** The item 1 list is unchanged. Both setup steps carry `timeout-minutes: 5`. There is no `container:`, and
+   no `restore-keys` on the package cache. The only new `uses:` is a second `actions/cache` at the SHA already pinned.
+   `permissions` and the triggers are unchanged.
+2. **Shape tests.** `tests/e2e-harness/ci-browsers.test.ts` (or a sibling in `tests/e2e-harness/`) asserts check 1, the
+   attempt bounds (attempt 1 `timeout --kill-after=10s 130s`, attempt 2 bounded by the rest of the 260 s budget, v1.0.33),
+   that the `/var/cache/apt/archives/*.deb` delete runs once before the attempts and not inside the retry, and the
+   package-cache key without a shard. It passes in `npm test`.
+3. **Miss path.** The PR's first run shows `path=network` on both Chromium jobs. Each setup step takes 5 min or less,
+   and the package cache is saved.
+4. **Hit path.** A re-run of that PR run, or the next push on the PR, shows `path=cache attempt=1 result=ok` on both
+   jobs. The step log has no `apt-get update`, `Get:` or `Fetched` line, and the step takes 60 s or less.
+5. **Retry path.** One run on a temporary commit that makes attempt 1 fail (for example `false` in place of its
+   command) shows attempt 2 running and the job green. Attempt 2's log line shows a `limit` above 130, because
+   attempt 1 failed fast (v1.0.33). The commit is reverted before review, and both run links go in the PR's Dev Record.
+6. **After merge (closes C109; does not block the merge).**
+   - The first `master` push run is green in all 9 e2e jobs, with every setup step at 5 min or less. The network path is
+     expected there, because `master` cannot read PR caches.
+   - The next `master` push run shows the hit path on every job.
+   - reviewer-performance records the setup-step time per job; this is D-070's evidence term of one PR run and one
+     `master` push run. QA carries it into the Sprint 3 regression.
+
 **Sprint increment flow (fork):** stories are squash-merged into `sankumar76` `master` after their story gate
 (MERGE_POLICY all-auto), so at sprint end `master` holds the whole increment. The orchestrator writes the review
 package naming the `master` commit (optionally a `sprint-NN` tag) and asks Santhosh to sync. `sprint/*` branches never
@@ -2490,26 +2818,26 @@ GitHub, never in chat, Jira or the repo. The design matches Santhosh's setup gui
 | Setting in Santhosh's guide | Design | Difference and reason |
 |-----------------------------|--------|-----------------------|
 | Vercel project `nutrelia`, Next.js preset, root directory `./` | Same | None. The app is at the repo root; leave Build Command at its default so Vercel runs the `vercel-build` script (migrate → seed → build). No "Override" is needed |
-| Production Branch = `release` | Same | None. Every build of the fork's `master` is a Preview; no production deploy in v1.0. **Production is outside the perimeter (v1.0.10, D-031 (4), HS-4):** the production `.vercel.app` domain and any custom domain are public under Standard Protection, so nothing is deployed to Production (`release` stays uncreated) and no custom domain is added until G8 GO and the delivery lead's approval. A `release` deployment never runs with a non-production `APP_ENV` such as `preview` (it would serve an open `/dev/*` publicly); C40 and the `production` `APP_ENV` hard stop apply |
-| Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same | None. The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
+| Production Branch = `release` | Same, **but not reliably held (v1.0.35, RISK-025)** | Design unchanged. **v1.0.40 (D-079):** cause B confirmed; option 1 approved. `release` exists on the fork at `23556ab`, locked. It is never pushed to, synced, merged into, renamed, deleted or Promoted, and it is not built READY in Production until G8 GO and the delivery lead's approval. Branch Tracking is set to `release` in owner Step 5 (gate-log D-079 record). **Record correction (D-079 (1)):** D-034's "set Production Branch = `release`" never took effect, so the rows below that record `release` as set were wrong in fact; the field was `master` from setup. **v1.0.39:** root cause found: Vercel refuses to save `release` while no such branch exists, so the field has stayed `master`. The options are in the block "C112 (c) root cause and options" below. **v1.0.38:** the controls now in force are in the block "HS-4 controls in force" below (D-076 to D-078). **v1.0.36 (D-074):** the 2026-12-23 reset did not make `master` a Preview either; causes and fix options are in the block "Why `master` stays Production, and the fix options" below. **Observed off `release` twice:** at `master` on 2026-12-15 (D-034, setting at `master` since setup) and again on 2026-12-22 (D-073, a Production build of `master` on the C69 sync; a Git push build from Sync fork, not a Redeploy, D-078 (1)). The value is therefore **checked before and after every fork sync** (block "Production Branch: observations and the pre-sync check" below), never assumed from an earlier confirmation. Every build of the fork's `master` is a Preview; no production deploy in v1.0. **Production is outside the perimeter (v1.0.10, D-031 (4), HS-4):** the production `.vercel.app` domain and any custom domain are public under Standard Protection, so nothing is deployed to Production (`release` stays locked at `23556ab` and is never pushed, D-079 (3)) and no custom domain is added until G8 GO and the delivery lead's approval. A `release` deployment never runs with a non-production `APP_ENV` such as `preview` (it would serve an open `/dev/*` publicly); C40 and the `production` `APP_ENV` hard stop apply |
+| Neon `nutrelia-preview`, Singapore (aws ap-southeast-1), native Vercel integration, Preview + Development only, branch per preview | Same, but **Preview only** (v1.0.42, D-083 SEC-07). **Record correction (D-083, C117):** scoped **Production and Preview from setup** (the integration's default) **until 2026-12-27**, not Preview and Development as recorded (the day Part 1 was reported; QA recorded the step 8 Pass that day, C114) | Scope narrowed to Preview only: Development is removed, not just "not needed". The Vercel-managed connection ticks Production and Preview by default; the fix is on the connection, not on the variables (block "D-081 A2, A4 and A7" below; D-083 Part 1). The integration makes one branch per Git branch (`preview/master`), reused across sprints, so the test data carries over. Agents and local dev do not use the Development variables (local dev uses Docker Postgres) |
 | `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct, migrations) | Same names, injected by the integration | None. Runtime uses `DATABASE_URL`; `prisma migrate deploy` uses `DATABASE_URL_UNPOOLED` |
 | Vercel Authentication on | Same; confirmed by Santhosh 2026-12-13 with scope **Standard Protection** and no bypass, Shareable Link or Exception (D-031; a snapshot, re-confirmed in every review package, C47) | **Scope (v1.0.10, D-031):** Standard Protection covers preview URLs and generated deployment URLs only, **not** production domains: the `.vercel.app` domain assigned to Production and any custom domain stay public (HS-4; see the `release` row). Switching to "All Deployments" would not lift HS-4. Only Santhosh's Vercel login opens previews. The automation bypass secret is **dropped** for CI: CI never calls the preview (§9.2). The uptime monitor (action 8b, from Jan) is its only user, on `/api/live` only, and it is created only after C46 is synced (OQ-ARCH-12, closed in v1.0.9). **Never create a Shareable Link or a Deployment Protection Exception** (D-026) |
 | Fork `sanprojects76/Nutrelia-App` connected to Vercel, synced by hand | Same | Addition: the sprint increment must be on `sankumar76` `master` before the sync (§9.2 sprint flow) |
-| (not in the guide) Function region | `sin1`, set in the repo's `vercel.json` | Addition, no action needed. Vercel's default region (US East) would add ~200 ms per database query against Singapore and break NFR-01/11. Check that Settings → Functions shows Singapore |
+| (not in the guide) Function region | `sin1`, set in the repo's `vercel.json` | Addition, no action needed. Vercel's default region (US East) would add ~200 ms per database query against Singapore and break NFR-01/11. **v1.0.41 (D-081 A2):** `regions` in `vercel.json` overrides Settings → Functions, which is only the fallback for a deployment without it (found at `iad1`, set to `sin1` by Santhosh on 2026-12-23; keep `sin1`). Check the region on the deployment: Deployments → the Preview → Resources → Functions |
 
 **Santhosh setup actions**
 
 | # | Action | Needed by |
 |---|--------|-----------|
-| 1 | Fork `sankumar76/Nutrelia-App` to `sanprojects76/Nutrelia-App`. Create the Vercel project `nutrelia` from the fork (Next.js preset, root `./`, Build Command default), and set Production Branch to `release`. Until the S1 setup story is merged, the first build is expected to fail. Keep the project setting **"Enable access to System Environment Variables"** on (v1.0.13: Vercel's new name for the setting formerly called "Automatically expose System Environment Variables"). The `vercel-build` guard reads `VERCEL`, `VERCEL_ENV` and `VERCEL_TARGET_ENV` from it (§9.2 rule 1, NUT-12 SEC-01/SEC-12); review packages use the new name | Tue 8 Dec |
-| 2 | Vercel → Storage → add **Neon** (native integration): database `nutrelia-preview`, region AWS Singapore `ap-southeast-1`, environments **Preview and Development only**, preview branching on. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` | Tue 8 Dec |
+| 1 | Fork `sankumar76/Nutrelia-App` to `sanprojects76/Nutrelia-App`. Create the Vercel project `nutrelia` from the fork (Next.js preset, root `./`, Build Command default), and set Production Branch to `release` (Settings > Environments > Production > Branch Tracking). **v1.0.40 (D-079):** Vercel refuses this until `release` exists, so `release` is created on the fork at `23556ab` and locked first (owner Steps 2 and 3), then Branch Tracking is saved (Step 5). `release` is never pushed to, synced, merged into, renamed, deleted or Promoted, and it is not built READY in Production until G8 GO and the delivery lead's approval. D-034's 2026-12-15 "set `release`" never took effect (record correction). **v1.0.35 (D-034, D-073):** this setting was found off `release` on 2026-12-15 and 2026-12-22, so it is not a one-time step: it is re-checked before and after every fork sync (action 6 step 0, and the block below). Until the S1 setup story is merged, the first build is expected to fail. Keep the project setting **"Enable access to System Environment Variables"** on (v1.0.13: Vercel's new name for the setting formerly called "Automatically expose System Environment Variables"). The `vercel-build` guard reads `VERCEL`, `VERCEL_ENV` and `VERCEL_TARGET_ENV` from it (§9.2 rule 1, NUT-12 SEC-01/SEC-12); review packages use the new name | Tue 8 Dec |
+| 2 | Vercel → Storage → add **Neon** (native integration): database `nutrelia-preview`, region AWS Singapore `ap-southeast-1`, environment **Preview only** (v1.0.42, D-083 SEC-07; Production and Development unticked), preview branching on for Preview only. This injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. **Record correction (D-083, C117):** this step kept the dialog's default, so the connection was Production and Preview from setup until 2026-12-27 (the day Part 1 was reported; QA recorded the step 8 Pass that day, C114). **v1.0.41 (D-081 A7):** the Connect dialog has Production and Preview ticked by default, so untick Production there; to change it later use Storage → `nutrelia-preview` → Projects → ⋮ → Update Project Connection (block "D-081 A2, A4 and A7" below) | Tue 8 Dec |
 | 3 | Vercel → Settings → Environment Variables, **Preview** environment. Enter names exactly as written; values are never written in docs: `BETTER_AUTH_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `PREVIEW_DEMO_PASSWORD` (keep in your password manager; it opens the seeded demo accounts), `APP_ENV` = `preview`, `EMAIL_TRANSPORT` = `outbox`. For each secret, generate a value with `openssl rand -base64 32` (Git Bash). For `BETTER_AUTH_SECRET`, `npx @better-auth/cli secret` also works. Use a different value for each. **3b (v1.0.9, C46):** add `DEV_PAGES_KEY` the same way (keep it in your password manager; your browser asks for it on `/dev/*` pages, any user name). Set it **before** the sync that brings the hardening story; without it that build fails and the previous preview keeps running | Thu 10 Dec; 3b before the first sync after the EPIC-02 hardening story merges |
 | 4 | Email provider **Resend** (free tier, about 3,000 emails/month, 100/day). Create an account and an API key with "sending access", then add to Preview: `RESEND_API_KEY` = the key, `EMAIL_FROM` = `Nutrelia <onboarding@resend.dev>` (until you verify your own domain), and change `EMAIL_TRANSPORT` to `resend`. On the preview every email to a test address is also copied to the `/dev/outbox` test mailbox. Register test accounts with Resend test addresses such as `delivered+tester1@resend.dev`, or addresses ending in `example.test`, never a real inbox: the preview refuses any other address (C45). Never set `RESEND_DEBUG` or `RESEND_BASE_URL` (C42, SEC-05) | Tue 15 Dec (S2 has AUTH-03/04; review 17 Dec). Until then: `/dev/outbox` only |
 | 5 | Leave Deployment Protection → Vercel Authentication on. Sign in to Vercel once on your phone | Thu 10 Dec |
-| 6 | **Opening each review package:** 1. Sync the fork (sanprojects76/Nutrelia-App → Sync fork → Update branch). 2. Wait for the Vercel build (Deployments shows "Ready", about 3–5 min; migrations and the synthetic seed run inside the build). 3. Open the preview link on laptop and phone and follow the package's steps. Then glance at the Neon usage figure (compute hours, storage) against §9.4 | Each review: 12, 17, 22, 27 Dec; 1, 6, 11, 15 Jan; S9 / release on Tue 19 Jan |
+| 6 | **Opening each review package:** 0. **Pre-sync check (v1.0.40, D-079):** Branch Tracking says `release`; Ignored Build Step says "Only build pre-production"; `release` is listed at `23556ab` and locked. If any of these differs, do not sync: stop and report. Do not delete a Canceled or Error deployment, and do not empty the Deployments list. 1. Sync the fork (sanprojects76/Nutrelia-App → Sync fork → Update branch). 2. Wait for the Vercel build (Deployments shows "Ready", about 3–5 min; migrations and the synthetic seed run inside the build). **Then check that the new deployment is listed as Preview, and that Deployments filtered to Production show no READY deployment.** If a Production build appears, do not redeploy it; copy its `vercel-build` log line (block below) and report it on the review issue. Remove a Production deployment only if it is READY, after noting its time and commit; never delete a CANCELED or ERROR one (D-076 (5), which amends C59 (d)). 3. Open the preview link on laptop and phone and follow the package's steps. Then glance at the Neon usage figure (compute hours, storage) against §9.4 | Each review: 12, 17, 22, 27 Dec; 1, 6, 11, 15 Jan; S9 / release on Tue 19 Jan |
 | 7 | INDB workbook, IFCT 2017 table and licence evidence (ADR-006). Put the files in `data/reference/incoming/` on this computer (gitignored) | Tue 22 Dec |
 | 8a (H6a) | **Backup switch-on, about 20 min, no code change** (§9.7): 1. Install `age` (`winget install FiloSottile.age`), run `age-keygen -o nutrelia-backup.key`, and keep the key file in your password manager plus one offline copy, never in the repo or chat. 2. In the Neon SQL Editor on branch `preview/master`, run the role script from `ops/backup/README.md`, using your own strong password. 3. GitHub `sankumar76/Nutrelia-App` → Settings → Secrets and variables → Actions: add the secret `BACKUP_DATABASE_URL` (the role's **direct**, non-pooled connection string with `sslmode=require`); add the variables `BACKUP_AGE_RECIPIENT` (the `age1…` public key printed by `age-keygen`) and `BACKUP_ENABLED` = `true`. 4. Actions → backup → Run workflow once, and check it is green | **Wed 6 Jan (S6 review) at the latest. Recommended with the S5 review on Fri 1 Jan.** Steps 1 to 3 can be done any time, even before the S6 story merges |
-| 8b (H6b) | Sentry project (`SENTRY_DSN` in Preview, added by hand; v1.0.17: no Vercel Sentry marketplace integration and no other `SENTRY_*` variable, which the env schema refuses, §8 "Sentry contract" S6), one alert test via `/dev/fail` on the preview, and an uptime monitor on **`/api/live`** (v1.0.4; never on `/api/health`, which wakes the database, §9.4). The preview is behind Vercel Authentication, so the monitor needs Vercel's Protection Bypass for Automation (sent as the `x-vercel-protection-bypass` header, or query parameter if the monitor cannot send headers); see OQ-ARCH-12 (closed in v1.0.9). **Create the bypass only after the `DEV_PAGES_KEY` gate (C46) is on `master` and synced (HS-3).** The `/dev/fail` alert test asks for `DEV_PAGES_KEY`. Setting the monitor up earlier gives more availability data for NFR-08 | Wed 13 Jan |
+| 8b (H6b) | Sentry project (`SENTRY_DSN` in Preview, added by hand; v1.0.17: no Vercel Sentry marketplace integration and no other `SENTRY_*` variable, which the env schema refuses, §8 "Sentry contract" S6), one alert test via `/dev/fail` on the preview, and an uptime monitor on **`/api/live`** (v1.0.4; never on `/api/health`, which wakes the database, §9.4). The preview is behind Vercel Authentication, so the monitor needs Vercel's Protection Bypass for Automation (sent as the `x-vercel-protection-bypass` header, or query parameter if the monitor cannot send headers); see OQ-ARCH-12 (closed in v1.0.9). **Create the bypass only after the `DEV_PAGES_KEY` gate (C46) is on `master` and synced (HS-3).** The `/dev/fail` alert test asks for `DEV_PAGES_KEY`. Setting the monitor up earlier gives more availability data for NFR-08. **C102 cold-start figure (v1.0.44, D-084 (7)):** the H6b cold-start steps in the §9.5 block "D-081 A2, A4 and A7" (point 2, re-measure method), before and after `SENTRY_DSN`: one cold wait, three warm waits (O-D083-1) and the `health` row's Time column, never Finish | Wed 13 Jan |
 | 9 (H6c) | **Restore drill, one command, about 15 min, in Git Bash with Docker running:** `bash ops/backup/restore-drill.sh --key <path to nutrelia-backup.key>`. Pass the report file it prints (timings and row counts, no personal data) to QA | Tue 12 or Wed 13 Jan (S8), with a retry possible until Fri 15 Jan |
 
 Migrations: yes, they run in the Vercel build (`prisma migrate deploy` over `DATABASE_URL_UNPOOLED`, then the
@@ -2519,6 +2847,202 @@ addresses only, no real health details (D-005, NFR-20); from the hardening story
 addresses (C45). **Review-package checklist line (C47, every package):** "Vercel Authentication on; no Shareable Links or
 Protection Exceptions; automation bypass only for the monitor, and only after C46". If the preview is not ready by 12 Dec, the review package
 falls back to running the named `master` commit locally (RISK-008).
+
+**Production Branch: observations and the pre-sync check (v1.0.35; D-034, D-073 (5), RISK-025, C112).** The app
+cannot see the Production Branch setting (D-031 (3)), and the `vercel-build` guard is the only control between a
+Production build and a public Production deployment (HS-4). The setting has been found off `release` twice:
+
+| # | Date | What was observed | Outcome | Record |
+|---|------|-------------------|---------|--------|
+| 1 | 2026-12-15 | Production Branch was `master` (since setup, not `release` as this section recorded). The fork sync to `fa4ef99` built Production first | The guard refused it before migrate, seed or build; the refusal line was later seen in the build log (D-037 (9)). Santhosh set `release` and redeployed; the Preview of `fa4ef99` was READY. **Record correction (v1.0.40, D-079 (1)):** the `release` setting never took effect (Vercel refuses a branch that does not exist); the Preview of `fa4ef99` stays unexplained | D-034, D-037 (6), D-079 |
+| 2 | 2026-12-22 | The C69 fork sync started a Production build of `master` that failed with `npm run vercel-build exited with 1` (relayed by the delivery lead, not yet verified by an agent) | HS-4 provisionally held. **Refusal proven on 2026-12-23** (C112 (a) and (e) closed by master; HS-4 is provisional only on C112 (b)). **v1.0.38:** HS-4 confirmed held (C112 (b) met, 4 Production records, all Error, none READY; D-077 (1)). The build was a Git push from Sync fork, not a Redeploy (C112 (d) closed, D-078 (1)); cause B is the working cause (D-077 (3)) | D-073, C112 (a)–(e), D-077, D-078 |
+
+1. **Standing pre-sync check (every review package from 2026-12-22; Santhosh ticks it, product-owner writes the line in
+   the C23 owner checklist).** The wording is D-079 (v1.0.40, replacing D-073 (5)): "Before a sync: Branch Tracking
+   says `release`; Ignored Build Step says 'Only build pre-production'; `release` is listed at `23556ab` and locked.
+   After a sync: the new deployment is Preview, and Production has no Ready deployment." It is §9.5 action 6 step 0
+   and the check after step 2. A past confirmation never stands in for it.
+2. **Until C112 (c) is met, no further fork sync or deployment is made** (D-073 (4); v1.0.38: the stop rests on (c)
+   only, and the one exception is the single test sync, now D-079 (5): owner Step 8, after master's go). How (c) is tested is in "HS-4 controls in
+   force" point 4 below.
+3. **Exit 1 alone does not prove a refusal.** `npm run vercel-build exited with 1` says only that the script ran and
+   failed. Every exit-1 path in `scripts/vercel-build.ts` (read at `origin/master` `23556ab`) prints its own line, and
+   the line decides which path ran:
+
+   | Line in the build log | What it means | Database touched by the build? |
+   |-----------------------|---------------|--------------------------------|
+   | `vercel-build refuses to run when VERCEL_ENV is production: v1.0 has no production deployment, and migrations must never run there from a build. Nothing was changed.` | **Production refusal** (NUT-12 AC-4). The same text is printed when `VERCEL_TARGET_ENV` is `production` (see point 4) | No |
+   | `vercel-build refuses to run: unknown VERCEL_ENV value …`, `…: VERCEL_ENV is missing on a Vercel build …` or `…: unknown VERCEL_TARGET_ENV value …` | Another guard refusal. On a Production build it means the system variables are hidden or changed (§9.5 action 1 setting) | No |
+   | `vercel-build stopped before touching the database.` followed by variable names | The guard passed and the environment check failed | No |
+   | Any line that starts `vercel-build: ` (first `vercel-build: prisma migrate deploy`, then `"<step>" failed, stopping.`, `cannot find the … command` or `could not start …`) | The guard **and** the environment check passed, and the chain started | **Possibly**: migrate may have run |
+   | No line printed by the script at all, only a Node error trace | The script failed outside the guard (for example a module that did not load) | Not by the chain, but the guard is not proven |
+
+   **Recognition rule for C112 (a)** (Santhosh copies the line; qa-engineer records it): open the failed build's full
+   build log, not the deployment summary. Look only at the lines the script itself prints, that is lines that
+   **start** with `vercel-build` (amended v1.0.37). npm and Vercel also echo the script name: npm's `> …` header lines
+   (the script name and `node scripts/vercel-build.ts`), and Vercel's `Running "npm run vercel-build"` and
+   `… "npm run vercel-build" exited with 1`. These echo lines do not start with `vercel-build`, and they are not counted. The production refusal is proven when exactly one script line is present, it starts
+   `vercel-build refuses to run when` and contains `is production`, and no line starts `vercel-build: `. Any other
+   result is D-073 (2) (ii). (The 2026-12-22 log met this rule. Master closed C112 (a) and (e) on 2026-12-23.)
+4. **Is the refusal distinct enough? Yes; no code follow-up.** On the production path the script prints one line, to
+   standard error, just before exit 1. No other line contains `is production`; the other refusals continue with a colon
+   (`refuses to run:`), and the environment-check and step lines have their own starts. The line names no variable
+   value (NUT-12 SEC-12), so it is safe to paste into Jira. Two limits, neither of which stops recognition: (a) the
+   Vercel summary shows only the exit line, so the full log must be opened (point 3); (b) a `VERCEL_TARGET_ENV=production`
+   refusal also says "VERCEL_ENV is production". §9.2 rule 1 (v1.0.5) asks for the triggering variable's name; that
+   wording is not built and stays in open tech-debt [#30](https://github.com/sankumar76/Nutrelia-App/issues/30).
+   `decideBuild` checks `VERCEL_TARGET_ENV` first and both paths print the same text, so the line identifies a
+   production refusal whichever variable triggered it. The constraint on the #30 change is in §16.
+5. **What the check does not cover** (RISK-025): the guard stops only the script. A Build Command override (H-02), a
+   later change that weakens `decideBuild`, or a push to `release` of a commit without the guard (before `a0e600f`; `release` exists at `23556ab`, locked, D-079) would bypass it, and a build could then run
+   migrations against whatever database a Production-scoped `DATABASE_URL_UNPOOLED` points at. Neon stays
+   connected to **Preview only** (action 2; v1.0.42, D-083 SEC-07). **Record correction (D-083, C117):** this layer
+   was absent from setup until 2026-12-27, because the connection kept the integration's Production and Preview
+   default (the day Part 1 was reported; QA recorded the step 8 Pass that day, C114). Since 2026-12-23 that check is **C23 H-08**: it also asks
+   that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **not** set for Production. It moved there from C112 (e),
+   which master closed (v1.0.37). Reviewers flag any diff to
+   `scripts/vercel-build.ts` `decideBuild` or the `vercel-build` npm script.
+
+**Why `master` stays Production, and the fix options (v1.0.36; D-074 (3), C112 (c), RISK-025).** Facts (Santhosh,
+2026-12-23, relayed by the coordinator): Branch Tracking showed `master`; he set `release` and hard-reloaded, and Create
+Deployment still offers `master` only as Production. He did not deploy. The fork has no `release` branch. Sources are
+Vercel's docs as of 2026-12-23 (list in §16); no agent saw the project.
+
+1. **Causes, most likely first.** **v1.0.38:** A is ruled out and B is the working cause, not yet confirmed (D-077 (3),
+   D-078 (1)). The table is kept as the v1.0.36 analysis.
+
+   | # | Cause | Evidence | How Santhosh checks it (read-only) |
+   |---|-------|----------|------------------------------------|
+   | A | **Ruled out (D-077 (3): 4 Production records exist and were not deleted).** **The project has no deployments left, so the next one is a "first deployment".** Vercel documents that a project's first deployment is always Production, whatever the branch or `--target=preview`. Failed or cancelled deployments count; **deleted ones do not**, so deleting every deployment resets the rule. Several 2026 Vercel Community reports show exactly this after deletions. | It explains 2026-12-15: the first build went to Production and was refused, then a Preview of `master` built READY. It also fits today if the 15 Dec deployments and the failed 22 Dec Production build were removed (C59 (d) asked for any Production deployment to be removed under HS-4). | Deployments, all environments and all statuses: is the list empty? Did he delete any deployment, and which ones? |
+   | B | **Working cause (D-077 (3); the 2026-12-22 push build fits it, D-078 (1)).** **The Branch Tracking value does not persist.** | It was `master` on 2026-12-22 after the 2026-12-15 reset (D-074 (2)). The docs only say "change the name … and click Save". They do not say whether a branch that does not exist is kept. **Master's fallback hypothesis is not documented, and 2026-12-15 contradicts it**: with `release` set and no `release` branch, `master` built as a Preview. A Git disconnect and reconnect may reset it (one unanswered community report; not documented). | After a reload, does Branch Tracking read `release`? Did Save show an error? Was Settings > Git ever disconnected and reconnected, or the project re-imported? |
+   | C | The dialog shows a stale environment | Unlikely after a hard reload. The docs do not describe a Production or Preview choice in Create Deployment, only a branch or a SHA | Covered by A and B |
+   | D | The project is connected to the upstream `sankumar76` repository, not the fork | Unlikely: the fork sync (a push to the fork) started the 22 Dec build, and every upstream merge would otherwise build | Settings > Git > Connected Git Repository reads `sanprojects76/Nutrelia-App` |
+   | E | The connected repository's default branch is `master` | The docs use the default branch only when the project is created (`main`, then `master`, then the default branch). Not a cause after creation | None needed |
+
+2. **Fix options and their HS-4 effect.** Every Vercel change and every branch is Santhosh's decision. Any deployment
+   needs master to lift the D-074 (2) hard stop first.
+
+   | Option | HS-4 effect | Steps for Santhosh | Verdict |
+   |--------|-------------|--------------------|---------|
+   | **(d) Ignored Build Step = "Only build pre-production"** | **Stronger.** Vercel runs the check when the deployment enters `BUILDING` and cancels any build whose `VERCEL_ENV` is `production` before `vercel-build` runs (status `CANCELED`). The guard becomes the second layer. The docs describe it for Git deployments; whether it covers Create Deployment and Redeploy is confirmed by the first status | Settings > Build and Deployment > Ignored Build Step > "Only build pre-production" > Save. Needs "Enable access to System Environment Variables" on (action 1). No deployment | **Do first.** It fixes nothing alone, but it makes the other steps safe. **v1.0.38: standing HS-4 control until G8 (D-076 (5))** |
+   | **(f1) One cancelled Production deployment as the "first deployment" (cause A only)** | Creates a Production deployment record that is `CANCELED`: never READY, nothing served, no `vercel-build`, so no migrate. Needs a master ruling: it is a deliberate Production attempt, even though D-073 ruled that a refused build holds HS-4 | After (d), and only if the Deployments list is empty and master rules: Deployments > Create Deployment > `master` > create. Check it shows `CANCELED`. **Never delete it.** Then reload and open Create Deployment for `master`: it should offer Preview. Create the Preview and check C112 (b) and (c) | **Lapsed unused (D-077 (3)):** cause A is ruled out |
+   | **(e) Vercel support** | None | vercel.com/help with the facts in the table (project name, Branch Tracking value, empty or non-empty deployment list, the dialog text). What Hobby support covers was not checked | **Next step, in parallel with the test sync (D-077 (3), D-078 (5))** |
+   | (a) `release` branch on the fork at an old safe commit | **Weaker.** Creating the branch is a push, so Vercel builds Production at once. Only the guard (or (d)) stops it, and every later push to `release` builds Production again. The commit must already have the guard (after NUT-12) | Only with a master ruling, and only after (d) is on. GitHub fork > Branches > New branch `release` from that commit. Never push to it again | Not now. Fallback only on the D-076 (4) conditions and master's written confirmation |
+   | (b) Change the fork's default branch | None documented. The default branch only matters when a project is created | — | Not recommended |
+   | (c) `git.deploymentEnabled` in `vercel.json` | `{"release": false}` stops push builds of `release`, so it only helps with (a). `{"master": false}` would also stop every Preview of `master` | A repo change through the normal story flow | Not now. Only as a companion to (a) |
+   | (f2) A fork-only preview branch, such as `preview-s2` | Neutral (Preview, behind Vercel Authentication). But if cause A holds, its first build is Production too. It also gets a new Neon branch, so the test data does not carry over | Santhosh declined it (D-074) | Not now |
+
+3. **Recommended order.** Superseded in v1.0.38 by master's rulings. The current steps are in "HS-4 controls in force"
+   below and in the gate-log record "Final owner steps" (D-078). Vercel's default retention is 30 days for every
+   deployment state on Hobby, so a sync at least every 30 days keeps one deployment.
+4. **Log reading with (d) on.** A Production build that (d) stops shows `CANCELED` with no `vercel-build` line. That
+   is the expected result, not a failure. The point 3 table applies only to builds that were not cancelled.
+
+**HS-4 controls in force (v1.0.38; D-076, D-077, D-078; RISK-025).** The rulings themselves are in the decision log.
+This block only says how §9.5 applies them.
+
+1. **Ignored Build Step "Only build pre-production" is a standing HS-4 control until G8** (D-076 (1), (5)). It is
+   switched off only as part of the G8 release, after G8 GO and the delivery lead's approval. Action 6 step 0 checks it
+   before every sync. The safety comes from (d) plus the `vercel-build` guard.
+2. **Which Production records hold HS-4** (D-076 (2)): a CANCELED one, or an ERROR one whose log meets the point 3
+   recognition rule above. Both hold only while they are never Redeployed or Promoted and Production shows no READY
+   deployment. **Never delete a Canceled or Error deployment.** Remove only a READY Production deployment, after
+   noting its time and commit (D-076 (5), amending C59 (d)). The 4 Error records of D-077 (1) stay; whether any of them
+   reached a database is settled by C23 H-08.
+3. **Cause A is ruled out; cause B is the working cause** (D-077 (3)); (f1) lapsed unused. Next steps are (e) Vercel
+   support and the optional single test sync (D-078 (4), (5)). Option (a) stays on the D-076 (4) conditions.
+4. **C112 (c) is tested by a Git push, not by the Create Deployment dialog** (D-078 (3)). The 2026-12-22 build was a
+   push from Sync fork, the documented path for both Branch Tracking and the Ignored Build Step. Whether the dialog
+   follows Branch Tracking is unproven (this answers the D-077 issue for the solution-architect), so a dialog that
+   still offers only Production is not evidence for or against B. (c) is met when a fork sync builds `master` as a
+   **Preview**. The test sync and its outcomes are D-077 (4) as amended by D-078 (4).
+5. **A Preview Error reading `vercel-build stopped before touching the database.`** (point 3 table, third row) is a
+   Preview environment-variable gap, not an HS matter (D-078 (4)). Santhosh reports the variable names only, never
+   values, and C112 (c) counts as met because the build was a Preview.
+
+**C112 (c) root cause and options (v1.0.39; NUT-148).** **v1.0.40: option 1 is approved (D-079).** Cause B is
+confirmed, the D-076 (4) support wait is waived, and the fork is PUBLIC (verified by master, D-079 (7)), so the lock is
+available. The steps Santhosh follows are the gate-log D-079 record "Final owner steps for option 1"; the list below
+is the v1.0.39 draft. **Step 8, the single test sync, is held for master's go** after Step 7 is reported.
+
+**Root cause.** Santhosh, relayed by the coordinator on 2026-12-23: when he saves Branch Tracking = `release`, Vercel
+shows `Branch "release" not found in the connected Git repository.`, and after a reload the field still reads `master`.
+Vercel **refuses** a Production branch that does not exist in the connected repository. The fork has one branch only,
+`master` at `23556ab` (GitHub branch list, read-only, 2026-12-23). So the setting was never changed: cause B is
+confirmed, in the form "refused on Save" rather than "not kept". `master` stayed the Production branch. That is why
+every Sync fork was a Production push build (D-073, D-078 (1)) and why Create Deployment offers `master` as Production
+(D-074). The 2026-12-15 record (D-034: `release` saved, then a Preview of `fa4ef99`) does not fit this rule. Whether
+the check is newer than 15 Dec, or that Preview came another way, cannot be determined, and it changes no option.
+
+**Vercel behaviour** (official docs read 2026-12-23; sources in §16 v1.0.39):
+
+| # | Question | Finding | Status |
+|---|----------|---------|--------|
+| 1 | Must the Production branch exist? | **Yes, in practice:** the Save error above. The docs say only "change the name of the branch and click Save" | Product behaviour seen by Santhosh; the docs are silent (**UNVERIFIED in the docs**) |
+| 2 | A branch is created on the connected repo while Branch Tracking is `master`: does it build, and as what? | GitHub sends a push for a new branch, and Vercel "will deploy every push by default". Every branch other than the Production branch is pre-production, so a build would be a **Preview**. It cannot be Production: Branch Tracking is still `master`, and the first-deployment rule does not apply because the project has deployments (D-077 (3)). Vercel also "returns the last matching deployment" when it has already deployed the same SHA, and one 2026 community report says a second branch at an already-deployed SHA created no deployment. `23556ab` was deployed on 2026-12-22, so **no new deployment is likely**. A Preview of `release` is the other possible result | Preview, not Production: documented. Same-SHA reuse across branches: **UNVERIFIED** (no staff reply) |
+| 3 | Does changing Branch Tracking rebuild anything? | Not documented. The docs say a Production deployment is created "whenever a new commit is then pushed" to the configured branch, so only on the next push | No rebuild on Save: **UNVERIFIED** |
+| 4 | Does "Only build pre-production" apply to Git builds? | **Yes.** It decides "whether a Git deployment should build", builds only when `VERCEL_ENV` is `preview`, and otherwise sets `CANCELED`. Redeploy applies it unless "Use project's Ignore Build Step" is unticked | Documented. Create Deployment: **UNVERIFIED** |
+| 5 | How is the default branch used? | Only when a project is created (`main`, then `master`, then the repository's default branch). After that, Branch Tracking decides | Documented. Effect of a later default-branch change: not documented, none expected |
+
+**Which commit `release` may start from.** The guard (the `decideBuild` production refusal) arrived in `a0e600f`
+(NUT-12, 2026-12-05), and `scripts/vercel-build.ts` has not changed since: `git log --follow` shows that one commit.
+It was read first-hand at `23556ab` and `1d4b355`. `45bc8c8` (NUT-11) and `4706640` have a `package.json` whose
+`build` is `prisma generate && next build`, with no `vercel-build` script. A Production build of either would run with
+no guard and could reach READY on the public production domain. Older commits have no app at all. **`release` must
+never start before `a0e600f`.** The safe and simplest start is the fork's current `master` tip, `23556ab`, made with
+"New branch" from `master`, so no SHA has to be typed.
+
+**Options.**
+
+| Option | HS-4 effect | Risks | Verdict |
+|--------|-------------|-------|---------|
+| **1. `release` from the fork's `master` (`23556ab`), locked on GitHub, never pushed until G8** | Held at every step (next table). **Net effect: fewer Production attempts than today.** Today every Sync fork is a Production attempt, stopped only by (d) and the guard. Afterwards only a push to a locked branch would be one | Creating the branch may build a Preview of `release` (behind Vercel Authentication; the Neon integration may make a `preview/release` branch). A repository admin bypasses the lock unless "Do not allow bypassing" is ticked. Protected branches need a public fork on GitHub Free (a private fork would need a paid plan; the fork's visibility was not checked, **UNVERIFIED**; v1.0.40: PUBLIC, D-079 (7)). What deleting `release` would do to Branch Tracking is **UNVERIFIED**; the lock forbids deletion | **Approved (D-079)** |
+| 2. Another existing branch that stays frozen | Same as 1 | **No such branch exists:** the fork has only `master`. Any other name still means creating a branch, so this is option 1 under a name that D-031 (4), D-076 (4), A-ARCH-07 and the packages do not use | Not recommended |
+| 3. Vercel support only; (c) stays open | Held (status quo). Every sync stays a Production attempt, so the stop stays and there is no preview | Support cannot change a validation rule. C69 AC-8 and C23 H-02..H-08 stay unrun, and RISK-008 stays at 12 | Not recommended as the path. Optional in parallel |
+| 4a. GitHub lock on `release` | Adds a third layer in front of (d) and the guard | None | **Part of option 1** |
+| 4b. Change the fork's default branch | None (row 5) | GitHub's docs do not say which fork branch Sync fork updates, so this risks syncing the wrong branch | Not recommended |
+| 4c. `git.deploymentEnabled` `{"release": false}` in `vercel.json` | Stops push builds of `release` | Needs a story and a new commit, so `release` could not start at `23556ab`. It must be removed for G8. It adds nothing while (d), the guard and the lock stand | Not now |
+
+**Option 1: HS-4 at each step.**
+
+| Step | What Vercel may do | HS-4 |
+|------|--------------------|------|
+| Create `release` | Nothing, or a Preview of `release` | Neutral: a Preview sits behind Vercel Authentication, and the owner checklist is ticked first |
+| A Production build appears anyway (not expected) | (d) cancels it (CANCELED); otherwise the guard refuses it (Error with the point 3 line) | Held (D-076 (2)). READY → D-073 (2) (iii) |
+| Lock `release` | Nothing | Stronger |
+| Save Branch Tracking = `release` | Nothing documented (row 3) | Held. Any Production build of `release` is cancelled by (d), and the guard refuses it |
+| Single test Sync fork (D-079 (5); owner Step 8, after master's go) | Preview of `master` | Neutral. C112 (c) is met |
+| Until G8 | No push to `release` | Held by three layers: the lock, (d) and the guard |
+| G8 | Moving `release` is the Production deployment | Lifted only by G8 GO and the delivery lead's approval |
+
+**Owner steps for option 1** (v1.0.39 draft, superseded by the D-079 gate-log steps; agents do not touch Vercel or the fork):
+1. Vercel: reload Settings > Build and Deployment > Ignored Build Step and check it reads "Only build pre-production".
+   Check that "Enable access to System Environment Variables" is on. Filter Deployments to Production and check that
+   none is Ready. Tick the owner checklist (Vercel Authentication on; no Shareable Links, Protection Exceptions or
+   bypass; the HS-6 line), because step 2 may build a Preview.
+2. GitHub, fork `sanprojects76/Nutrelia-App` > Branches > **New branch**. Name `release`, source `master`. Check
+   that `release` is listed at commit `23556ab`. Do not choose any other commit.
+3. Fork > Settings > Branches > **Add branch protection rule**, pattern `release`. Tick **Lock branch** and **Do not
+   allow bypassing the above settings**. Leave "Allow force pushes" and "Allow deletions" off. Save. If GitHub says
+   protection is not available for this repository, stop and tell us.
+4. Vercel > Deployments: wait 5 minutes. Expected: nothing new, or a **Preview** for `release`. Leave a Preview alone
+   and never Promote it. If a **Production** entry appears: Canceled → leave it, stop and tell us. Error → copy the
+   line that starts `vercel-build refuses`, stop and tell us. Ready → note its time and commit, remove it, and tell us
+   at once.
+5. Settings > Environments > Production > Branch Tracking: enter `release` and click Save. No error should appear.
+   Reload: it should read `release`. If there is an error, or it reads `master`, stop and tell us.
+6. Deployments again: no new Production entry should appear. If one does, follow the step 4 rules.
+7. Report steps 4 to 6. When we tell you that the upstream commit is ready, do the single test sync of D-078 (4):
+   open the fork's main page with `master` selected, click Sync fork > Update branch, **once**. Expected: Preview,
+   Ready. Then send us the commit (C112 (c) is met; C69).
+8. From then on: never push to, sync, merge into, rename or delete `release`, and never Promote. The pre-sync check
+   reads (v1.0.40, D-079): Branch Tracking says `release`; Ignored Build Step says "Only build pre-production";
+   `release` is listed at `23556ab` and locked.
+
+**At G8.** Moving `release` is the deliberate Production deployment. It needs G8 GO and the delivery lead's approval;
+the HS-4 lift checklist below, including a story that lets the guard allow production (every v1.0 commit refuses it);
+(d) switched off as part of the release (D-076 (5)); then unlock, move `release` to the release commit, and lock
+again. This belongs in the G8 release runbook, not now. Until then, `master` Previews are the only hosted builds.
 
 **HS-4 lift checklist (v1.0.25, C88; items that must be done before production or any deployment outside Vercel
 Authentication exists; checked at the G8 decision and by reviewer-security on the story that adds `production`).**
@@ -2534,6 +3058,229 @@ Authentication exists; checked at the G8 decision and by reviewer-security on th
 2. **HS-6 re-review** (D-040 (3) as amended by D-056 (3)): login, reset request **and sign-up**; it includes SEC-12,
    which is Major and blocks if still open (D-057 (2), §15).
 3. C40 and the `production` `APP_ENV` hard stop, as in the `release` row above.
+4. **(v1.0.38, D-076 (5))** Ignored Build Step "Only build pre-production" is switched off only as part of the G8
+   release, after G8 GO and the delivery lead's approval, never before.
+
+**D-081 A2, A4 and A7: assessment and owner steps (v1.0.41; NUT-148).** Evidence: Santhosh's results on the `01f4dcf`
+Preview, relayed by the coordinator (project-state Activity Log, 2026-12-23 07:22 to 07:46 and 2026-12-24 03:12). No
+agent saw Vercel or Neon (D-002a). Vendor docs were read on 2026-12-24 through Context7; sources are at the end of this
+block. These are recommendations; master rules.
+
+1. **A2 (H-03), function region.** Facts: Settings > Functions showed Washington, D.C. (`iad1`). Santhosh changed it to
+   Singapore (`sin1`) and saved; no deployment followed. `vercel.json` has been `{"regions": ["sin1"]}` since
+   `a0e600f`, so `01f4dcf` carries it.
+   - Vercel documents that `regions` in `vercel.json` "overrides the Vercel Function Region in Project Settings", and
+     that the dashboard setting "is ignored" when a deployment defines `regions`. **So the `01f4dcf` Preview was built
+     for `sin1`, whatever the dashboard said.** The dashboard value is only the fallback for a deployment without
+     `regions`. Santhosh's change is harmless; keep it at `sin1` so the fallback matches.
+   - The A2 step looked in a place that does not show what a deployment uses. **Recommended ruling: A2 Pass after one
+     read-only look at the deployment** (about 2 minutes, no deployment): Deployments > the `01f4dcf` Preview >
+     **Resources** (sidebar) > **Functions**, whose list shows each function's regions. Pass: `sin1` only. A second
+     source comes free with the A4 re-measure: the `x-vercel-id` response header lists the regions the request hit and
+     the region the function ran in. Any `iad1` → A2 Fail, and master re-rules (NFR-01/11).
+2. **A4 (H-05), about 20 s for the first `/api/health` after 6 minutes idle, body exactly `{"status":"ok","db":"ok"}`.**
+   - **The database part took under 3 s.** `isDatabaseUp` races `SELECT 1` against a 3 s budget
+     (`src/server/health.ts`, `PROBE_TIMEOUT_MS`), and a miss answers 503 `{"status":"error","db":"down"}`
+     (`src/app/api/health/route.ts`). The body was `ok`, so the Neon resume, the pooled connection and the query took
+     under 3 s together. **Neon auto-suspend wake-up is not the cause of the 20 s**; it is at most 3 s of it.
+   - **Cross-region latency is not the cause.** Point 1 says the function ran in `sin1`. Even in `iad1`, every round
+     trip to Singapore sits inside the same 3 s budget.
+   - **About 17 s or more were spent outside the database path:** before the handler ran (a function cold start: Node
+     start, the `register()` environment check, loading Next.js, Prisma and Sentry; or the platform starting a new
+     instance), or outside the function (a Vercel Authentication round trip through vercel.com after every tab was
+     closed, DNS and TLS on the client, or the hand timing). The local boot is about 2.1 s (NUT-116 PRF-01), and no
+     documented figure explains 17 s. **Most likely a function cold start plus a sign-in round trip; not proven.** One
+     hand-timed page load cannot separate them.
+   - **Recommended verdicts.** H-05: **Pass on its pass criterion** (D-081 A4: "Pass: the same text"); the latency is
+     recorded as an observation outside the expected "about a second". **No PRD NFR fails:** NFR-01 and NFR-11 are
+     targets with a warm database, and cold starts are excluded by definition (§9.4). **The cold-start target (≤ 3 s,
+     coding standards §7; NUT-116 PRF-01; C102) is not failed yet but is at risk.** If the split measurement shows a
+     server wait above 3 s, C102 fails, and a performance story (start-up cost of the function) is needed; master
+     rules then.
+   - **Re-measure method = the H6b cold-start steps (no value and no address is sent).** *(v1.0.44, D-084 (7): steps 3
+     to 5 now take three warm waits (O-D083-1) and read the first-load total from the `health` row's **Time** column.
+     DevTools **Finish** is never used; it is not a load time (§9.5 block "D-083 Part 3 and Part 4", point 1). The
+     product-owner relays these steps as written.)* Santhosh, Chrome on the laptop, signed in to Vercel:
+     1. Close every tab of the preview, and wait at least 6 minutes in which nobody opens it.
+     2. Open a new tab, press F12, open **Network** and tick **Preserve log**. Then open `/api/health` on the preview.
+     3. In the Network list, note whether any entries come before `health` (for example to `vercel.com`) and how long
+        they took together. On the `health` row, note the number in the **Time** column (the total of the first
+        load). Click the `health` row: note the **Status** (200) and, on **Timing**, **Waiting for server
+        response** (the cold wait). On **Headers**, under Response Headers, find `x-vercel-id` and note only the
+        region codes in it (four letters and a digit, such as `sin1`). Do not copy the rest.
+     4. Reload, wait about 15 seconds, and do this three times. After each reload, click the newest `health` row and
+        note **Waiting for server response** on **Timing** (three warm waits).
+     5. Send: the time before `health`, the cold wait, the three warm waits, the `health` row's **Time** from step 3
+        (not the **Finish** figure at the bottom of the panel), the Status and the region codes.
+     Reading: cold wait above 3 s with function region `sin1` → server cold start, C102 fails. Most of the time in
+     entries to `vercel.com` → the sign-in round trip, outside the app and excluded from the target. Cold wait at or
+     under 3 s → the 20 s was on the client side, and C102 stands. A function region other than `sin1` → A2 Fail.
+     All three warm waits above 1 s → no NFR fails, but the architect investigates the warm hosted path before G8
+     (O-D083-1; it would use half of NFR-01's 2.0 s). RISK-026 moves by master's D-084 (7) rule.
+   - **When.** Formally at **H6b, Wed 13 Jan**, as the C102 figure: steps 1 to 5 once before and once after
+     `SENTRY_DSN`, as C102 already says, each after its own idle wait. **Recommended once earlier** (done: D-083
+     Part 3, 2.43 s), the next time Santhosh opens the Preview for a review package: it needs no sync or deployment
+     and takes about 10 minutes, and a real 20 s cold start found before 13 Jan leaves time to fix it. Hobby keeps
+     runtime logs for 1 hour only, so the measurement cannot be rebuilt from logs later.
+3. **A7 (H-08), `DATABASE_URL` and `DATABASE_URL_UNPOOLED` scoped "Production and Preview".**
+   - **Cause.** Action 2 added the database through Vercel Storage, which is Neon's **Vercel-Managed Integration**. Its
+     Connect dialog has **Production and Preview ticked by default** (Development unticked). The default was kept, not
+     the design's "Preview and Development only". The empty values are expected: the dialog's **Sensitive** option is
+     on by default, and sensitive variables cannot be read back from the dashboard or CLI. Leave it on.
+   - **The integration manages these variables.** Vercel: when a project is connected, "select the environments that can use the resource. … The
+     resource's environment variables in Project Settings apply to the selected environments", and the environments are changed in the
+     resource's **Projects** section. Neon: Storage > the database > Projects > ⋮ > **Update Project Connection**.
+     Whether the Environment Variables page lets anyone edit or delete them, and whether the connection would put them
+     back, is not documented (**UNVERIFIED**). So the fix is made **only on the connection**, and no variable is
+     deleted by hand.
+   - **Exposure: none found, but a layer was missing.** Every Production build is cancelled by the Ignored Build Step
+     or refused by the guard before the environment is parsed (point 3 above; D-076, D-077), and Production has no
+     READY deployment. But point 5's fourth layer (no Production database variables) was absent. Per the Neon docs,
+     the Production-scoped values point at the branch the integration uses for Production, normally the default branch
+     (the parent of `preview/master`), not at `preview/master`.
+   - **Did a Production build reach a database?** The `23556ab` log met the refusal rule (D-077); c23 §4.2 asks for the
+     script lines of the other three Error records. A value-free check that covers all four at once is owner step 11:
+     the default branch has no `_prisma_migrations` table, because migrations only ever ran on `preview/master`.
+     Master chooses one or both.
+   - **Replacement for the `-pooler` look.** Neon's **Monitoring** page has a **Pooler client connections** graph that
+     "only displays data when you're using a pooled connection string (one that includes `-pooler` in the endpoint
+     hostname)". Migrate and seed use the direct `DATABASE_URL_UNPOOLED` (`prisma.config.ts`), and the runtime is the
+     only user of `DATABASE_URL` (`src/server/db.ts`). So data in that graph just after one `/api/health` request
+     shows that the runtime's `DATABASE_URL` is pooled, with no value revealed. The Neon docs also state that the
+     integration's `DATABASE_URL` is the pooled connection and `DATABASE_URL_UNPOOLED` the direct one.
+
+**Owner steps for A7 (for master to approve; Santhosh only; agents do not touch Vercel or Neon).**
+Before you start: do not sync, Redeploy, Create Deployment or Promote. Never reveal, copy or paste a variable value.
+Do not delete any variable.
+1. Vercel: open **Storage** and open the database `nutrelia-preview`. If it is not listed there, stop and tell us.
+2. Open **Projects** for that database. Find the row for the project `nutrelia` and note which environments it shows.
+3. Click **⋮** next to `nutrelia` and choose **Update Project Connection**. Do not choose anything that disconnects or
+   removes the project.
+4. Under **Environments**: untick **Production**. Keep **Preview** ticked. Leave **Development** as it is.
+5. Under **Create database branch for deployment**: keep **Preview** ticked. **Production** stays unticked.
+6. Leave **Custom Prefix** empty and **Sensitive** on. Confirm with the dialog's save button.
+7. If Vercel or Neon suggests a redeploy, do not do it. Nothing needs a new deployment now: Preview stays connected,
+   and the next normal sync builds with the new setting.
+8. Check: project `nutrelia` > **Settings** > **Environment Variables**, then reload. Pass: `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED` show **Preview** (and Development only if it was there before), and **not Production**.
+   Pass: no other variable that came from Neon (for example a name that starts `PG` or `POSTGRES_`) shows Production.
+   Pass: still no name starts `SENTRY_`. Send names and environments only.
+9. If Production cannot be unticked, or it is still shown after the reload, stop and tell us. Do not edit or delete
+   the variables on the Environment Variables page.
+10. **Pooler check (replaces the `-pooler` look).** Open `/api/health` on the preview once (this can be the A4
+    re-measure). Within a few minutes, open the Neon console, project `nutrelia-preview`, **Monitoring**, choose the
+    branch `preview/master`, and look at **Pooler client connections** for the last hour. Pass: it shows at least one
+    connection at about that time. Do not use the SQL Editor during this check.
+11. **Default-branch check (only if master asks for it).** Neon console, project `nutrelia-preview`, **Branches**: note
+    the branch marked as the default (not `preview/master`). Open its **Tables** view; if that view is not in the menu
+    (as in A6), use the SQL Editor with that branch selected and run only the read-only
+    `SELECT to_regclass('public._prisma_migrations');`. Pass: no `_prisma_migrations` table (the query returns an empty
+    or NULL value). Like A6, this is a read-only exception that master names; nothing else is run.
+
+**Design effects.** None on ADR-001 or any NFR. The H-08 pass wording changes (QA records it in `c23-hosted-checks.md`):
+"set for Preview, not for Production" plus the Pooler client connections graph instead of the `-pooler` look. The
+H-03 check reads the deployment's Resources > Functions instead of Settings > Functions. The A7 setting joins the
+standing pre-sync check after master's ruling ("database variables not set for Production").
+
+**Sources (read 2026-12-24 through Context7).** Vercel: `vercel.json` `regions` (vercel.com/docs/project-configuration/vercel-json#regions);
+"Unused Vercel Function region setting" (vercel.com/docs/errors/error-list); Configuring regions
+(vercel.com/docs/functions/configuring-functions/region); Resources tab (vercel.com/docs/deployments#resources-tab-and-deployment-summary);
+`x-vercel-id` (vercel.com/docs/headers/response-headers); native integration projects
+(vercel.com/docs/integrations/install-an-integration/product-integration); marketplace resource scope
+(vercel.com/docs/marketplace-storage); runtime log retention (vercel.com/docs/logs/runtime). Neon: Vercel-Managed
+Integration, connecting, Sensitive and Update Project Connection (neon.com/docs/guides/vercel-managed-integration);
+variables and the pooled `DATABASE_URL` (neon.com/docs/guides/neon-managed-vercel-integration); Pooler client
+connections (neon.com/docs/introduction/monitoring-page).
+
+**D-083 Part 3 and Part 4: architecture reading (v1.0.43, 2026-12-27; NUT-1).** Evidence: Santhosh's results, relayed
+on 2026-12-27 and recorded by QA in `docs/07-qa/c23-hosted-checks.md` §8 (`2e2e5c9`). No agent saw Vercel or Neon
+(D-002a). Vendor facts were read on 2026-12-27 (sources at the end). These are recommendations; master rules.
+
+1. **Part 3, cold start (C102, RISK-026).** Reported: body matched, Status 200, no entries before `health`,
+   `x-vercel-id` region `sin1`, **Waiting for server response 2.43 s** on the first load after the idle wait and
+   **1.08 s** after one reload.
+   - **The target is met on this sample.** The cold-start target is "≤ 3 s" for the first request after the database
+     has gone idle (coding standards §7; §9.4), measured from the client (§9.3 (4)). 2.43 s is 0.57 s inside it, with
+     the function in `sin1`. Under D-083 (2) this means **C102 stands for H6b and no start-up performance story is
+     proposed.** It is one sample, and H6b adds Sentry start-up (`SENTRY_DSN`), so the formal figure at H6b is still
+     needed and the margin is not large.
+   - **It was a real database wake-up.** The wait was at least 6 minutes, longer than Neon's 5-minute scale-to-zero,
+     and the cold wait is 1.35 s above the warm one, about a Neon resume (§9.4: typically under 1 s) plus a function
+     start. Whether Vercel also started a new function instance cannot be seen from the client (**UNVERIFIED**; not
+     needed for the target, which is the client's wait). The Preview that Part 1 step 7 built at `01f4dcf` may have
+     served the request; that would make it a harsher case (a new deployment), not a milder one.
+   - **No sign-in round trip this time.** With no entries before `health`, the A4 figure of about 20 s was not
+     reproduced and its cause is still not proven. It stays an observation; RISK-026's trigger "any later first load
+     after idle above about 5 s" stays.
+   - **The 1.08 s warm wait meets no target and fails none.** No NFR covers `/api/health`, and NFR-01/NFR-11 are
+     measured on the local build in CI (ADR-001). It is higher than a warm `SELECT 1` in the same region needs (an
+     estimate of a few hundred ms including the India to Singapore round trip; not measured). One sample cannot tell
+     a slow path from noise (a new connection, the Vercel Authentication check, a different instance). **Observation
+     O-D083-1 for H6b:** take three warm waits as well as the cold one; if they stay above 1 s, the architect
+     investigates before G8, because on the hosted path that would use half of NFR-01's 2.0 s.
+   - **Finish (2.9 min) is not a load time; discard it.** In Chrome DevTools, Finish is the latest end time of any
+     request in the log minus the start of the page's main document request. With Preserve log on, later requests
+     (the reload, a favicon, anything the tab fetched while the panel stayed open) push it out. It says nothing about
+     the first load. The first-load total is the `health` row's **Time** column. The fault is in the v1.0.41 step 5
+     wording, which named Finish; the H6b text uses the `health` row's Time column (or curl `time_total`, §9.3 (4)).
+   - **Recommended:** C102 early reading met; no recheck for Part 3; formal figure at H6b as planned. RISK-026: lower
+     the likelihood from 3 to 2 (score 6), still open until H6b. Its written rule for lowering also asked for the 20 s
+     to be found in `vercel.com` entries; that half was not seen, so this is master's call.
+2. **Part 4, pooled connection (H-08 pooler half, C116, NFR-12).** Reported: the Pooler client connections chart for
+   `preview/master` was empty, viewed about 35 minutes after Part 3.
+   - **An empty chart proves neither use nor non-use of the pooler.** Neon: graphs show "There is no data to display
+     at the moment" when the compute was idle or there has not been much activity, and drop to 0 while the compute is
+     inactive. Part 3 made one or two short requests. Each opened at most one pooled connection, which the app closes
+     after 30 s idle (`src/server/db.ts` `IDLE_TIMEOUT_MS`), and the compute then suspended after 5 minutes. How often
+     the chart samples is not documented in what was read (**UNVERIFIED**), so a connection that lived about 30 s can
+     fall between samples.
+   - **The time range is unlikely to be the cause.** Neon Free shows the last day, and a "last hour" view 35 minutes
+     later still covers Part 3. The charts are in UTC (India time minus 5 h 30 min), which matters only when looking for
+     a point in time. Another compute or branch selected in the page's menus is possible but was not reported.
+   - **What does show pooled use today (documents and code, not hosted evidence).** Neon documents that the
+     integration's `DATABASE_URL` is the pooled (PgBouncer) string and `DATABASE_URL_UNPOOLED` the direct one. The
+     runtime reads only `DATABASE_URL` (`src/server/db.ts`); migrate and seed read only `DATABASE_URL_UNPOOLED`
+     (`prisma.config.ts`). So a non-pooled runtime would need the integration to break its documented mapping. Likely
+     pooled; not shown on the hosted preview.
+   - **Why not the `-pooler` look.** The variables are **Sensitive** (Part 1 step 6 kept it on), and Neon documents
+     that sensitive variables "can't be read back from the Vercel dashboard or CLI". Santhosh cannot see the host
+     without turning Sensitive off, which would expose the value; that is not asked. The Neon console's Connect dialog
+     shows Neon's own strings, not the value Vercel holds, so it proves nothing about the deployment.
+   - **Recheck: recommended, value-free, about 10 minutes** (steps 1 to 8 below, for master to approve). It keeps a
+     pooled connection open for 3 minutes so a sample cannot miss it, and reads Postgres connections count next to it.
+     Not a sync prerequisite (D-083 (3)); best done with the first sync after the lift, whose after-sync
+     `/api/health` check needs the preview open anyway; hard limit G8.
+   - **Reading of the recheck.** Pooler client connections above 0 in the window: **Pass**, H-08 pooler half met (QA
+     records; C116 closes). Pooler chart empty but Postgres connections count above 0 in the window: the runtime may
+     be connecting directly; stop, and the architect and master re-rule (NFR-12: direct connections have a much lower
+     limit than the pooler's 10,000 clients). Both empty after the second look: the charts cannot show this traffic, and
+     master chooses between accepting the document-and-code evidence above with a named residual at G8, or a small
+     story that reports the pooled host as a yes/no without the value (for example one line in the start-up log).
+   - **Recheck steps (Santhosh only; no value, address or password is ever revealed or sent):**
+     1. Neon console, project `nutrelia-preview`. In the branch menu at the top of the sidebar choose `preview/master`,
+        then open **Monitoring**. In the **Compute** menu on the page keep the compute that is shown. Choose the last
+        hour as the period. Keep this tab open.
+     2. Note the laptop clock time. The charts use UTC, which is India time minus 5 h 30 min (15:00 in India is 09:30
+        on the chart).
+     3. In a second tab (Chrome, signed in to Vercel), open the preview with `/api/health` at the end. Check that it
+        shows `{"status":"ok","db":"ok"}`.
+     4. Press reload about every 15 seconds for 3 minutes (about 12 reloads). Every reload should show the same text.
+     5. Go back to the Neon tab, wait 2 minutes, then click the page's **Refresh** button.
+     6. Look at **Pooler client connections** at the time noted in step 2 (as UTC) and the 3 minutes after it. Note one
+        of: a line above 0; the message "There is no data to display at the moment"; or an empty chart. Then look at
+        **Postgres connections count** for the same minutes and note whether it is above 0.
+     7. If both are empty, wait 10 more minutes, click **Refresh** once more and look again.
+     8. Do not open the SQL Editor or the Connect dialog, and do not change Sensitive. Send: what step 6 showed for each
+        of the two charts, whether step 7 was needed and what it showed, and whether every reload showed the same text.
+
+**Sources (read 2026-12-27).** Neon, through Context7: Monitoring dashboard (data range by plan, branch and Compute
+menus, Refresh, "no data" message, 0 while inactive, UTC), Pooler client and server connections, Postgres
+connections count (neon.com/docs/introduction/monitoring-page; neon.com/docs/connect/connection-pooling); Vercel-Managed
+Integration, Sensitive variables cannot be read back, `DATABASE_URL` pooled (neon.com/docs/guides/vercel-managed-integration).
+Chrome DevTools, the Finish figure: `front_end/panels/network/NetworkLogView.ts` (`#updateSummaryBar`, `finishS`) in
+ChromeDevTools/devtools-frontend, read from GitHub because Context7 returned only the panel overview. **Not checked:**
+the chart's sampling interval, and whether a Vercel function instance stays warm after 6 minutes; no vendor page read
+states either.
 
 ### 9.6 Licence and terms constraints (C5 c, input to OQ-04)
 | Item | Constraint found | Architecture response | Needs |
@@ -2562,22 +3309,24 @@ No ADR: the design is one workflow and four scripts, cheap to reverse.
 **Files (S6 enabler):** `.github/workflows/backup.yml`; `ops/backup/backup.sh` (dump, check, manifest, encrypt);
 `ops/backup/restore.sh` (decrypt, restore into a target URL, verify); `ops/backup/verify.sh` (compares the row count of every table
 and the latest migration with the manifest); `ops/backup/restore-drill.sh` (owner's one-command drill);
+`ops/backup/lib.sh` (v1.0.32: the pooled-host refusal, the excluded-table list and the latest-migration query, sourced by
+the other scripts, so each rule exists once);
 `ops/backup/README.md` (role script, H6a switch-on, H6c drill, real recovery). Bash plus PostgreSQL client tools
 only: the scheduled job needs no `npm ci`, which keeps it short.
 
 | Trigger | Job | Behaviour |
 |---------|-----|-----------|
-| `pull_request`, `paths: [ops/backup/**, .github/workflows/backup.yml]` | `selftest` | Postgres 17 service container → `prisma migrate deploy` + synthetic seed → throwaway key pair from `age-keygen` → `backup.sh` → `restore.sh` into a second database → `verify.sh`. Fails on any mismatch. No secrets; about 3 min, and only when the backup files change |
+| `pull_request`, `paths: [ops/backup/**, .github/workflows/backup.yml]` | `selftest` | Postgres 17 service container started with `TZ: Asia/Kolkata` (v1.0.32, OQ-9) → `prisma migrate deploy` + synthetic seed → zone preconditions (source UTC, new second database not UTC) → throwaway key pair from `age-keygen` → `backup.sh` → `restore.sh` into a second database → `verify.sh`. Fails on any mismatch. No secrets; about 3 min, and only when the backup files change |
 | `schedule: '17 9,21 * * *'` (14:47 and 02:47 IST, 12 h apart, off the hour) and `workflow_dispatch` | `backup` | `if: vars.BACKUP_ENABLED == 'true' && github.event_name != 'pull_request'`: skipped, so it uses no minutes and sends no failure mail until H6a. `container: postgres:17-bookworm` (`pg_dump` major version must be ≥ the Neon server's, 17); `apt-get install --no-install-recommends age`; `backup.sh`; `actions/upload-artifact` with name `backup-<UTC timestamp>`, `retention-days: 35`, `if-no-files-found: error`; `timeout-minutes: 10` |
 
 Workflow-wide: `permissions: contents: read`; `concurrency: backup` (no cancel-in-progress); actions pinned to commit
 SHAs; `set -euo pipefail` in every script; no step echoes the connection string. **`backup.sh`:** `pg_dump
 --format=custom --no-owner --no-privileges --exclude-table-data=email_outbox` over the direct (non-pooled) connection
-(v1.0.9, C42: the table's structure is kept so a restore matches the migrations, but test-mailbox links never reach
+(enforced from v1.0.32, OQ-8). (v1.0.9, C42: the table's structure is kept so a restore matches the migrations, but test-mailbox links never reach
 an artifact; the manifest lists it as "data excluded") → `pg_restore --list` must succeed and
 list `_prisma_migrations` (this catches an empty or truncated dump) → plaintext `manifest.txt` with the UTC time,
 `pg_dump --version`, the latest applied migration and the exact row count per table (classification internal, no personal
-data) → `age -r "$BACKUP_AGE_RECIPIENT"` → plaintext dump deleted → warning if the encrypted file is > 5 MB (§9.4 storage
+data), both read in the dump's own snapshot (v1.0.32, OQ-5) → `age -r "$BACKUP_AGE_RECIPIENT"` → plaintext dump deleted → warning if the encrypted file is > 5 MB (§9.4 storage
 row). Any failure fails the job, and GitHub emails the failure to the account that last changed the schedule (`sankumar76`, which is Santhosh).
 
 **Read-only role** (in `ops/backup/README.md`; Santhosh runs it once in the Neon SQL Editor as the owner role that also runs
@@ -2655,6 +3404,131 @@ Proposed ACs:
 - **H6c (drill) on Tue 12 or Wed 13 Jan** leaves 14 and 15 Jan for one retry, so S9 stays free.
 - **H6b (Sentry, monitor, alert test) stays at Wed 13 Jan.** It depends on STORY-01.08 (NUT-116), not on NUT-220
   (§9.3 "H6b and the target set", v1.0.30).
+
+**NUT-226 rulings (v1.0.32, 2026-12-22; QA open questions OQ-5, OQ-8, OQ-9 in `docs/07-qa/NUT-226-test-cases.md` §16;
+consistency-report §8.20.1).** These are binding for the developer. The AC wording that follows from them goes to the
+product-owner (§16). Facts checked in the PostgreSQL 17 docs (`pg_dump --snapshot`, `pg_export_snapshot`, initdb
+environment `TZ`, the `TimeZone` default) and in Neon's connection-pooling docs (PgBouncer transaction mode: no
+session `SET`; "Always use a direct connection for `pg_dump`"; "Avoid using `pg_dump` over a pooled connection string.
+Use an unpooled connection string when you run `pg_dump` or `pg_restore`"), all through Context7 on 2026-12-22.
+
+*OQ-5: the counts come from the dump's own snapshot.* If `backup.sh` counted in a separate transaction, a write between
+the count and the dump's snapshot would leave a permanent mismatch on that backup. The mismatch would not be seen until
+`verify.sh` runs at drill time, and it could also hide a real gap (QA AC1-12). The rule:
+1. `backup.sh` opens **one** `psql` session (`-X -q -A -t -v ON_ERROR_STOP=1`) on `BACKUP_DATABASE_URL`. It runs
+   `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;` and then `SELECT pg_export_snapshot();`. In `REPEATABLE READ` the
+   whole transaction uses that one snapshot.
+2. In that same transaction it reads (a) the table list from `pg_catalog` for schema `public`, (b) `count(*)` for each
+   table, generated with `format('… %I …')` and `\gexec` so no table name passes through the shell, and (c) the latest
+   applied migration. The `email_outbox` count is skipped (data excluded, C42). The query for (c) and the excluded-table
+   list live once in `ops/backup/lib.sh`. `backup.sh` uses the list for `--exclude-table-data` and for the manifest, and
+   `verify.sh` uses the same migration query: `finished_at IS NOT NULL AND rolled_back_at IS NULL`, highest
+   `migration_name` (QA AC1-13).
+3. While that transaction is still open, `pg_dump --snapshot=<id>` runs with the flags above. The session commits only
+   after `pg_dump` has exited 0. Any non-zero exit fails the job. So does an exporting session that ends early, because
+   `pg_dump` then fails with an invalid snapshot. The script never sleeps for timing. The open session is kept as a
+   bash `coproc` or a named pipe (the developer chooses). Bash 5 is in `postgres:17-bookworm`, and `restore-drill.sh`
+   under Git Bash does not take this path.
+4. Rejected: counting before and after the dump and retrying until the two agree. It false-fails, or retries for ever,
+   on a busy database. Rejected as the primary method: deriving the counts from the dump itself (`pg_restore
+   --data-only -f -`, one `COPY` line per row). It always agrees with itself, so it cannot catch a dump that lost a
+   table's data, for example through a wrong `--exclude-table-data` pattern. **Fallback, decided now:** if the first
+   hosted run after H6a shows that Neon refuses the snapshot import for `nutrelia_backup`, `backup.sh` switches to the
+   count-the-dump method with a README note, and the developer or QA tells the architect. No AC changes in that case.
+5. Cost: one extra connection held for the length of the dump, a few seconds on synthetic data. No new tool, and no
+   Actions minutes beyond the existing budget (§9.2, RISK-014).
+
+*OQ-8: refuse a pooled host. Yes.* Neon's pooler is PgBouncer in transaction mode. It drops the session `SET`s that
+`pg_dump` and `pg_restore` issue, and the OQ-5 snapshot depends on one session that stays open. A pooled URL is
+therefore a misconfiguration, not a preference. A refusal is about five lines, and it turns a confusing failure at
+H6a, or a backup that silently works only in part, into one clear message.
+1. `ops/backup/lib.sh` defines `refuse_pooled_url <VARIABLE NAME>`. It lower-cases the value and fails if the value
+   contains `-pooler.` anywhere. Neon's pooled host is `<endpoint>-pooler.<region>…`, and matching the whole value
+   also covers a `host=` query parameter. It runs before any connection is opened. The message names the variable and
+   says to use the direct (unpooled) connection string from the Neon console (§9.7 H6a). It never prints the value
+   (§9.3). A password that happens to contain `-pooler.` is also refused, which fails closed, and the message tells
+   the owner why.
+2. `backup.sh` calls it for `BACKUP_DATABASE_URL`, and `restore.sh` calls it for `--target-url`. A real recovery uses
+   the owner's direct URL (runbook step 2), and `pg_restore` over the pooler has the same `SET` problem.
+   `restore-drill.sh` restores into a local container, so it never calls it.
+3. The README's H6a step keeps the owner check (QA O-5: no `-pooler`, `sslmode=require`), so the owner still learns
+   the rule before the first run.
+
+*OQ-9: how the self-test poisons the second database. Option (iii), the server default.* Rule 1 sets the zone per
+database, so a database created on a server whose own default is not UTC starts in that zone. This is the realistic
+failure: a fresh Neon project, or a local server in another zone (DEF-015). The self-test can reproduce it with no
+statement at all.
+1. In `backup.yml`, the `selftest` job's Postgres 17 service container has `env: TZ: Asia/Kolkata`. initdb runs on the
+   container's first start and writes that zone as the cluster default (PostgreSQL 17 docs: initdb environment `TZ`
+   "Specifies the default time zone of the created database cluster"). Use `Asia/Kolkata` (+05:30, the DEF-015 zone).
+   Never use a zero-offset zone such as `GMT` or `Etc/UTC`: it would hide an instant shift in QA AC7-11.
+2. The source database is migrated by `prisma migrate deploy`, whose rule 1 migration stores `UTC` for that database,
+   and is then seeded. The second database is created with `createdb`, and `CREATE DATABASE` never copies
+   per-database settings, so it inherits `Asia/Kolkata`.
+3. **Preconditions, as a job step before `restore.sh`, each failing the job:** on a fresh connection, `SHOW TIME ZONE`
+   on the source returns `UTC` (rule 1 works under a non-UTC server, which proves the migration on every PR that
+   touches backup files), and `SHOW TIME ZONE` on the second database returns **exactly `Asia/Kolkata`**, the
+   service container's `TZ` (v1.0.34, OQ-11 (b); v1.0.32 said "not `UTC`", which a zero-offset `GMT` or `Etc/UTC`
+   would pass). The second check makes AC-7 non-vacuous by assertion, not by assumption. If an image change ever
+   stopped initdb from honouring `TZ`, the job goes red with "the second database reports <value>, expected
+   Asia/Kolkata: AC-7 would be vacuous". It never silently passes. Use `SHOW TIME ZONE` only, which matches no guard
+   pattern.
+4. Then `backup.sh`, `restore.sh` and `verify.sh` run as before. QA probe P-3 holds: if the `ALTER` is removed from
+   `restore.sh`, `verify.sh` reads `Asia/Kolkata` and the job goes red.
+5. The local self-test command in `ops/backup/README.md` (OQ-7) starts its throwaway container with the same
+   `-e TZ=Asia/Kolkata` and runs the same two checks. **`restore-drill.sh` does the same for its scratch container**
+   (one `-e` flag and the check before `restore.sh` that the new database reports exactly `Asia/Kolkata`, v1.0.34),
+   so the H6c drill also proves C41 on real data. This is design inside AC-5 and adds no AC.
+6. Why not the other options. (i) A third path-and-content allow-list entry would be the only allowed statement whose
+   purpose is to set a *wrong* zone, in a scanned folder, with its exact text written into the guard as acceptable.
+   The guard should allow only statements that set UTC. (ii) A `tests/` SQL file that the workflow feeds to `psql`
+   would stretch the "tests may open a zoned session" exemption from test processes to files that a workflow runs,
+   and the same workflow file holds the `backup` job. Option (iii) needs neither, so the allow-list stays at two
+   entries.
+7. **Guard consequence (AC-9):** no third entry, and `TZ` is not a pattern (§5.3 rule 2). `backup.yml` passes the
+   guard with `TZ:` in it. The T6 boundary case is: a workflow fixture with `TZ: Asia/Kolkata` is clean, and the same
+   line with `PGTZ` is flagged. That fixture is the `.github/workflows/*.yml` kind's flagged fixture, or one extra
+   case next to it.
+
+*OQ-11 (v1.0.34, 2026-12-22; QA `docs/07-qa/NUT-226-test-cases.md` v0.2 §16 at 38d7f18, Jira NUT-226 comment 15731).*
+**(a) Guard scope: widened.** The scope rule is "every file that sets the environment or startup options of a
+runtime, test, seed or database session" (§5.3 rule 2). The v1.0.18 list was written as file names, so it missed files
+of the same kinds. GitHub runs `.yaml` workflows as well as `.yml`. Compose reads `compose.yaml`, `compose.yml` and
+the override files. Node loads `*.config.cjs` and `*.config.cts`. A Lighthouse config's `startServerCommand` can start
+a server with an environment. The list in §5.3 rule 2 is now:
+1. **`.github/`: recursive and type-blind, Markdown excepted**, like `docker/postgres-init/`. This covers `*.yml` and
+   `*.yaml` workflows, subfolders (GitHub does not run them, but scanning them costs nothing and needs no rule about
+   which ones run), `lighthouserc*.json`, `dependabot.yml` and any later composite action. On `master` today that
+   is 5 files (`git ls-tree origin/master`), and this story's `backup.yml` makes 6.
+2. **Root Compose files:** every root file matching `{docker-,}compose*.{yml,yaml}`, which includes `compose.yaml`,
+   `docker-compose.override.yml` and a `docker-compose.ci.yml` passed with `-f`. Today that is `docker-compose.yml`.
+3. **Root configs:** `*.config.{ts,mts,cts,js,mjs,cjs}`.
+4. **Unchanged:** `package.json` `scripts` values, `.env.example`, `docker/postgres-init/` and `vercel.json`.
+
+Not scanned, on purpose:
+- `*.config.json` other than `vercel.json` and the files under `.github/`. A JSON config cannot run a command or
+  set an environment.
+- A config below the root (for example `sub/a.config.ts`) outside the folders already scanned. Root tools load
+  their config from the root, and a `--config` pointing elsewhere appears in a `scripts` value, which is scanned.
+- `*.bak` and other files no tool loads.
+
+QA asserts AC9-07 and AC9-08's boundary fixtures to match this list: `.yaml`, the subfolder workflow, `compose.yaml`,
+the override and `.cjs` are flagged, and `a.config.json`, `sub/a.config.ts` and `a.config.ts.bak` are clean. The
+flagged-fixture rule stays one fixture per input kind, and the new kinds are "`.github/` file" and "Compose file".
+
+**(b) Precondition: an exact value, not "other than `UTC`".** The second database must report exactly
+`Asia/Kolkata`, the value AC7-15 requires on the service container (OQ-9 point 3, as amended). An exact compare
+fails `UTC`, `GMT`, `Etc/UTC` and any other zero-offset zone, and needs no offset arithmetic in shell. The source
+check stays exactly `UTC`. The drill and the README local check use the same exact compare (OQ-9 point 5). If
+AC7-18 shows that the image reports an alias for the same zone (for example `Asia/Calcutta`), the developer uses
+the reported name in both the `TZ` value and the check, and tells the architect. The zone must keep a non-zero
+offset in January and July.
+
+**(c) Image risk (QA AC7-18): accepted as the pre-build check, no design change now.** initdb reads `TZ` for the
+cluster default (PostgreSQL 17 initdb docs, as cited in point 1). The official image runs initdb from its
+entrypoint in the container's environment, so a service-container `env: TZ` reaches it. AC7-18 proves this on
+`postgres:17-bookworm` before any build. If it fails, QA raises the Sev-2 design defect as planned, and the architect
+rules before the developer starts T3. A statement in a workflow or a `tests/` file stays ruled out (point 6).
 
 ## 10. Source tree and conventions
 
@@ -2772,7 +3646,7 @@ scripts/                     reference/convert-*.ts, vercel-build.ts (called by 
                              check-js-budget.ts (#35, not built yet)
 docker/postgres-init/        local and CI database init SQL (shadow database for the drift check)
 vercel.json                  function region sin1
-ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh, README.md (bash; §9.7)
+ops/backup/                  backup.sh, restore.sh, verify.sh, restore-drill.sh, lib.sh (sourced), README.md (bash; §9.7)
 tests/                       tests that have no single source file to sit next to:
   integration/               real Postgres (setup.ts refuses non-local hosts)
   acceptance/<story-key>/    QA acceptance tests per story (qa-engineer); for the Sentry tripwire: nut-19/ (C73 cases,
@@ -3102,8 +3976,10 @@ the sprint in every cell matches the PRD.
 | Risk / debt | Impact | Mitigation | Addressed by |
 |-------------|--------|------------|--------------|
 | Database session zone not UTC (v1.0.14, C41; DEF-015, #61) | Every query-builder `timestamptz` write and filter shifts: wrong session and token expiry, wrong throttle windows, wrong purges | Migration sets the database default to UTC; integration test through `getDb()` plus a `pg_db_role_setting` check; no code changes the zone (config guard); `restore.sh` re-applies it and `verify.sh` checks it (§5.3, §9.7) | STORY-01.12 C41 enabler (migration, test, guard; on `master` before the NUT-97 story gate and NUT-98 T4, D-039 (4)), NUT-98 (outbox `DELETE` back to the query builder), STORY-13.03 S6 backup enabler (restore steps); [#61](https://github.com/sankumar76/Nutrelia-App/issues/61) |
+| **Production Branch not reliably `release` (v1.0.35, D-034, D-073; RISK-025).** Found off `release` on 2026-12-15 and 2026-12-22; the setting is outside the app's view | A fork sync or Redeploy builds Production; if the guard is bypassed or weakened, or `release` (locked at `23556ab`, D-079) is pushed, a public Production deployment serves preview code outside Vercel Authentication (HS-4, HS-6) and a build may migrate the Production-scoped database | Fail-closed `vercel-build` guard (NUT-12 AC-4); Neon on Preview only (v1.0.42, D-083; Production-scoped until 2026-12-27, C117); standing pre-sync check and log recognition rule (§9.5 "Production Branch: observations and the pre-sync check"); C112 | Santhosh (setting, pre-sync check, C112); master (HS-4); RISK-025 |
 | Neon free compute (100 CU-h) suspends the DB at ~30–50 DAU (§9.4) | Outage until month end once real users arrive | Triggers in §9.4; move to Launch before inviting > 30 users | Santhosh at launch planning; RISK-003; [#2](https://github.com/sankumar76/Nutrelia-App/issues/2) |
 | GitHub Actions minutes (2,000/month on a private Free repo) vs ~80.5 stories with 3+ CI runs each | CI stops mid-sprint | `pull_request`-only triggers, path filters, cancel-in-progress, Chromium-only e2e on PRs, caching; watch usage weekly | S1 setup enabler; RISK-014; [#3](https://github.com/sankumar76/Nutrelia-App/issues/3). **Update 2026-12-04:** the repository is **public** (`gh api`, NUT-11 security review), and standard GitHub-hosted runners are free for public repositories, so the 2,000-minute cap does not bind while it stays public. Keep the mitigations (they also shorten feedback); master to decide whether RISK-014 / #3 is lowered. Public visibility also makes CI artifacts and `docs/` readable by anyone (§13 SEC-09 rule). **Update 2026-12-15 (v1.0.13, #88):** the binding limit is now job wall time, not minutes. Firefox e2e took 16m17s of 20 min (run 49495335035) and would be killed after about 3 more stories. The §9.2 "CI time budget" sets bands (Warn above 60%, Act above 70% of `timeout-minutes`) and per-engine sharding as the response, with the "CI e2e sharding (PRF-02)" enabler due before the first Sprint 2 story that adds e2e tests merges |
+| e2e setup depends on the Ubuntu mirror (v1.0.31; NUT-225 PRF-03, D-070 (3)) | One slow mirror route made a setup step take 13m21s; the job ended 15 s before the 20 min kill. On a push to `master` that is a red `master` with no code change | §9.2 "Setup-step bound": two setup steps of 5 min each with one retry inside, a `.deb` package cache with an exact key, the job timeout kept at 20 min; an interim infrastructure-failure rule until it lands; fallback to the Playwright container image (with an ADR) on the stated trigger | C109 chore, developer, before the first Sprint 3 story merges, at the latest Wed 30 Dec 2026; RISK-018; [#156](https://github.com/sankumar76/Nutrelia-App/issues/156) |
 | IFCT 2017 / INDB licence not evidenced (§9.6) | FDB-08 cannot use real data; launch exposure | Synthetic reference data until H4 evidence is on record; ADR-006 licence gate; S3 licence-record enabler | Santhosh (H4, by 22 Dec); RISK-005; [#4](https://github.com/sankumar76/Nutrelia-App/issues/4) |
 | Parser target ≥ 95% of meals (D-006) not reached after S6 tuning | GOAL-01 not met at G8 | Thresholds in config, aliases (S5), match memory; "please choose" / "not found" count as correct when right; ADR-004 re-open trigger | S6 LOG-07 tuning story; RISK-013 |
 | S9 is the only slack (3 stories, 16–19 Jan) | Late architecture work (restore drill, ZAP, release regression) competes with the S9 FRs | The backup job is built in S6 (§9.7); H6a is due by 6 Jan, so the drill (H6c) runs on 12 or 13 Jan with a retry possible until 15 Jan; the restore drill and the `nfr.yml` ZAP run stay in S8, not S9 | scrum-master plan; C8 re-forecast 17 Dec; consistency report F-04 |
@@ -3123,6 +3999,7 @@ the sprint in every cell matches the PRD.
 | Registration not throttled until S2 (NUT-17 SEC-01, Major accepted under D-013) | Argon2 CPU and memory exhaustion, Neon storage fill, User ID or email squatting | Sign-up throttle (§8, v1.0.9) with AUTH-06; preview behind Vercel Authentication until both merge | product-owner places it in S2 (STORY-02.05 or its own story). **Closed v1.0.25:** built in NUT-97; C48 / HS-5 lifted at NUT-97 M4 and RISK-021 closed (D-056 (1)). The perimeter stays for sign-up under HS-6 (sign-up griefing row below) |
 | Targeted lockout of a known account (OQ-ARCH-15 residual; **corrected v1.0.16, NUT-118 SEC-01**; the v1.0.15 "5 or more IPs" wording was wrong). `LOGIN` `IP` and `ACCOUNT` limits are equal (5 per 15 min), so **one IP** keeps one known account's login locked indefinitely: 5 wrong passwords per window, repeated as the rows age out together, and the victim's own refused attempts extend the lock. `RESET_REQUEST` (5 per hour per `IP` and per `EMAIL`) lets the same IP block the "Reset my password" way out (NUT-118 AC-B). k IPs, or k IPv6 /64s (a host often holds a /56 = 256 or a /48 = 65,536 of them), lock k accounts. From the NUT-97 merge until NUT-118 AC-D is on `master`, one IP can do this to **any number** of known accounts; the `IP` short-circuit (AC-D) only stops one IP from locking more than one account per window (D-040 (1)) | The victim cannot log in or request a reset while the attack lasts | **Accepted only while every deployment that runs login or reset is behind Vercel Authentication** (Standard Protection, D-031): no outside party can reach `/login` or `/forgot-password`. **Pre-launch design option (SEC-01 (3); product-owner decides, an AUTH-06 interpretation; not a condition for STORY-02.04):** replace the single `ACCOUNT` key with an `ACCOUNT_IP` pair key (account id plus IP or IPv6 /64, 5 per 15 min) and add a per-account key across all IPs with a higher limit (config, for example 20 per 15 min); optionally a completed password reset starts a fresh account window. Cost: new `key_type` values (an enum migration), no new table. **v1.0.25 (C91):** whatever the product-owner chooses, it is built inside the §8 "Login lockout redesign (C72 with SEC-12)": every account-derived key (the `ACCOUNT_IP` pair key and the cross-IP key included) is **silent**, never `RATE_LIMITED`; a completed reset clears the silent rows only (OQ-C93-1, §8 rule 6) | **Re-review trigger HS-6 (D-040 (3), amended by D-056 (3)):** before any deployment that runs login, reset request **or sign-up** becomes reachable without Vercel Authentication, including the production domain (the HS-4 lift, §9.5), a Shareable Link, an Exception or protection off; not "before public launch" (reviewer-security re-reviews, master re-rules; product-owner decides the pair-key option). Accepted by master in D-040; RISK-022; C71 (wording), C72 (re-review, pair-key decision before the Sprint 3 plan is Ready) |
 | **SEC-12 (v1.0.25, D-057; supersedes NUT-118 SEC-08, Info): cross-spelling enumeration oracle, Minor (CWE-204).** A real account's `ACCOUNT` key is shared by its email and its User ID; an unknown identifier's key covers one spelling. From 2 origins (2 IPs or 2 IPv6 /64s), an attacker with an (email, User ID) pair sees `RATE_LIMITED` for the second spelling only if the pair is one account (5 + 1, or the 3 + 3 alternating variant). A yes proves that the email is registered. One IP stays masked by its own `IP` key. After NUT-117 closes the sign-up email oracle, this is the cheapest existence check left | Confidentiality: confirms that an email is registered on a health-diary service and links it to a User ID; each positive test also locks the victim for 15 min. No takeover, no data read, brute-force bound unchanged | **Accepted only while HS-6 holds** (D-057 (2), D-040 (2) basis: Vercel Authentication, synthetic data, nothing in production). **Hard expiry: becomes Major and blocks if still open at the earlier of any HS-6 trigger and the G8 decision**, so the fix is v1.0 work. Fix: §8 "Login lockout redesign (C72 with SEC-12)" (visible lock per spelling, silent per-account cap with one `hash` and a decoy row, no account-derived key ever answers `RATE_LIMITED`); proof T-ENUM-1..6. Now: QA characterisation test T-ENUM-2, marked to flip (C90) | solution-architect (design, C91, this version); product-owner (AC-3 wording and backlog item before the Sprint 3 plan is Ready, C92; re-check at the NUT-117 gate); ux-expert (SCR-04 copy, C93, done in ux-spec 0.9.13 4.7.4); reviewer-security (re-check at the NUT-117 gate, C94); master (C72 (a) HS-6 re-review list); RISK-022 |
+| **#167 sign-up existence residual (v1.0.44; [GitHub #167](https://github.com/sankumar76/Nutrelia-App/issues/167); `docs/06-reviews/NUT-117/pre-review-167-security.md` SEC-01): two-step enumeration oracle through the User ID, Minor (CWE-204).** After NUT-117 the sign-up answer is the same for a new and a registered email (AC-1). A new email creates an account under the chosen User ID; a registered email creates nothing and leaves the User ID free. A second sign-up with that User ID answers `username_taken` only if the first created an account, and a log-in with that User ID and the chosen password succeeds only then (OQ-1 lets an unverified user sign in). Pre-existing: on `master` the sign-up answer already differs in one request (F-14, D-013); NUT-117 turns that into this throttled two-request oracle | Confidentiality: confirms that an email is registered on a health-diary service (same impact as SEC-12). A "new email" probe also leaves an unverified account with the attacker's password on that email until it is reset or purged (SEC-02, C76). No takeover of an existing account, no data read | **Accepted as a residual while every hosted deployment stays behind Vercel Authentication (HS-6)** (reviewer-security option C; master records the acceptance), on the SEC-12 basis: synthetic data, nothing in production. Bounded by the sign-up throttle (10/h per IP, 5/h per email, 5/h per User ID) and the hosted `GLOBAL` cap of 30 created accounts a day; every "not registered" answer creates a real account and mails a link, so the probe is noisy. Unlike SEC-12 it has **no hard Major expiry**: no complete fix exists inside OQ-1. A full fix (User ID reservation plus no working credential before the mailbox is proven) reverses OQ-1 and is a product decision. Library logging stays disabled (`logger: { disabled: true }`, SEC-04) | **Re-review at G8 or when HS-6 changes** (D-040 (3) as amended by D-056 (3); reviewer-security re-reviews, master re-rules). Follow-up story (notice mail or the OQ-1 reversal): **product-owner decides**, not ruled here. C76 (7-day deletion of never-verified accounts, PRD v0.15) shortens how long a probe's account holds an email or User ID (§5.2). QA characterisation test from the pre-review, marked to flip if the full fix is chosen |
 | **Sign-up griefing (v1.0.25, C88, D-056 (3); NUT-97 SEC-05).** The sign-up throttle (§8) refuses for 60 min any email or User ID that reached 5 attempts (`EMAIL` / `USERNAME` keys), whoever made them, and on hosted environments the `GLOBAL` key refuses **all** sign-ups for 24 h once 30 valid sign-ups were made in a day (for example 3 IPs × 10) | Availability only: a chosen person cannot register with their email or User ID for an hour; nobody can register for a day. No read, no takeover, invite-only v1.0 | **Accepted for v1.0 only while every deployment that runs sign-up is reachable only through Vercel Authentication**, on the same basis as RISK-022 (availability only, invite-only D-010, synthetic data D-005). No code change (D-039 (1)). The values are config (`src/config/rate-limits.ts`, A-ARCH-13). Inputs for the HS-6 re-review: a Vercel WAF rate rule on `POST /register`, alerting on `auth.signup.throttled` volume by `key_type`, and the purge-on-write row growth (PRF-04, D-056 (4)) | **HS-6** (D-040 (3) as amended by D-056 (3)): the trigger and the re-review scope read "login, reset request **or sign-up**". Reviewer-security re-reviews, master re-rules. RISK-022 carries these items. C88 |
 | Throttle and outbox rows on the preview are never purged by the daily job (Vercel cron runs on production only) | `auth_attempt` and `email_outbox` grow; old links linger | Purge on write for both tables; read filter on the outbox (§8, v1.0.9) | The S2 throttle story and the hardening story |
 | Debt: fixed diary columns, no Dashboard, local-only search, no no-match counter in v1.0 | Planned v1.1 work | Extension points in §5.1 | v1.1 backlog |
@@ -3133,7 +4010,10 @@ the sprint in every cell matches the PRD.
 A-ARCH-02 Neon region Singapore unless Mumbai is offered · A-ARCH-03 Sentry count-based alert stands in for "5xx > 2%" ·
 A-ARCH-04 v1.0 bottom bar = Diary, Foods, More · A-ARCH-05 no profile photo in v1.0 (initials avatar) ·
 A-ARCH-06 Santhosh's GitHub account is on the Free plan (2,000 Actions minutes) · A-ARCH-07 no production deployment in
-v1.0 (Production Branch `release` is never created; Neon is connected to Preview and Development only) · A-ARCH-08 Resend
+v1.0 (v1.0.40, D-079: `release` exists on the fork at `23556ab`, locked. It is never pushed to, synced, merged into,
+renamed, deleted or Promoted, and it is not built READY in Production until G8 GO and the delivery lead's approval;
+Neon is connected to **Preview only**, v1.0.42, D-083 SEC-07. Record correction, C117: the connection was Production and
+Preview from setup, the integration's default, until 2026-12-27, the day Part 1 was reported; QA recorded the step 8 Pass that day, C114) · A-ARCH-08 Resend
 accepts its `delivered+<label>@resend.dev` test recipients from the shared `onboarding@resend.dev` sender without a verified
 domain; if not, NFR-16 is measured once Santhosh verifies a domain, and the preview keeps using `/dev/outbox` ·
 A-ARCH-09 while TGT-07 applies, custom calories (TGT-02) cannot go below maintenance (§4) · A-ARCH-10 Santhosh's machine has
@@ -3396,6 +4276,201 @@ custom header or the query-parameter form; if neither works, NFR-08 availability
 status and Sentry until launch, and product-manager is told.
 
 **Issues for other roles**
+- **v1.0.44 (2026-12-27; D-084 (7), #167, C76; NUT-1).**
+  - **product-owner:** relay the H6b cold-start steps (§9.5 block "D-081 A2, A4 and A7", point 2) as written; decide
+    the #167 follow-up (notice mail or the OQ-1 reversal; not ruled here); write the C76 purge item from §5.2
+    "Never-verified accounts" rules 1 to 5.
+  - **product-manager:** accept or reject the preview limit in §5.2 rule 6 (NFR-17 says "every deployment that keeps
+    accounts").
+  - **master:** record the #167 residual acceptance under HS-6 (§15 row); re-review at G8 or when HS-6 changes.
+  - **qa-engineer:** for H6b record one cold wait, three warm waits and the `health` row's Time (never Finish).
+- **v1.0.43 (2026-12-27; D-083 Parts 3 and 4; NUT-1).** §9.5 block "D-083 Part 3 and Part 4: architecture reading".
+  - **master:** rule on C102's early reading (met, no story), RISK-026 likelihood 3 to 2, and the Part 4 recheck
+    steps 1 to 8 (approve for the next sync request; C116 stays open until then).
+  - **qa-engineer:** record the recheck as it arrives; for H6b, the first-load total is the `health` row's Time
+    column, not Finish, and three warm waits are taken with the cold one (O-D083-1).
+  - **product-owner:** if master approves, put recheck steps 1 to 8 in the next sync request after the after-sync
+    `/api/health` line (C118).
+- **v1.0.42 (2026-12-24; D-083 C117; NUT-148).** The Neon scope is "Preview only" in ADR-001 rev 4, §9.5 (Neon row,
+  action 2, point 5), A-ARCH-07 and §15 RISK-025, with the record correction "Production and Preview from setup until
+  2026-12-27" (date filled in v1.0.43).
+  - **Done in v1.0.43:** the date is filled in this file and ADR-001 (rev 5), and ADR-001's Production branch line is
+    aligned with D-079 and A-ARCH-07.
+- **v1.0.40 (2026-12-23; D-079; NUT-148).** A-ARCH-07, §9 "Deployment", §9.5 (Production Branch row, actions 1 and 6,
+  the observations block, the options block) and §15 RISK-025 now use the D-079 (3) wording: `release` exists on the
+  fork at `23556ab`, locked; never pushed to, synced, merged into, renamed, deleted or Promoted; not built READY in
+  Production until G8 GO and the delivery lead's approval. Option 1 is marked approved; owner Step 8 is held for
+  master's go. The D-034 record correction (D-079 (1)) is noted in the Production Branch row, action 1 and observation
+  row 1. The v1.0.39 master and architect items below are closed by D-079. No new item: the product-owner package line
+  and the orchestrator C59 note are already assigned by D-079 (3).
+- **v1.0.39 (2026-12-23; C112 (c), RISK-025; NUT-148).** §9.5 "C112 (c) root cause and options". The root cause is
+  known: Vercel refuses to save a Production branch that does not exist in the connected repository, so Branch Tracking
+  has stayed `master`. Option 1 is recommended: `release` from the fork's `master` (`23556ab`), locked on GitHub and
+  never pushed until G8. No story is needed; option 4c would need one, and it is not proposed.
+  - **master (rulings needed):** (1) cause B is confirmed in the form "refused on Save". (2) The D-076 (4) condition
+    "(e) support fails or is silent for 7 days" no longer serves a purpose, because the cause is a product rule, not a
+    fault. Waive it, or keep support as optional and in parallel. (3) Give the written confirmation that D-076 (4)
+    requires for option 1, and make a one-branch exception to D-078 "no new branches on the fork". (4) Amend the
+    wording "`release` is never created / stays uncreated" (A-ARCH-07, D-034 (2), C59 (c), §9.5 action 1) to
+    "`release` exists at `23556ab`, is locked, and is never pushed before G8". The architect updates A-ARCH-07 and
+    §9.5 after the ruling. (5) Re-score RISK-025.
+  - **orchestrator:** confirm that `1d4b355` (NUT-246, CI only; `scripts/vercel-build.ts` unchanged) meets D-078 (4)
+    (iv), with its story gate passed and CI green, before the test sync is relayed.
+  - **product-owner (after the ruling):** the package's pre-sync line adds "`release` is listed at `23556ab` and locked".
+  - **qa-engineer:** record the step 4 and step 6 results under C112 (c) in `c23-hosted-checks.md`.
+  - **Sources (read 2026-12-23):** vercel.com/docs/git ("Production branch", "Default configuration", "Customizing
+    the production branch", "Preview branches"); vercel.com/docs/git/vercel-for-github ("A Deployment for Each
+    Push"); vercel.com/docs/project-configuration/project-settings ("Ignored Build Step", the same-SHA sentence,
+    "Ignore Build Step on redeploy"); vercel.com/docs/deployments/environments ("First deployment", "What counts as
+    the first deployment"); vercel.com/kb/guide/can-i-use-a-non-default-branch-for-production; Vercel Community
+    threads 44782 (same SHA on a second branch, no staff reply) and 51911; docs.github.com "About protected branches"
+    (Lock branch; admins bypass by default) and "Syncing a fork" (the branch it updates is not named). The Save error
+    is not documented anywhere; it rests on Santhosh's report. Context7 was not used, because the official pages were
+    fetched directly.
+- **v1.0.38 (2026-12-23; D-076, D-077, D-078; NUT-148).** §9.5 "HS-4 controls in force" applies the rulings. The D-077
+  issue for the solution-architect (does Create Deployment follow Branch Tracking?) is answered: unproven, and not
+  needed, because D-078 (3) makes a Git push the test of C112 (c). No agent re-read Vercel's docs for this pass.
+  Nothing new for other roles: the product-owner's package lines (pre-sync line and removal rule) are already assigned
+  by D-076 (5), and qa-engineer records outcomes per D-077 (4) and D-078 (4).
+- **v1.0.36 (2026-12-23; D-074 (3), C112 (c), RISK-025).** The analysis is in §9.5 "Why `master` stays Production, and
+  the fix options". No story is needed for the recommended path: it uses Vercel settings only, which Santhosh owns.
+  - **master (rulings needed):** (1) whether a `CANCELED` Production deployment, stopped by the Ignored Build Step,
+    holds HS-4 as a refused build does (D-073 (2) (i)); (2) whether to lift the D-074 (2) hard stop for **one**
+    Create Deployment of `master` (option f1), only after Santhosh confirms that the Deployments list is empty and (d)
+    is on; (3) if cause B is confirmed and support does not help, option (a) (a `release` branch), which D-031 (4)
+    and D-074 (3) reserve to master. Also consider whether (d) should become a standing HS-4 control: it is stronger
+    than the pre-sync check alone.
+  - **Santhosh, via the coordinator (read-only first):** the cause checks in §9.5 point 1 (deployment list empty or not,
+    and what was deleted; Branch Tracking after reload; any Save error; any Git disconnect; the connected repository).
+    Then (d), if he agrees. It is a setting change and deploys nothing.
+  - **product-owner (after (d) is on):** the pre-sync check line adds "Ignored Build Step reads 'Only build
+    pre-production', and the deployment list is never emptied" (§9.5 point 3 (iv)).
+  - **qa-engineer:** a `CANCELED` Production deployment with no `vercel-build` line is the expected (d) result. Record
+    it under C112 as such, not as a refusal line (§9.5 point 4).
+  - **Option (c) only** (`git.deploymentEnabled`) would need a story, and only as a companion to (a). It is not
+    proposed now.
+  - **Sources (Vercel, read 2026-12-23):** vercel.com/docs/git ("Production branch", "Creating a deployment from a Git
+    reference", troubleshooting); vercel.com/docs/deployments/environments ("First deployment", "What counts as the
+    first deployment"); vercel.com/docs/project-configuration/project-settings ("Ignored Build Step");
+    vercel.com/docs/project-configuration/git-configuration (`git.deploymentEnabled`);
+    vercel.com/docs/deployment-retention (30-day defaults on Hobby); vercel.com/blog/custom-production-branch;
+    vercel.com/kb/guide/can-i-use-a-non-default-branch-for-production; Vercel Community threads 45835, 48845 and
+    49657 (2026; user reports, no staff confirmation except the first-deployment reply in 45835).
+- **v1.0.35 (2026-12-22; D-073 (5), RISK-025, C112).** The record is in §9.5 "Production Branch: observations and the
+  pre-sync check". The refusal message is distinct enough, so **no new code follow-up** is raised.
+  - **product-owner:** the pre-sync check line uses the D-073 (5) wording as quoted in §9.5 point 1 (already assigned
+    to you by D-073 (5); nothing new).
+  - **qa-engineer (C112 (a), `docs/07-qa/c23-hosted-checks.md`):** record the copied line against the §9.5 point 3
+    recognition rule, including that no line starts `vercel-build: `.
+  - **developer (only when tech-debt [#30](https://github.com/sankumar76/Nutrelia-App/issues/30) is built; not a new
+    item):** when the `VERCEL_TARGET_ENV=production` refusal gets its own variable name (§9.2 rule 1, v1.0.5), keep the
+    start `vercel-build refuses to run when`, the words `is production` and the ending `Nothing was changed.` in both
+    variants, and keep every other `vercel-build` line free of `is production`. Then the §9.5 rule still holds.
+    Otherwise tell the architect so the rule is updated with the change.
+- **v1.0.34 (2026-12-22; Jira NUT-226 comment 15731; QA OQ-11 in `docs/07-qa/NUT-226-test-cases.md` v0.2, 38d7f18;
+  GitHub #106).** The ruling is in §9.7 "NUT-226 rulings", OQ-11, and §5.3 rule 2. Two ACs change in wording. No AC is
+  added, and the count stays at 9.
+  - **product-owner (Jira AC text; please replace as written):**
+    - **AC-7:** replace "and a value other than `UTC` for the newly created second database." with "and exactly
+      `Asia/Kolkata` (the service container's `TZ`) for the newly created second database, so a zero-offset value such
+      as `GMT` or `Etc/UTC` fails it."
+    - **AC-9 (b):** replace "the values of `package.json` `scripts`, root `*.config.{ts,mts,mjs,js}`, `.env.example`,
+      `docker-compose.yml`, `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml` are scanned with the
+      existing patterns (not `node_modules`, `.next`, lockfiles, Markdown)" with "the values of `package.json`
+      `scripts`, root `*.config.{ts,mts,cts,js,mjs,cjs}`, `.env.example`, the root Compose files
+      `{docker-,}compose*.{yml,yaml}`, `docker/postgres-init/`, `vercel.json` and every non-Markdown file under
+      `.github/` (recursive, so `.yml` and `.yaml` workflows and the Lighthouse configs) are scanned with the existing
+      patterns (not `node_modules`, `.next`, lockfiles, Markdown, JSON configs other than `vercel.json` and
+      `.github/`, or configs below the root)".
+    - AC-9 (c) stays as written. "One flagged fixture per new input kind" now includes the `.github/` and Compose kinds.
+  - **scrum-master (sub-task summaries; no re-point, the story stays at 3):** NUT-229 T3: "the second-database
+    precondition is exactly `Asia/Kolkata`". NUT-230 T4: replace "the not-UTC check" with "the exact `Asia/Kolkata`
+    check". NUT-254 T6: add "`.github/` recursive, root Compose glob, `.cts`/`.cjs` configs".
+  - **developer:** build OQ-11 (a) and (b) as written. If AC7-18 shows an alias such as `Asia/Calcutta`, use the
+    reported name in both the `TZ` value and the check, and tell the architect.
+  - **qa-engineer:** turn the OQ-11 boundaries of AC9-07, AC9-08 and EX-6 into assertions, as in OQ-11 (a). In AC7-17,
+    S2 also covers `GMT` and `Etc/UTC`: both must exit non-zero. AC7-18 stays the pre-build check; if it fails, raise
+    the Sev-2 to the architect before T3. AC1-31 (the `AccessShareLock` held during the dump) is accepted as an
+    observation, as QA proposes, with no fail. `pg_dump` takes the same `ACCESS SHARE` locks with or without the
+    exported snapshot, so the OQ-5 rule adds only the count session's few seconds. A migration that runs during one of
+    the two daily backups (02:47 and 14:47 IST) waits for the dump to end.
+- **v1.0.33 (2026-12-22; C109, D-071 (2) Minor; Jira NUT-246; GitHub #156).** The 130 s bound is amended, not
+  confirmed: see §9.2 "Setup-step bound" rule 3, "Why the budget is shared".
+  - **product-owner / scrum-master (NUT-246; no re-point, it stays at 1 point):** in AC-2, replace "the per-attempt
+    `timeout --kill-after=10s 130s`" with "the attempt bounds (attempt 1 `timeout --kill-after=10s 130s`, attempt 2
+    bounded by the rest of a 260 s budget shared by both attempts), that the `/var/cache/apt/archives/*.deb` delete
+    runs once before the attempts and not inside the retry". In AC-5, add after "the job is green": "; attempt 2's log
+    line shows a `limit` above 130". In the Dev Context, re-quote rules 3, 4 (network path) and 5 from §9.2 v1.0.33.
+    NUT-248 summary: replace "two attempts of 130s" with "two attempts in one 260 s budget (attempt 1 at most 130 s)".
+    NUT-248 description: replace "`timeout --kill-after=10s 130s` per attempt" with "attempt 1
+    `timeout --kill-after=10s 130s`, attempt 2 the rest of the 260 s budget; the archive delete once per step, so
+    attempt 2 continues the download". NUT-250 description: replace "per-attempt `timeout --kill-after=10s 130s`" with
+    the AC-2 wording above.
+  - **developer (NUT-246):** build rules 3 to 5 as amended. Do not raise `timeout-minutes: 5` or the job timeout.
+  - **reviewer-performance (NUT-246 gate):** read `limit` and `seconds` from the log lines. The two attempts of one
+    step add up to 270 s or less.
+  - **master:** for the record, D-071 (2)'s Minor item is answered here. The D-071 (3) re-run count is unchanged.
+- **v1.0.32 (2026-12-22; Jira NUT-226; QA OQ-5, OQ-8, OQ-9; consistency-report §8.20.1; GitHub #106).** The rulings are
+  in §9.7 "NUT-226 rulings". Four ACs change in wording. No AC is added, and the count stays at 9.
+  - **product-owner (Jira AC text; please replace as written):**
+    - **AC-1** Given a pull request that changes `ops/backup/**` or `.github/workflows/backup.yml`, when the `selftest`
+      job runs, then it restores a synthetic dump made with a throwaway `age` key into a second database and
+      `verify.sh` passes; the job fails on any row-count or latest-migration mismatch. The manifest's row counts and
+      latest migration are read in the same snapshot as the dump (`pg_dump --snapshot`, architecture 9.7 OQ-5), so
+      rows written while the backup runs never cause a mismatch.
+    - **AC-4 (negative)** Given an empty or truncated dump, an unreachable database, or a `BACKUP_DATABASE_URL` that is
+      Neon's pooled address (`-pooler.` in the value), when `backup.sh` runs, then the job fails (the
+      `pg_restore --list` check must show `_prisma_migrations`; the pooled-address refusal comes before any connection
+      and names the variable, never its value) and GitHub's failure mail goes to the account that last changed the
+      schedule.
+    - **AC-7 (C41)** Given a restore, when `restore.sh` runs, then it sets the target database time zone to UTC
+      (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture 5.3) before `pg_restore`; the `selftest` job covers it
+      non-vacuously: its Postgres service container starts with `TZ: Asia/Kolkata`, and before `restore.sh` runs the
+      job fails unless `SHOW TIME ZONE` on a fresh connection returns `UTC` for the migrated source database and a
+      value other than `UTC` for the newly created second database.
+    - **AC-9 (guard, GitHub #106)** Given `tests/config/session-zone-guard.test.ts`, when this story adds `ops/backup/`
+      and the root config inputs to its scan, then (a) `ops/backup/` is scanned and the `ALTER DATABASE` statement in
+      `restore.sh` is the second and last allow-list entry, matched on path and content (the self-test's non-UTC zone
+      comes from the service container's `TZ`, which is not a session-zone pattern, so it needs no entry), while
+      `backup.sh`, `verify.sh`, `restore-drill.sh`, `lib.sh` and `backup.yml` carry no session-zone pattern; (b) the
+      values of `package.json` `scripts`, root `*.config.{ts,mts,mjs,js}`, `.env.example`, `docker-compose.yml`,
+      `docker/postgres-init/`, `vercel.json` and `.github/workflows/*.yml` are scanned with the existing patterns (not
+      `node_modules`, `.next`, lockfiles, Markdown); (c) there is one flagged fixture per new input kind, red before and
+      green after, the scan floor counts the new inputs, and one case shows that a workflow line `TZ: Asia/Kolkata` is
+      clean while `PGTZ: Asia/Kolkata` is flagged; (d) negative: a session-zone pattern in any new input, or a changed
+      `restore.sh` statement, fails the test and names the file. Test-only change; no app code.
+    - Dev Context: add "Architecture 9.7 'NUT-226 rulings' (OQ-5 snapshot, OQ-8 pooled-host refusal, OQ-9 server-default
+      poison) and the new `ops/backup/lib.sh`". In AC-5, nothing changes. The drill's scratch container also starts
+      with `TZ=Asia/Kolkata` and checks that its zone is not UTC (9.7 OQ-9 point 5), but that is design inside AC-5.
+  - **scrum-master (sub-task summaries; please confirm the points):** NUT-227 T1 adds "manifest counts and latest
+    migration in the dump's exported snapshot; pooled-host refusal; `lib.sh`". NUT-228 T2 adds "`restore.sh` refuses
+    a pooled `--target-url`". NUT-229 T3 adds "`selftest` service `TZ: Asia/Kolkata` and the two zone preconditions".
+    NUT-230 T4 adds "drill scratch container `TZ` and the not-UTC check". NUT-254 T6 adds "the `TZ` / `PGTZ` boundary
+    case". By my estimate this adds less than 1 point, so the story stays at 3. Re-point only if the developer
+    disagrees.
+  - **developer:** build §9.7 "NUT-226 rulings" as written. If Neon refuses the snapshot import on the first hosted run
+    after H6a, switch to the fallback that is decided in advance (OQ-5 point 4), add a README note and tell the
+    architect. Do not move the zone poison into a statement or into `tests/`.
+  - **qa-engineer:** AC1-12 stays as designed, and the snapshot rule is its expected pass. AC3-13 is now firm: a URL
+    with `-pooler.` fails `backup.sh` and `restore.sh --target-url` with a message that contains no part of the value.
+    AC7-12 checks the service `TZ` and both preconditions, and P-3 is unchanged. AC7-14 adds `lib.sh` to the clean files
+    and the `TZ` / `PGTZ` case. Add a static case that `pg_dump` is called with `--snapshot`, and that the count
+    session's `BEGIN` uses `REPEATABLE READ`.
+- **v1.0.31 (2026-12-22; C109, D-070 (3); GitHub #156; NUT-225 PRF-03).**
+  - **scrum-master:** create the C109 chore as its **own Jira Story** (an enabler, as the sharding enabler was
+    STORY-01.11 / NUT-114), not a sub-task. It changes `ci.yml` and the shape tests, so it needs its own PR, the four
+    reviews, QA and a story gate, and NUT-225 is closing. Put it first in Sprint 3 so it merges before any other Sprint 3
+    story. Size about 0.5 to 1 point. Its Dev Context quotes §9.2 "Setup-step bound", rules 1 to 7, and its ACs are the
+    six acceptance checks there.
+  - **developer:** implement §9.2 "Setup-step bound". Do not raise the job timeout, and do not add a container or a new
+    third-party action.
+  - **reviewer-performance, reviewer-security:** check the six acceptance checks and the *Security* paragraph at that
+    story's gate.
+  - **orchestrator:** until C109 lands, apply the interim infrastructure-failure rule to every e2e job, and read the
+    band from the clean re-run.
+  - **master:** please confirm two points. (1) The interim D-070 (3) rule, written for the NUT-225 M4 run, applies to
+    every e2e job until C109 lands. (2) The standing "after C109 lands" rule: one infrastructure re-run after a setup
+    step fails both attempts, and a second failure goes to the architect.
 - **v1.0.29 (2026-12-21; C100, D-064 (7); Jira NUT-116, NUT-98; PR #125, PR #138).**
   - **developer (the second of NUT-98 / NUT-116; recommended NUT-116):** merge `origin/master` (never rebase).
     Resolve each file as listed in §16 "v1.0.29 ruling", and build the §8 proxy order and T1 to T12. Stop at any

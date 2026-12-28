@@ -6,8 +6,8 @@
 | Severity | Sev-3 Moderate |
 | Priority | P3 |
 | Type | Product |
-| Status | New |
-| Tracking | Jira NUT-169, GitHub #108 |
+| Status | Verified / Closed (fixed in 64963bc, extended by 7d553f2, verified 2026-12-21, on `master` in 08eb44b) |
+| Tracking | Jira NUT-169 (Done 2026-12-21), GitHub #108 (closed, completed) |
 | Found by / date | qa-engineer, 2026-12-15 |
 | Build / commit | bd16fd0 (e2e run on 502cd42 build, test-only difference) |
 | Environment | Production build (`npm run build`, `next start`), `APP_ENV=ci`, local PostgreSQL, Chromium, workers 2 |
@@ -39,6 +39,8 @@ Cause: `PasswordField` keeps `visible` in its own state and nothing resets it, a
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | QA e2e cases above stay as the regression tests |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-15 | 64963bc on PR #100: Show password natively disabled while locked, password re-hidden; register refusals re-hide through a signal (focus kept); extended by QLT-12 (7d553f2) |
+| Regression test added | developer | 2026-12-15 | `auth-lock.test.tsx`; QA e2e AC1-14, AC1-15 (new), AC19-04, AC15-04 with the `test.fail` markers removed (none left on `master`) |
+| Verified | qa-engineer | 2026-12-21 | all three engines without expected-failure markers: Chromium 47 of 47, Firefox 33 passed (14 skipped), WebKit passes after the AC19-04 test fix cee6011 (a test defect); full suite at 52cdd01 Firefox 1094 passed / 0 failed, WebKit 1063 passed / 0 failed, CI run 49823983772 green (`docs/07-qa/NUT-97-test-report.md`) |
+| Merged to `master` | orchestrator | | 08eb44b (PR #100 squash) |
+| Status reconciled | qa-engineer | 2026-12-22 | file was still "New" after the 2026-12-21 verification; Jira NUT-169 and GitHub #108 were already closed |

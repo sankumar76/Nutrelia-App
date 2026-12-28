@@ -6,8 +6,8 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test |
-| Status | Fixed (QA branch `qa/NUT-17-automation`, pending merge) |
-| Tracking | Jira NUT-93, GitHub issue #66 |
+| Status | Verified / Closed (fix on `master` in 8ff71a3, NUT-17; closed 2026-12-22) |
+| Tracking | Jira NUT-93 (Done 2026-12-22), GitHub issue #66 (still open on 2026-12-22, close it) |
 | Found by / date | qa-engineer, 2026-12-12 |
 | Build / commit | a0380cd on `feat/NUT-17-register` |
 | Environment | `next start`, WebKit, 2 workers, loaded machine |
@@ -32,4 +32,7 @@ In 3 of 4 runs the background stays `rgb(246, 248, 251)` (light) for the whole 5
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
 | Fixed | qa-engineer | 2026-12-12 | `waitForAppReady(page)` after `goto` in both runtime tests; no assertion changed |
-| Verified | qa-engineer | 2026-12-12 | repeat run on WebKit (see the NUT-17 test report) |
+| Verified | qa-engineer | 2026-12-12 | repeat run on WebKit, 20 of 20 (`docs/07-qa/NUT-17-test-report.md` line 152) |
+| Merged to `master` | orchestrator | | 8ff71a3 `feat(auth): register with password rules and strength meter [NUT-17]`; `origin/master:e2e/nut-14-qa-tokens-theme.spec.ts` has `waitForAppReady(page)` at lines 258 and 284 |
+| Confirmed after merge | qa-engineer | 2026-12-22 | S1 regression run 49495335035: theme-switch specs show no failure on any engine (`docs/07-qa/sprint-01-regression.md` line 85); the S2 regression has no theme-switch failure (`docs/07-qa/sprint-02-regression.md`) |
+| Status reconciled | qa-engineer | 2026-12-22 | NUT-93 To Do to Done (NUT-148 hand-off). Not done: GitHub #66 is still open |

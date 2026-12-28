@@ -155,3 +155,20 @@ Notes 2026-12-12 (after NUT-15 Done, PR #46 squash c979b6c):
 - Clean step NOT applied: the script preview lists all 373 items under `.claude/tmp/`, including build.lock, build-lock-2, build-lock-3, build-lock-3-queue and locked3.sh, which must not be touched. So rp15.js was not deleted. Sync-only `--apply` not run (master is 26 behind with uncommitted changes; NUT-97 and NUT-115 branches kept per instruction).
 - wt-p1-nut115/.next: directory no longer exists; nothing to do.
 - Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 3`.
+
+### 2026-12-23 - after NUT-246 (#158, 1d4b355) and NUT-116 (#125, 01f4dcf)
+- Preview (run from wt-status, `--apply` NOT run, per the coordinator's guard): would delete 18 scratch items in wt-status `.claude/tmp/`, fast-forward master (+33) and fix/NUT-224 (+3), and warned on feat/NUT-115-field-text-16px and feat/NUT-97-login-lockout-signup-throttle (deleted on GitHub, squash-merged, not ancestors of master).
+- Sync: pushed qa/NUT-15-automation (+7, a79f2ec, no PR yet; unique QA work now safe on GitHub). Fast-forwarded fix/NUT-224-webkit-race-specs (+3) inside its clean worktree. master (+33 behind) not updated: it is checked out in the main folder with uncommitted changes (not touched).
+- Worktrees removed with `git worktree remove` (no force; clean, branch tip equal to origin, PR merged): wt-s2-fix223 (#146), wt-s2-fix224 (#150), wt-s2-fix225 (#152), wt-s2-dev8 (#138), wt-s3-dev246 (#158). Partial directories left behind by slow node_modules cleanup: wt-s2-dev8, wt-s2-fix224, wt-s2-fix225 (plus older wt-s2-dev2, wt-s2-dev6). Their local branches were kept (squash-merged, need `git branch -D`, not permitted).
+- Dropped private test DB nutrelia_e2e_qa116 on `nutrelia-db` (0 connections, no FORCE). 12 other nutrelia_e2e_*, 3 nutrelia_shadow*, nutrelia_main_nut97, nutrelia_qa_cc_r2, a stray `QA-Tz "Q" ...` DB and 64 nutrelia_test_* left for a person.
+- Scratch in main `.claude/tmp/` NOT deleted (the script is the only permitted delete route and `--apply` is barred; 451 items older than today are candidates, locked3.sh, build.lock, build-lock-2, build-lock-3-queue excluded). Kept: wt-s2-dev7 (untracked .claude-npmci.log), wt-s2-qa4 (untracked .claude/tmp-edit.js, test-design branch not on master), wt-s2-qa2, wt-status, wt-design-sync, detached wt-check94, wt-qa-s2reg, wt-qa225.
+- Needs a person: deletion commands for merged local/remote branches, scratch and databases are in the hand-off; master fast-forward in the main folder.
+- Toolkit issue (fifth repeat): `scripts/housekeeping.sh` still lacks `--keep`/`--older-than` and a merged-worktree removal step, so the clean step cannot be applied mid-sprint.
+- Activity Log line for orchestrator: `housekeeper · deleted 0 files, 5 worktrees, 1 DB · pushed 1 · issues 4`.
+
+### 2026-12-27 - after NUT-256 (#164, 9d2909d), report only
+- Nothing deleted; no branch or worktree removed or moved. `--apply` not run. Preview run with `--clean-only` from the main folder: 547 items.
+- **Do not apply while runs are live:** the preview includes `build-lock-3/` (held by qa255-b1b at 15:08), `build-lock-3-queue/`, `locked3.sh` and the live NUT-255 / NUT-117 logs in `.claude/tmp/`.
+- Candidates for the coordinator: worktrees wt-qa256-base (3 untracked specs, identical to the copies on master) and wt-s3-dev256 (clean, #164 merged); older clean worktrees and unregistered leftover folders; squash-merged local and remote branches; `wt-status/.claude-tmp-c23` (older draft of `docs/07-qa/c23-hosted-checks.md`, not byte-identical to any commit); old `.claude/tmp/` scratch.
+- Build-lock queue: ticket `...-10939` (qa255-b1b, the current lock owner) still queued; left for the wrapper.
+- Activity Log line for orchestrator: `housekeeper · deleted 0 · pushed 0 · issues 2`.
