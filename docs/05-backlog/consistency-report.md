@@ -1104,3 +1104,11 @@ STORY-02.16b with the same C125 hard stop. The Sprint 3 review package does not 
 | NUT-261 has no log-in step copy, including the "Forgot your password?" help line | Major (blocks Ready) | ux-expert |
 | Reset numbers, notice-mail share, cap signal and residual line are not yet in the architecture (D-087 (2), (3)) | Major (blocks NUT-260 Ready) | solution-architect |
 | NUT-261 and the NUT-260 reset ACs are not sized or in the C123 count | Minor | scrum-master |
+
+## 8.33 QA-OQ-2 and the OQ-2 reload wording (product-owner, 2026-12-27, NUT-117)
+
+**QA-OQ-2 answered:** the blocked-control rule of ux-spec 4.9.1 travels by the C75 note in `pending-story-notes.md`,
+extended with its own trigger (the first story that renders any "Add food" control). For NUT-117 that clause of AC-10 is
+**verified by absence** (AC10-08) plus the carried note; the banner parts of AC-10 are tested as written. **Wording:** in
+NUT-117 "Rulings applied", OQ-2, "after a reload" now means a reload of `/verify-email` only (ux-spec 0.9.15, commit
+`e5fc0d8`). No AC or scope change. The same correction in the architecture OQ-2 note stays with the solution-architect.
