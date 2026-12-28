@@ -3554,3 +3554,67 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 - **orchestrator:** no transitions are implied by this record; NUT-117 continues on its fix list unchanged.
 
 **Risks:** RISK-022 note added (C126 decided, route (A) planned; `RESET_REQUEST` daily caps inside C125; refused-request residual on the HS-6 list); score unchanged **2 × 3 = 6 🟢** (behind HS-6, synthetic data only, no outsider path). No new risk.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-255 with NUT-96 · DEF-045 and DEF-023 (Sev-4, test) heavy-loop e2e specs time out at 30 s · PR #165 — 2026-12-27
+
+- **Decision:** **CONDITIONAL GO**, attempt 1. Merge only after P1, P2 and M1–M5 below. New conditions C128 (DEF-047, NUT-259, #170) and C129 (#174).
+- **Decided by:** master (final: HUMAN_APPROVAL_POINTS = none, D-003). **Human override:** none.
+- **Why master and not auto-pass (lean §3.6):** QA's PC-3 ("three engines, one worker, 0 failed") is not met literally (1 non-timeout failure), and a new Sev-4 (DEF-047) is left open, which needs a deferral decision.
+- **Artefacts evaluated (read first-hand):**
+  - [PR #165](https://github.com/sankumar76/Nutrelia-App/pull/165), head `a312897`, OPEN, MERGEABLE, base `master` = `9d2909d`. `git diff origin/master...a312897 -- . ':!docs'`: five files only, all `e2e/*.spec.ts` (+33/−4): `nut-15-qa-banner-cookie`, `nut-15-qa-no-sideways-scroll`, `nut-18-login-a11y`, `nut-18-qa-shell`, `nut-19-qa-age-gate`.
+  - **Reviewed code = merge code:** the reviews are on `4bf4290`. `git log --first-parent 4bf4290..a312897`: `631ef5a` (review files), `7eafbf7` (QA docs, test plan §10), `f54b6ff` (merge of `origin/master` `9d2909d`, NUT-256, gated separately) and `a312897` (QA report, DEF-047 file). No change to the five specs since review.
+  - Reviews `docs/06-reviews/NUT-255/` (`631ef5a`): standards AWC (0/0/0/2/4), quality AWC (0/0/0/1/4), performance AWC (0/0/0/1/1), security APPROVE (0/0/0/0/3); consolidated: no fix list, C-01 to C-04 Minor, I-01 to I-07 Info. Jira NUT-255 comments 15953, 15955, 15958.
+  - QA: `docs/07-qa/NUT-255-test-report.md` and `docs/07-qa/defects/DEF-047-…md` at `a312897`; Jira NUT-255 16072, NUT-96 16073; PR comment 8135194105; Jira NUT-259 (To Do, Low, labels `aiid-DEF-047`, `sev-4`); GitHub #170.
+  - **CI read by master with `gh run view`:** PR run **52200288291 on `a312897`: completed, success** — `quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)` all success. PR run 52175045093 on `f54b6ff`: success. 
+  - **`master` push history for DEF-047 (master's own check, logs only):** 15 push runs from 16 Dec to 27 Dec (`6f273c4` … `9d2909d`). The G-02 test (`nut-15-qa-no-sideways-scroll.spec.ts:125`, "no console error, warning or page error … (AC10 / G-02)") failed its first WebKit attempt and passed on retry #1 **once**, in run 51166787858 on `23556ab` (22 Dec, `e2e (webkit 2/3)`, "1 flaky"). That is before this branch existed (first commit `d531117`, 23 Dec). 0 of 15 WebKit jobs red; never two in a row. Measured CI first-attempt rate about 1 in 15 (about 7 %).
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports | ✱ | ✅ | `docs/06-reviews/NUT-255/{standards,quality,performance,security}.md` + consolidated (`631ef5a`) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | All four: 0 Blocker, 0 Critical, 0 Major |
+| G6-3 | Majors fixed or accepted | | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | e.g. QLT-01 `nut-19-qa-age-gate.spec.ts:28-34`; PRF-01 `:31-33`; STD-02 `nut-15-qa-no-sideways-scroll.spec.ts:23` |
+| G6-5 | Reviewed code = merge code | | ✅ | No spec change after `4bf4290` (first-parent log above); `f54b6ff` brings only gated NUT-256 code |
+| G6-6 | Minors placed | | ✅ | C-01, C-02, C-04 (+ I-06 watch) → #174 (C129). C-03 → squash title (M3); STD-01 branch prefix deviation accepted (ruling 6) |
+| G7-1 | Every expected-fix item verified with evidence | ✱ | ✅ | DEF-045 and DEF-023 expected results: PC-1 (worst 46.8 s of 90 s), PC-2 (280/0/11 twice), PC-4 to PC-6, PC-8 pass; PC-3 timeouts pass, 1 non-timeout failure ruled under ruling 2; A1–A7 static checks; mutants A, B, C killed |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | None. DEF-047 is Sev-4, pre-existing (ruling 2, 3) |
+| G7-3 | Regression recorded and green | ✱ | ✅ | B5 on `f54b6ff`, 2 workers, `--retries=0`: Chromium 1582/0/11, Firefox 1337/0/256, WebKit 1306/0/287, 0 flaky; `npm test` 6517 passed, 0 failed, 1 todo; lint, `tsc`, build exit 0; PR CI green on `a312897` |
+| G7-4 | Exploratory notes | | ✅ | QA report "Exploratory notes" (20-minute charter on the PC-3 failure; trace; head vs base 5/20 each) |
+| G7-5 | Accessibility (UI stories) | | ✅ | No UI change; axe assertions of F1, F4, F5 unchanged and kill seeded violations (mutants A, B) |
+| X-1 | Rulings applied | | ✅ | D-022 (1), D-023 (1), D-024 (6) and (7), D-035, D-036, D-069 (2) leaf-spec rule |
+
+**Rulings (D-088)**
+1. **CONDITIONAL GO, not NO-GO.** Every mandatory item is met. The open items are a Sev-4 test defect that this change did not cause, Minors, and the merge hold.
+2. **PC-3 accepted as met in purpose.** PC-3 exists to prove that the heavy loops do not time out at one worker; every one of them passed there (worst 15.7 s of 90 s). The one failure is DEF-047: a different test, no timeout (6.6 s), a different cause (a cancelled RSC prefetch reported as a WebKit page error), and pre-existing on two independent grounds: QA's same-build head vs base spec, 5 of 20 each; and the `master` push run 51166787858 on `23556ab`, which showed the same test flaky on CI WebKit a day before this branch existed. The literal PC-3 miss is recorded, not waived silently.
+3. **DEF-047 is a below-line flake under D-023 (1), not a known failure; it does not block this merge.** D-024 (6) admits both CI-runner and quiet local ≤ 2-worker runs. Where a CI-runner measurement of the same case exists, it decides the D-023 rate, because D-023 protects the push matrix ("expected to leave the push run red after CI's one retry"), and engine behaviour on Windows WebKit is not representative of Linux CI WebKit (D-036). CI: about 7 % first-attempt (1 of 15), never twice in a row, never red. QA's isolated 1-worker Windows repeat (5 of 20, 25 %) is recorded as a worst-case figure; in QA's 2-worker runs (B1a, B1b, B5, B6) it did not fail. **Standing clarification:** a local repeat-each figure on one test can make a case a known failure only if CI-runner evidence is absent or agrees.
+4. **DEF-047 deferred to NUT-259 with condition C128, blocking the next story merge after NUT-255** (D-023 (1), as C35 for #42). Owner: qa-engineer with developer (NUT-15 QA spec). Separate test-only PR, branched from `master` after NUT-255 merges (same spec file). Fix limits: the page-error assertion stays; no blanket filter of "access control checks"; only a same-origin `?_rsc=` request cancelled by the test's own navigation may be tolerated, or the test waits for prefetches to settle before the next `goto`; no `skip`, `fixme`, `test.fail`, retry or timeout change (D-022 (1); D-035 does not apply, this is a defect). Evidence: WebKit `--repeat-each=20 --workers=1 --retries=0` 0 failures, and a mutant (a real uncaught page error on a shell page) still fails G-02. It is an estimate addition (counted in C123), not a scope change.
+5. **DEF-047 in the `master` WebKit job (M4) — read G-02 by name:**
+   - (a) G-02 flaky (passes on retry) with the DEF-047 signature (`[pageerror] …?_rsc=… due to access control checks`): M4 is green for NUT-255; the orchestrator adds the run ID to #170 as a data point.
+   - (b) WebKit job red because G-02 failed both attempts with that signature: DEF-047 becomes a **known failure** ("twice in a row", D-023 (1)). NUT-255 is **not** reverted (the cause is proven pre-existing). From that run, D-022 (1) holds every story merge until NUT-259 is merged with a green push run; NUT-259 moves to the head of the queue and the orchestrator tells master.
+   - (c) Any other failure, or any timeout, in the five changed spec files on any engine: standing M4 rule, revert the five-spec change and raise a Sev-2 against NUT-255, unless the failure is proven unrelated by test name and cause; then back to master.
+   - The same reading (a)/(b) applies to every later push run until NUT-259 merges; it also becomes a known failure if its CI first-attempt rate, counted over all push runs since 16 Dec, reaches 10 % (for example 2 of the first 20).
+6. **Minors and Info.** C-01 (file-wide `slow()`) is accepted with QA's recorded reason (AC2-01 33.5 s in the NUT-225 Firefox run); narrowing is optional. C-02 (CI `globalTimeout`) and C-04 (comment wording) go to **#174** with C-01 and the I-06 watch (C129). C-03/STD-01: the `fix/` prefix on a test-only branch is a recorded deviation; renaming would need a new PR and re-linking for no quality gain; the squash title carries `test(e2e)` (M3). I-01 done (`7eafbf7`). I-03 existing debt. I-04, I-05, I-07 noted.
+7. **I-02 settled; NUT-96 may close.** `nut-19-age-gate.spec.ts:188` failed on its 5 s URL wait on a loaded machine, not on the 30 s test timeout; not reproduced in 45 repeats, a 45-run probe or B5 (max 3.3 s of 5 s). Recorded as not reproduced. A recurrence is a **new** defect against that URL wait; DEF-023 is not reopened for it.
+8. **DEF-045 and DEF-023: Verified now; Closed at M5.** C61 closes with DEF-023 at M5.
+
+**Pre-merge steps (MERGE_POLICY all-auto)**
+- **P1:** the merge hold is lifted: Santhosh has reported on the C120 sync and the orchestrator has recorded it. This gate does not lift the hold.
+- **P2:** if `master` moves before the merge, update #165 from `master` with a merge commit (no force push, no rebase). If `git diff 9d2909d <new master> --name-only` lists only `docs/` files or leaf `e2e/*.spec.ts` files that no changed spec shares, CI green on the new head is enough (D-069 (2)). If it lists `src/`, `e2e/support/`, fixtures, global setup, `playwright.config.ts`, `tests/config/`, workflow or package files, QA re-runs the five changed specs on three engines, 2 workers, `--retries=0`, under the build lock, on the new head, and reports before the merge. `git diff a312897 <new head> -- e2e/nut-15-qa-banner-cookie.spec.ts e2e/nut-15-qa-no-sideways-scroll.spec.ts e2e/nut-18-login-a11y.spec.ts e2e/nut-18-qa-shell.spec.ts e2e/nut-19-qa-age-gate.spec.ts` must be empty unless a conflict was resolved; a resolved conflict goes back to quality and QA as a delta.
+
+**Merge steps**
+- **M1:** PR CI green in all four jobs, checked by job name (`quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`), **on the exact head that is squash-merged**. For `a312897` this is **already met** (run 52200288291, read by master). It must be met again on any new head from P2.
+- **M2:** consolidated PR comment; labels `ai-delivery`, `test`, `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(e2e): bound heavy-loop specs with scoped slow() and an AC10 split (DEF-045, DEF-023) [NUT-255] (#165)`. Body names D-088, NUT-96, C128 (NUT-259, #170), C129 (#174), and closes the DEF-045 and DEF-023 GitHub issues (#157, #75) only if M4 is green; otherwise reference them without closing keywords.
+- **M4:** watch the first `master` push run after the merge in all 11 jobs; read the five changed specs by name on Firefox and WebKit; apply ruling 5 to G-02.
+- **M5:** when M4 is green (flaky G-02 under ruling 5 (a) allowed), QA moves NUT-255 and NUT-96 to Done and closes DEF-045 and DEF-023, writing the Fixed and Verified rows from the QA report into both defect files on the ledger branch; the orchestrator records DEF-045, DEF-023 and C61 closed. If M4 is red only by ruling 5 (b), DEF-045 and DEF-023 close on the next push run that is green in all 11 jobs.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C128 | qa-engineer with developer | NUT-259 / #170 (DEF-047); `e2e/nut-15-qa-no-sideways-scroll.spec.ts` G-02 | Test-only fix within the ruling 4 limits; WebKit 20× 1-worker 0 failures; page-error mutant still fails; lean story cycle | **Before the next story PR after NUT-255 merges to `master`**; at once if ruling 5 (b) fires |
+| C129 | qa-engineer (C-01, C-04, I-06); solution-architect + developer (C-02) | #174 | C-02 CI `globalTimeout` with the number in architecture §9.2; C-04 comment fix; C-01 optional narrowing; I-06 sprint-regression watch | C-02 before G8 or the next CI topology change; C-01, C-04 with the next change to those files or before G8 |
+
+**Housekeeping (not a condition):** scratch worktree `wt-s3-qa255-scratch` still holds two untracked probe specs; QA's removal was refused by the permission system and must not be worked around. The housekeeper or Santhosh removes it.
+**Risks registered:** no new risk. RISK-018 note: a fourth cause class (a pre-existing engine-specific flake hidden by CI's retry for days); mitigation C128 and ruling 5. Score unchanged, 3 × 3 = 9 🟡.
+**Decisions recorded:** D-088.
+**Rationale:** a five-file, test-only change that keeps every assertion and data set, proven by four clean reviews, a full three-engine regression with 0 failures, margin data and killed mutants. The single extra failure is an older WebKit race that `master` already showed; it is tracked and must be fixed before the next merge, so the trunk is protected without a round trip.
