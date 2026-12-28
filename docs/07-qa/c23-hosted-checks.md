@@ -14,9 +14,9 @@
 | H-03 | Settings, Functions: region Singapore (`sin1`) | `sin1` | **Reported 2026-12-23 (D-081 A2): found `iad1` in the dashboard, corrected by Santhosh** to `sin1`. **D-083 (1), 2026-12-24:** Pass once Part 2 (C116) reports `sin1` only for the functions of the `01f4dcf` Preview; not yet reported (section 8). (Not reported on 2026-12-15.) **2026-12-27 (D-083 Part 2):** `sin1` only (section 8.3). | Santhosh, relayed by the coordinator | **Pass** (owner-reported) |
 | H-04 | `<preview>/api/health` while signed in to Vercel | `{"status":"ok","db":"ok"}` and nothing else | **2026-12-23 (D-081 A3):** exactly `{"status":"ok","db":"ok"}` | Santhosh, relayed by the coordinator | **Pass** (owner-reported) |
 | H-05 | `/api/health` again after more than 5 minutes idle (Neon scale-to-zero) | Still `ok`; first call may be 0.5 to 1 s slower | **2026-12-23 (D-081 A4):** after 6 minutes idle the first response took about 20 s. The body was exact. **D-083 (2):** Pass on the written criterion (exact body); the ~20 s is an **observation**, cause not proven (section 8.1). **2026-12-27 (D-083 Part 3):** 2.43 s first wait after idle, 1.08 s after a reload (section 8.3). | Santhosh, relayed by the coordinator | **Pass** (owner-reported), with observation |
-| H-06 | Second build with no new commits | "No pending migrations to apply"; seed finishes; build succeeds | Not reported. **D-081 A5:** to be read from the build log of the next sync that adds no database change | none | **Pending** (next sync) |
+| H-06 | Second build with no new commits | "No pending migrations to apply"; seed finishes; build succeeds | Not reported. **D-081 A5:** to be read from the build log of the next sync that adds no database change. **2026-12-28 (C120 sync, `9d2909d`):** "No pending migrations to apply" and the build succeeded (section 8.8) | Santhosh, relayed by the coordinator | **Pass** (owner-reported) |
 | H-07 | Neon console, `nutrelia-preview` / `preview/master`: `_prisma_migrations` has one migration, no other tables (**D-081 A6 now expects 6 rows**, newest `_database_timezone_utc`; see section 6.2) | As stated | **2026-12-23 (D-081 A6):** 6 rows; every `finished_at` set; `rolled_back_at` empty; newest ends `_database_timezone_utc` | Santhosh, relayed by the coordinator (one read-only `SELECT` in the Neon SQL Editor) | **Pass** (owner-reported) |
-| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | **2026-12-23 (D-081 A7):** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for "Production and Preview". No `SENTRY_` name. `-pooler` not checkable (value shows empty in the UI). **D-083 (3):** Fail; passes only when Part 1 (C114) and Part 4 (C116) both pass. **2026-12-27 (D-083 Parts 1 and 4):** both variables show Preview only and no variable shows Production (scope half Pass); the pooler chart was empty (pooler half Inconclusive) (section 8). **D-084 (1), (6):** scope half met; pooler recheck with the next sync (section 8.6). | Santhosh, relayed by the coordinator | **Not yet passed:** scope Pass, pooler Inconclusive (owner-reported) |
+| H-08 | Vercel Environment Variables: `DATABASE_URL` (host has `-pooler`) and `DATABASE_URL_UNPOOLED` exist for Preview. **Added 2026-12-23 (gate-log `4d76e6e`, D-077): both are NOT set for Production** (never paste values); see section 4 | Both exist for Preview, and neither exists for Production | **2026-12-23 (D-081 A7):** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are set for "Production and Preview". No `SENTRY_` name. `-pooler` not checkable (value shows empty in the UI). **D-083 (3):** Fail; passes only when Part 1 (C114) and Part 4 (C116) both pass. **2026-12-27 (D-083 Parts 1 and 4):** both variables show Preview only and no variable shows Production (scope half Pass); the pooler chart was empty (pooler half Inconclusive) (section 8). **D-084 (1), (6):** scope half met; pooler recheck with the next sync (section 8.6). **2026-12-28 (recheck B):** Pooler client connections above 0, so the pooler half passes (section 8.8). | Santhosh, relayed by the coordinator | **Pass** (owner-reported): scope and pooler |
 | H-09 | Do not create a Production deployment or `release` branch to test the guard | n/a; guard tested locally by QA | Santhosh did not run a test. A Production build happened by accident (Production Branch was `master`) and the guard refused it. Per D-034 (rejected alternative c) this does not close H-09: it is a do-not-test instruction, not a check | D-034; gate-log addendum 3 | **n/a** (see Production refusal row) |
 | QLT-10 | `Generated Prisma Client` appears in the Vercel build log (install part) | Text present | Yes | Santhosh 2026-12-15; feedback form row | **Pass** |
 | Production refusal (AC-4, hosted) | The Production build is refused by the guard, with the AC-4 wording | `vercel-build refuses to run when VERCEL_ENV is production...` | Seen in Santhosh's earlier Production build log, as recorded in D-034 and gate-log addendum 3. The full line was not pasted into this record. **The feedback form's "refusal message" row holds `[NEXT_NO_VERSION] No Next.js version detected...`. That is a different build error (Root Directory misconfiguration) and is unrelated to the guard. It is not the refusal and is not counted as evidence either way** | Santhosh 2026-12-15 via the earlier Production build log; D-034; gate-log addendum 3. Not the feedback row | **Pass** for "guard refused a Production build" (AC-4 hosted corroboration; local AC4 tests remain the primary evidence). The exact wording was not compared here |
@@ -30,6 +30,7 @@
 - **H-02..H-08:** the feedback form has no row for them, so they were never asked in the review package and had no evidence on 2026-12-15. **Answered on 2026-12-23 (sections 6 and 7):** H-02, H-04 and H-07 pass; H-08 fails on scope; H-03 and H-05 waited for a ruling; H-06 waits for the next sync. **Ruled by D-083 on 2026-12-24 (section 8):** H-05 passes; H-03 is pending C116; H-08 fails until C114 and C116.
 - **Environment note:** the Sprint 1 "C23 hosted checks" table asks "Refusal message text from the first build that ran as Production". The `NEXT_NO_VERSION` answer there came from a different, misconfigured build. Product-owner may want to reword the row. The guard's own message is defined in `scripts/vercel-build.ts` (`vercel-build refuses to run...`).
 - **Update 2026-12-27:** H-03 passes. H-08 passes its scope half; its pooler half is Inconclusive. H-06 still waits for the next sync (section 8). D-084 closed A2 and A4; A7 stays open for the pooler half (section 8.6).
+- **Update 2026-12-28:** H-06 and the H-08 pooler half pass (C120 sync and recheck B, section 8.8). No check is left open (section 8.9).
 - **Defects:** none raised. No check had failed when this list was written; H-08 failed on 2026-12-23 (section 7.2).
 - **C112 (Vercel Production build incident, 2026-12-22/23):** recorded in section 4.
 
@@ -300,8 +301,58 @@ This replaces the open lists in sections 5, 6.3 and 7.3. **Superseded by D-084: 
 
 ### 8.7 Open now
 
+**Superseded on 2026-12-28 by the C120 results: the current list is section 8.9.**
+
 - **C23:** H-06 (build log of the next sync that adds no database change) and the H-08 pooler half (text B). H-01, H-02, H-03, H-04, H-05, H-07, QLT-10 and SEC-12 pass; H-09 n/a. Hard limit G8.
 - **A7 and C116:** pooler half only.
 - **C102, RISK-026:** H6b. **RISK-025:** next clean sync.
 - **Still to record as they arrive:** approved text A, the after-sync line (Preview Ready, `/api/health` `db ok`) and approved text B.
+- **Defects:** none raised.
+
+### 8.8 C120 fork sync: results (recorded 2026-12-28)
+
+- **Recorded by:** qa-engineer, 2026-12-28. Documentation only: nothing was run, QA did not touch Vercel, GitHub's fork or Neon and read no environment files.
+- **Evidence from:** Santhosh, who ran the request; results relayed by the coordinator on 2026-12-28. Owner-reported: no agent saw them (D-002a). The date Santhosh ran the checks was not relayed.
+- **Request:** `docs/05-backlog/c120-sync-request-draft.md`, "Message to relay" (D-084 ruling 9). Step numbers below are that message's.
+
+| Step | Expected | Reported | Result |
+|------|----------|----------|--------|
+| 1 to 6 (before the sync, standing checks; 6 is C47 / HS-6) | All as written | "Steps 1 to 6 all OK" (not reported line by line) | **Pass** |
+| 7 (approved text A) | The newest `01f4dcf` Preview made after the Neon change is Ready or Canceled | Ready | **Pass** |
+| 8 (the sync) | One **Sync fork > Update branch**, nothing else | Done once | **Pass** |
+| 9 | New deployment is a Preview, Ready, at `9d2909d`; no Ready Production entry | Preview, Ready, `9d2909d`; no Ready Production entry | **Pass** |
+| 10 | `/api/health` shows `{"status":"ok","db":"ok"}` | `{"status":"ok","db":"ok"}` | **Pass** |
+| 11 (H-06) | Build log says "No pending migrations to apply" and the build succeeded | As expected | **Pass** |
+| Recheck B (approved text B): reloads | About 12 reloads, all with the same ok text | Started about 11:52 IST (06:22 UTC); all about 12 reloads showed the same ok text | **Pass** |
+| Recheck B: Pooler client connections | A line above 0 in the window | A line above 0 (1 to 3 active at that time) | **Pass** |
+| Recheck B: Postgres connections count | Noted | A line above 0 | Recorded |
+| Recheck B: step 7 (extra wait) | Only if both charts are empty | Not needed | n/a |
+| C113, iPhone sideways, `/register` and `/login`, Page Zoom 100 %, Safari | No zoom in any box | PASS | **Pass** |
+| C113, the same in Chrome for iOS | No zoom in any box | PASS | **Pass** |
+
+**C113 device:** iPhone 17 Pro Max, iOS 27.0.1, on the Preview at `9d2909d` (the NUT-256 squash merge). The iPhone sideways result is no longer stale evidence (D-082, QA RD-3).
+
+**Recheck B settles Part 4 (pooler): yes.** Part 4 was Inconclusive (8.2, D-084 (6)). D-084 (6) pre-ruled: Pooler client connections above 0 in the window is **Pass**; QA records it, the H-08 pooler half is met, and **C116 and A7 close**, with no further master call. Residual R-D084-1 is not needed. **H-08 now passes** (scope half 8.2, pooler half here).
+
+**Other tests now met**
+
+- **H-06:** passes. The synced range adds no migration. That the seed finished is inferred from the successful build (the seed runs before the build in `vercel-build`); it was not reported on its own.
+- **First sync after the no-sync hold (8.4):** done, by steps 9 and 10.
+- **RISK-025:** this sync was clean under the standing checks, which is what D-084 (8) asked for before lowering it. The score is master's to change.
+
+**Differences from the request (none changes a result)**
+
+- **Where the charts are:** approved text B step 1 says to open **Monitoring**. This Neon x Vercel console has no such menu: the charts are under **Observability > Postgres Metrics**, and the branch is chosen at the top of the sidebar. The chart names match the text, so QA reads the evidence as equal. Future requests (H6b) should use these menu names.
+- **Not restated in the report:** the branch chosen (the text says `preview/master`; a line at the reload time is consistent with it), the chart period and the Refresh, and whether any Canceled or Error Production entry appeared (step 9 asks for a stop on any Production entry; no stop was reported).
+
+**Master ruling needed: none.** No reported result deviates from its expected result.
+
+### 8.9 Open now
+
+- **C23:** no check is left open in this record. H-01 to H-08, QLT-10 and SEC-12 pass; H-09 n/a. Recording C23 as closed is master's.
+- **A7, C116:** closed by the D-084 (6) pre-ruling (8.8).
+- **C113:** result recorded here. Still to copy to the NUT-256 test report, the DEF-046 verification row and the Sprint 3 review package (D-082).
+- **C120:** the request was relayed and run. Recording it as closed is master's.
+- **C102, RISK-026:** H6b. **RISK-025:** master, on this clean sync.
+- **Merge hold (C120):** Santhosh's report is recorded here. This record does not lift the hold.
 - **Defects:** none raised.
