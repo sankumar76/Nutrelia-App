@@ -81,7 +81,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("Check your email, confirmed, expired, send a new link and the banner", async ({
       page,
     }) => {
-      // Sign-up, log-in, three pages and five axe scans: about 32 s on Firefox with two workers.
+      // Scoped exception (DEF-045, NUT-255): one axe walk, about 32 s on Firefox with two workers.
       test.slow();
       const credentials = uniqueCredentials("a117");
       await signUpThroughForm(page, credentials);
