@@ -1089,3 +1089,18 @@ only.
 | `RESET_REQUEST` has hourly limits only: up to 120 reset mails a day to one address, and the mail quota can be used up | Minor (not in C125) | master, product-owner |
 | Rule 6 counts refused requests, so repeated asking can keep a known address's resend refused (up to the 24 h window). Confirm it is accepted | Minor | solution-architect, reviewer-security |
 | NUT-260, and a C126 follow-up story if (b) is chosen, are estimate additions not yet in the C123 count | Minor | scrum-master |
+
+## 8.32 D-087 follow-ups: C127 story, reset limits, review line (product-owner, 2026-12-27, NUT-261, NUT-260, NUT-1)
+
+**Done.** **NUT-261** (STORY-02.17, C127, #173; EPIC-02; Must; 9 ACs; Draft, unplanned, NOT READY) is blocked by NUT-117
+and NUT-118. It supersedes NUT-117 AC-3 when merged and must be on `master` before HS-6 lifts or G8, whichever comes
+first. **NUT-260** now has 10 ACs (AC-9 and AC-10: `RESET_REQUEST` `EMAIL` 10 per 24 h, hosted `GLOBAL` 20 per 24 h), is
+also blocked by NUT-118, and records the D-087 (3) residual. No split now; if NUT-118 is late, AC-9 and AC-10 become
+STORY-02.16b with the same C125 hard stop. The Sprint 3 review package does not exist yet; its line is in
+`pending-story-notes.md`. This closes the open question of 8.31.
+
+| Issue | Severity | Owner |
+|-------|----------|-------|
+| NUT-261 has no log-in step copy, including the "Forgot your password?" help line | Major (blocks Ready) | ux-expert |
+| Reset numbers, notice-mail share, cap signal and residual line are not yet in the architecture (D-087 (2), (3)) | Major (blocks NUT-260 Ready) | solution-architect |
+| NUT-261 and the NUT-260 reset ACs are not sized or in the C123 count | Minor | scrum-master |
