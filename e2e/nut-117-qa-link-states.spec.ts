@@ -318,16 +318,25 @@ test.describe("AC-8 guest screens: focus, targets and layout", () => {
     [360, 44],
     [1440, 40],
   ] as const) {
-    test(`AC8-10 targets are at least ${String(minimum)} px at ${String(width)} px on every state`, async ({
+    // Two tests per width, so that no one test walks all five states (WebKit needs about 30 s).
+    const size = `${String(minimum)} px at ${String(width)} px`;
+
+    test(`AC8-10 targets are at least ${size} on Check your email and confirmed`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
       const { path } = await newLink(page);
       expect(await shortTargets(page, minimum), "Check your email").toEqual([]);
+      await openFresh(page, path);
+      await expect(heading(page)).toHaveText(t.confirmed.title);
+      expect(await shortTargets(page, minimum), "confirmed").toEqual([]);
+    });
+
+    test(`AC8-10 targets are at least ${size} on send new, expired and retry`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
       for (const [state, link, title] of [
         ["send new", "/verify-email", t.sendNew.title],
         ["expired", "/verify-email#token=a.b.c", t.expired.title],
-        ["confirmed", path, t.confirmed.title],
       ] as const) {
         await openFresh(page, link);
         await expect(heading(page)).toHaveText(title);

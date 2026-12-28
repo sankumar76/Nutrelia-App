@@ -73,6 +73,9 @@ test.describe("guest and unverified screens", () => {
     page,
     context,
   }) => {
+    // Scoped exception (DEF-045, NUT-255): one sign-up and two tabs took just over 30 s on WebKit with
+    // two workers. The second tab is the designed way to reach the server's limit, so it stays.
+    test.slow();
     const credentials = await checkEmailReady(page, "r117b");
     const other = await context.newPage();
     await openFresh(other, "/verify-email");
@@ -364,14 +367,25 @@ for (const colorScheme of ["light", "dark"] as const) {
       await useOwnClientIp(context);
     });
 
-    test("AC8-12 sending, cooldown ended and error on Check your email", async ({ page }) => {
+    // One state per test: three scans in one test do not fit the 30 s limit on WebKit.
+    const cooldownEnded = async (page: Page, prefix: string): Promise<void> => {
       await page.clock.install();
-      const credentials = uniqueCredentials("x117a");
-      await signUpThroughForm(page, credentials);
+      await signUpThroughForm(page, uniqueCredentials(prefix));
       await page.clock.fastForward(61_000);
       await expect(page.getByRole("status")).toHaveText(t.resend.ready);
       await page.clock.resume();
+    };
+
+    test("AC8-12 cooldown ended on Check your email", async ({ page }) => {
+      await cooldownEnded(page, "x117a");
       await expectNoBlockingViolation(page, "cooldown ended");
+    });
+
+    test("AC8-12 sending on Check your email", async ({ page }) => {
+      await cooldownEnded(page, "x117d");
+      // The sending spinner turns for ever, and the scan waits for animations to end. Reduced motion
+      // stops it (`motion-reduce:animate-none`) without changing any colour or name.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const held = gate();
       await interceptPosts(page, "**/register", async (route) => {
         await held.wait;
@@ -382,6 +396,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(button).toHaveText(t.resend.sending);
       await expectNoBlockingViolation(page, "sending");
       held.open();
+    });
+
+    test("AC8-12 failed send on Check your email", async ({ page }) => {
+      await cooldownEnded(page, "x117e");
+      await interceptPosts(page, "**/register", (route) => route.abort());
+      await page.locator('[data-slot="check-email"] button').click();
       await expect(formAlert(page)).toHaveText(t.errors.internal);
       await expectNoBlockingViolation(page, "error");
     });
