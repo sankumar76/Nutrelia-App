@@ -3,11 +3,11 @@
 | Field | Value |
 |-------|-------|
 | Reviewer | reviewer-security |
-| Review round | 1 |
+| Review round | 2 (round 1 below; round 2 in the section "Round 2" at the end) |
 | Base…branch | `origin/master...feat/NUT-117-email-verification` (PR #171) |
-| Commit reviewed | `277080706000fda417e618714a1f87a8fb710c81` |
-| Date | 2026-12-27 |
-| **Verdict** | **REQUEST CHANGES** (SEC-01 only) |
+| Commit reviewed | Round 1: `277080706000fda417e618714a1f87a8fb710c81` · Round 2: `e07cdd467b1152c050bda67c3c04821b1673ea75` (delta `2770807..e07cdd4`) |
+| Date | 2026-12-27 (both rounds) |
+| **Verdict** | **Round 2: APPROVE WITH COMMENTS** (SEC-01 closed) · Round 1: REQUEST CHANGES (SEC-01 only) |
 
 ## Summary
 The verification design is sound and matches architecture §8 "Email verification". The token travels only in
@@ -116,5 +116,62 @@ answers `RATE_LIMITED`.
 - **qa-engineer:** confirm that the CI `security` job is green with `npm audit` and Semgrep executed. SEC-02 test
   idea once the architect sets the cap.
 - **reviewer-standards:** cross-reference only; the fixture style is SEC-01.
+
+---
+
+## Round 2 — re-review of the fix delta
+
+| Field | Value |
+|-------|-------|
+| Delta reviewed | `git diff 2770807..e07cdd4` (32 files): `eaaaba7` (F1–F14), `e68bf8a`, `831515e` (axe `test.slow()`), `e07cdd4` (AC1-07 test) |
+| Head | `e07cdd467b1152c050bda67c3c04821b1673ea75` (PR #171 head confirmed with `gh pr view`) |
+| **Verdict** | **APPROVE WITH COMMENTS** |
+
+| Severity | Open | Change since round 1 |
+|----------|------|----------------------|
+| Blocker | 0 | — |
+| Critical | 0 | — |
+| Major | 0 | SEC-01 **closed** |
+| Minor | 3 | SEC-02, SEC-03, SEC-07 unchanged, routed as ruled (D-086 / D-087; #172 / NUT-260, #166, #173 / NUT-261) |
+| Info | 4 | SEC-04, SEC-05, SEC-06 unchanged; **SEC-08 new** (Info, no action required) |
+
+### Prior findings
+| ID | Round-2 status | Evidence |
+|----|----------------|----------|
+| SEC-01 | **Fixed** | (1) `src/server/email/verification-mail.test.ts:12-13`: the fixture is now `"header.payload.signature"` with a comment; no `eyJ` prefix, so it cannot match the Gitleaks `jwt` rule. No inline `gitleaks:allow`. (2) `.gitleaksignore:25-29`: one new entry `92c957df9eb3dcbb16137183d6d98251e3d06c46:src/server/email/verification-mail.test.ts:jwt:12`. `git rev-parse 92c957d` gives that exact full SHA; file, rule and line match the round-1 SARIF finding. It is an exact fingerprint (commit + file + rule + line): no pattern, no path, no allowlist; the same string in any other commit or line would still be reported. The comment follows the file's convention. (3) CI `security` job 161440370166 on `e07cdd4`: Gitleaks scanned `92c957d^..e07cdd4` (6 commits, so the old commit was in range), read `.gitleaksignore`, "no leaks found"; `npm audit` "found 0 vulnerabilities"; Semgrep "Ran 74 rules on 401 files: 0 findings". All three steps **ran** (none skipped). After the squash merge the old line is not in the merged tree, so `master` stays clean |
+| SEC-02 | As ruled (D-086 / D-087) | F3 guard present: `src/config/rate-limits.test.ts:12-16` collects every exported `ActionLimits` by shape; `:81-89` asserts that `LOGIN_LIMITS`, `SIGNUP_LIMITS` and `VERIFY_RESEND_LIMITS` are in the set and that each has one rule per `keyType` (D-086 tripwire for the `throttle.ts` `keys.find` defect). `:72-78` extends the 24-hour retention invariant to every action, resend included. `rate-limits.ts` and `throttle.ts` are not changed, as the fix list required. The daily cap stays with #172 / NUT-260 (hard stop C125) |
+| SEC-03 | As ruled | No change; #166 |
+| SEC-04 | As ruled (D-085) | No change in the delta. F5 adds a test that the existing-email path runs the password hash (`tests/integration/email-verification.test.ts`), which supports the uniform-response timing claim |
+| SEC-05, SEC-06 | Unchanged | No change to token handling: the fragment reader, `verifyEmail` call and `verifyEmailAction` are untouched |
+| SEC-07 | As ruled (D-086 / D-087) | No change; #173 / NUT-261, C122 trigger |
+
+### New-issue check of the delta
+| Area | What changed | Result |
+|------|--------------|--------|
+| F6 session address (`verify-email/page.tsx:20-27`, `send-new-link-form.tsx`) | The page passes the signed-in unverified user's own `email` to the client, which shows it and skips the client resolver | No new exposure: the address is the session user's own, on a page rendered per request from the session cookie. The server stays authoritative: `resendAddress` in `src/actions/auth.ts` returns `user.email` for a signed-in unverified user whatever the body says (unchanged), so skipping the client check cannot redirect a mail. Rendered as React text through `SentenceWithEmail` (`split("{email}")`, no `dangerouslySetInnerHTML`), so no XSS |
+| `use-verify-link.ts` refactor (F4) | Logic moved into `createLinkVerifier`; the retry keeps the token in memory | No token goes to storage, the URL, logs or history (grep of the added lines for storage, `location`, `history`, `console`, logging and Sentry: no hits). Stale-answer guard kept |
+| `auth-service.ts` split (F10) | `createAccount` split into `refusalBeforeSignUp` and `signUpAccount` | Same order (preview refusal, User-ID lookup, then sign-up), same `try`/`classifyFailure` cover, same `onCreated` only when a profile was written. No behaviour change |
+| UI components (F2, F7, F8) | `SendErrorAlert`, `ResendView`, `RegisterLoginLink` reuse, banner `messages="status"` | Static labels only; the login link is the fixed `LOGIN_PATH`. No user input in an `href` |
+| `use-document-title.ts` | `observer.takeRecords()` after its own write | No security impact |
+| Tests and e2e | New cases, `isVerified` moved to `e2e/support/db.ts` (Prisma `findUniqueOrThrow`, parameterised) | No credentials, keys or `DEV_PAGES_KEY` values added; the e2e link uses the non-JWT `header.payload.signature` |
+| Dependencies | `package.json` / lockfile not in the delta | No dependency change; CI `npm audit` 0 |
+| Secrets | Grep of all added lines for JWT, key, secret, password and token literals | No JWT-shaped string added; password hits are test-helper variables |
+
+### New finding
+| ID | Severity | File:line | Rule | Issue | Impact | Suggested fix |
+|----|----------|-----------|------|-------|--------|---------------|
+| SEC-08 | Info | `src/lib/contracts/verification.test.ts:10` (from `92c957d`, not changed in the delta) | Secret-scanning hygiene · CWE-798 pattern (false positive, test only) | A second synthetic JWT-shaped fixture (`eyJ` prefix, segments of 8, 11 and 6 characters). My round-1 grep missed it. It is below the Gitleaks `jwt` rule's segment lengths, and CI Gitleaks did not report it. It opens nothing. | None today. A stricter scanner rule (GitHub secret scanning, trufflehog, a later Gitleaks version) could flag it after the merge and turn `master` red, as DEF-024 did. | Optional; no action needed for the gate. The next time the file is touched, use a three-part base64url value without the `eyJ` prefix (for example `"header.payload.signature"`); `JWT_SHAPE` accepts it. |
+
+### Checks run (round 2)
+| Check | Command | Result |
+|-------|---------|--------|
+| Delta read | `git log` / `git diff --stat` / `git diff 2770807..e07cdd4` on the security-relevant files; `git show e07cdd4:<file>` for `.gitleaksignore`, `sentence-with-email.tsx`, `actions/auth.ts`, `contracts/verification.ts` | As above |
+| Fingerprint | `git rev-parse 92c957d` | `92c957df9eb3dcbb16137183d6d98251e3d06c46`, the same as the `.gitleaksignore` entry |
+| CI `security` job | `gh api .../actions/jobs/161440370166` (steps) and `gh run view 52206581091 --job 161440370166 --log` (result lines only) | Head SHA `e07cdd4`; Gitleaks, npm audit and Semgrep `completed/success`; results quoted in the SEC-01 row. `gh pr checks 171`: 4/4 pass |
+| Local scanners | gitleaks, trufflehog and semgrep are not installed locally | Grep of added lines instead (above). No heavy run needed; no build-lock used |
+
+### Issues for other roles (round 2)
+- **developer (optional, any later touch):** SEC-08 fixture.
+- **orchestrator:** security has no open Blocker, Critical or Major. SEC-02 and SEC-07 keep their D-086 / D-087 triggers (C125, C122).
 </content>
 </invoke>
