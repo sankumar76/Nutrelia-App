@@ -1112,3 +1112,12 @@ extended with its own trigger (the first story that renders any "Add food" contr
 **verified by absence** (AC10-08) plus the carried note; the banner parts of AC-10 are tested as written. **Wording:** in
 NUT-117 "Rulings applied", OQ-2, "after a reload" now means a reload of `/verify-email` only (ux-spec 0.9.15, commit
 `e5fc0d8`). No AC or scope change. The same correction in the architecture OQ-2 note stays with the solution-architect.
+
+## 8.34 Architecture v1.0.46 follow-ups (product-owner, 2026-12-28, NUT-153, NUT-260, NUT-1)
+
+- **#178 (bad Diary day, 404 on the preview):** the two owner checks and both fallbacks are on the H6b check list in
+  `pending-story-notes.md`. They need NUT-153 on the preview by Wed 13 Jan. No AC or scope change.
+- **NUT-260 reset limits:** the Dev Context now quotes the "Daily keys" rule (EMAIL 10 and hosted GLOBAL 20 per 24 h;
+  AC-9 and AC-10 agree with it). Its mail-budget line is brought up to v1.0.46 (notice mail 10, total 90, alarm at 80 or
+  more), and the architect open item is marked done. The 8.32 issue "reset numbers, notice-mail share, cap signal and
+  residual line are not yet in the architecture" is closed. NUT-260 stays Draft: sizing and DoR validation are still open.

@@ -86,6 +86,23 @@ Final wording after the ux-expert spec lands (UX §7 rule "type sizes never chan
 ## Sprint 3 review package: add when `sprint-03-review.md` is written (D-087 (1b), ASSUMPTION, default accept)
 Under known changes: "Later, confirming your email will ask you to log in first (safety fix, #173). If you do not want this, say so at this review; if you say nothing, we go ahead." Testers then log in before an email address is confirmed (C127, NUT-261). An objection before NUT-261 is built goes to master (fallback (c)).
 
+## H6b check list for Santhosh (Wed 13 Jan): add when the H6b request is sent
+
+Added 2026-12-28 ([#178](https://github.com/sankumar76/Nutrelia-App/issues/178), architecture v1.0.46 section 8 "Closed pages" rule 2, consistency-report 8.34). These two checks go with the other H6b steps (Sentry, monitor, alert test and the cold-start timing in architecture section 9.5), which are unchanged. They need NUT-153 to be merged and on the preview first.
+
+**What this is about:** a Diary address with a date that does not exist should show "not found". Our automatic tests cannot show how the preview answers it, so please look.
+
+1. **Signed in to Nutrelia.** Press F12, open **Network**, then open `/diary/not-a-date` on the preview. Expected: the line for that page shows status **404**, and the page shows the "not found" message with the app's menu still around it.
+2. **Signed out of Nutrelia** (still signed in to Vercel). Open the same address. Expected: the **login page**.
+
+Please send back: the status number from check 1, and "yes" or "no" for each expected result.
+
+**If either check fails** (check 1 shows 200 instead of 404, or check 2 does not show the login page), product-owner picks one of these:
+- **(i) Recommended:** the Diary goes back to the standard "not found" handling. The status is then 404 on every platform and the menu stays. One earlier fix (DEF-011, what the server first sends for a bad date) is put off again; what you see in the browser stays correct.
+- **(ii)** Signed-in visitors are sent to the general "not found" page. The menu is then no longer shown, so an accepted criterion (NUT-15 AC5-05) has to change.
+
+Neither result is a security problem: the page holds no personal data either way.
+
 ## STORY-13.03 (S6 backup enabler): C41 additions (from consistency-report section 7.3, D-039 (4))
 Two ACs to add when the story is written: (1) `restore.sh` sets the database time zone (`ALTER DATABASE ... SET timezone TO 'UTC'`, architecture section 5.3) before `pg_restore`; (2) `verify.sh` fails unless `SHOW TIME ZONE` = `UTC`. The migration, test and guard themselves are STORY-01.12 (NUT-149, Sprint 2).
 
