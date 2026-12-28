@@ -131,3 +131,81 @@ it("keeps every window within the retention, one rule per key type (NUT-97 AC-17
 - **product-owner / ux-expert:** QLT-01. Confirm whether the banner's refusal text belongs in the status region (AC-10 and 4.9.1 as written) or in the 4.8.2 alert, and reword AC-10 if the alert is intended.
 - **solution-architect:** QLT-06 together with SEC-02. If the EMAIL key gets long windows, decide whether refused attempts count.
 - **qa-engineer:** QLT-02. The Checking state and the `failed` retry are not in any automated test yet; include them in `NUT-117-test-cases.md` if your design does not cover them already.
+
+---
+
+## Round 2 (re-review of the fix delta)
+
+| Field | Value |
+|-------|-------|
+| Review round | 2 |
+| Delta reviewed | `git diff 2770807..e07cdd4` (32 files; commits `eaaaba7`, `e68bf8a`, `831515e`, `e07cdd4`) |
+| Commit reviewed | `e07cdd467b1152c050bda67c3c04821b1673ea75` |
+| Date | 2026-12-27 |
+| **Verdict** | **APPROVE** (Info notes only) |
+
+| Severity | Count (new in round 2) |
+|----------|-------|
+| Blocker | 0 |
+| Critical | 0 |
+| Major | 0 |
+| Minor | 0 |
+| Info | 3 |
+
+All five round-1 findings that needed work are closed (QLT-01 to QLT-05). QLT-06 is accepted (D-087 (3)). QLT-07 and QLT-08 needed no action. F7 to F14 bring no regression. Both test deviations are sound.
+
+### Checks run (round 2)
+| Check | Command / source | Result |
+|-------|------------------|--------|
+| Delta read | `git diff 2770807..e07cdd4`, `git show` of each commit; full content at `e07cdd4` of `use-resend.ts`, `use-fragment-token.ts`, `mail-delivery.ts`, `actions/auth.ts` `resendAddress`, `qa-nut-19-register.test.ts` helpers | Reviewed |
+| CI on `e07cdd4` | GitHub MCP `pull_request_read get_check_runs` on PR #171 (run 52206581091) | 4/4 success: `quality` (lint, `npm test` incl. integration, build), `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)` |
+| Tests run by me | none | **Not run.** CI covers the exact head, and the brief allows heavy runs only when really needed. 3-engine evidence for the new browser cases is the developer's local run on `eaaaba7` (146 passed; the only 2 failures were the axe time-outs, then 588 passed on `831515e`). I did not reproduce it |
+
+### Prior findings: verification
+| ID | Round 1 | Fix | Status | Evidence |
+|----|---------|-----|--------|----------|
+| QLT-01 | Major | F2 | **Closed** | `resend-view.tsx:51-71`: with `messages="status"` there is no `SendErrorAlert`, and the refusal or failure text goes into the one `<p role="status">` (`sendErrorText`). `unverified-banner.tsx:34` passes `"status"`. Check your email keeps the default `"alert"` (4.8.2). `use-resend.ts` `press` clears `error` and `notice` first, so a repeated refusal empties the region and fills it again, and it is announced again. Tests: `verification-screens.test.tsx:116-152` covers both modes × both errors (one status region, no `role="alert"` in banner mode, no double text in alert mode). `nut-117-banner.spec.ts:70-110` (describe "a send that does not happen") covers a real rate limit from a second tab, then an aborted POST, with `[role="alert"]` count 0 and one status region. AC-10 not reworded |
+| QLT-02 | Minor | F4 | **Closed** | `createLinkVerifier` (`use-verify-link.ts:36-58`) is a faithful extraction: the attempt counter, the `clearTimeout` on a new token, the stale-answer `return` before `cancel()`, and the unmount cleanup (now `useEffect(() => verifier.cancel, [verifier])`) all behave as before. `use-verify-link.test.ts` uses fake timers: nothing at 299 ms, Checking at 300 ms; no Checking when the answer is first; cancel drops the Checking; fault → `failed` → retry → `confirmed`; an older answer is ignored and does not cancel the newer timer. The e2e `nut-117-verification.spec.ts:107-161` holds the POST and covers the Checking H1, then focus on the result H1, the abort → retry → confirmed path (with `isVerified` false then true), and a link pasted into the same tab (`hashchange`, fragment removed) |
+| QLT-03 | Minor | F5 | **Closed** | `email-verification.test.ts:33-36` wraps the real `hashPassword` in a spy. The test at `:139-145` asserts 1 call after a new-address sign-up and 2 after an existing-address one. It cannot pass vacuously: an unwired spy gives 0 |
+| QLT-04 | Minor | F3 | **Closed** | `rate-limits.test.ts:13-16` collects every exported `ActionLimits`. The retention invariant now covers all of them (`:72-78`). The D-086 guard (`:81-89`) checks unique key types per action, and its `arrayContaining` of the three known names stops it from passing on an empty list. As ruled, no cap and no `recordAndCount` change (#172 / NUT-260) |
+| QLT-05 | Minor | F6 | **Closed** | `verify-email/page.tsx:27` passes `sessionEmail` under the same condition the action uses (`actions/auth.ts:172`: `user !== null && !user.emailVerified`), so the screen and the server cannot disagree. `send-new-link-form.tsx` shows "We will send a new link to {email}" with no field and no resolver, and `defaultValues` carries the session address to `onSent`. If the session changes in another tab before the press, the body address is the session address, which is still the right recipient. Tests: unit `verification-screens.test.tsx:154-178` (guest has the field; signed-in has no `<input>` and names the address), e2e `nut-117-verification.spec.ts:163-180` (Check your email names the session address; `mailCount` reaches 2) |
+
+### Test deviations
+| Deviation | Ruling | Reason |
+|-----------|--------|--------|
+| `test.slow()` on the axe walk in `e2e/nut-117-answers-a11y.spec.ts:84-85` (one test, run for light and dark = two tests) | **Accepted** | Scoped to that one test, with a cited reason. This is what architecture T3 allows ("`test.slow()` only with a reason", `architecture.md:2279`), and it matches the precedent (`e2e/a11y.spec.ts:21-22`, `nut-16-qa-axe.spec.ts:64`). No scan, theme, engine or assertion was removed, and no global or file-level timeout changed. The Dev Record trace shows a 32.3 s finish against 30 s, with every step done, so this is a budget problem, not a hidden hang. See QLT-09 |
+| AC1-07 in `tests/integration/qa-nut-19-register.test.ts:257-275` (`it` block; mocks at `:15-28`) | **Accepted (correct, not weakened); QA to confirm as owner** | Under AC-1 the losing concurrent submit gets one of two answers. It is "User ID taken" if it loses the write, or the uniform success if Better Auth finds the email first (CI run 52205634622 saw both submits `accepted`). So "exactly one accepted" was a timing bet, not a rule. The new test holds the real invariant, more tightly than before: at least one success, every other answer exactly the `username` field error (an `INTERNAL` or any other code still fails), exactly one user **by that email**, one profile, **exactly one verification mail** (the queued `after()` tasks run in the test; a duplicate send gives 2), and no orphans. The `next/server` mock replaces `after` alone; nothing else in this file's import graph needs that module, as the green `quality` job shows. See QLT-10 |
+
+### F7 to F14 and the rest of the delta: regression check
+| Item | Result |
+|------|--------|
+| F7 `RegisterLoginLink` in `send-new-link-form.tsx` | Same `LOGIN_PATH` and classes, and now `keepFocusOnPress` (DEF-021). No regression |
+| F8 `SendErrorAlert` | Same `Alert`/`AlertDescription` markup and text choice as both old copies. Used by both paths |
+| F9 `MS_PER_SECOND` | Value unchanged (1000) |
+| F10 splits | `auth-service.ts`: `refusalBeforeSignUp` returns the same early outcomes, and `signUpAccount` returns `profile.written` only when `signUpEmail` did not throw, so `onCreated` still counts only a completed sign-up (QLT-08 kept). `verify-email-screen.tsx`: `ResultState`/`RequestState` render the same elements per view kind; the exhaustive `never` switch is kept. `resend-link.tsx` → `ResendView`: same DOM in alert mode |
+| F11 rename | Both importers updated; tsc and build green |
+| F12 README, F13 `isVerified` move | Text only / same query through `withDb` |
+| F14 `/verify-email` budget row | Present; 201,903 B of 204,800 (Dev Record). Budget headroom is for performance to judge |
+| PRF-06 `use-document-title.ts` | `apply()` now runs after the observer exists, and `takeRecords()` drops the observer's own write, so a title read back differently cannot loop. No TDZ issue |
+| F1 fixture | Token is still opaque to the builder. Security owns the rest |
+
+### New findings (round 2)
+| ID | Severity | File:line | Issue | Impact | Suggested fix |
+|----|----------|-----------|-------|--------|---------------|
+| QLT-09 | Info | `e2e/nut-117-answers-a11y.spec.ts:85` | `test.slow()` with no condition triples the budget on all three engines, but only Firefox needed it. | Low. A real slowdown or hang on Chromium or WebKit takes up to 90 s to show. | Optional: `test.slow(browserName === "firefox", "DEF-045, NUT-255: ~32 s with two workers")`. Unconditional matches the existing precedent, so this is not required |
+| QLT-10 | Info | `tests/integration/qa-nut-19-register.test.ts:257-275` | The test no longer forces the "User ID taken" branch of a lost race, because timing decides which branch runs. | None for AC1-07. That branch is still covered by the username-taken tests of the same file and by `auth-register.test.ts`. | QA, as owner, confirms the change at verification (Dev Record deviation 2). No code change |
+| QLT-11 | Info (praise) | `use-verify-link.ts:36-58`; `resend-view.tsx`; `rate-limits.test.ts:13-16` | The timing logic was moved into a pure, injectable `createLinkVerifier` and tested with fake timers, with no React harness. `ResendView` separates the view from the hook, so both message modes are tested as static markup. The guard tests find exported limits by shape, so a new action is covered without editing the test. | — | — |
+
+### AC conformance: changes since round 1
+| AC | Round 1 | Round 2 |
+|----|---------|---------|
+| AC-1 | Pass (hash untested) | **Pass**. Hash on both paths tested (QLT-03 closed). AC1-07 invariant kept |
+| AC-3 | Pass (Checking, retry, stale answer untested) | **Pass**. All tested at unit and e2e level (QLT-02 closed) |
+| AC-6 | Pass with QLT-05 | **Pass**. The screen names the address the mail goes to (QLT-05 closed). Guard test added (QLT-04 closed) |
+| AC-10 | **Deviation (QLT-01)** | **Pass**. Every banner message is in the one polite status region; no alert in the banner |
+| AC-2, AC-4, AC-5, AC-7, AC-8, AC-9 | Pass | Pass (unchanged by the delta, apart from the F1 fixture and F8/F10 refactors with identical output) |
+
+### Issues for other roles (round 2)
+- **qa-engineer:** confirm the AC1-07 change (QLT-10) at NUT-117 verification.
+- **ux-expert:** new copy `Auth.verification.sendNew.toOwn` = "We will send a new link to {email}." (F6) is not in ux-spec 4.8.2 yet. Add it, or reword it.
+- **reviewer-performance (FYI):** F6 added `usePreloadCheckEmail()` to `SendNewLinkForm` (PRF-05). `/register` is at 203,124 of 204,800 B.
