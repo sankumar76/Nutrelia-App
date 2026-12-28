@@ -1069,3 +1069,23 @@ page, not the secrecy of its name. No Jira AC changes. No security view was post
 |-------|----------|-------|
 | ux-spec 4.8.2 says a closed developer-key gate leads to the unknown-URL page; architecture section 8 says 401 with a password prompt | Minor | ux-expert |
 | `docs/07-qa/NUT-13-test-cases.md` AC5-10 still says no link in any page; add the one exemption | Minor | qa-engineer |
+
+## 8.31 D-086 backlog items: #172 story, C126, AC-1 note, reset limits (product-owner, 2026-12-27, NUT-260, NUT-117, NUT-1)
+
+Read: D-086, architecture v1.0.45 section 8 "Email verification" rules 6 and 7 and section 6 "Rate limits", GitHub #172
+and #173.
+
+**Done.** **NUT-260** (STORY-02.16, #172, C125; EPIC-02; 8 ACs from the seven test cases of rule 6; Draft, unplanned,
+NOT READY) is blocked by NUT-117. NUT-117 carries the non-normative AC-1 note; no AC changed. **C126 is not decided:**
+the decision request to the product-manager is on #173 and NUT-1. Product-owner view: (b) "log in to finish" with
+NUT-257, NUT-118 and NUT-258 (changes NUT-117 AC-3 only). No follow-up story exists yet.
+
+**Open question (master and product-owner, needed by Tue 5 Jan):** should NUT-260 also cover `RESET_REQUEST` daily
+limits (architect's numbers: `EMAIL` 10 per 24 h, hosted `GLOBAL` 20 per 24 h)? Until ruled, NUT-260 covers the resend
+only.
+
+| Issue | Severity | Owner |
+|-------|----------|-------|
+| `RESET_REQUEST` has hourly limits only: up to 120 reset mails a day to one address, and the mail quota can be used up | Minor (not in C125) | master, product-owner |
+| Rule 6 counts refused requests, so repeated asking can keep a known address's resend refused (up to the 24 h window). Confirm it is accepted | Minor | solution-architect, reviewer-security |
+| NUT-260, and a C126 follow-up story if (b) is chosen, are estimate additions not yet in the C123 count | Minor | scrum-master |
