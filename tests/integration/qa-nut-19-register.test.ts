@@ -12,12 +12,20 @@ import { createMigratedDatabase, connect, snapshotDatabase, type TestDatabase } 
 // AC1-09, AC2-01, AC2-02, AC2-05, AC3-03, AC5-01 to AC5-03, AC6-01 to AC6-04, AC7-01, AC7-04 of
 // docs/07-qa/NUT-19-test-cases.md. Dates of birth are computed or synthetic, never a person's.
 
-const { redirect } = vi.hoisted(() => ({
+const { redirect, mailTasks } = vi.hoisted(() => ({
   redirect: vi.fn((): never => {
     throw new Error("NEXT_REDIRECT");
   }),
+  mailTasks: [] as (() => unknown)[],
 }));
 vi.mock("next/navigation", () => ({ redirect }));
+// The verification mail leaves through `after()`; there is no request here, so its tasks are queued
+// and run by the test that counts mails (NUT-117).
+vi.mock("next/server", () => ({
+  after: (task: () => unknown) => {
+    mailTasks.push(task);
+  },
+}));
 vi.mock("next-intl/server", async () => (await import("../support/intl")).intlServerMock());
 // The action boundary reads the request ID the proxy forwarded (NUT-116 AC-1); there is no request here.
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
@@ -248,9 +256,21 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
 
   it("AC1-07 a double submit of the same form creates exactly one user and one profile", async () => {
     const input = form();
+    mailTasks.length = 0;
     const results = await Promise.all([submit(input), submit(input)]);
-    expect(results.filter((r) => r === "accepted")).toHaveLength(1);
+    for (const task of mailTasks.splice(0)) await task();
+    // NUT-117 AC-1: the loser is told the User ID is taken or, when the library finds the email
+    // before it writes, gets the uniform success. Which of the two depends on timing.
+    expect(results).toContain("accepted");
+    for (const result of results.filter((r) => r !== "accepted")) {
+      expect(result).toMatchObject({
+        ok: false,
+        error: { fieldErrors: { username: [errors.usernameTaken] } },
+      });
+    }
+    expect(await database.db.appUser.count({ where: { email: input.email } })).toBe(1);
     expect(await database.db.profile.count({ where: { user: { email: input.email } } })).toBe(1);
+    expect(await database.db.emailOutbox.count({ where: { toAddress: input.email } })).toBe(1);
     expect(await orphans()).toEqual({ usersWithoutProfile: 0, profilesWithoutUser: 0 });
   });
 });
