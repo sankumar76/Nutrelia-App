@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test (timing margin of an existing spec; no product defect) |
-| Status | New |
+| Status | Closed (2026-12-31, M5 of the NUT-255 gate, D-088 / D-089 (3)); C61 closes with it |
 | Tracking | Jira NUT-96, GitHub issue #75 |
 | Found by / date | qa-engineer, 2026-12-13 |
 | Build / commit | `5dccd71` (`feat/NUT-18-login-logout`); specs unchanged since NUT-15 |
@@ -58,5 +58,9 @@ The loop tests have no margin: one test loads 27 pages. Fix: split the loop per 
 ## Fix & Verification  _(developer / qa-engineer)_
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer or qa-engineer (NUT-15 QA files) | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-24 | PR #165, squash `c0fabac` on `master` (scoped `test.slow()` and the AC10 split; assertions unchanged, no global timeout change) |
+| Verified | qa-engineer | 2026-12-31 | NUT-255 QA report (full regression on 3 engines) and `master` push run 53026915804 on `c0fabac`: all 10 non-security jobs green, no timeout. `nut-19-age-gate.spec.ts:188` (test 1 above) was a 5 s URL wait, not reproduced (45 of 45 repeats); a recurrence is a new defect |
+
+One test was flaky in that run (WebKit 2/3): G-02 in `nut-15-qa-no-sideways-scroll.spec.ts:134`, a
+`?_rsc=` page error that passed on retry. It is DEF-047 (NUT-259, #170), not a timeout and not this
+defect.

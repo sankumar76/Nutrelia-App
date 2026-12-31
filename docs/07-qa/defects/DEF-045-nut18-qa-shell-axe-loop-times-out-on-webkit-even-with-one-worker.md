@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test (timing margin; no product defect) |
-| Status | New |
+| Status | Closed (2026-12-31, M5 of the NUT-255 gate, D-088 / D-089 (3)) |
 | Found by / date | qa-engineer, 2026-12-22 (Sprint 2 regression, NUT-148 Part B) |
 | Build / commit | `23556ab` (master) |
 | Environment | Windows 11, Node 24, local Postgres 17, WebKit (Playwright), `APP_ENV=ci`, `--retries=0` |
@@ -34,6 +34,6 @@ One test drives four states of `/login` and runs axe on each. Fix hint: split th
 ## Fix & Verification
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-24 | PR #165, squash `c0fabac` on `master` (`test.slow()` on the axe test) |
+| Regression test added | developer | n/a | The fix is in the failing spec itself |
+| Verified | qa-engineer | 2026-12-31 | NUT-255 QA report (3 engines, 2 workers twice; 1 worker had no timeout) and `master` push run 53026915804 on `c0fabac`: all 10 non-security jobs green |
