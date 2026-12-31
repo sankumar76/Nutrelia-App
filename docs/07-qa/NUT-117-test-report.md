@@ -1,125 +1,158 @@
 # Test Report — NUT-117: Email verification
 
-**Status of this report: PARTIAL / PAUSED (2026-12-27, coordinator pause at Santhosh's request).**
-No acceptance criterion has a final verdict. The browser runs have not been done.
+**Status of this report: in progress.** The full regression, the first-load bytes and the timing specs
+are still to be recorded. No recommendation yet.
 
 | Field | Value |
 |-------|-------|
 | Tester | qa-engineer |
-| Build / commit | `e07cdd467b1152c050bda67c3c04821b1673ea75` on `feat/NUT-117-email-verification` (PR #171) |
-| Environment | Local Windows 11, PostgreSQL in the local `nutrelia-db` container |
-| Date | 2026-12-27 |
+| Build / commit | `94b6bd3` on `feat/NUT-117-email-verification` (PR #171). `src/` is as at `e07cdd4`; the later commits add tests and this report only |
+| Environment | Local Windows 11, production build, private database `nutrelia_e2e_qa117` in the local `nutrelia-db` container |
+| Date | 2026-12-27 to 2026-12-31 |
 | Test design | `docs/07-qa/NUT-117-test-cases.md` (52971a2, branch `docs/NUT-117-reviews`) |
-| **Recommendation** | **None yet (paused).** Neither ACCEPT nor REJECT |
+| **Recommendation** | **Pending the regression** |
 
 ## Summary
 
-Lint, type-check, build and the full Vitest suite (with the new QA tests) pass, and no product defect
-has been found so far. No browser test has been executed by QA: the first targeted run stopped in
-global setup because of a local environment problem, and the pause arrived before the re-run.
+Every designed case for AC-1 to AC-10 has passing evidence on the three engines or in Vitest. One
+Sev-4 product defect was found in exploratory testing (DEF-049). The CI `security` job is red on this
+head for a project-wide advisory (DEF-048), not for this story.
 
 ## AC Verification Matrix
 
-"Vitest" means it passed in this run. "Browser pending" means the cases are designed but not executed
-by QA.
+"QA" is a test added by QA; "Dev" is a developer test traced and run by QA. Browser results are
+Chromium, Firefox and WebKit unless a case is marked Chromium-only in the design.
 
-| AC | Verified so far | Still open | Result |
-|----|-----------------|------------|--------|
-| AC-1 | Vitest: AC1-02, 05, 07, 08, 09, 11 (QA), AC1-06 (developer) | Browser AC1-03, 04, 10 | Open |
-| AC-2 | Vitest: AC2-02, 04, 06, 07, 08, 10 | Trace AC2-01, 03, 05, 09 to developer tests | Open |
-| P-13 | Vitest: P13-02 (existing `email-outbox` test), P13-03 | Browser P13-01, P13-05; trace P13-04; hosted check | Open |
-| AC-3 | Vitest: AC3-02, 03, 15 | Browser AC3-01, 04 to 06, 10 to 14, 16; trace unit cases | Open |
-| AC-4 | Vitest: AC4-03 | Browser AC4-02; trace AC4-01 | Open |
-| AC-5 | Vitest: AC5-01, AC5-04 forgery cases | Browser AC5-02, 03, 05 | Open |
-| AC-6 | Vitest: AC6-04, 05, 07, 12, 16, 17 | Browser AC6-01, 02, 14, 15, 18; trace 03, 06, 08 to 11, 13 | Open |
-| AC-7 | Static: AC7-04 | Trace AC7-01 to 03; AC7-05 browser | Open |
-| AC-8 | Static: AC8-01 | Browser AC8-01 to 17 (none executed) | Open |
-| AC-9 | AC9-01 (raw SQL guard passes), AC9-04 (no `prisma/` diff) | AC9-02, 03 not traced | Open |
-| AC-10 | Static: AC10-08 | Browser AC10-01 to 14 (none executed) | Open |
+| AC | Test ID(s) | Technique | Result | Evidence |
+|----|------------|-----------|--------|----------|
+| AC-1 Uniform sign-up answer | AC1-01 to AC1-11 | Decision table, EP | Pass | QA integration (AC1-02, 05, 07, 08, 09, 11); QA browser (AC1-03, 04, 10); Dev AC1-01, 06 |
+| AC-2 The mail, and P-13 | AC2-01 to AC2-10, P13-01 to P13-05 | BVA, EP | Pass (hosted P-13 check open for Santhosh) | QA integration (AC2-02, 04, 06, 07, 08, 10, P13-03, P13-05 browser); Dev AC2-01, 03, 05, 09, P13-01, 02, 04 |
+| AC-3 A valid link verifies | AC3-01 to AC3-16 | State transition, BVA | Pass | QA integration (AC3-02, 03, 15); QA browser (AC3-05, 11, 12, 13, 14, 16); Dev AC3-01, 04, 06 to 10 |
+| AC-4 Expired link | AC4-01 to AC4-03 | BVA | Pass | QA integration AC4-03; QA browser AC4-02; Dev AC4-01 |
+| AC-5 Bad links | AC5-01 to AC5-05 | Decision table, error guessing | Pass | QA integration (AC5-01, 04); QA browser AC5-02; Dev AC5-03, 05 |
+| AC-6 Resend and cooldown | AC6-01 to AC6-18 | BVA with injected clock, state | Pass | QA unit (AC6-04, 05, 16); QA integration (AC6-07, 12); QA browser (AC6-14, 15, 18); Dev AC6-01 to 03, 06, 08 to 11, 13; AC6-17 mutation check below |
+| AC-7 Unverified cannot save | AC7-01 to AC7-05 | State table | Pass | Dev integration and `guards.test.ts`; QA scan AC7-04; sign-in by email (integration) and by User ID (browser) |
+| AC-8 SCR-03 states and a11y | AC8-01 to AC8-17 | State, a11y, layout | Pass | QA scan AC8-01; QA browser (AC8-03 to 07, 10, 11, 12, 14, 16, 17); Dev AC8-02, 08, 09, 13, 15 |
+| AC-9 Time and SQL rules | AC9-01 to AC9-04 | Static, BVA | Pass | c44 raw SQL guard passes; no raw SQL or time-zone change in the diff; expiry follows the JWT `exp` (fake-`Date` tests); no `prisma/` change |
+| AC-10 Unverified banner | AC10-01 to AC10-14 | State, a11y | Pass, with DEF-049 (Sev-4) | QA browser (AC10-03 to 06, 08, 10 to 14); QA static AC10-08; Dev AC10-01, 02, 07, 09 |
+
+**AC-10 "Add food" (QA-OQ-2).** No "Add food" control exists in the shell, at 360 or 1440 px, so the
+blocked treatment has nothing to apply to. Verified by absence; the control itself and its end-to-end
+test are carried by C75.
+
+**QA-OQ-1** (reload shows the empty form) and **QA-OQ-3** (the "Link not checked" retry state) were
+tested as ruled and pass.
 
 ## Automated Test Results
 
 | Suite | Command | Total | Passed | Failed | Skipped | Duration |
 |-------|---------|-------|--------|--------|---------|----------|
 | Lint | `npm run lint` | — | pass | 0 | — | — |
-| Type-check | `npx tsc --noEmit` | — | pass | 0 | — | — |
+| Type-check | `npx tsc --noEmit` (before the spec reshaping; CI `quality` is green on `94b6bd3`) | — | pass | 0 | — | — |
 | Build | `npm run build` | — | pass (1 Turbopack warning on `src/instrumentation.ts`) | 0 | — | — |
 | New QA Vitest tests | `npx vitest run` on the 4 new files | 31 | 31 | 0 | 0 | 24 s |
 | Full Vitest with coverage | `npm test` | 244 files, 6702 tests | 6701 | 0 | 1 todo | about 8 min |
-| Targeted 3-engine browser run | `npx playwright test` (31 named specs) | 0 executed | — | global setup failed | — | 26 s |
-| Full 3-engine browser run | not started | — | — | — | — | — |
+| First 3-engine run (new and `nut-16` specs, 2 workers) | `npx playwright test` | 1092 | 1078 | 4 | 10 | 50.5 min |
+| Reshaped QA specs, 3 engines, 1 worker | link-states and resend-banner | 144 | 132 | 6 | 6 | 24.3 min |
+| The 6 failures alone, 1 worker, `--repeat-each=2` | same files by line | 60 | 60 | 0 | 0 | 7.5 min |
+| Full 3-engine regression | in progress | | | | | |
 
 The Vitest total matches the baseline at `eaaaba7` (240 files, 6670 passed, 1 todo) plus the 4 new QA
 files (31 tests).
 
+**Triage of the browser failures.** All were 30 s test timeouts on a loaded machine (an unrelated
+process used about two cores); no assertion about the product failed.
+
+- First run, 4 WebKit tests (AC8-10 at 1440 px, AC8-05, AC8-12 light and dark). The long tests were
+  split, or marked `test.slow()` (see "Changes to tests").
+- Reshaped run, 6 tests: chromium AC8-12 failed send (dark, sign-up still "Creating account..." after
+  20 s); firefox AC1-10 and AC8-12 retry (dark); webkit AC8-10 at 1440 px, AC10-10 and AC8-12
+  cooldown ended (light).
+- All 6 passed alone, twice each: 1.8 s to 17.9 s against the 30 s limit (slowest WebKit).
+  **Classified as load timeouts (test timing), not product defects.**
+
 **AC6-17 sensitivity check.** The developer's `rate-limits.test.ts` was run against two mutated
-copies of the limits (scratch files in `.claude/tmp/`, no source change). It failed as it should: a
-new exported action with two `EMAIL` rules (`QA_MUTANT_LIMITS: expected 1 to be 2`), and a second
-`EMAIL` rule on `VERIFY_RESEND_LIMITS` with a 172,800 s window (one-rule-per-key and retention
-checks).
+copies of the limits (scratch files, no source change). It failed as it should on both.
 
-**Browser run failure (environment, not a product defect).** The default local database `nutrelia`
-had only four migrations applied and no `auth_attempt` table, so the sign-up in global setup logged
-`auth.throttle.bookkeeping_failed`. Fix for the re-run: give the run its own database, apply the
-migrations, and set both `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-
-**CI (not run by QA).** 4 of 4 checks are green on `e07cdd4` (run 52206581091). CI browser tests are
-Chromium only and do not contain the QA specs listed below.
+**CI on `94b6bd3` (run 53023485149).** `quality`, `e2e (chromium 1/2)` and `e2e (chromium 2/2)` are
+green. `security` is red at `npm audit` (js-yaml, DEF-048 / NUT-262); Gitleaks passed and Semgrep was
+skipped. Semgrep last ran green on `e07cdd4` (run 52206581091).
 
 ## Specific Checks
 
-| Check | State | Note |
-|-------|-------|------|
-| Deviation 1, `test.slow()` | Confirmed by reading | One call, inside the body of the axe test (two instances, light and dark). No file or global timeout changed |
-| Deviation 2, AC1-07 change | Confirmed | Asserts one user, one profile, exactly one mail, no orphans, and every other answer is the User ID error. Passes in the full Vitest run |
-| F1 secret fixture | Confirmed | `.gitleaksignore` gains one exact fingerprint, no pattern; no `gitleaks:allow` added; fixture not JWT-shaped at head; CI `security` passed |
-| F2 to F13 | Open | Depends on the browser runs and the diff reading |
-| F3 guard | Confirmed | See the sensitivity check above |
-| Changed-test audit | Partly done | Vitest and `nut-13`, `nut-17`, `nut-19`, `nut-97` browser diffs follow the uniform-success, no-session contract with no unexplained loosening. Still to read: `nut-16-qa-keyboard.spec.ts`, `e2e/support/{auth,db,outbox-db}.ts`, and a check against the Dev Record list |
-| PRF-01 / F14 budget | Open | `/verify-email` row is present in G-03. Bytes not measured by QA. Developer figure for `/register` at head: 203,124 B (1,676 B headroom) |
-| QA-OQ-1, 2, 3 rulings | Written, not run | Cases are in the new browser specs; AC10-08 static part passes |
+| Check | Result | Note |
+|-------|--------|------|
+| Deviation 1, `test.slow()` in `nut-117-answers-a11y` | Confirmed | One call inside the body of the axe test (two instances, light and dark). No file or global timeout changed. The new spec also skips its request-only test outside Chromium |
+| Deviation 2, AC1-07 change in `qa-nut-19-register` | Confirmed | Asserts one user, one profile, exactly one mail, no orphans, and every other answer is the User ID error |
+| F1 secret fixture | Pass | `.gitleaksignore` gains one exact fingerprint, no pattern; no `gitleaks:allow`; fixture not JWT-shaped at head |
+| F2 banner refusals in one status region | Pass | AC10-04 to 06 on 3 engines |
+| F3 rate-limit guard | Pass | Sensitivity check above |
+| F4 link page timing, focus, retry, stale answer | Pass | Unit tests and AC3-10 to 13 |
+| F5 password hashed once | Pass | Developer test in `email-verification` |
+| F6 signed-in visitor gets the session address | Pass | AC8-16. See DEF-049 for the stale-page case |
+| F7 `RegisterLoginLink` reused | Pass | AC8-17 |
+| F8 shared `SendErrorAlert` | Pass | AC8-05 |
+| F9 to F13 (constant, function length, rename, README, `isVerified`) | Pass | Code read; lint clean |
+| F14 and PRF-01 budget | Row present | `/verify-email` is in G-03. Bytes: to be recorded from QA's run |
+| Changed-test audit | Pass | Every modified existing test follows the uniform-success, no-session contract; no unexplained loosening; guards are as strong or stronger |
 
-## Tests Added
+## Changes to tests made by QA
 
-Run and passing:
+Added:
 
-- `tests/integration/qa-nut-117-verification.test.ts`
-- `tests/integration/qa-nut-117-preview.test.ts`
-- `tests/acceptance/nut-117/static-guards.test.ts`
-- `tests/acceptance/nut-117/throttle-boundaries.test.ts`
+- `tests/integration/qa-nut-117-verification.test.ts`, `tests/integration/qa-nut-117-preview.test.ts`
+- `tests/acceptance/nut-117/static-guards.test.ts`, `tests/acceptance/nut-117/throttle-boundaries.test.ts`
+- `e2e/support/nut-117-qa.ts`, `e2e/nut-117-qa-link-states.spec.ts`,
+  `e2e/nut-117-qa-resend-banner.spec.ts`, `e2e/nut-117-qa-preview.spec.ts`
 
-**Committed but never executed** (they pass lint and type-check only):
+Modified: `e2e/support/nut-16-qa.ts` adds the "Send a new link" screen and its invalid-email state to
+the lists the `nut-16` QA specs iterate.
 
-- `e2e/support/nut-117-qa.ts`
-- `e2e/nut-117-qa-link-states.spec.ts`
-- `e2e/nut-117-qa-resend-banner.spec.ts`
-- `e2e/nut-117-qa-preview.spec.ts`
-- `e2e/support/nut-16-qa.ts`: adds the "Send a new link" screen and its invalid-email state, which
-  the existing `nut-16` QA specs iterate
+Reshaped after the first runs (all assertions and scans kept, no global timeout change):
 
-If CI turns red on these files, treat it first as a fault in the unrun QA code and triage before
-recording a product defect.
+- AC8-12 "sending, cooldown ended and error" is now three tests. The sending scan emulates reduced
+  motion, because the endless spinner never let the page settle (this failed CI on `a01d8a8`).
+- AC8-10 is split per width into "Check your email and confirmed" and "send new, expired and retry".
+- AC8-05 has `test.slow()` on that test only (DEF-045, NUT-255); it keeps the designed two-tab case.
 
 ## Non-Functional Checks
 
 | Check | NFR | Method | Result |
 |-------|-----|--------|--------|
-| Performance timing | — | Sign-up medians printed by the existing AC6-06 test | Recorded only: new 168 ms, existing 113 ms, taken User ID 43 ms. No verdict |
-| Security smoke | — | Forged and expired tokens, hostile `Host`, preview recipient refusal, hashed throttle keys | Vitest parts pass; wire and foreign-`Origin` cases open |
-| Accessibility | — | axe light and dark, focus, targets, 320 px | Not executed |
+| Enumeration by timing | NFR-16 | Resend answer, unknown against unverified, 10 each (probe P8) | Medians 557 ms and 563 ms: no usable signal locally. The test outbox cannot show what a real mail provider adds |
+| Sign-up timing | — | Medians printed by the existing AC6-06 test | Recorded only: new 168 ms, existing 113 ms, taken User ID 43 ms |
+| Security smoke | — | Forged, tampered and expired tokens; foreign `Origin`; hostile `Host`; preview recipient refusal; hashed throttle keys; token in no request, header or console line (P7) | Pass |
+| Accessibility | — | axe light and dark, focus, keyboard order, targets, 320 px, reduced motion | Pass |
 
 ## Exploratory Testing
 
-Not started (45-minute charter in the test design, section 13).
+Chromium, local production build, probes P1 to P8 (scratch spec, not committed).
+
+| Probe | Area | Observation |
+|-------|------|-------------|
+| P1 | Banner after logging in as another account in a second tab | Status names account A, the mail goes to B: **DEF-049** |
+| P2 | Same from "Check your email" | Mail goes to B; status is generic; paragraph keeps the old address (in DEF-049) |
+| P3 | Resend after the address was confirmed in another tab | Generic status, no mail. Accepted (ux-spec 4.9.1) |
+| P4 | Offline, then online | Error text, button stays enabled; the next press works and the alert clears |
+| P5 | Back and Forward around sign-up and the link | No token returns; no broken state |
+| P6 | Reading order | Heading, text, button, status: sensible on both screens |
+| P7 | Token leakage | 18 requests, no hit |
+| P8 | Timing | See the table above |
 
 ## Defects
 
 | ID | Title | Severity | Status | Linked AC |
 |----|-------|----------|--------|-----------|
-| — | None found so far | — | — | — |
+| DEF-049 (NUT-263, #180) | After an account switch in another tab, the resend banner names one address while the mail goes to another | Sev-4 | New | AC-10 |
+| DEF-048 (NUT-262, #179) | `npm audit` fails on js-yaml (project-wide, not this story) | Sev-2 | New, fix in progress | none |
 
-Open defects by severity: Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 0. This is not a clean result: the screen
-behaviour is untested by QA.
+Open against this story: Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 1.
+
+**Security review follow-ups** (as in `consolidated.md`): SEC-07 to #173 / NUT-261 (D-086, D-087);
+SEC-04 accepted as a residual (#167, D-085); SEC-02 to #172 / NUT-260, with its guard test present.
+
+**Accepted, not defects:** no daily resend cap (#172), refused presses are counted (D-087 (3)), no log
+events (#166).
 
 ## Hosted P-13 check for Santhosh (Sprint 3 review package)
 
@@ -132,15 +165,11 @@ Agents do not use the preview. On the Vercel preview:
 
 This covers NUT-98 AC-3 and AC-5.
 
-## To Resume
-
-1. Create a private database (for example `nutrelia_e2e_qa117`), apply the migrations.
-2. Targeted 3-engine run (test design section 11) with `--retries=0 --workers=2`, own port.
-3. Full 3-engine run (section 12), 86 tracked specs plus the 3 QA specs; never `zz-ff-diag`.
-4. Capture the G-03 first-load bytes; finish the changed-test audit, F2 to F13 and the tracing.
-5. Exploratory session, then verdicts and recommendation; post the final hand-off.
-
 ## Residual Risks / Notes
 
-- Firefox and WebKit have not been run on this head by QA or CI.
-- Accepted items, not defects: #167 (D-085), #172 (no daily cap; D-087), #173 (D-086/D-087), #166.
+- **Merge preconditions (not QA's to decide):** DEF-048 fix, then C128 (NUT-259), then this PR (D-089).
+  `master` is at `c0fabac` (a test-only change to five other specs); this branch is not yet updated
+  from it.
+- The regression is run with `--workers=1`, not the 2 workers of the test design (memory limits).
+- WebKit is close to the 30 s limit on this machine for some multi-step QA cases (up to 17.9 s when
+  quiet). Watch them in the `master` three-engine run.
