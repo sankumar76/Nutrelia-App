@@ -11,7 +11,7 @@
 | Build / commit | `94b6bd3` on PR #171; `package-lock.json` is unchanged by that PR |
 | Environment | CI `security` job (run 53023485149, job 164182174216) |
 | Jira | [NUT-262](https://sankumar76.atlassian.net/browse/NUT-262) |
-| GitHub issue | Not created: the token was refused (403, see below) |
+| GitHub issue | [#179](https://github.com/sankumar76/Nutrelia-App/issues/179), created by the coordinator after QA's token was refused (403, see below) |
 
 ## Steps to Reproduce
 
