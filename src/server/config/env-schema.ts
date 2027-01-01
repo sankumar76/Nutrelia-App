@@ -97,8 +97,11 @@ const envSchema = z
      * least 43 characters when set. Never logged, printed or echoed in an error.
      */
     DEV_PAGES_KEY: z.string().min(MIN_DEV_PAGES_KEY_LENGTH).optional(),
-    // Set by Vercel on every deployment (host names without a scheme). They build the trusted origins
-    // and the cookie scheme (src/server/auth/origins.ts); absent on a developer machine and in CI.
+    // Set by Vercel (host names without a scheme; `VERCEL_BRANCH_URL` only for a Git branch); absent
+    // on a developer machine and in CI. `VERCEL_BRANCH_URL`, then `VERCEL_URL`, build the trusted
+    // origins, the auth base URL and the cookie scheme (src/server/auth/origins.ts).
+    // `VERCEL_PROJECT_PRODUCTION_URL` is read by no v1.0 environment (ADR-002 amendment 2027-01-01,
+    // DEF-050): never build a link from it.
     /**
      * Set by Vercel itself. Not enumerated: `scripts/vercel-build.ts` already polices their values, and
      * this file only reads them to tell a deployment from a developer machine (`isVercelDeployment`).

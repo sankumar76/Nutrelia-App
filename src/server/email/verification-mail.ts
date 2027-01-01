@@ -9,7 +9,10 @@ export interface VerificationMailInput {
   readonly to: string;
   /** The library's signed token; it goes into the link's fragment and nowhere else. */
   readonly token: string;
-  /** The deployment's own origin (`buildAuthOrigins`). */
+  /**
+   * `buildAuthOrigins().baseURL`: the branch alias, else the deployment URL, never the Production
+   * alias.
+   */
   readonly baseUrl: string;
 }
 
