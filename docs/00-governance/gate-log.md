@@ -3678,3 +3678,51 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 **Risks registered:** no new risk. RISK-024 note: `/register` headroom is 1,675 B at NUT-117 (`b13d54b`), down from 1,808 B; score unchanged, 3 × 3 = 9 🟡. The risk-register row is not edited in this pass (the brief limited commits to the gate and decision logs); the orchestrator should ask master to add the note.
 **Decisions recorded:** D-091.
 **Rationale:** ten ACs pass with three-engine evidence, both Majors are closed with proof that the scanners ran, and every regression failure is explained and re-run green at normal timeouts. The one product defect is a misleading message in a rare two-account case with no disclosure, so it is tracked to G8 rather than costing a review loop.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-259 · DEF-047 (Sev-4, test) G-02 WebKit page error on a prefetch cancelled by navigation · C128 · PR #175 — 2027-01-01
+
+- **Decision: GO** (attempt 1) · **Decided by:** master. It came to master because no full local three-engine regression was run.
+- **Head:** `4cd934e73deb3437e839079ded892875083c79db` (fix `da95e23` plus a merge of `master` `fc49def`). `git diff --name-only origin/master 4cd934e` lists only `e2e/nut-15-qa-no-sideways-scroll.spec.ts` (+6 lines: an import, a comment, and `await waitForRequestQuiet(page)` after each `open()` in G-02). The helper `e2e/support/app-ready.ts` is unchanged and already used by four other specs.
+- **`master`:** `fc49def`. NUT-262's M4 push run 53071528746 is `success`.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | `docs/06-reviews/NUT-259/` on `docs/NUT-259-reviews`: quality `b495602`, standards `44e2703`, performance `08059cb`, security `9d42b77`; consolidated |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | 0 in all four |
+| G6-3 | Majors fixed or accepted | ✱ | ✅ | None raised |
+| G6-4 | Findings cite file:line | | ✅ | QLT-01 `e2e/support/app-ready.ts:57-71`; SEC-01 `tests/acceptance/nut-14/browser.ts:58-59, 90` |
+| G6-5 | Reviewed code = merge code | | ✅ | All four reviewed `4cd934e`, the PR head (`gh pr view 175`) |
+| G7-1 | C128 fix limits and evidence (the expected results of the defect) | ✱ | ✅ | Page-error assertion and `watchPage` listener unchanged; no filter; no `skip`, `fixme`, `test.fail`, retry or timeout change (diff read by master). WebKit `--repeat-each=20 --workers=1 --retries=0`: 20/20 (22.0–26.4 s), against 5/20 failures before the fix. Mutants M1–M3 each fail, naming the injected error, on all 3 engines, with no timeout |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | None. DEF-047 is Sev-4 and is being fixed here |
+| G7-3 | Regression recorded and green | ✱ | ✅ | **D-069 (2) leaf-spec rule applies:** (a) only one `e2e/**/*.spec.ts` changes; (b) the change adds only a wait, with no database write, seed, cleanup or shared state (confirmed from the diff by master); (c) the whole spec ran on 3 engines, `--retries=0`, under the build lock, on `4cd934e`: 30/30 (the DEF-012 `test.fail` counts as expected); (d) PR CI 53073116059 on `4cd934e` is 4/4 green (`gh run view`: headSha `4cd934e`, success), with the full Chromium suite 1582/0/11, unit and integration tests, lint, `tsc`, build, and `security` fully green; (e) is M4 |
+| G7-4 | Exploratory notes | | ✅ | Root-cause charter in the QA report and the DEF-047 file ("Root cause and fix plan", `0edff9f`) |
+| G7-5 | Accessibility | | ✅ | No UI change |
+| X-1 | QA's own plan | | ⚠️ | DEF-047 plan steps 2 and 3 (Chromium and Firefox ×10; the whole spec at 2 workers as well as 1) were not run. C128 does not require them. The 3-engine spec run and the mutants cover them. Recorded, not a condition |
+
+**Rulings (D-092)**
+1. **GO.** Every mandatory item is met. No local full three-engine regression is needed: this is exactly the case the standing D-069 (2) leaf-spec rule covers, and (a) to (d) are met; (e) is M4. D-063 is not the basis, because this change is a spec, not a dependency. The NUT-255 full run was needed because #165 changed five specs at once, with `slow()` budgets shared across files.
+2. **QLT-01 is accepted** (the quiet window counts request starts, so a residual race is possible). It can only show up as a failure, never as a false pass, and the D-090 (4) push run tests it on Linux. The fallback is fallback 1 in the DEF-047 file.
+3. **SEC-01 (pre-existing Minor: CSP events read from the last document only) and SEC-05 (the same missing quiet wait in `nut-15-qa-csp-render.spec.ts`) join #174 under C129.** They are due with the next change to those files or before G8, whichever comes first. QLT-04 (worst case 16 × 5 s = 80 s of the 90 s limit) is watched at M4 and stays with C129's C-02 (`globalTimeout`). STD-01 is handled by the M3 title. QLT-02 is done.
+
+**Pre-merge:** `master` must still be `fc49def` at the moment of the merge. Otherwise merge `master` in, and D-069 (2) (a) and (b) must still hold for the combined diff; if anything outside docs came in, CI green on the new head plus the 3-engine spec run are needed again.
+
+**Merge steps**
+- **M1:** PR CI green in all four jobs on the exact head squash-merged. Already met for `4cd934e` (run 53073116059, read by master).
+- **M2:** consolidated PR comment; labels `ai-delivery`, `test`, `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `test(e2e): wait for request quiet before leaving each G-02 page (DEF-047) [NUT-259] (#175)`. The body names D-088 (4), D-090 and D-092 and `Refs #170` **without** a closing keyword, because #170 closes only at M5.
+- **M4, which is also the D-090 (4) lift check:** the first `master` push run after the merge.
+  - (a) All 11 jobs are green.
+  - (b) G-02 (`nut-15-qa-no-sideways-scroll.spec.ts`, "no console error, warning or page error on any shell page at four widths") is read by name in the shard that runs it on each engine: today `e2e (webkit 2/3)` and `e2e (firefox 2/4)`. If the shard split has moved, find it by name and confirm it **ran** (not absent or skipped). It must pass on the **first attempt**, with no `retry #1` line and no `flaky` entry for it.
+  - (c) PRF-01: record G-02's CI time on Firefox and WebKit on #170. A time above 45 s (half the 90 s limit) is added to #174 under C-02. It is not a failure.
+  - If (a) and (b) hold, the D-090 hold lifts from that run, and the orchestrator records it.
+- **M5 (only if M4 lifts the hold):** QA fills the Status, Fixed and Verified rows of the DEF-047 file on the ledger branch (Verified = the M4 run ID) and moves NUT-259 to Done. The orchestrator closes #170 (`state_reason: completed`) with the run ID, and records C128 closed, DEF-047 closed and the D-090 hold lifted. DEF-047 stops being a known failure from that run.
+
+**If G-02 fails at M4 (ruling 4 of D-092)**
+- **The DEF-047 signature, flaky or red after retry: keep the change, do not revert.** It only adds waits and cannot hide an error. Reverting would bring back the version that fails 25 % locally. The D-090 hold stays. DEF-047, #170 and NUT-259 stay open. NUT-259 goes back to qa-engineer with developer for fallback 1 (also wait until every started same-origin `?_rsc=` request has finished). That is a new test-only PR under the same C128 limits and D-069 (2), with the same evidence (WebKit 20× 0 failures, M1–M3). Then back to master.
+- **A G-02 timeout, or a G-02 failure with a different message:** the standing M4 rule applies. A timeout that comes from the added waits is caused by this change: revert it, raise a Sev-2 against NUT-259, and come back to master. A different page error is a real finding for NUT-15 AC-10: do not revert; QA raises it as a new defect, and master rules.
+- **A failure in any other spec:** by construction it is not caused by this change (leaf spec, D-069 (2)). It is read under D-022 and D-023 as usual, and the hold stays until a run meets (a) and (b).
+
+**Conditions:** none new. C129 (#174) gains SEC-01 and SEC-05 (ruling 3).
+**Risks registered:** no new risk. RISK-018 is unchanged until M4.
+**Decisions recorded:** D-092.
+**Rationale:** a six-line test-only change that waits instead of filtering, proven by 20/20 on the engine that failed, mutants that still fail on all three engines, the whole spec green on three engines, and a fully green CI. The Linux Firefox and WebKit proof is the merge run itself, and the hold stays in place until that run is clean.
