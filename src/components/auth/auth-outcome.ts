@@ -71,27 +71,30 @@ function fieldMessages<Field extends string>(
   });
 }
 
+/** What a form tells the mapper about its own refusals. */
+export interface OutcomeOptions {
+  /** The code that means "wrong credentials": only the log-in form passes it. */
+  readonly credentialsCode?: ResultError["code"];
+}
+
 /**
  * A refusal: the field rules (fields), the generic conflict (register AC-6), the 18+ block (register
- * AC-2, only when the form passes `underAge`), wrong credentials (log-in AC-3, only when the form
- * passes `credentialsCode`), or a failure. The block is told apart by its text: the server puts the
- * same sentence on the date field, and the page hands the form that sentence from the same message file.
+ * AC-2), wrong credentials (log-in AC-3, only when the form passes `credentialsCode`), or a failure.
+ * The order is code, then `reason`, then `fieldErrors` by field name; display text is never compared
+ * (architecture section 6, "Refusal reason").
  */
 function refusalOutcome<Field extends string>(
   error: ResultError,
   fields: readonly Field[],
-  credentialsCode: ResultError["code"] | undefined,
-  underAge: string | undefined,
+  { credentialsCode }: OutcomeOptions,
 ): Outcome<Field> {
   if (error.code === "CONFLICT") return { kind: "conflict" };
   // Only our own result counts: a 429 from anywhere else never reaches here as a `Result`, it is a
   // thrown error and shows the server-failure text (UX 4.7.2).
   if (error.code === "RATE_LIMITED") return { kind: "rateLimited" };
   if (error.code === credentialsCode) return { kind: "credentials" };
+  if (error.code === "VALIDATION" && error.reason === "UNDERAGE") return { kind: "underage" };
   if (error.code !== "VALIDATION" || error.fieldErrors === undefined) return { kind: "internal" };
-  if (underAge !== undefined && error.fieldErrors["dateOfBirth"]?.[0] === underAge) {
-    return { kind: "underage" };
-  }
   const messages = fieldMessages(error.fieldErrors, fields);
   const [first] = messages;
   return first === undefined
@@ -103,16 +106,13 @@ function refusalOutcome<Field extends string>(
 export function outcomeOf<Field extends string>(
   settled: Settled,
   fields: readonly Field[],
-  credentialsCode?: ResultError["code"],
-  underAge?: string,
+  options: OutcomeOptions = {},
 ): Outcome<Field> {
   if ("thrown" in settled) {
     return isNavigationError(settled.thrown) ? { kind: "navigating" } : { kind: "internal" };
   }
   const { result } = settled;
-  return result.ok
-    ? { kind: "navigating" }
-    : refusalOutcome(result.error, fields, credentialsCode, underAge);
+  return result.ok ? { kind: "navigating" } : refusalOutcome(result.error, fields, options);
 }
 
 /** Is the error summary on screen: a form-level message, or a list with at least one item? */

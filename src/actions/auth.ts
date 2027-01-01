@@ -82,9 +82,12 @@ function refusal(failure: RegisterFailure, t: Translate): Result<never> {
   }
 }
 
-/** The block message (AC-2): form-level text, also on the date field so a client can tell it apart. */
+/**
+ * The 18+ block (AC-2): the form-level message alone, told apart by its `reason`, with no field
+ * errors (architecture section 6, "Refusal reason"). Nothing is stored or logged.
+ */
 function underAge(t: Translate): Result<never> {
-  return fail("VALIDATION", t("underAge"), { fieldErrors: { dateOfBirth: [t("underAge")] } });
+  return fail("VALIDATION", t("underAge"), { reason: "UNDERAGE" });
 }
 
 /** The submitted date of birth as the schema will read it, without trusting the input's shape. */

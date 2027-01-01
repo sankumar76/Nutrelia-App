@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STRONG_PASSWORD } from "./support/auth";
+import { acceptConsent } from "./support/consent";
 import { GUEST, openScreen, QA_SCREENS, STATES, type QaScreen } from "./support/nut-16-qa";
 
 // QA end-to-end cases for NUT-16 AC-5 with QA's OWN reader (strict "0 or none", no 0.01 ms
@@ -100,6 +101,7 @@ test.describe("AC5-01/02 every screen and state computes no motion under reduce"
         await page.getByLabel("User ID or email", { exact: true }).fill("qa16_spin");
       }
       await page.getByLabel("Password", { exact: true }).fill(STRONG_PASSWORD);
+      if (path === "/register") await acceptConsent(page);
       await submit.click();
       const busy = page.locator('button[aria-busy="true"]');
       await expect(busy).toBeVisible();

@@ -1,4 +1,4 @@
-import type { AppError, ErrorCode, ErrorDetails, FieldErrors } from "./errors";
+import type { AppError, ErrorCode, ErrorDetails, ErrorReason, FieldErrors } from "./errors";
 
 export type { ErrorDetails } from "./errors";
 
@@ -7,6 +7,8 @@ export interface ResultError {
   /** Display text, safe to show to the user. The values in `fieldErrors` are display texts too. */
   readonly message: string;
   readonly fieldErrors?: FieldErrors;
+  /** A closed, untranslated refinement of `code` (architecture section 6, "Refusal reason"). */
+  readonly reason?: ErrorReason;
   /** Seconds until the caller may retry; set with `RATE_LIMITED` (architecture section 6). */
   readonly retryAfter?: number;
   /** Request ID to quote to support; set with `INTERNAL` (architecture section 6). */
@@ -27,11 +29,12 @@ export function ok<T>(data: T): Result<T> {
  * details that are set are copied, so the serialised error holds no `undefined` keys.
  */
 export function fail(code: ErrorCode, message: string, details: ErrorDetails = {}): Result<never> {
-  const { fieldErrors, retryAfter, requestId } = details;
+  const { fieldErrors, reason, retryAfter, requestId } = details;
   const error: ResultError = {
     code,
     message,
     ...(fieldErrors === undefined ? {} : { fieldErrors }),
+    ...(reason === undefined ? {} : { reason }),
     ...(retryAfter === undefined ? {} : { retryAfter }),
     ...(requestId === undefined ? {} : { requestId }),
   };
@@ -42,6 +45,7 @@ export function fail(code: ErrorCode, message: string, details: ErrorDetails = {
 export function failFromError(error: AppError): Result<never> {
   return fail(error.code, error.message, {
     ...(error.fieldErrors === undefined ? {} : { fieldErrors: error.fieldErrors }),
+    ...(error.reason === undefined ? {} : { reason: error.reason }),
     ...(error.retryAfter === undefined ? {} : { retryAfter: error.retryAfter }),
     ...(error.requestId === undefined ? {} : { requestId: error.requestId }),
   });

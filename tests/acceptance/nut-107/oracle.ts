@@ -9,6 +9,13 @@ export const LINE = "All fields are required.";
 export const REGISTER_LABELS = ["User ID", "Email", "Date of birth", "Password"] as const;
 export const LOGIN_LABELS = ["User ID or email", "Password"] as const;
 
+/**
+ * The consent tick box of sign-up (NUT-119, UX 4.9.2): a required control too, but not an input,
+ * so it is listed apart from the inputs. It comes after the password.
+ */
+export const CONSENT_LABEL = "I agree to how Nutrelia uses my data.";
+export const CONSENT_ERROR = "Please tick the box to agree to how we use your data.";
+
 /** The six empty or invalid field messages of UX 4.4 that AC-5 says stay unchanged. */
 export const MESSAGES_4_4 = {
   username: "Use 3 to 20 letters, numbers or underscores.",

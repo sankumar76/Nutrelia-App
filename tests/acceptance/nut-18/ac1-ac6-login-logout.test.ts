@@ -77,7 +77,10 @@ let argon: typeof ArgonPrimitive;
 let database: TestDatabase;
 /** Registers an adult: the date of birth and the fixed server date are added here (NUT-19). */
 let registerUser: (
-  input: Omit<Parameters<typeof AuthServiceModule.registerUser>[0], "dateOfBirth">,
+  input: Omit<
+    Parameters<typeof AuthServiceModule.registerUser>[0],
+    "dateOfBirth" | "privacyConsent"
+  >,
 ) => ReturnType<typeof AuthServiceModule.registerUser>;
 let getAuth: typeof AuthModule.getAuth;
 
@@ -149,7 +152,10 @@ beforeAll(async () => {
   argon = await import("@node-rs/argon2");
   const service = await import("../../../src/server/services/auth-service");
   registerUser = (input) =>
-    service.registerUser({ ...input, dateOfBirth: ADULT_DATE_OF_BIRTH }, ADULT_TODAY);
+    service.registerUser(
+      { ...input, dateOfBirth: ADULT_DATE_OF_BIRTH, privacyConsent: true },
+      ADULT_TODAY,
+    );
   ({ getAuth } = await import("../../../src/server/auth/auth"));
   await registerUser({ username: USERNAME, email: EMAIL, password: PASSWORD });
   await registerUser({

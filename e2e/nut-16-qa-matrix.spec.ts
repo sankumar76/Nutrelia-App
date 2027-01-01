@@ -138,7 +138,10 @@ test.describe("AC1-09 target sizes on the forms and More (UX section 8, WCAG 2.5
               e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
             for (const e of document.querySelectorAll("input, button, a[href], select, textarea")) {
               if (!shown(e) || e.closest(".sr-only") !== null) continue;
-              const r = e.getBoundingClientRect();
+              if (e.matches("input[aria-hidden='true']")) continue; // a tick box's hidden mirror
+              // A tick box is 20 px by design (UX 4.9.2); its target is the whole row with its label.
+              const target = e.getAttribute("role") === "checkbox" ? (e.parentElement ?? e) : e;
+              const r = target.getBoundingClientRect();
               const name = `${e.tagName.toLowerCase()} "${(e.getAttribute("aria-label") ?? e.textContent).trim().slice(0, 24)}" ${String(Math.round(r.width))}x${String(Math.round(r.height))}`;
               if (r.width < 24 || r.height < 24) out.push(`under 24 px: ${name}`);
               else if (

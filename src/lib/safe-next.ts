@@ -11,6 +11,8 @@ export const PATHNAME_HEADER = "x-pathname";
 /** The auth pages' paths: the one place they are written (STD-06). */
 export const LOGIN_PATH = "/login";
 export const REGISTER_PATH = "/register";
+/** The public privacy notice (NUT-119), linked from the consent tick box of sign-up. */
+export const PRIVACY_PATH = "/privacy";
 /** The API: not a page a person lands on after signing in. */
 const API_ROOT = "/api";
 

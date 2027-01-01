@@ -79,7 +79,7 @@ const attemptRows = () => app.db.authAttempt.findMany({ orderBy: { id: "asc" } }
 /** Calls the action directly (the caller sets the headers); a success redirect is swallowed. */
 async function direct(input: Record<string, unknown>): Promise<void> {
   try {
-    await app.actions.registerAction(input);
+    await app.actions.registerAction({ privacyConsent: true, ...input });
   } catch (error) {
     if (!(error instanceof Error && error.message === "NEXT_REDIRECT")) throw error;
   }
@@ -175,7 +175,7 @@ describe("AC-9 IP key", () => {
 
   it("AC9-03 / AC14-03 input refused before the throttle is not counted, not hashed, and locks nobody", async () => {
     const ip = "203.0.113.132";
-    const base = person(60);
+    const base = { ...person(60), privacyConsent: true };
     const refused: Record<string, unknown>[] = [
       { ...base, email: "not-an-email" },
       { ...base, password: "short1" },

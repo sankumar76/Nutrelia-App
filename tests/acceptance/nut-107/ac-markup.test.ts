@@ -9,7 +9,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import messages from "@/messages/en.json";
 import { ROUTES } from "../../../e2e/routes";
 import { readText } from "../../support/files";
-import { LINE, LIVE_ROLES, LOGIN_LABELS, REGISTER_LABELS, firstTag, visibleText } from "./oracle";
+import {
+  CONSENT_LABEL,
+  LINE,
+  LIVE_ROLES,
+  LOGIN_LABELS,
+  REGISTER_LABELS,
+  firstTag,
+  visibleText,
+} from "./oracle";
 
 // NUT-107 QA (AC-1, AC-2, AC-3, AC-4 readiness), black box on the rendered markup: the shared
 // fields and the two real forms are rendered to static HTML and read with QA's own oracle. Level A
@@ -139,6 +147,7 @@ const registerLabels = (() => {
         strong: "Strength: Strong",
       },
     },
+    consent: messages.Legal.consent,
     allRequired: messages.Auth.allFieldsRequired,
     submit: t.submit,
     submitting: t.submitting,
@@ -151,6 +160,7 @@ const registerLabels = (() => {
       passwordRules: t.errors.passwordRules,
       passwordTooLong: t.errors.passwordTooLong,
       passwordCommon: t.errors.passwordCommon,
+      consentRequired: t.errors.consentRequired,
     },
     underAge: t.errors.underAge,
     validation: t.errors.validation,
@@ -183,14 +193,14 @@ const FORMS = [
   {
     name: "Register",
     html: render(createElement(RegisterForm, { labels: registerLabels })),
-    labels: REGISTER_LABELS,
+    labels: [...REGISTER_LABELS, CONSENT_LABEL],
   },
   {
     name: "Log in",
     html: render(createElement(LoginForm, { labels: loginLabels })),
-    labels: LOGIN_LABELS,
+    labels: [...LOGIN_LABELS],
   },
-] as const;
+];
 
 describe.each(FORMS)("$name form, first render", ({ html, labels }) => {
   it("AC1-04 keeps noValidate and uses no native required", () => {
@@ -204,7 +214,8 @@ describe.each(FORMS)("$name form, first render", ({ html, labels }) => {
     );
     expect(marked).toHaveLength(labels.length);
     for (const tag of marked) {
-      expect(tag.startsWith("<input")).toBe(true);
+      // An input, or the consent tick box (a `role="checkbox"` button, NUT-119).
+      expect(/^<input\b|^<button\b[^>]*role="checkbox"/.test(tag), tag).toBe(true);
       expect(tag).toContain('aria-required="true"');
     }
   });
@@ -305,7 +316,7 @@ describe("AC6 the R-1 waiver is gone and the rows are not weakened", () => {
   it("AC6-05 both rows still list their inputs by name and say every field is required", () => {
     const register = ROUTES.find((row) => row.path === "/register");
     const login = ROUTES.find((row) => row.path === "/login");
-    expect(register?.requiredFields).toEqual([...REGISTER_LABELS]);
+    expect(register?.requiredFields).toEqual([...REGISTER_LABELS, CONSENT_LABEL]);
     expect(login?.requiredFields).toEqual([...LOGIN_LABELS]);
     expect(register?.allFieldsRequired).toBe(true);
     expect(login?.allFieldsRequired).toBe(true);

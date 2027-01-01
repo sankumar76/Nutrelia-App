@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dateOfBirthYearsAgo, STRONG_PASSWORD, uniqueCredentials } from "./support/auth";
+import { acceptConsent, CONSENT_LABEL, consentBox } from "./support/consent";
 import { GUEST, openScreen, QA_SCREENS, type QaScreen } from "./support/nut-16-qa";
 
 // QA end-to-end cases for NUT-16 AC-4 with QA's OWN focus walker: AC4-01, AC4-03, AC4-04, AC4-06,
@@ -82,7 +83,11 @@ async function linksTabbable(page: Page): Promise<boolean> {
   }
 }
 
-const LINK_LABEL: Record<string, string> = { "/register": "Log in", "/login": "Create an account" };
+/** The controls inside main that are links: WebKit's Tab does not stop on them. */
+const LINK_LABELS: Record<string, readonly string[]> = {
+  "/register": ["privacy notice", "Log in"],
+  "/login": ["Create an account"],
+};
 
 const EXPECTED_MAIN: Record<string, readonly string[]> = {
   "/register": [
@@ -91,6 +96,8 @@ const EXPECTED_MAIN: Record<string, readonly string[]> = {
     "Date of birth",
     "Password",
     "Show password",
+    "I agree to how Nutrelia uses my data.",
+    "privacy notice",
     "Create account",
     "Log in",
   ],
@@ -108,9 +115,10 @@ for (const width of [360, 1440]) {
         }) => {
           await openScreen(page, screenOf(path), width);
           const withLinks = await linksTabbable(page);
-          // WebKit does not Tab to links (engine rule, measured above): the link at the end is not a stop there.
+          // WebKit does not Tab to links (engine rule, measured above): they are not stops there.
+          const links = LINK_LABELS[path] ?? [];
           const expected = (EXPECTED_MAIN[path] ?? []).filter(
-            (l) => withLinks || l !== LINK_LABEL[path],
+            (l) => withLinks || !links.includes(l),
           );
           const last = expected.at(-1) ?? "";
           const forward = await walk(page, "Tab", 30, (s) => s.inMain && s.label === last);
@@ -134,7 +142,7 @@ for (const width of [360, 1440]) {
           expect(after === undefined || after.label !== forward.at(-1)?.label).toBe(true);
           // Reverse: put focus on the last control, then Shift+Tab must visit the others in reverse order.
           await page
-            .getByRole(withLinks && last === LINK_LABEL[path] ? "link" : "button", {
+            .getByRole(withLinks && links.includes(last) ? "link" : "button", {
               name: last,
               exact: true,
             })
@@ -256,6 +264,7 @@ test.describe("AC4-07 error flow by keyboard", () => {
     await page.getByLabel("Email", { exact: true }).fill(c.email);
     await page.getByLabel("Date of birth", { exact: true }).fill(dateOfBirthYearsAgo(17));
     await page.getByLabel("Password", { exact: true }).fill(STRONG_PASSWORD);
+    await acceptConsent(page);
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     const alert = page.locator('[data-slot="alert"][role="alert"]');
     await alert.waitFor();
@@ -303,6 +312,9 @@ test.describe("AC4-08/09 the whole journey with the keyboard only", () => {
     if ((await dateField.inputValue()) !== c.dateOfBirth) await dateField.fill(c.dateOfBirth);
     await tabTo(page, "Password");
     await page.keyboard.type(c.password);
+    await tabTo(page, CONSENT_LABEL);
+    await page.keyboard.press("Space");
+    await expect(consentBox(page)).toBeChecked();
     await tabTo(page, "Create account");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/u);

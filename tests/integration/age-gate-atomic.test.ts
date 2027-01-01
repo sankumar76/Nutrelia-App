@@ -8,6 +8,7 @@ import {
   runAsAdultRegistration,
   withTransactionScope,
 } from "../../src/server/auth/registration";
+import { ADULT_CONSENT } from "../support/adult-registration";
 import { TEST_AUTH_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
 
@@ -81,7 +82,9 @@ afterAll(async () => {
 describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
   it("writes user, account, session and profile together, in one transaction (same xmin)", async () => {
     const data = body();
-    await runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: data }));
+    await runAsAdultRegistration(ADULT, TODAY, ADULT_CONSENT, () =>
+      auth.api.signUpEmail({ body: data }),
+    );
     const rows = await database.db.$queryRaw<
       { dob: string; user_xmin: string; profile_xmin: string; account_xmin: string }[]
     >(Prisma.sql`SELECT p.date_of_birth::text AS dob, u.xmin::text AS user_xmin,
@@ -103,7 +106,7 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
 
   it("the context cannot be opened with a minor's date of birth", async () => {
     await expect(
-      runAsAdultRegistration("2008-12-19", TODAY, () => Promise.resolve()),
+      runAsAdultRegistration("2008-12-19", TODAY, ADULT_CONSENT, () => Promise.resolve()),
     ).rejects.toThrow("registration context refused");
   });
 
@@ -115,7 +118,9 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
       .$executeRaw`CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`;
     try {
       await expect(
-        runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: body() })),
+        runAsAdultRegistration(ADULT, TODAY, ADULT_CONSENT, () =>
+          auth.api.signUpEmail({ body: body() }),
+        ),
       ).rejects.toThrow();
       expect(await counts()).toEqual(before);
     } finally {
@@ -123,7 +128,9 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
       await database.db.$executeRaw`DROP FUNCTION fail_profile()`;
     }
     // No half state is left behind: the same registration works afterwards.
-    await runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: body() }));
+    await runAsAdultRegistration(ADULT, TODAY, ADULT_CONSENT, () =>
+      auth.api.signUpEmail({ body: body() }),
+    );
     expect((await counts())?.profiles).toBe((before?.profiles ?? 0) + 1);
   });
 
@@ -135,7 +142,9 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
       .$executeRaw`CREATE TRIGGER fail_session BEFORE INSERT ON auth_session FOR EACH ROW EXECUTE FUNCTION fail_session()`;
     try {
       await expect(
-        runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: body() })),
+        runAsAdultRegistration(ADULT, TODAY, ADULT_CONSENT, () =>
+          auth.api.signUpEmail({ body: body() }),
+        ),
       ).rejects.toThrow();
       expect(await counts()).toEqual(before);
     } finally {
@@ -150,8 +159,11 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
     await database.db
       .$executeRaw`CREATE TRIGGER fail_profile BEFORE INSERT ON profile FOR EACH ROW EXECUTE FUNCTION fail_profile()`;
     try {
-      const failure: unknown = await runAsAdultRegistration("1987-06-05", TODAY, () =>
-        auth.api.signUpEmail({ body: body() }),
+      const failure: unknown = await runAsAdultRegistration(
+        "1987-06-05",
+        TODAY,
+        ADULT_CONSENT,
+        () => auth.api.signUpEmail({ body: body() }),
       ).catch((error: unknown) => error);
       expect(JSON.stringify(failure, Object.getOwnPropertyNames(failure))).not.toMatch(/1987/);
       expect(String(failure)).not.toMatch(/1987/);
@@ -165,7 +177,9 @@ describe("T3 spike: user and profile in one transaction (AC-1, AC-5)", () => {
 describe("AC-9: the profile table", () => {
   it("accepts a minimal insert and cascades from the user", async () => {
     const data = body();
-    await runAsAdultRegistration(ADULT, TODAY, () => auth.api.signUpEmail({ body: data }));
+    await runAsAdultRegistration(ADULT, TODAY, ADULT_CONSENT, () =>
+      auth.api.signUpEmail({ body: data }),
+    );
     const before = await counts();
     await database.db.$executeRaw(
       Prisma.sql`DELETE FROM app_user WHERE username = ${data.username}`,

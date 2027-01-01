@@ -7,6 +7,7 @@ import { AuthSubmitButton } from "./auth-submit-button";
 import { AuthTextField } from "./auth-text-field";
 import { PasswordField } from "./password-field";
 import { PasswordStrength } from "./password-strength";
+import { PrivacyConsentField } from "./privacy-consent-field";
 import type { RegisterFormLabels } from "./register-labels";
 import { useRegisterForm } from "./use-register-form";
 
@@ -81,6 +82,14 @@ export function RegisterForm({ labels }: { readonly labels: RegisterFormLabels }
           />
         )}
         announceError={announceError}
+      />
+      <PrivacyConsentField
+        control={form.control}
+        id={form.consentId}
+        labels={labels.consent}
+        announceError={announceError}
+        busy={form.busy}
+        onLeaveForNotice={form.keepDraft}
       />
 
       <AuthSubmitButton

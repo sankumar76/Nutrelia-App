@@ -52,6 +52,7 @@ export function made(prefix = "qa"): {
   email: string;
   dateOfBirth: string;
   password: string;
+  privacyConsent: true;
 } {
   counter += 1;
   const id = `${Date.now().toString(36)}${counter.toString(36)}${randomBytes(2).toString("hex")}`;
@@ -60,6 +61,8 @@ export function made(prefix = "qa"): {
     email: `${prefix}.${id}@example.test`,
     // NUT-19: a constant synthetic adult date (never a real birthday); adult on any real clock.
     dateOfBirth: "1990-01-01",
+    // NUT-119: sign-up needs the privacy consent ticked.
+    privacyConsent: true,
     // 16+ characters, letter and number, not on any list.
     password: `Zq${randomBytes(4).toString("hex")}-${id}-Kt9`,
   };

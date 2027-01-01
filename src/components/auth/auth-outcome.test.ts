@@ -19,9 +19,9 @@ import {
 const UNDER_AGE =
   "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.";
 
-const registerOutcome = (settled: Settled) =>
-  outcomeOf(settled, REGISTER_FIELDS, undefined, UNDER_AGE);
-const loginOutcome = (settled: Settled) => outcomeOf(settled, LOGIN_FIELDS, "UNAUTHENTICATED");
+const registerOutcome = (settled: Settled) => outcomeOf(settled, REGISTER_FIELDS);
+const loginOutcome = (settled: Settled) =>
+  outcomeOf(settled, LOGIN_FIELDS, { credentialsCode: "UNAUTHENTICATED" });
 
 /** What Next throws for `redirect("/diary")`: an error whose digest starts with NEXT_REDIRECT. */
 function redirectError(): Error {
@@ -182,10 +182,32 @@ describe("isSummaryVisible", () => {
   });
 });
 
-describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
-  it("is the block when the date field carries the block sentence, whatever else came with it", () => {
-    const result = fail("VALIDATION", UNDER_AGE, { fieldErrors: { dateOfBirth: [UNDER_AGE] } });
+describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8; NUT-119 AC-2)", () => {
+  it.each([
+    ["the block sentence", UNDER_AGE],
+    ["the sentence with a trailing space", `${UNDER_AGE} `],
+    ["an empty message", ""],
+  ])("is the block when the reason is UNDERAGE, with %s", (_name, message) => {
+    const result = fail("VALIDATION", message, { reason: "UNDERAGE" });
     expect(registerOutcome({ result })).toEqual({ kind: "underage" });
+  });
+
+  it("checks the reason before any field error", () => {
+    const result = fail("VALIDATION", UNDER_AGE, {
+      reason: "UNDERAGE",
+      fieldErrors: { privacyConsent: ["Tick."] },
+    });
+    expect(registerOutcome({ result })).toEqual({ kind: "underage" });
+  });
+
+  it("never reads display text: the block sentence without the reason is a field error", () => {
+    const result = fail("VALIDATION", UNDER_AGE, { fieldErrors: { dateOfBirth: [UNDER_AGE] } });
+    expect(registerOutcome({ result })).toMatchObject({ kind: "fields", focus: "dateOfBirth" });
+  });
+
+  it("gives a reason its code's behaviour when the code is another one", () => {
+    const result = fail("INTERNAL", "Oops", { reason: "UNDERAGE" });
+    expect(registerOutcome({ result })).toEqual({ kind: "internal" });
   });
 
   it("is an ordinary field error when the date field carries another sentence (AC-4)", () => {
@@ -199,16 +221,26 @@ describe("outcomeOf: the 18+ block (NUT-19 AC-2, AC-8)", () => {
     });
   });
 
-  it("lists the date of birth between email and password in tab order", () => {
+  it("lists the date of birth between email and password, and the consent last, in tab order", () => {
     const result = fail("VALIDATION", "Check.", {
-      fieldErrors: { password: ["p"], dateOfBirth: ["d"], email: ["e"] },
+      fieldErrors: { privacyConsent: ["c"], password: ["p"], dateOfBirth: ["d"], email: ["e"] },
     });
     expect(registerOutcome({ result })).toMatchObject({
       messages: [
         { field: "email", message: "e" },
         { field: "dateOfBirth", message: "d" },
         { field: "password", message: "p" },
+        { field: "privacyConsent", message: "c" },
       ],
+    });
+  });
+
+  it("focuses the consent box when only the tick is missing (NUT-119 AC-7)", () => {
+    const result = fail("VALIDATION", "Check.", { fieldErrors: { privacyConsent: ["c"] } });
+    expect(registerOutcome({ result })).toEqual({
+      kind: "fields",
+      focus: "privacyConsent",
+      messages: [{ field: "privacyConsent", message: "c" }],
     });
   });
 

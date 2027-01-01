@@ -1,5 +1,6 @@
 import "server-only";
 import { isAPIError } from "better-auth/api";
+import { CONSENT_VERSION } from "@/config/consent";
 import { isAdult } from "@/lib/age";
 import type { RegisterInput } from "@/lib/contracts/auth";
 import { getAuth } from "@/server/auth/auth";
@@ -175,7 +176,9 @@ async function createAccount(input: RegisterInput, today: string): Promise<Regis
   }
 
   try {
-    await runAsAdultRegistration(input.dateOfBirth, today, () =>
+    // The parse let only a ticked box through; what was agreed and when go with the account.
+    const consent = { consentVersion: CONSENT_VERSION, consentAt: new Date() };
+    await runAsAdultRegistration(input.dateOfBirth, today, consent, () =>
       getAuth().api.signUpEmail({
         body: {
           // Better Auth requires a `name`; ours is the User ID as typed (kept in `display_username` too).

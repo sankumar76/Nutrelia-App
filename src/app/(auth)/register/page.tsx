@@ -47,7 +47,10 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     passwordRules: t("errors.passwordRules"),
     passwordTooLong: t("errors.passwordTooLong"),
     passwordCommon: t("errors.passwordCommon"),
+    consentRequired: t("errors.consentRequired"),
   };
+  // PLACEHOLDER-LEGAL: the consent wording is not approved (see `Legal` in `en.json`).
+  const consent = await getTranslations("Legal.consent");
 
   return {
     username: { label: t("fields.username.label"), hint: t("fields.username.hint") },
@@ -62,6 +65,12 @@ async function loadLabels(): Promise<RegisterFormLabels> {
       show: t("fields.password.show"),
     },
     strength: { label: t("strength.label"), text: await loadStrengthText() },
+    consent: {
+      label: consent("label"),
+      descriptionBefore: consent("descriptionBefore"),
+      link: consent("link"),
+      descriptionAfter: consent("descriptionAfter"),
+    },
     allRequired: auth("allFieldsRequired"),
     submit: t("submit"),
     submitting: t("submitting"),

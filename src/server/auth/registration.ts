@@ -16,8 +16,17 @@ import { isAdult } from "@/lib/age";
 //    transaction, before commit. `databaseHooks.user.create.after` cannot do this: Better Auth
 //    queues `after` hooks until the transaction has committed.
 
+/** What the person agreed to at sign-up, stored on their `app_user` row (NUT-119 AC-5). */
+export interface ConsentRecord {
+  /** The version of the privacy text that was agreed to (`src/config/consent.ts`). */
+  readonly consentVersion: string;
+  /** The instant of the agreement. */
+  readonly consentAt: Date;
+}
+
 interface Registration {
   readonly dateOfBirth: string;
+  readonly consent: ConsentRecord;
 }
 
 const registrations = new AsyncLocalStorage<Registration>();
@@ -25,17 +34,19 @@ const transactions = new AsyncLocalStorage<Prisma.TransactionClient>();
 
 /**
  * Runs `work` with a registration context. The date of birth must already have passed the server's
- * age check; it is checked again here, so a caller bug cannot open the door to a minor.
+ * age check; it is checked again here, so a caller bug cannot open the door to a minor. The consent
+ * must come from a parsed sign-up input, where only a ticked box passes (NUT-119 AC-4).
  */
 export function runAsAdultRegistration<T>(
   dateOfBirth: string,
   today: string,
+  consent: ConsentRecord,
   work: () => Promise<T>,
 ): Promise<T> {
   if (!isAdult(dateOfBirth, today)) {
     return Promise.reject(new Error("registration context refused: not an adult date of birth"));
   }
-  return registrations.run({ dateOfBirth }, work);
+  return registrations.run({ dateOfBirth, consent }, work);
 }
 
 /**
@@ -51,8 +62,9 @@ const CREDENTIAL_PROVIDER = "credential";
 
 /**
  * `databaseHooks.account.create.before`: the credential account is the second write of a sign-up,
- * still inside the transaction and before commit. The `profile` row goes in here, in that same
- * transaction, so a failure rolls the user, the account and the profile back together.
+ * still inside the transaction and before commit. The `profile` row goes in here, and the consent
+ * onto the user's row, in that same transaction, so a failure rolls the user, the account, the
+ * profile and the consent back together: no account exists without its recorded consent.
  *
  * The error it throws carries no cause and no message from the database: a Prisma error can quote
  * the query arguments, and the date of birth must never reach a log or a response (NFR-04).
@@ -74,6 +86,10 @@ export async function writeProfileInTransaction(account: {
         // `Date.UTC` midnight of the typed day: a `date` column keeps the day and no zone.
         dateOfBirth: new Date(`${registration.dateOfBirth}T00:00:00.000Z`),
       },
+    });
+    await transaction.appUser.update({
+      where: { id: account.userId },
+      data: registration.consent,
     });
   } catch {
     throw new Error("profile write failed");

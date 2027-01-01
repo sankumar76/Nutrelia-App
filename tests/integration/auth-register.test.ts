@@ -32,6 +32,7 @@ function input(
     email: `${id}@example.test`,
     dateOfBirth: ADULT_DATE_OF_BIRTH,
     password: PASSWORD,
+    privacyConsent: true as const,
     ...over,
   };
 }

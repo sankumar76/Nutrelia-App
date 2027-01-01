@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
+import { acceptConsent } from "./consent";
 import { devPagesHeaders } from "./dev-pages-key";
 
 // Shared by the signed-in specs. The session of every spec except the guest ones comes from
@@ -136,6 +137,7 @@ export async function fillRegisterForm(page: Page, credentials: Credentials): Pr
   await page.getByLabel("Email").fill(credentials.email);
   await page.getByLabel("Date of birth").fill(credentials.dateOfBirth);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
+  await acceptConsent(page);
 }
 
 /** Registers through the real page and waits for the Diary. */

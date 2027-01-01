@@ -100,6 +100,7 @@ const REGISTER_INPUT = {
   email: PLACEHOLDER_EMAIL,
   dateOfBirth: PLACEHOLDER_DATE_OF_BIRTH,
   password: PLACEHOLDER_PASSWORD,
+  privacyConsent: true,
 };
 
 /** Keys the contract drops from every event (architecture section 8 S4; AC-5). */

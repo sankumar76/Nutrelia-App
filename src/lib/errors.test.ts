@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { AppError, ERROR_CODES, httpStatusFor, isAppError } from "./errors";
+import {
+  AppError,
+  ERROR_CODES,
+  ERROR_REASONS,
+  httpStatusFor,
+  isAppError,
+  REASON_CODE,
+} from "./errors";
 
 describe("errors (AC-5)", () => {
   it("defines the nine architecture error codes", () => {
@@ -52,6 +59,22 @@ describe("errors (AC-5)", () => {
     const error = new AppError("RATE_LIMITED", "Wait", { retryAfter: 900, requestId: "req-1" });
     expect(error.retryAfter).toBe(900);
     expect(error.requestId).toBe("req-1");
+  });
+
+  it("gives every refusal reason exactly one code: UNDERAGE refines VALIDATION (NUT-119 AC-2)", () => {
+    expect(ERROR_REASONS).toEqual(["UNDERAGE"]);
+    expect(REASON_CODE).toEqual({ UNDERAGE: "VALIDATION" });
+    // A reason refines its code and never replaces it: it is not a code of its own.
+    for (const reason of ERROR_REASONS) {
+      expect(ERROR_CODES).not.toContain(reason);
+      expect(ERROR_CODES).toContain(REASON_CODE[reason]);
+      expect(httpStatusFor(REASON_CODE[reason])).toBe(400);
+    }
+  });
+
+  it("carries the reason on AppError, and none when none is given (NUT-119 AC-2)", () => {
+    expect(new AppError("VALIDATION", "No", { reason: "UNDERAGE" }).reason).toBe("UNDERAGE");
+    expect(new AppError("VALIDATION", "No").reason).toBeUndefined();
   });
 
   it("recognises AppError instances only", () => {

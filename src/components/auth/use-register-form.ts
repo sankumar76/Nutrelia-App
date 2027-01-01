@@ -8,9 +8,10 @@ import {
   REGISTER_FIELDS,
   type RegisterField,
 } from "@/lib/contracts/auth-fields";
-import type { RegisterInput } from "@/lib/contracts/auth";
+import type { RegisterFormValues } from "@/lib/contracts/auth";
 import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { isSummaryVisible, outcomeOf, settle, type Summary } from "./auth-outcome";
+import { dropRegisterDraft, keepRegisterDraft, readRegisterDraft } from "./register-draft";
 import type { RegisterFormLabels } from "./register-labels";
 import {
   showOutcome,
@@ -18,6 +19,24 @@ import {
   useFocusAfterRefusal,
   type AuthFormRefs,
 } from "./use-auth-form";
+
+const EMPTY_VALUES: RegisterFormValues = {
+  username: "",
+  email: "",
+  dateOfBirth: "",
+  password: "",
+  privacyConsent: false,
+};
+
+/**
+ * The values the form starts with. Back from the privacy notice (NUT-119 AC-3) restores what was
+ * kept when the person left, without the password; the kept copy is dropped once a form has it.
+ */
+function useInitialValues(): RegisterFormValues {
+  const [initial] = useState(() => readRegisterDraft() ?? EMPTY_VALUES);
+  useEffect(dropRegisterDraft, []);
+  return initial;
+}
 
 /**
  * The browser-side resolver. The contract's messages are keys, and the page hands the browser their
@@ -27,7 +46,7 @@ import {
 function useRegisterResolver(errors: RegisterFormLabels["errors"]) {
   const resolver = useMemo(
     () =>
-      zodFormResolver<RegisterInput>(
+      zodFormResolver<RegisterFormValues>(
         () => import("@/lib/contracts/auth").then((module) => module.registerSchema),
         (key) => (isRegisterErrorKey(key) ? errors[key] : key),
       ),
@@ -44,7 +63,7 @@ function useRegisterResolver(errors: RegisterFormLabels["errors"]) {
  * field can point at it, and marking that field invalid for assistive technology. The sentence
  * itself is only in the summary.
  */
-function useUnderageBlock(form: UseFormReturn<RegisterInput>) {
+function useUnderageBlock(form: UseFormReturn<RegisterFormValues>) {
   const summaryId = useId();
   return {
     summaryId,
@@ -54,13 +73,17 @@ function useUnderageBlock(form: UseFormReturn<RegisterInput>) {
   };
 }
 
-/** The labels the error summary puts in front of each field's message. */
-function summaryLabels(labels: RegisterFormLabels): Record<RegisterField, string> {
+/**
+ * The labels the error summary puts in front of each field's message. A tick box has none: its
+ * message says what to tick, and its label is a full sentence (UX 4.9.2).
+ */
+function summaryLabels(labels: RegisterFormLabels): Record<RegisterField, string | null> {
   return {
     username: labels.username.label,
     email: labels.email.label,
     dateOfBirth: labels.dateOfBirth.label,
     password: labels.password.label,
+    privacyConsent: null,
   };
 }
 
@@ -71,11 +94,12 @@ function summaryLabels(labels: RegisterFormLabels): Record<RegisterField, string
  * Over 40 lines by design: the submit handling reads the form state and cannot leave this hook.
  */
 export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) {
-  const form = useForm<RegisterInput>({
+  const form = useForm<RegisterFormValues>({
     resolver: useRegisterResolver(labels.errors),
-    defaultValues: { username: "", email: "", dateOfBirth: "", password: "" },
+    defaultValues: useInitialValues(),
     mode: "onBlur",
   });
+  const consentId = useId();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [leaving, setLeaving] = useState(false);
   // Raised after every server refusal: a shown password is hidden again, the value is kept
@@ -85,14 +109,9 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
   const { isSubmitting, errors } = form.formState;
   useFocusAfterRefusal(summary, isSubmitting, refs);
 
-  const onValid = async (values: RegisterInput): Promise<void> => {
+  const onValid = async (values: RegisterFormValues): Promise<void> => {
     setSummary(null);
-    const outcome = outcomeOf(
-      await settle(registerAction(values)),
-      REGISTER_FIELDS,
-      undefined,
-      labels.underAge,
-    );
+    const outcome = outcomeOf(await settle(registerAction(values)), REGISTER_FIELDS);
     if (outcome.kind !== "navigating") setRefusals((count) => count + 1);
     if (outcome.kind === "underage") markDateBlocked();
     showOutcome(outcome, {
@@ -113,16 +132,21 @@ export function useRegisterForm(labels: RegisterFormLabels, refs: AuthFormRefs) 
     REGISTER_FIELDS,
     summaryLabels(labels),
     (field) => errors[field]?.message,
-  );
+    // A tick box's entry links to it (UX 4.9.2).
+  ).map((item) => (item.field === "privacyConsent" ? { ...item, targetId: consentId } : item));
 
   return {
     control: form.control,
     summary,
     items,
     summaryId,
+    consentId,
     refusals,
     summaryVisible: isSummaryVisible(summary, items.length),
     busy: isSubmitting || leaving,
+    keepDraft: (): void => {
+      keepRegisterDraft(form.getValues());
+    },
     onSubmit: (event: SubmitEvent<HTMLFormElement>): void => {
       void submit(event);
     },
