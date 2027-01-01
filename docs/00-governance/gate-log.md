@@ -3618,3 +3618,14 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 **Risks registered:** no new risk. RISK-018 note: a fourth cause class (a pre-existing engine-specific flake hidden by CI's retry for days); mitigation C128 and ruling 5. Score unchanged, 3 × 3 = 9 🟡.
 **Decisions recorded:** D-088.
 **Rationale:** a five-file, test-only change that keeps every assertion and data set, proven by four clean reviews, a full three-engine regression with 0 failures, margin data and killed mutants. The single extra failure is an older WebKit race that `master` already showed; it is tracked and must be fixed before the next merge, so the trunk is protected without a round trip.
+
+## NUT-262 (DEF-048) story gate: GO, auto-pass (lean rule)
+
+- **Date:** 2026-12-31 · **Decided by:** orchestrator (lean-delivery §3.6 auto-pass) · **PR:** #181 · **Head:** `3bd84ebe989e1085d1c52028805026d698ef6e7a` (base `c0fabac`); `package-lock.json` only, js-yaml 4.3.2 → 4.3.3 (GHSA-2xrw-5p2q-h55j). Ordered as the next and only merge by D-089 (2) and D-090.
+- **G5 (orchestrator):** rests on CI per D-063 (1)(2): run 53039101847 4/4 green. Developer's local `npm ci`, `npm audit --audit-level=high` (0 high/critical), `npm run lint` and `npx tsc --noEmit` all exit 0.
+- **Reviews (`docs/06-reviews/NUT-262/`, consolidated `5ae6b3d`):** standards AWC (Info 2), security APPROVE (Info 2), performance APPROVE (none), quality APPROVE (Info 4). Zero Blocker/Critical/Major/Minor.
+- **QA:** ACCEPT (`docs/07-qa/NUT-262-test-report.md`, `81bd3e1`), 0 defects. D-089 (2) evidence: `npm ls js-yaml` one copy 4.3.3; master audit 1 high (run 53026915804), fix head 0 high/critical (run 53039101847); lint recorded as "ESLint unaffected" (QLT-01: flat config, js-yaml not loaded by lint); Semgrep ran, 74 rules, 0 findings.
+- **Regression:** PR CI under D-063: 6516 unit/integration passed (1 skipped, 1 todo; AC1-12 skip pre-existing), Chromium e2e 1582 passed / 11 skipped / 0 failed. Firefox and WebKit are covered at M4.
+- **Rebuttals pending:** none.
+- **Follow-ups:** QLT-04 CI gaps → #182 (`tech-debt`; branch protection needs Santhosh as repository admin). SEC-02, STD-02 accepted as Info.
+- **Merge plan (D-089 (2)):** M1 met (4/4 on the exact head, master unchanged at `c0fabac`). M2 PR comment and labels. M3 squash title `fix(deps): bump js-yaml to >=4.3.3 for GHSA-2xrw-5p2q-h55j [NUT-262] (#181)`, body `Refs #179` (no closing keyword). M4 all 11 jobs green on the first master push run, audit 0 and Semgrep run; a G-02 failure with the DEF-047 signature is recorded on #170 and does not fail the fix (D-090 (c)); then every worktree runs `npm ci`. M5 QA closes DEF-048 (#179) and moves NUT-262 to Done.
