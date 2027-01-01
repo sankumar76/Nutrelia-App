@@ -58,7 +58,8 @@ Use **Better Auth** (pinned 1.x, latest at S1 setup) with:
 - Passwords hashed with **Argon2id** via `@node-rs/argon2` (MIT) at OWASP minimum m = 19 MiB, t = 2, p = 1.
 - Session cookie HttpOnly, Secure, SameSite=Lax, 24 h lifetime (AUTH-07 "remember me" in v1.1 is a config flag).
 - Trusted origins built from Vercel system variables (`VERCEL_URL`, `VERCEL_BRANCH_URL`,
-  `VERCEL_PROJECT_PRODUCTION_URL`), never a `*.vercel.app` wildcard.
+  `VERCEL_PROJECT_PRODUCTION_URL`), never a `*.vercel.app` wildcard. *(Corrected 2027-01-01: v1.0 environments never
+  read `VERCEL_PROJECT_PRODUCTION_URL`; see the amendment of that date.)*
 - **Login throttle (AUTH-06)** in our own `auth_attempt` table: keys are HMAC-SHA256 of the normalised account
   identifier and of the client IP (secret `RATE_LIMIT_HMAC_SECRET`, so raw IPs are not stored); 5 failures in a
   sliding 15 min per key → locked; rows older than 24 h purged by the daily job.
@@ -92,3 +93,51 @@ Decision unchanged; it is made precise as follows (full rules in architecture §
   AUTH-06's `auth_attempt` throttle is the only throttle.
 - No IP address or user agent on `auth_session` (`disableIpTracking` plus a `session.create.before` hook).
 - Login timing: exactly one Argon2id operation with the production parameters on every outcome path.
+
+## Amendment 2027-01-01 (architecture v1.0.47; DEF-050, Jira NUT-264, GitHub #183, D-093)
+Decision unchanged: exact origins from Vercel system variables, never a wildcard. One line of it is **corrected**: the
+Decision listed `VERCEL_PROJECT_PRODUCTION_URL` among the trusted origins, and `src/server/auth/origins.ts` also put it
+first for `baseURL`. Vercel sets that variable "always, even in preview deployments" (Vercel docs, System Environment
+Variables, read through Context7 `/websites/vercel` on 2027-01-01), and nothing is deployed to Production (HS-4). So on
+a Preview every mailed link pointed at an empty, public Production address.
+
+**Drivers:** a link sent from a Preview opens that same Preview (AUTH-03 AC-2 and AC-3, AUTH-04); least privilege on
+trusted origins (NFR-03); HS-6 (every hosted deployment stays behind Vercel Authentication).
+
+**Options for the Preview `baseURL`:**
+- **A. Branch alias (`VERCEL_BRANCH_URL`) first, then the deployment URL (`VERCEL_URL`) (chosen).** The alias is the
+  stable host of the fork's `master` Preview. A link opened later, after another fork sync, opens the newest deployment
+  of the same branch: the same Neon branch `preview/master` and the same Preview `BETTER_AUTH_SECRET`, so the token
+  still verifies, and the code is the one that matches the migrated database (migrations run forward only, in
+  `vercel-build`). Con: the link may open newer code than the code that sent it. Accepted: the token is bound to the
+  account and address, not to a deployment, and a link path is a contract for the life of the link (below).
+- **B. Deployment URL first.** The link always opens the exact deployment that sent it. Con: after a sync that
+  deployment runs old code against a database that newer migrations have changed, so a late click can fail in ways no
+  test covers. Rejected as the first choice; kept as the fallback, because Vercel sets `VERCEL_URL` on every
+  deployment and `VERCEL_BRANCH_URL` only for a Git branch URL.
+- **C. The host of the incoming request.** Exactly the host the person used. Con: a `Host`-derived link is the
+  password-reset poisoning class; it needs an allow-list check in every link builder, and the mail is sent inside
+  `after()`, away from the request. More moving parts for no gain on a one-branch Preview. Rejected.
+
+Vercel Authentication does not separate A from B: Standard Protection covers both generated URLs (D-031). It does
+**not** cover a production domain, which is public, so a Preview link to the Production alias would also take the
+token outside the protected hosts once anything is deployed there. That is a second reason for the rule below.
+
+**Decision (binding on the DEF-050 fix and on every later absolute link):**
+1. In every v1.0 environment (`local`, `ci`, `preview`), `buildAuthOrigins` never reads
+   `VERCEL_PROJECT_PRODUCTION_URL`: not for `baseURL`, not for `trustedOrigins`. The hosted origins, in order, are the
+   branch alias, then the deployment URL. `baseURL` is the first of them, else `http://localhost:3000` (unchanged
+   fail-closed fallback). `trustedOrigins` is those hosted origins plus, outside `preview`, the two localhost origins.
+   `secureCookies` is unchanged.
+2. The order is an exhaustive `Readonly<Record<AppEnv, …>>` map, so adding `production` to `APP_ENVS` fails to compile
+   until the production row is written (architecture §9.5 HS-4 lift checklist item 1 and new item 5).
+3. **Production (not in v1.0; written with the story that adds `production`):** `baseURL` and `trustedOrigins` are the
+   Production alias only (plus any custom domain through a variable that story names); never a branch or deployment
+   URL, which sit behind Vercel Authentication; no usable Production host refuses boot, with no localhost fallback.
+4. Every absolute link in a mail (verification now, reset in NUT-118, notices in NUT-257) takes its origin from
+   `origins.baseURL` and from nothing else. Only `auth.ts` maps the `VERCEL_*URL` variables into `buildAuthOrigins`.
+5. A link path and its token format stay accepted for the link's whole lifetime (24 h verification, 30 min reset)
+   after any change, so option A cannot strand a link that was sent before a sync.
+
+Exact behaviour and the test rows: architecture §8 "Auth base URL and link origin". Reversal cost is one pure
+function and its tests, so this is an amendment, not a new ADR.
