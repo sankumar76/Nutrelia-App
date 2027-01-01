@@ -61,6 +61,7 @@ const CN_CONFIG_ONLY = {
   name: "cn/config",
   message: 'Only "src/lib/utils.ts" builds `cn`; everyone else imports it from "@/lib/utils".',
 };
+const CN_ENGINE_ONLY = { name: "cn/engine", message: CN_CONFIG_ONLY.message };
 const ZOD_ONLY = {
   name: "zod",
   message:
@@ -108,7 +109,7 @@ const HOOKFORM_RESOLVERS_ONLY_IN_GALLERY = {
  * `devGallery` lifts the `@hookform/resolvers` ban.
  */
 function restrictedImports(allowed, { clientCode = false, devGallery = false } = {}) {
-  const paths = [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY, ZOD_ONLY].filter(
+  const paths = [SONNER_ONLY, CN_ONLY, CN_CONFIG_ONLY, CN_ENGINE_ONLY, ZOD_ONLY].filter(
     (entry) => !allowed.includes(entry),
   );
   const patterns = [
@@ -127,6 +128,8 @@ export default defineConfig([
     "playwright-report/**",
     "test-results/**",
     "src/generated/**",
+    // Written by `npm run cn:build`; its guard is tests/config/cn-tables.test.ts (#47).
+    "src/lib/cn-tables.generated.ts",
     "next-env.d.ts",
     ".claude/**",
     "claude-agent-team-kit/**",
@@ -225,7 +228,9 @@ export default defineConfig([
   },
   {
     files: ["src/lib/utils.ts"],
-    rules: { "no-restricted-imports": restrictedImports([CN_ONLY, CN_CONFIG_ONLY]) },
+    rules: {
+      "no-restricted-imports": restrictedImports([CN_ONLY, CN_CONFIG_ONLY, CN_ENGINE_ONLY]),
+    },
   },
   {
     files: ["src/lib/zod-config.ts", "src/lib/zod-surface.ts"],

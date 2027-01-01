@@ -33,7 +33,9 @@ describe("cn with the custom theme names (NUT-14 QLT-03)", () => {
   });
 
   it("treats shadow-elevated as a shadow step", () => {
-    expect(cn("shadow-sm", "shadow-elevated")).toBe("shadow-elevated");
-    expect(cn("shadow-elevated", "shadow-md")).toBe("shadow-md");
+    // Classes that exist in our `@theme`, which the compiled tables read: `--shadow-*: initial`
+    // leaves `elevated` as the only step.
+    expect(cn("shadow-none", "shadow-elevated")).toBe("shadow-elevated");
+    expect(cn("shadow-elevated", "shadow-none")).toBe("shadow-none");
   });
 });

@@ -136,17 +136,21 @@ describe("AC-3 / A3: one configured cn (architecture v1.0.5 section 10 UI rule 2
     const offenders = filesUnder("src")
       .filter((path) => /\.tsx?$/.test(path))
       .filter((path) => path !== "src/lib/utils.ts" && path !== "src/lib/utils.test.ts")
-      .filter((path) => /from\s+["']cn(?:\/config)?["']/.test(readText(path)));
+      // The generated tables only name the import in a comment (#47).
+      .filter((path) => path !== "src/lib/cn-tables.generated.ts")
+      .filter((path) => /from\s+["']cn(?:\/(?:config|engine))?["']/.test(readText(path)));
     expect(offenders).toEqual([]);
   });
 
-  it("A3 utils.ts builds cn with createCn from cn/config and says why the file exists", () => {
+  it("A3 utils.ts builds cn from the compiled tables and says why the file exists", () => {
     const source = readText("src/lib/utils.ts");
-    expect(source).toMatch(/from\s+["']cn\/config["']/);
+    expect(source).toMatch(/from\s+["']cn\/engine["']/);
     expect(source).toMatch(/createCn\(/);
     expect(source).toMatch(/components\.json/);
+    // The custom theme names are registered where the tables are compiled (architecture 10, UI rule 2).
+    const config = readText("scripts/cn.config.mjs");
     for (const name of ["h1", "h2", "body", "small", "elevated"])
-      expect(source, name).toContain(name);
+      expect(config, name).toContain(name);
   });
 
   it("A3 a custom type size never removes a text colour, and a later size wins", () => {
@@ -161,8 +165,9 @@ describe("AC-3 / A3: one configured cn (architecture v1.0.5 section 10 UI rule 2
 
   it("A3 the custom shadow step is a shadow group member and does not touch colours", () => {
     expect(cn("shadow-elevated", "text-foreground")).toBe("shadow-elevated text-foreground");
-    expect(cn("shadow-sm", "shadow-elevated")).toBe("shadow-elevated");
-    expect(cn("shadow-elevated", "shadow-sm")).toBe("shadow-sm");
+    // `shadow-none` and `shadow-elevated` are the shadow classes of our `@theme` (#47).
+    expect(cn("shadow-none", "shadow-elevated")).toBe("shadow-elevated");
+    expect(cn("shadow-elevated", "shadow-none")).toBe("shadow-none");
   });
 
   it("A3 ordinary merging still works (later colour wins, falsy values dropped)", () => {
