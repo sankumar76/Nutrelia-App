@@ -1,22 +1,20 @@
 # Test Report — NUT-117: Email verification
 
-**Status of this report: in progress.** The full regression, the first-load bytes and the timing specs
-are still to be recorded. No recommendation yet.
-
 | Field | Value |
 |-------|-------|
 | Tester | qa-engineer |
-| Build / commit | `94b6bd3` on `feat/NUT-117-email-verification` (PR #171). `src/` is as at `e07cdd4`; the later commits add tests and this report only |
+| Build / commit | `b13d54b` on `feat/NUT-117-email-verification` (PR #171), with `master` `c0fabac` merged in. `src/` is as at `e07cdd4`; the later commits change tests and documents only |
 | Environment | Local Windows 11, production build, private database `nutrelia_e2e_qa117` in the local `nutrelia-db` container |
 | Date | 2026-12-27 to 2026-12-31 |
 | Test design | `docs/07-qa/NUT-117-test-cases.md` (52971a2, branch `docs/NUT-117-reviews`) |
-| **Recommendation** | **Pending the regression** |
+| **Recommendation** | **ACCEPT** (the story). The merge stays blocked for reasons outside it: DEF-048 and C128 |
 
 ## Summary
 
-Every designed case for AC-1 to AC-10 has passing evidence on the three engines or in Vitest. One
-Sev-4 product defect was found in exploratory testing (DEF-049). The CI `security` job is red on this
-head for a project-wide advisory (DEF-048), not for this story.
+All ten acceptance criteria pass, with evidence on the three engines or in Vitest. The full 3-engine
+regression ran; its 8 failures are explained (7 load timeouts, 1 fault in a new QA test) and all pass
+when re-run. One Sev-4 product defect is open (DEF-049). The CI `security` job is red for a
+project-wide advisory (DEF-048), not for this story.
 
 ## AC Verification Matrix
 
@@ -55,7 +53,10 @@ tested as ruled and pass.
 | First 3-engine run (new and `nut-16` specs, 2 workers) | `npx playwright test` | 1092 | 1078 | 4 | 10 | 50.5 min |
 | Reshaped QA specs, 3 engines, 1 worker | link-states and resend-banner | 144 | 132 | 6 | 6 | 24.3 min |
 | The 6 failures alone, 1 worker, `--repeat-each=2` | same files by line | 60 | 60 | 0 | 0 | 7.5 min |
-| Full 3-engine regression | in progress | | | | | |
+| Full regression, shard 1 of 3 (all 89 specs, 3 engines, 1 worker, on `94b6bd3`) | `npx playwright test --shard=1/3` | 1710 | 1698 | 1 | 11 | 1.0 h |
+| Full regression, shard 2 of 3 (on `779b909`) | `--shard=2/3` | 1710 | 1448 | 0 | 262 | 1.6 h |
+| Full regression, shard 3 of 3 (on `779b909`) | `--shard=3/3` | 1710 | 1410 | 7 | 293 | 2.4 h |
+| Five #165 specs and `nut-17-register` on the merged head `b13d54b`, 3 engines | same options, 6 named specs | 348 | 337 | 0 | 11 | 18.6 min |
 
 The Vitest total matches the baseline at `eaaaba7` (240 files, 6670 passed, 1 todo) plus the 4 new QA
 files (31 tests).
@@ -71,12 +72,40 @@ process used about two cores); no assertion about the product failed.
 - All 6 passed alone, twice each: 1.8 s to 17.9 s against the 30 s limit (slowest WebKit).
   **Classified as load timeouts (test timing), not product defects.**
 
+**Full regression, shard 1.** One failure, caused by a QA test and not by the product:
+`nut-97-login-lockout.spec.ts:350` asserts that the shared database holds no daily-cap `GLOBAL` row,
+and the new `nut-117-qa-preview` spec had signed up on a preview server against that database. The
+spec now uses its own scratch database (the DEF-044 pattern). The same pair then passed 3 of 3
+(leftover rows cleared from QA's private database first).
+
+**Full regression, shard 3.** 7 WebKit tests hit the test timeout; no assertion failed. During part
+of the run an unrelated desktop process used about 3.5 of 8 processor cores.
+
+- Re-run alone under that load: 8 passed, 14 failed (no verdict possible).
+- Diagnostic run with `--timeout=120000` on the command line: 11 of 11 passed (12 s to 38 s). This is
+  not acceptance evidence.
+- Santhosh closed the process. `master` was merged into the branch, which brings #165's scoped
+  `test.slow()` for five of the seven (DEF-023). Re-run without any `--timeout` override on
+  `b13d54b`: all seven pass.
+
+| WebKit test (line on `b13d54b`) | Result | Time | Limit |
+|--------------------------------|--------|------|-------|
+| `nut-15-qa-banner-cookie.spec.ts:233` AC9-03 | Pass | 19.8 s | 90 s |
+| `nut-15-qa-no-sideways-scroll.spec.ts:34` AC10 light (now three tests) | Pass | 5.3, 5.9, 3.6 s | 90 s |
+| `nut-15-qa-no-sideways-scroll.spec.ts:34` AC10 dark (now three tests) | Pass | 8.2, 5.6, 4.0 s | 90 s |
+| `nut-17-register.spec.ts:203` AC-5 taken User ID | Pass | 14.1 s | 30 s |
+| `nut-17-register.spec.ts:222` AC-6 existing email (NUT-117 AC-1) | Pass | 12.8 s | 30 s |
+| `nut-19-qa-age-gate.spec.ts:469` axe, light 1440 px | Pass | 13.0 s | 90 s |
+| `nut-19-qa-age-gate.spec.ts:469` axe, dark 1440 px | Pass | 12.7 s | 90 s |
+
+**Classified as load timeouts, not product defects.**
+
 **AC6-17 sensitivity check.** The developer's `rate-limits.test.ts` was run against two mutated
 copies of the limits (scratch files, no source change). It failed as it should on both.
 
-**CI on `94b6bd3` (run 53023485149).** `quality`, `e2e (chromium 1/2)` and `e2e (chromium 2/2)` are
-green. `security` is red at `npm audit` (js-yaml, DEF-048 / NUT-262); Gitleaks passed and Semgrep was
-skipped. Semgrep last ran green on `e07cdd4` (run 52206581091).
+**CI on `b13d54b` (run 53068846425).** `quality`, `e2e (chromium 1/2)` and `e2e (chromium 2/2)` are
+green. `security` is red only at `npm audit` (js-yaml, DEF-048 / NUT-262; fix in PR #181); Semgrep was
+skipped. Semgrep last ran green for this story on `e07cdd4` (run 52206581091).
 
 ## Specific Checks
 
@@ -93,7 +122,7 @@ skipped. Semgrep last ran green on `e07cdd4` (run 52206581091).
 | F7 `RegisterLoginLink` reused | Pass | AC8-17 |
 | F8 shared `SendErrorAlert` | Pass | AC8-05 |
 | F9 to F13 (constant, function length, rename, README, `isVerified`) | Pass | Code read; lint clean |
-| F14 and PRF-01 budget | Row present | `/verify-email` is in G-03. Bytes: to be recorded from QA's run |
+| F14 and PRF-01 budget | Pass | G-03 from QA's run, limit 204,800 B: `/register` 203,125 (1,675 B headroom), `/login` 201,943, `/verify-email` 201,900, `/more` 180,216, `/diary` 182,892 |
 | Changed-test audit | Pass | Every modified existing test follows the uniform-success, no-session contract; no unexplained loosening; guards are as strong or stronger |
 
 ## Changes to tests made by QA
@@ -114,6 +143,7 @@ Reshaped after the first runs (all assertions and scans kept, no global timeout 
   motion, because the endless spinner never let the page settle (this failed CI on `a01d8a8`).
 - AC8-10 is split per width into "Check your email and confirmed" and "send new, expired and retry".
 - AC8-05 has `test.slow()` on that test only (DEF-045, NUT-255); it keeps the designed two-tab case.
+- `nut-117-qa-preview` runs its preview server on a scratch database (`779b909`, see shard 1 above).
 
 ## Non-Functional Checks
 
@@ -121,6 +151,7 @@ Reshaped after the first runs (all assertions and scans kept, no global timeout 
 |-------|-----|--------|--------|
 | Enumeration by timing | NFR-16 | Resend answer, unknown against unverified, 10 each (probe P8) | Medians 557 ms and 563 ms: no usable signal locally. The test outbox cannot show what a real mail provider adds |
 | Sign-up timing | — | Medians printed by the existing AC6-06 test | Recorded only: new 168 ms, existing 113 ms, taken User ID 43 ms |
+| Page load | CLS, LCP, TTFB | `e2e/perf` specs with `E2E_PERF=true`, Chromium, on `b13d54b` | 10 of 10 pass (CLS at most 0.1, LCP at most 2000 ms, TTFB at most 600 ms). They cover the Diary, `/login`, `/more` and not-found, not `/register` or `/verify-email` |
 | Security smoke | — | Forged, tampered and expired tokens; foreign `Origin`; hostile `Host`; preview recipient refusal; hashed throttle keys; token in no request, header or console line (P7) | Pass |
 | Accessibility | — | axe light and dark, focus, keyboard order, targets, 320 px, reduced motion | Pass |
 
@@ -167,9 +198,9 @@ This covers NUT-98 AC-3 and AC-5.
 
 ## Residual Risks / Notes
 
-- **Merge preconditions (not QA's to decide):** DEF-048 fix, then C128 (NUT-259), then this PR (D-089).
-  `master` is at `c0fabac` (a test-only change to five other specs); this branch is not yet updated
-  from it.
+- **Merge preconditions (not QA's to decide):** DEF-048 fix, then C128 (NUT-259), then this PR
+  (D-089; D-090 holds story merges until NUT-259 is in). If `master` changes `src/` or test support
+  files before the merge, the affected specs need another run.
 - The regression is run with `--workers=1`, not the 2 workers of the test design (memory limits).
-- WebKit is close to the 30 s limit on this machine for some multi-step QA cases (up to 17.9 s when
-  quiet). Watch them in the `master` three-engine run.
+- WebKit is the slowest engine on this machine: some multi-step cases take up to 21 s of the 30 s
+  limit when it is quiet, and more under load. Watch them in the `master` three-engine run.
