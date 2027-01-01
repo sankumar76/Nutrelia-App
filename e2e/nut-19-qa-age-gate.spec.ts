@@ -25,6 +25,13 @@ const DIARY_URL = /\/diary\/\d{4}-\d{2}-\d{2}$/;
 
 test.use({ storageState: GUEST_STATE });
 
+// Every case here registers an account or loads the register form several times. On WebKit with two
+// workers some of them hit the default 30 s on page-load waits with no failed assertion (DEF-023
+// scope, C61, NUT-96); the cases that do varies run to run, so the whole file gets test.slow().
+test.beforeEach(() => {
+  test.slow();
+});
+
 function istToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
