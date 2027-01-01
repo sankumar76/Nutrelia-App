@@ -50,7 +50,7 @@ const person = (email: string, extra: { password?: string; username?: string } =
 // RFC 5737 documentation addresses, a different one per call, so no IP key trips by accident.
 const ip = (): string => `203.0.113.${String((ipCounter += 1) % 250)}`;
 const failed = (called: Called) => {
-  if ("redirect" in called) throw new Error("expected a refusal, got a redirect");
+  if ("redirect" in called || called.ok) throw new Error("expected a refusal");
   return called.error;
 };
 
@@ -121,7 +121,7 @@ describe("NUT-98 QA: register on the preview", () => {
       expect(Object.values(error.fieldErrors ?? {}).flat(), email).toContain(COPY.previewEmail);
     }
     const ok = await app.register(person("Tester@Sub.EXAMPLE.ORG"), ip());
-    expect(ok).toEqual({ redirect: "/diary" });
+    expect(ok).toEqual({ ok: true, data: null });
   });
 
   it("AC4-17 many refusals never use up the hosted GLOBAL success cap: after 40 refused attempts a real sign-up still works", async () => {
@@ -131,7 +131,7 @@ describe("NUT-98 QA: register on the preview", () => {
     }
     expect(await app.db.authAttempt.count({ where: { keyType: "GLOBAL", success: true } })).toBe(0);
     nextState().jar.clear();
-    expect(await app.register(person("real@example.com"), ip())).toEqual({ redirect: "/diary" });
+    expect(await app.register(person("real@example.com"), ip())).toEqual({ ok: true, data: null });
   });
 
   it("AC4-18 a refusal writes nothing that holds the address: no row of any table contains it, in plain or hex form", async () => {
@@ -198,12 +198,13 @@ describe.each(["ci", "local"] as const)(
 
     it("a syntactically valid real-looking address registers and the preview message never shows", async () => {
       const outcome = await app.register(person("someone@gmail.com"), ip());
-      expect(outcome).toEqual({ redirect: "/diary" });
+      expect(outcome).toEqual({ ok: true, data: null });
     });
     it("a second sign-up on a real-looking domain also works (the predicate is not applied)", async () => {
       nextState().jar.clear();
       expect(await app.register(person("other@example.co.uk"), ip())).toEqual({
-        redirect: "/diary",
+        ok: true,
+        data: null,
       });
     });
   },

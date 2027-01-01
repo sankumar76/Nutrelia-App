@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { GUEST_STATE, fillRegisterForm, openRegister, uniqueCredentials } from "./support/auth";
+import {
+  GUEST_STATE,
+  fillRegisterForm,
+  openRegister,
+  uniqueCredentials,
+  registerThroughForm,
+  expectCheckEmail,
+} from "./support/auth";
 
 // NUT-17: the guest-facing surface (AC-8, AC-9) and the session cookie. Browser-independent checks
 // run once, on chromium.
@@ -100,10 +107,8 @@ test.describe("the session cookie (AC-1, AC-9)", () => {
     page,
     context,
   }) => {
-    await openRegister(page);
-    await fillRegisterForm(page, uniqueCredentials("cookie"));
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    // The cookie comes from log-in: sign-up sets none (NUT-117).
+    await registerThroughForm(page, uniqueCredentials("cookie"));
 
     const cookies = (await context.cookies()).filter((cookie) => cookie.name.includes("session"));
     expect(cookies.map((cookie) => cookie.name)).toEqual([SESSION_COOKIE]);
@@ -133,7 +138,7 @@ test.describe("the session cookie (AC-1, AC-9)", () => {
     await fillRegisterForm(page, credentials);
     await page.getByRole("button", { name: "Create account" }).click();
     const original = await captured;
-    await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+    await expectCheckEmail(page);
 
     // The same Server Action call, but from a page on another site, for a new person.
     const other = uniqueCredentials("forged");

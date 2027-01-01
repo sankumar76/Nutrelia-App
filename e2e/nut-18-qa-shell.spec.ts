@@ -231,6 +231,9 @@ test.describe("AC9-07 / AC9-08 the login page layout, axe and contrast across wi
       test(`axe, ${scheme}, ${String(width)} px: default, empty errors, wrong credentials, password shown`, async ({
         page,
       }) => {
+        // Four states of /login, each followed by an axe run, in one page: 27 to 35 s on WebKit even
+        // with one worker (DEF-045, NUT-255). The states build on each other, so the test is not split.
+        test.slow();
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 800 });
         await openLogin(page);
@@ -357,7 +360,11 @@ async function firstLoad(
 }
 
 test.describe("G-03 first-load JavaScript (gzip level 9, scripts of the served HTML), budget 204,800 B", () => {
-  test("/login, /register, /more and /diary/<today>", async ({ page, browser, baseURL }, info) => {
+  test("/login, /register, /verify-email, /more and /diary/<today>", async ({
+    page,
+    browser,
+    baseURL,
+  }, info) => {
     test.skip(info.project.name !== "chromium", "build facts, one engine is enough");
     await signIn(page, WIDTHS.phone360);
     const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
@@ -366,6 +373,7 @@ test.describe("G-03 first-load JavaScript (gzip level 9, scripts of the served H
     const rows = [
       ["/login", await firstLoad(guest.request, "/login")],
       ["/register", await firstLoad(guest.request, "/register")],
+      ["/verify-email", await firstLoad(guest.request, "/verify-email")],
       ["/more", await firstLoad(page.request, "/more", { cookie })],
       [`/diary/${today}`, await firstLoad(page.request, `/diary/${today}`, { cookie })],
     ] as const;

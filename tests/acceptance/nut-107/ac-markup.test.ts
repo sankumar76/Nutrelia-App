@@ -192,7 +192,9 @@ const loginLabels = (() => {
 const FORMS = [
   {
     name: "Register",
-    html: render(createElement(RegisterForm, { labels: registerLabels })),
+    html: render(
+      createElement(RegisterForm, { labels: registerLabels, onRegistered: () => undefined }),
+    ),
     labels: [...REGISTER_LABELS, CONSENT_LABEL],
   },
   {

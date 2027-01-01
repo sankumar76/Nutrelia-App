@@ -128,9 +128,10 @@ describe("the request ID at the action boundary (AC-1)", () => {
   });
 
   it("keeps the redirect of a successful action working through the boundary", async () => {
-    registerUser.mockResolvedValue({ ok: true });
-    await expect(registerAction(REGISTER)).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledExactlyOnceWith("/diary");
+    loginUser.mockResolvedValue({ ok: true });
+    const next = "/diary/2026-11-18";
+    await expect(loginAction({ ...LOGIN, next })).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith(next);
   });
 
   it.each([

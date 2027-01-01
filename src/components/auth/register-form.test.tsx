@@ -52,7 +52,7 @@ const labels: RegisterFormLabels = {
   internal: t.errors.internal,
 };
 
-const html = renderToStaticMarkup(<RegisterForm labels={labels} />);
+const html = renderToStaticMarkup(<RegisterForm labels={labels} onRegistered={vi.fn()} />);
 
 /** The inputs a person types into; a tick box adds a hidden mirror input of its own. */
 const textInputs = [...html.matchAll(/<input[^>]*>/g)]

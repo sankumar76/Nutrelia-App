@@ -4,6 +4,7 @@ import messages from "../src/messages/en.json" with { type: "json" };
 import { waitForAppReady } from "./support/app-ready";
 import {
   GUEST_STATE,
+  expectCheckEmail,
   fillRegisterForm,
   formAlert,
   openRegister,
@@ -20,7 +21,6 @@ import { SCHEMES, expectSchemeApplied } from "./support/theme";
 
 const t = messages.Auth.register;
 const notice = messages.Privacy;
-const DIARY_URL = /\/diary\/\d{4}-\d{2}-\d{2}$/;
 
 const createButton = (page: Page) => page.getByRole("button", { name: t.submit, exact: true });
 const consentLink = (page: Page) =>
@@ -61,7 +61,8 @@ test.describe("the consent tick box on /register", () => {
     await expect(box).toHaveAttribute("aria-invalid", "false");
     await expect(page.getByText(t.errors.consentRequired)).toHaveCount(0);
     await createButton(page).click();
-    await expect(page).toHaveURL(DIARY_URL);
+    // Sign-up signs nobody in (NUT-117): Check your email takes the place of the form.
+    await expectCheckEmail(page);
   });
 
   test("AC-3 a press on the label ticks and unticks, and leaving the box shows no error", async ({

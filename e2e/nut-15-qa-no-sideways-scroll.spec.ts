@@ -5,6 +5,7 @@ import {
   FOUR_WIDTHS,
   MENU_EXPANDED_PX,
 } from "../tests/acceptance/nut-15/ux-shell";
+import { waitForRequestQuiet } from "./support/app-ready";
 import {
   box,
   DIARY,
@@ -20,15 +21,24 @@ import {
 // stay under the file-size limit, STD-19).
 
 test.describe("AC10 no sideways scroll, ever", () => {
+  // Every test here loads 9 to 45 pages or viewports. test.slow() triples the timeout of this
+  // describe only: the split tests below still took 19 to 26 s on WebKit with two workers, and the
+  // four-width tests 26 to 35 s (DEF-023, NUT-96).
+  test.beforeEach(() => {
+    test.slow();
+  });
+
+  // One test per theme and path (9 page loads each): a single test over all three paths loaded 27
+  // pages and ran out of its 30 s on Firefox and WebKit with two workers (DEF-023, NUT-96).
   for (const theme of THEMES) {
-    test(`${theme}: Diary, not-found and unknown URL at every boundary width`, async ({ page }) => {
-      for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15"]) {
+    for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15"]) {
+      test(`${theme}: ${path} at every boundary width`, async ({ page }) => {
         for (const width of BOUNDARY_WIDTHS) {
           await open(page, width, 800, path, theme);
           expect(await noSidewaysScroll(page), `${path} @${String(width)}`).toBe("");
         }
-      }
-    });
+      });
+    }
   }
 
   test("a fluid sweep 320 to 1600 keeps exactly one navigation and no overlap (AC10-02)", async ({
@@ -142,9 +152,14 @@ test.describe("AC10 no sideways scroll, ever", () => {
     page.on("response", (response) => {
       if (response.status() === 200) settled.add(response.url());
     });
+    // DEF-047 (NUT-259): leave a page only once it has stopped starting requests. Next.js prefetches
+    // in two steps, the second starting when the first answers; WebKit refuses a fetch started while
+    // our next `goto` is under way and reports it as a page error. Waiting also covers errors raised
+    // after hydration, including on the last page. No page error is filtered.
     for (const width of FOUR_WIDTHS) {
       for (const path of [DIARY, "/diary/not-a-date", "/qa-missing-nut15", "/"]) {
         await open(page, width, 800, path);
+        await waitForRequestQuiet(page);
       }
     }
     expect(responses.subresourceFailures()).toEqual([]);

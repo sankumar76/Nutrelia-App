@@ -11,20 +11,24 @@ const { notFound } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ notFound }));
-const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn(() => Promise.resolve({})) }));
+const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn() }));
 vi.mock("@/server/auth/guards", () => ({ requireUser }));
 vi.mock("next-intl/server", async () =>
   (await import("../../../../../tests/support/intl")).intlServerMock(),
 );
+vi.mock("@/server/services/mail-delivery", () => ({ isTestMailboxActive: () => false }));
+// The banner is rendered for real; its resend control calls this action.
+vi.mock("@/actions/auth", () => ({ resendVerificationAction: vi.fn() }));
 
 const { default: DiaryDayPage, generateMetadata } = await import("./page");
 
 const params = (date: string) => ({ params: Promise.resolve({ date }) });
+const VERIFIED = { email: "sana@example.test", emailVerified: true };
 
 beforeEach(() => {
   notFound.mockClear();
   requireUser.mockClear();
-  requireUser.mockResolvedValue({});
+  requireUser.mockResolvedValue(VERIFIED);
 });
 
 describe("/diary/[date] guard (NUT-17 AC-8, NUT-15 review SEC-04)", () => {
@@ -70,6 +74,27 @@ describe("/diary/[date] (AC-4)", () => {
   it.each(["2024-02-29", "0001-01-01", "9999-12-31"])("renders the valid date %s", async (date) => {
     await DiaryDayPage(params(date));
     expect(notFound).not.toHaveBeenCalled();
+  });
+});
+
+describe("/diary/[date] for an unverified person (NUT-117 AC-10, EAC-1)", () => {
+  const t = messages.Auth.verification.banner;
+
+  it("shows the standing warning under the heading: a named section, not an alert", async () => {
+    requireUser.mockResolvedValue({ ...VERIFIED, emailVerified: false });
+    const html = renderToStaticMarkup(await DiaryDayPage(params("2026-11-18")));
+    expect(html.indexOf(t.title)).toBeGreaterThan(html.indexOf("</h1>"));
+    expect(html.indexOf(t.title)).toBeLessThan(html.indexOf(messages.Diary.empty));
+    expect(html).toMatch(/<section aria-labelledby="[^"]+"/);
+    expect(html).not.toContain('role="alert"');
+    expect(html).toContain("sana@example.test</strong>");
+    expect(html).toContain(messages.Auth.verification.resend.button);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+  });
+
+  it("shows no banner to a verified person", async () => {
+    const html = renderToStaticMarkup(await DiaryDayPage(params("2026-11-18")));
+    expect(html).not.toContain(t.title);
   });
 });
 

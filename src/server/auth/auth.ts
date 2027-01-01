@@ -10,8 +10,11 @@ import {
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
 } from "@/lib/contracts/auth-fields";
+import { VERIFICATION_LINK_SECONDS } from "@/config/verification";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/config/env";
+import { buildVerificationMail } from "@/server/email/verification-mail";
+import { sendAfterResponse } from "@/server/services/mail-delivery";
 import { hashPassword, verifyPassword } from "./argon2";
 import { buildAuthOrigins } from "./origins";
 import { registrationDatabaseHooks, withTransactionScope } from "./registration";
@@ -79,18 +82,38 @@ function createAuth() {
       disableSessionRefresh: true,
     },
     account: { modelName: "authAccount" },
-    verification: { modelName: "authVerification" },
+    // Reset links (STORY-02.04) are stored by identifier: only its hash is kept. A verification
+    // token is a signed JWT and writes no row.
+    verification: { modelName: "authVerification", storeIdentifier: "hashed" },
 
     emailAndPassword: {
       enabled: true,
       // Sign-in is allowed while unverified; food logging is blocked by `requireVerifiedUser()`.
       requireEmailVerification: false,
-      autoSignIn: true,
+      // Sign-up never creates a session, and an email that already has an account gets the same
+      // synthetic success after an Argon2id hash (AS-SM-02, D-013, NUT-117 AC-1).
+      autoSignIn: false,
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       password: {
         hash: hashPassword,
         verify: ({ hash, password }) => verifyPassword(hash, password),
+      },
+    },
+
+    emailVerification: {
+      // Explicit: its default follows `requireEmailVerification`, so it would be off.
+      sendOnSignUp: true,
+      expiresIn: VERIFICATION_LINK_SECONDS,
+      // A mailed link never acts as a login credential.
+      autoSignInAfterVerification: false,
+      // The library `url` is ignored: our link carries the token in the fragment (architecture
+      // section 8 "Email verification" rule 2). The send happens after the response.
+      sendVerificationEmail: ({ user, token }) => {
+        sendAfterResponse(
+          buildVerificationMail({ to: user.email, token, baseUrl: origins.baseURL }),
+        );
+        return Promise.resolve();
       },
     },
 

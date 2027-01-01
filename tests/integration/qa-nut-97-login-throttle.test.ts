@@ -57,7 +57,7 @@ let logs: Capture;
 
 type Outcome = string;
 function outcome(called: Called): Outcome {
-  if ("redirect" in called) return "ok";
+  if ("redirect" in called || called.ok) return "ok";
   if (called.error.code === "UNAUTHENTICATED") return "bad";
   if (called.error.code === "RATE_LIMITED") return "lim";
   return called.error.code;
@@ -704,7 +704,7 @@ describe("AC-7 isolation", () => {
           { username: name, email: `${name}@example.test`, password: PASSWORD },
           "203.0.113.94",
         ),
-      ).toHaveProperty("redirect");
+      ).toMatchObject({ ok: true });
     }
     await app.db.authAttempt.deleteMany();
     for (let index = 11; index <= 20; index += 1) {
