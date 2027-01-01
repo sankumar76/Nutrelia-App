@@ -7,6 +7,10 @@ export interface OriginInput {
   readonly appEnv: AppEnv;
   readonly vercelUrl?: string | undefined;
   readonly vercelBranchUrl?: string | undefined;
+  /**
+   * Not read by any v1.0 environment (ADR-002 amendment 2027-01-01, DEF-050); the only host of the
+   * future `production` row.
+   */
   readonly vercelProjectProductionUrl?: string | undefined;
 }
 
@@ -26,6 +30,13 @@ export interface AuthOrigins {
 /** Ports of `npm run dev` and of the Playwright server (playwright.config.ts). */
 const LOCAL_ORIGINS = ["http://localhost:3000", "http://localhost:3100"] as const;
 
+/** The deployment's own hosts in order of preference. A new `APP_ENV` must add its row. */
+const HOST_ORDER: Readonly<Record<AppEnv, readonly ("branch" | "deployment")[]>> = {
+  local: ["branch", "deployment"],
+  ci: ["branch", "deployment"],
+  preview: ["branch", "deployment"],
+};
+
 /** A plain DNS host name, optionally with a port: no scheme, path, space, comma or wildcard. */
 const HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/;
 
@@ -40,13 +51,15 @@ function toOrigin(host: string | undefined): string | undefined {
  * fails closed. Local development and CI add the two localhost origins; a preview never does.
  */
 export function buildAuthOrigins(input: OriginInput): AuthOrigins {
-  const hosted = [input.vercelProjectProductionUrl, input.vercelBranchUrl, input.vercelUrl]
-    .map(toOrigin)
+  const hosts = { branch: input.vercelBranchUrl, deployment: input.vercelUrl };
+  const hosted = HOST_ORDER[input.appEnv]
+    .map((source) => toOrigin(hosts[source]))
     .filter((origin): origin is string => origin !== undefined);
   const local = input.appEnv === "preview" ? [] : LOCAL_ORIGINS;
   const trustedOrigins = [...new Set([...hosted, ...local])];
 
-  // The first hosted origin wins: the production alias, else the branch alias, else the deployment.
+  // The first hosted origin wins: the branch alias, else the deployment URL, never the Production
+  // alias, which Vercel sets on previews too and where nothing is deployed (DEF-050).
   const baseURL = hosted[0] ?? LOCAL_ORIGINS[0];
   const secureCookies = input.appEnv === "preview" || baseURL.startsWith("https://");
   return { baseURL, trustedOrigins, secureCookies };

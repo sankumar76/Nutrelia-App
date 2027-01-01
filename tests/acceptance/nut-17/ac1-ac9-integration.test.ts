@@ -783,7 +783,8 @@ describe("SEC-06 Argon2id properties and G-07 cost", () => {
 describe("AC-9 cookie attributes over HTTPS (a second Better Auth instance with an https base URL)", () => {
   it("AC9-01 Secure and the __Secure- prefix appear only on https", async () => {
     vi.resetModules();
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "qa-preview.example.test");
+    // The branch alias, not the Production one, which no v1.0 environment reads (DEF-050).
+    vi.stubEnv("VERCEL_BRANCH_URL", "qa-preview.example.test");
     const { getAuth: httpsAuth } = await import("../../../src/server/auth/auth");
     const user = made();
     await asAdultRegistration(() =>

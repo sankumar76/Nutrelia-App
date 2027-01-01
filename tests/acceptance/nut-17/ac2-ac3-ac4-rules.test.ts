@@ -355,15 +355,16 @@ describe("AC9-06 trusted origins come from Vercel host names, never a wildcard",
     vercelProjectProductionUrl: "nutrelia.example.test",
   };
 
-  it("builds https origins from the three variables", () => {
+  // Changed by DEF-050 (ADR-002 amendment 2027-01-01): no v1.0 environment reads the Production alias.
+  it("builds https origins from the branch and deployment variables, never the Production one", () => {
     const origins = buildAuthOrigins({ appEnv: "preview", ...hosts });
     expect(origins.trustedOrigins).toEqual([
-      "https://nutrelia.example.test",
       "https://nutrelia-git-feat-x.vercel.app",
       "https://nutrelia-abc123.vercel.app",
     ]);
     expect(origins.secureCookies).toBe(true);
-    expect(origins.baseURL).toBe("https://nutrelia.example.test");
+    expect(origins.baseURL).toBe("https://nutrelia-git-feat-x.vercel.app");
+    expect(JSON.stringify(origins)).not.toContain(hosts.vercelProjectProductionUrl);
   });
 
   it("drops empty, missing, duplicate and malformed values and never emits a wildcard", () => {
