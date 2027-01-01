@@ -6,7 +6,7 @@
 | Severity | Sev-2 Major (merge blocker, as DEF-042) |
 | Priority | P1 |
 | Type | Environment / dependency |
-| Status | New |
+| Status | Closed |
 | Found by / date | qa-engineer, 2026-12-31 |
 | Build / commit | `94b6bd3` on PR #171; `package-lock.json` is unchanged by that PR |
 | Environment | CI `security` job (run 53023485149, job 164182174216) |
@@ -47,6 +47,6 @@ package file. The 7 moderate findings are below the gate level and are not part 
 
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer | | |
-| Regression test added | developer | | |
-| Verified | qa-engineer | | |
+| Fixed | developer | 2026-12-31 | `fc49def` (#181): `js-yaml` 4.3.3, `package-lock.json` only |
+| Regression test added | developer | n/a | None: the CI `npm audit --audit-level=high` step is the guard |
+| Verified | qa-engineer | 2026-12-31 | `master` push run 53071528746 on `fc49def`: 11/11 jobs green, audit 0 high/critical (7 moderate), Semgrep 0 findings |
