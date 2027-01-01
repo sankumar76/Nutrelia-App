@@ -224,10 +224,18 @@ describe("NUT-211 AC-3: the real boot files", () => {
     expect(problems(realPair())).toEqual([]);
   });
 
+  // `onRequestError` has a runtime guard of its own, so each mutant names the line after register()'s.
+  const NEXT_LINE = "\n    const { registerNode }";
   it.each([
     ["the runtime guard is removed", 'if (process.env["NEXT_RUNTIME"] === "nodejs") {', "{"],
-    ["the guard compares with edge", '=== "nodejs") {', '=== "edge") {'],
-  ])("fail when %s", (_title, from, to) => {
+    [
+      "the guard compares with edge",
+      'if (process.env["NEXT_RUNTIME"] === "nodejs") {',
+      'if (process.env["NEXT_RUNTIME"] === "edge") {',
+    ],
+  ])("fail when %s", (_title, guard, mutant) => {
+    const from = `${guard}${NEXT_LINE}`;
+    const to = `${mutant}${NEXT_LINE}`;
     const instrumentation = mutate(REAL, from, to);
     expectFailsClosed(
       { repository: realPair(instrumentation), line: lineOf(instrumentation, NODE_IMPORT) },

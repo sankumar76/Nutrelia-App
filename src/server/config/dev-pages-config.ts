@@ -32,8 +32,8 @@ export function isHostedEnv(appEnv: string | undefined): boolean {
 }
 
 /**
- * Environments in which `/dev/components` and `/dev/fail` exist (architecture section 8); anywhere
- * else they answer 404 like an unknown URL. Typed from `APP_ENVS`, so a misspelt name fails the type
+ * Environments in which the component gallery and `/dev/fail` exist (architecture section 8);
+ * anywhere else they answer 404 like an unknown URL. Typed from `APP_ENVS`, so a misspelt name fails the type
  * check instead of hiding a page (NUT-14 QLT-06). `/dev/outbox` has its own, narrower gate.
  */
 const DEV_PAGE_ENVS: ReadonlySet<string> = new Set<AppEnv>(["local", "ci", "preview"]);

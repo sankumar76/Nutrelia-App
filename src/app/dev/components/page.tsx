@@ -13,8 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
-import { isDevPageEnv } from "@/server/config/dev-pages-config";
 import { getEnv } from "@/server/config/env";
+import { isDevPageEnv } from "@/server/config/env-schema";
 
 /**
  * Developer and look-and-feel review page: every base component in all its states (NUT-14, AC-9).

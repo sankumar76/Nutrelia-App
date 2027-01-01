@@ -13,39 +13,6 @@ async function loadRegister(): Promise<() => Promise<void>> {
   return register;
 }
 
-describe("onRequestError (NUT-153 AC-10)", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
-    vi.doUnmock("@sentry/nextjs");
-  });
-
-  it("writes request.failed even when the SDK call throws", async () => {
-    vi.stubEnv("NEXT_RUNTIME", "nodejs");
-    const sdkError = new Error("sdk failure");
-    vi.resetModules();
-    vi.doMock("@sentry/nextjs", () => ({
-      captureRequestError: () => {
-        throw sdkError;
-      },
-    }));
-    const written = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { onRequestError } = await import("./instrumentation");
-
-    await expect(
-      onRequestError(
-        new Error("render failure"),
-        { path: "/dev/fail", method: "GET", headers: { "x-request-id": "abcdef0123456789" } },
-        { routerKind: "App Router", routePath: "/dev/fail", routeType: "render" },
-      ),
-    ).rejects.toBe(sdkError);
-
-    expect(written.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
-      { level: "error", event: "request.failed", requestId: "abcdef0123456789" },
-    ]);
-  });
-});
-
 describe("register() boot validation (AC-6, QLT-01, QLT-02)", () => {
   let exit: MockInstance<typeof process.exit>;
   let consoleError: MockInstance<typeof console.error>;

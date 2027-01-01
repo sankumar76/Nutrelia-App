@@ -11,8 +11,8 @@ import "./globals.css";
 // The error page for a fault in the root layout itself (NUT-153 AC-8, ux-spec 4.8.1, #45). It
 // replaces that layout, so it brings its own <html> and <body>, the global stylesheet, and no
 // provider and no Sentry SDK: the server fault reaches Sentry through `onRequestError`. It takes no
-// props on purpose, so it cannot show the error, its digest or a request ID. The strings are the
-// ones of `error.tsx`, and the title is the React 19 `<title>` element.
+// props on purpose, so it cannot show the error, its digest or anything that identifies the request.
+// The strings are the ones of `error.tsx`, and the title is the React 19 `<title>` element.
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 

@@ -99,7 +99,7 @@ function badReference(reference: ModuleReference, boot: Boot): string | undefine
 function notBootModule(path: string, boot: Boot): string {
   return withReason(
     REASON.notBoot,
-    `${path} is not a boot module (only ${boot.module} is), so it may not import ${INIT_FILE} (${T4_V1021}, SEC-R2-02)`,
+    `${INIT_FILE} may be imported only by ${boot.module}; ${path} is not a boot module (${T4_V1021}, SEC-R2-02)`,
   );
 }
 

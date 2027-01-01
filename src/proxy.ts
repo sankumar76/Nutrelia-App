@@ -71,7 +71,7 @@ export function proxy(request: NextRequest): NextResponse {
   } else {
     // A bad Diary day answers 404 and keeps its page: the not-found content inside the shell, and
     // the login redirect for a guest (architecture section 8 "Closed pages", rule 2). Next.js does
-    // not document this status; its own router applies it (#178). Reads only: a Server Action
+    // not document this status; its own router applies it (GitHub issue 178). Reads only: a Server Action
     // posted from such a page (sign out) keeps its own status.
     const isRead = request.method === "GET" || request.method === "HEAD";
     const badDay = isRead && isBadDiaryDay(request.nextUrl.pathname);

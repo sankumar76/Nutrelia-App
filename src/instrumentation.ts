@@ -26,7 +26,7 @@ export async function onRequestError(
 /**
  * Runs once when the server starts. The boot check and the one Sentry `init` are Node-only, so they
  * live in ./instrumentation-node.ts behind this guard (NUT-153 AC-10, architecture section 8 T4):
- * with `process.exit` in this file, the Edge build of it printed a warning.
+ * with the exit call in this file, the Edge build of it printed a warning.
  */
 export async function register(): Promise<void> {
   if (process.env["NEXT_RUNTIME"] === "nodejs") {

@@ -300,10 +300,18 @@ describe("AC-9: the gallery page", () => {
   });
 
   it("AC-9 nothing outside src/app/dev imports the dev parts or links to /dev/components", () => {
+    // Not links: the rule that answers 404 for the closed gallery (NUT-153 AC-9) and its two unit
+    // tests name the path. Listed one by one, so any other file is still scanned.
+    const namesThePath = new Set([
+      "src/proxy.test.ts",
+      "src/server/security/closed-pages.test.ts",
+      "src/server/security/closed-pages.ts",
+    ]);
     const offenders = filesUnder("src")
       .filter(
         (path) =>
           /\.tsx?$/.test(path) &&
+          !namesThePath.has(path) &&
           !path.startsWith("src/app/dev/") &&
           !path.startsWith("src/components/dev/"),
       )
