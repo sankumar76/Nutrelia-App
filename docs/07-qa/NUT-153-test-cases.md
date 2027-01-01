@@ -80,3 +80,24 @@ Synthetic only: the suite's throwaway users, a local dummy database (`nutrelia_e
 ## Not testable here
 Behaviour on the hosted Vercel preview (the Diary 404, issue #178; closed pages with `APP_ENV=production`, which does
 not exist yet). Santhosh checks the preview at H6b.
+
+## Progress notes (paused 2027-01-01, head `1ee1baa`)
+
+Done:
+- `npm ci`, migrations on the private database, and `npm run build` on the unmodified head: exit 0, no
+  "Edge Runtime" or `process.exit` warning in the log (TC-10.1 pass).
+- Static reading of the story's source, unit tests and e2e changes. No `test.fail` or `test.skip` was added for
+  DEF-011 or DEF-016 (TC-9.10); the three WebKit cookie skips are gone and no banner assertion changed (TC-11.2).
+
+Not run yet: every other condition. No test suite, e2e spec or server was started by QA. No defect raised. No
+source, test or e2e file was changed.
+
+Next step on resume:
+1. Recreate `nutrelia_e2e_qa153`, run `prisma migrate deploy`, move the worktree to the post-fix head and build.
+2. Run the local scratch probes in `.claude/tmp/qa153/` (gitignored, written but never run): `probe-clean.spec.ts`
+   with `scratch.config.ts` for QLT-01, SEC-02, SEC-03 and the AC-7 log line.
+3. Run `nut-15-qa-banner-cookie`, `nut-15-app-shell-preview` and `nut-153-*` with WebKit.
+4. Scratch build with two temporary switches, then `probe-scratch.spec.ts`, then revert: in `src/app/layout.tsx`
+   after `await connection()`, throw when `QA_ROOT_THROW=1`; in `isDevPageEnv`
+   (`src/server/config/dev-pages-config.ts`), return `false` when `QA_CLOSE_DEV=1`.
+5. Stage B as briefed: full `npm test`, the named specs on three engines, then the test report.
