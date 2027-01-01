@@ -3629,3 +3629,52 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 - **Rebuttals pending:** none.
 - **Follow-ups:** QLT-04 CI gaps → #182 (`tech-debt`; branch protection needs Santhosh as repository admin). SEC-02, STD-02 accepted as Info.
 - **Merge plan (D-089 (2)):** M1 met (4/4 on the exact head, master unchanged at `c0fabac`). M2 PR comment and labels. M3 squash title `fix(deps): bump js-yaml to >=4.3.3 for GHSA-2xrw-5p2q-h55j [NUT-262] (#181)`, body `Refs #179` (no closing keyword). M4 all 11 jobs green on the first master push run, audit 0 and Semgrep run; a G-02 failure with the DEF-047 signature is recorded on #170 and does not fail the fix (D-090 (c)); then every worktree runs `npm ci`. M5 QA closes DEF-048 (#179) and moves NUT-262 to Done.
+
+## Story gate (lean: G6 Peer Review + G7 QA Acceptance) — NUT-117 (STORY-02.03a) Email verification (AUTH-03) · PR #171 — 2026-12-31
+
+- **Decision: CONDITIONAL GO** (attempt 1) · **Decided by:** master. It could not auto-pass because a Sev-4 product defect is carried (DEF-049).
+- **Heads:** code reviewed at `e07cdd4` (round 2). QA evidence is on `b13d54b` (`master` `c0fabac` merged in) and the report is on `db7a77b`. `src/` has not changed since `e07cdd4`. After it came only QA test files (`a01d8a8`, `94b6bd3`, `779b909`, all QA-owned: new `nut-117-qa-*` specs and Vitest files, `e2e/support/nut-117-qa.ts`, and an additive list entry in `e2e/support/nut-16-qa.ts`), the merge of #165's five leaf specs, and docs. `master` has moved since by `package-lock.json` only (`fc49def`, NUT-262).
+- **Readiness only.** D-090 holds the merge until NUT-259 is on `master` with a green push run.
+
+| # | Check | Mandatory | Result | Evidence |
+|---|-------|-----------|--------|----------|
+| G6-1 | Four reports present | ✱ | ✅ | `docs/06-reviews/NUT-117/{standards,quality,performance,security}.md`; consolidated `bd46074` (F1–F14) |
+| G6-2 | Zero open Blocker/Critical | ✱ | ✅ | Round 1: 0 Blocker and 0 Critical in all four |
+| G6-3 | Majors fixed or accepted | ✱ | ✅ | SEC-01 fixed (security round 2 `9370003`: non-JWT fixture, exact `.gitleaksignore` fingerprint, CI job 161440370166 ran Gitleaks, audit and Semgrep); QLT-01 fixed (quality round 2 `4a8b3f6`: banner messages in one `role="status"` region, tests in `verification-screens.test.tsx:116-152` and `nut-117-banner.spec.ts:70-110`) |
+| G6-4 | Findings cite file:line | | ✅ | e.g. SEC-08 `src/lib/contracts/verification.test.ts:10`; QLT-09 `e2e/nut-117-answers-a11y.spec.ts:85` |
+| G6-5 | Reviewed code = merge code | | ✅ | No `src/` change after `e07cdd4` (`git diff --name-only e07cdd4 779b909 -- src` is empty). F7–F14, the standards and performance Minors, were regression-checked by quality in round 2. Standards and performance are not re-run (lean §3.5: only reviewers who asked for changes) |
+| G6-6 | Verdicts | | ✅ | standards AWC, performance AWC, security AWC (round 2), quality APPROVE (round 2). No rebuttal pending |
+| G7-1 | Every AC verified with evidence | ✱ | ✅ | QA report, AC matrix: AC-1 to AC-10 pass; AC-10 passes with DEF-049 noted. AC6-17 mutation check fails on both mutants. Both test deviations confirmed by QA (the AC1-07 invariant; the scoped axe `test.slow()`) |
+| G7-2 | No open Sev-1/Sev-2 | ✱ | ✅ | Against the story: Sev-1 0, Sev-2 0, Sev-3 0, Sev-4 1 (DEF-049). DEF-048 is project-wide and fixed on `master` in `fc49def` |
+| G7-3 | Regression recorded and green | ✱ | ✅ | `npm test` 6701 passed / 0 failed / 1 todo. Full three-engine regression in 3 shards (1 worker): 8 failures, all explained. 7 were WebKit 30 s timeouts while an outside process loaded the machine, with no assertion failed; after Santhosh closed that process they pass at normal timeouts on `b13d54b` (max 19.8 s). This is the DEF-023 family under D-035 (2), and #165's scoped `slow()` now covers five of them. 1 was QA's own preview spec sharing the database; it was fixed with a scratch database (`779b909`) and the pair passed 3/3. The #165 specs and `nut-17-register` pass on `b13d54b` on 3 engines (337/0/11). CI on `b13d54b` is green except the DEF-048 audit step |
+| G7-4 | Exploratory notes | | ✅ | Probes P1–P8; P1/P2 → DEF-049 |
+| G7-5 | Accessibility (UI story) | | ✅ | axe light and dark, focus, keyboard order, targets, 320 px, reduced motion: pass |
+| N-1 | NFR-01 first-load budget | | ⚠️ | `/register` 203,125 B of 204,800 B (1,675 B headroom, 99.2 %); `/verify-email` 201,900 B. Within budget and guarded by G-03 → RISK-024 note, not a condition |
+| N-2 | NFR-16 enumeration | | ✅ | Resend timing medians 557 / 563 ms with no usable signal; D-085 residual (#167) unchanged |
+
+**Rulings (D-091)**
+1. **CONDITIONAL GO.** Every mandatory item is met. The open items are one Sev-4 defect, Info notes and the queue.
+2. **DEF-049 is deferred (Sev-4, product) under C130.** Nothing is disclosed: B's address is not shown, B's mail goes only to B's own account, and a reload corrects the page. The case needs two accounts in one browser and is outside the AC-10 scenarios, which pass. The fix needs a UX choice between the three outcomes in the defect file, so it is not a one-line fix in this PR.
+3. **The `/register` margin is a risk note on RISK-024, not a condition.** The budget is met and G-03 fails the build over it. Headroom is now 1,675 B, down from 1,808 B. The next client-code change on `/register` (NUT-119, C57) must bring #47 or an equal lever, as RISK-024 already requires.
+4. **The orchestrator's interim test approvals are ratified.** The AC1-07 change was accepted by quality (QLT-10) and confirmed by QA. The scoped axe `test.slow()` is allowed by architecture T3, accepted by quality and confirmed by QA. Both are in the Dev Record.
+5. **Info notes:** SEC-08 stays with the standing note (change the fixture the next time `contracts/verification.test.ts` is touched). QLT-09 (make the `slow()` Firefox-only) is optional. The ux-spec already has the F6 copy (0.9.16), so that item is closed. STD-08 resolves with #153; STD-10 goes to M3 and the architecture §10 update; PRF-07 goes to product-manager. The hosted P-13 check is for Santhosh in the Sprint 3 review package.
+
+**Pre-merge steps (MERGE_POLICY all-auto)**
+- **P1:** the D-090 hold has lifted: NUT-259 is merged, and its push run is green in all 11 jobs with G-02 passing on the first attempt in every WebKit and Firefox shard.
+- **P2:** merge `master` into #171 with a merge commit (no rebase, no force push). If `git diff c0fabac <new master> --name-only` lists only `docs/`, `package-lock.json` (NUT-262) and NUT-259's `e2e/nut-15-qa-no-sideways-scroll.spec.ts` (NUT-117 does not change that file), or a new leaf file only it uses, then CI green on the new head is enough (D-069 (2), D-063 (1)). If it lists `src/`, `e2e/support/`, fixtures, global setup, `playwright.config.ts`, `tests/config/`, the workflow or `package.json`, QA must first re-run the `nut-117-*` specs, the `nut-16` QA specs and the affected specs on 3 engines (2 workers, `--retries=0`, under the build lock) and report. Any client-code change from `master` also needs the G-03 figures for `/register` and `/verify-email` again. If a conflict is resolved, the delta goes back to quality and QA.
+
+**Merge steps**
+- **M1:** PR CI green in all four jobs (`quality`, `security`, `e2e (chromium 1/2)`, `e2e (chromium 2/2)`) **on the exact head that is squash-merged**. `security` must be fully green: Gitleaks, `npm audit` 0 and Semgrep all run. The D-089 (3) exception no longer applies, because the fix is on `master`.
+- **M2:** consolidated PR comment; labels `ai-delivery`, `feature`, `review:{standards,quality,performance,security}-approved`, `gate:g6-pass`, `gate:g7-pass`.
+- **M3:** squash title `feat(auth): email verification, resend and unverified banner (AUTH-03) [NUT-117] (#171)`. Drop the `92c957d` WIP text from the body (STD-10). Name D-091. Reference #180 (DEF-049), #172, #173 and #166 **without** closing keywords.
+- **M4:** the first `master` push run, all 11 jobs. Read by name on Firefox and WebKit: the `nut-117-*` specs, `nut-17-register`, `nut-19` age gate and the `nut-16` QA specs. A failure there, including a 30 s timeout on a CI runner, follows the standing rule: revert and raise a Sev-2 against NUT-117, unless the failure is proven unrelated by test name and cause; then back to master. A G-02 failure after NUT-259 is a NUT-259 matter (D-090 (4)), not NUT-117's.
+- **M5:** on a green M4, QA moves NUT-117 to Done. DEF-049 stays open under C130. Then every worktree runs `npm ci`.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C130 | ux-expert (expected behaviour), then developer (fix) and qa-engineer (verify); scrum-master schedules | NUT-263 / #180 / DEF-049; ux-spec 4.8.2 / 4.9.1 | ux-expert picks one of the three outcomes in DEF-049 (the page notices the account change, the text names the address the mail goes to, or it names no address). Developer fixes it with a two-tab regression test; lean story cycle | Planned in the first sprint after the Sprint 3 customer review ("changes and defects first"); **hard limit G8** |
+
+**Risks registered:** no new risk. RISK-024 note: `/register` headroom is 1,675 B at NUT-117 (`b13d54b`), down from 1,808 B; score unchanged, 3 × 3 = 9 🟡. The risk-register row is not edited in this pass (the brief limited commits to the gate and decision logs); the orchestrator should ask master to add the note.
+**Decisions recorded:** D-091.
+**Rationale:** ten ACs pass with three-engine evidence, both Majors are closed with proof that the scanners ran, and every regression failure is explained and re-run green at normal timeouts. The one product defect is a misleading message in a rare two-account case with no disclosure, so it is tracked to G8 rather than costing a review loop.
