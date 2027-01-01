@@ -286,16 +286,12 @@ describe("AC6 the R-1 waiver is gone and the rows are not weakened", () => {
     expect(skips).toHaveLength(1);
   });
 
-  // The four expected-failure waivers that exist for ruled, deferred product defects (DEF-016,
-  // DEF-005, DEF-012, DEF-011). None is an R-1 waiver, and none may be added (D-035).
-  const KNOWN_DEFECT_WAIVERS = [
-    "nut-13-qa-gate.spec.ts",
-    "nut-14-qa-toast.spec.ts",
-    "nut-15-qa-no-sideways-scroll.spec.ts",
-    "nut-15-qa-routes.spec.ts",
-  ];
+  // The expected-failure waivers that exist for ruled, deferred product defects (DEF-005, DEF-012).
+  // NUT-153 AC-9 removed the ones for DEF-016 and DEF-011 with their fix. None is an R-1 waiver, and
+  // none may be added (D-035).
+  const KNOWN_DEFECT_WAIVERS = ["nut-14-qa-toast.spec.ts", "nut-15-qa-no-sideways-scroll.spec.ts"];
 
-  it("AC6-02 no new test.fail anywhere in e2e: only the four ruled defect waivers remain", () => {
+  it("AC6-02 no new test.fail anywhere in e2e: only the ruled defect waivers remain", () => {
     const files = readdirSync("e2e", { recursive: true, encoding: "utf8" })
       .map((name) => name.replaceAll("\\", "/"))
       .filter((name) => name.endsWith(".ts"));

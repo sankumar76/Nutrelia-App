@@ -117,7 +117,7 @@ interface SentryLike {
 export async function reportHostileFailures(sentry: SentryLike): Promise<void> {
   vi.resetModules();
   const { onRequestError } = await import("@/instrumentation");
-  onRequestError(
+  await onRequestError(
     hostileError(),
     {
       path: `/register?email=${encodeURIComponent(EMAIL)}&dob=${DOB}`,

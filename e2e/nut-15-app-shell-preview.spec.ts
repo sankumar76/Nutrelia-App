@@ -1,11 +1,9 @@
-import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET, LOCAL_DATABASE_URL } from "../playwright.config";
 import { settleAfterLoad } from "./support/app-ready";
-import { addPreviewSession } from "./support/auth";
-import { E2E_DEV_PAGES_KEY } from "./support/dev-pages-key";
+import { signInToPreview } from "./support/auth";
 import { DIARY_PATH } from "./routes";
 import { openDiary } from "./support/shell";
+import { startVariantServer, variantPort, type VariantServer } from "./support/variant-server";
 import { WIDTHS } from "./support/viewports";
 
 // NUT-15 AC-8: the test-version banner shows in preview only. The preview checks start a second
@@ -20,53 +18,29 @@ test.describe("AC-8 the test-version banner is absent outside preview", () => {
 });
 
 test.describe("AC-8 the test-version banner with APP_ENV=preview", () => {
-  // A second server with a different APP_ENV: run once, not once per browser project.
-  test.skip(({ browserName }) => browserName !== "chromium");
-  // One worker runs the whole group: each worker would start (and later kill) a server on this
-  // port, and a test could lose the server another worker had just stopped.
+  // A second server with a different APP_ENV, on Chromium and on WebKit (NUT-153 AC-11: WebKit is
+  // signed in through route.fetch / route.fulfill). Firefox is covered by the NUT-15 QA banner spec.
+  test.skip(({ browserName }) => browserName === "firefox");
+  // One worker runs the whole group, so it starts one server.
   test.describe.configure({ mode: "serial" });
 
-  const PORT = process.env["E2E_PREVIEW_PORT"] ?? "3198";
-  const ORIGIN = `http://localhost:${PORT}`;
-  const BOOT_TIMEOUT_MS = 60_000;
-  // The database URL playwright.config.ts gives the main server, so there is one copy of it.
-  const DATABASE_URL = process.env["DATABASE_URL"] ?? LOCAL_DATABASE_URL;
-  let server: ChildProcess | undefined;
+  let preview: VariantServer;
+  let ORIGIN = "";
 
   test.beforeAll(async () => {
-    test.setTimeout(BOOT_TIMEOUT_MS + 10_000);
-    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", PORT], {
-      env: {
-        ...process.env,
-        APP_ENV: "preview",
-        EMAIL_TRANSPORT: "outbox",
-        DATABASE_URL,
-        DATABASE_URL_UNPOOLED: process.env["DATABASE_URL_UNPOOLED"] ?? DATABASE_URL,
-        BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"] ?? E2E_AUTH_SECRET,
-        RATE_LIMIT_HMAC_SECRET: process.env["RATE_LIMIT_HMAC_SECRET"] ?? E2E_RATE_LIMIT_SECRET,
-        // Required on the preview (NUT-98 AC-6); the labelled e2e key, never a real one.
-        DEV_PAGES_KEY: E2E_DEV_PAGES_KEY,
-      },
-      stdio: "ignore",
+    test.setTimeout(120_000);
+    preview = await startVariantServer(variantPort(process.env["E2E_PREVIEW_PORT"] ?? "3198"), {
+      APP_ENV: "preview",
     });
-    const deadline = Date.now() + BOOT_TIMEOUT_MS;
-    for (;;) {
-      try {
-        const response = await fetch(`${ORIGIN}/api/live`);
-        if (response.ok) break;
-      } catch {
-        // not up yet
-      }
-      if (Date.now() > deadline) throw new Error("the preview server did not start in time");
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
+    ORIGIN = preview.origin;
   });
 
-  test.afterAll(() => {
-    server?.kill();
+  test.afterAll(({ browserName }) => {
+    // Firefox skips the group, so it never started a server.
+    if (browserName !== "firefox") preview.stop();
   });
-  test.beforeEach(async ({ context }) => {
-    await addPreviewSession(context);
+  test.beforeEach(async ({ context, browserName }) => {
+    await signInToPreview(context, ORIGIN, browserName);
   });
 
   test("the banner is on every page in the shell and outside it, above the header, and static", async ({

@@ -156,7 +156,7 @@ async function loadInitFile(): Promise<void> {
 async function reportHostileFailures(): Promise<void> {
   vi.resetModules();
   const { onRequestError } = await import("@/instrumentation");
-  onRequestError(
+  await onRequestError(
     hostileError(),
     {
       path: `/register?email=${encodeURIComponent(EMAIL)}&dob=${DOB}`,

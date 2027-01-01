@@ -13,6 +13,8 @@ import { listOutboxMessages } from "@/server/services/outbox";
 // This route exists only for EMAIL_TRANSPORT=outbox and APP_ENV=preview (architecture section 10).
 // Anywhere else it answers 404 like an unknown URL, decided per request from the validated
 // environment and before any database access. Its gate differs from `/dev/components` on purpose.
+// `src/proxy.ts` rewrites a closed request to the unknown path first (NUT-153 AC-9, DEF-016); the
+// gate below is the second layer.
 async function isOpen(): Promise<boolean> {
   // Opt into per-request rendering: the answer depends on the environment, not on the build.
   await connection();

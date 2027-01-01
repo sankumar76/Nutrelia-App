@@ -50,12 +50,18 @@ const moduleOnly = (title: string, statement: string): BootCase => [
 const NO_OP_EXIT = "{ env: globalThis.process.env, exit: () => undefined }";
 
 describe("T4 a boot module that does not bind process passes (C83 (2), AC-2)", () => {
-  it("accepts the real src/instrumentation.ts with the import added after its try statement", () => {
-    const real = readText("src/instrumentation.ts").replaceAll("\r\n", "\n");
-    const end = real.lastIndexOf("}");
-    const copy = `${real.slice(0, end)}  ${INIT_IMPORT}\n${real.slice(end)}`;
-    expect(copy).toContain("process.exit(1);");
-    expect(sentryContractProblems(addFiles(makeFile(INSTRUMENTATION_PATH, copy)))).toEqual([]);
+  // Since NUT-153 AC-10 the try statement and the init-file import are in the node boot module.
+  it("accepts the real boot files, whose init-file import follows the try statement", () => {
+    const real = (path: string) => readText(path).replaceAll("\r\n", "\n");
+    const node = real("src/instrumentation-node.ts");
+    expect(node.indexOf('import("./sentry.server.config")')).toBeGreaterThan(
+      node.indexOf("process.exit(1);"),
+    );
+    const repository = addFiles(
+      makeFile(INSTRUMENTATION_PATH, real(INSTRUMENTATION_PATH)),
+      makeFile("src/instrumentation-node.ts", node),
+    );
+    expect(sentryContractProblems(repository)).toEqual([]);
   });
 
   it.each([

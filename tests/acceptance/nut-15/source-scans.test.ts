@@ -81,9 +81,10 @@ describe("AC4-21 Server Components by default", () => {
           // The register form (NUT-17) is a feature folder of its own, not part of the shell.
           !file.startsWith("src/components/auth/"),
       );
-    // Collapse control, active-link detection, route focus, the tooltip wrapper if any, error page.
+    // Collapse control, active-link detection, route focus, the tooltip wrapper if any, error pages
+    // (`global-error.tsx` must be a client component, NUT-153 AC-8).
     const allowed =
-      /menu-toggle|side-nav-link|bottom-bar-tab|route-focus|app-sidebar|src\/app\/error\.tsx/;
+      /menu-toggle|side-nav-link|bottom-bar-tab|route-focus|app-sidebar|src\/app\/(global-)?error\.tsx/;
     for (const file of clients) expect(file, `${file} is a client component`).toMatch(allowed);
     expect(clients).toContain("src/app/error.tsx");
   });

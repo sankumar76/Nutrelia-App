@@ -46,6 +46,7 @@ describe("AC6-04 reverse coverage: a screen added later and forgotten fails here
     "/api/live": "API, JSON, not a screen",
     "/dev/components": "developer gallery, covered by the NUT-14 specs",
     "/dev/outbox": "developer tool, gated by APP_ENV, covered by the NUT-13 specs",
+    "/dev/fail": "deliberate failure probe for the alert path, covered by the NUT-153 specs",
   };
 
   const served = filesUnder("src/app")

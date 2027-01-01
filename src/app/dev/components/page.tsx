@@ -13,13 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
-import { getEnv, type APP_ENVS } from "@/server/config/env";
-
-/**
- * Environments in which the gallery exists. Any other value answers 404 like an unknown URL. Typed
- * from `APP_ENVS` so a misspelt name fails the type check instead of hiding the page (QLT-06).
- */
-const GALLERY_ENVS: ReadonlySet<(typeof APP_ENVS)[number]> = new Set(["local", "ci", "preview"]);
+import { getEnv } from "@/server/config/env";
+import { isDevPageEnv } from "@/server/config/env-schema";
 
 /**
  * Developer and look-and-feel review page: every base component in all its states (NUT-14, AC-9).
@@ -28,7 +23,8 @@ const GALLERY_ENVS: ReadonlySet<(typeof APP_ENVS)[number]> = new Set(["local", "
  * `GallerySection`, and splitting the tree would only scatter the examples.
  */
 export default async function ComponentGalleryPage() {
-  if (!GALLERY_ENVS.has(getEnv().APP_ENV)) notFound();
+  // `src/proxy.ts` rewrites a closed request to the unknown path first; this is the second layer.
+  if (!isDevPageEnv(getEnv().APP_ENV)) notFound();
 
   const t = await getTranslations("Gallery");
   const app = await getTranslations("App");

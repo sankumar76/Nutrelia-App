@@ -6,4 +6,4 @@
 //
 // Plain data on purpose: no Playwright import, so a Vitest test can read it.
 
-export const DEV_ROUTES: readonly string[] = ["/dev/components", "/dev/outbox"];
+export const DEV_ROUTES: readonly string[] = ["/dev/components", "/dev/fail", "/dev/outbox"];

@@ -260,7 +260,7 @@ function eventPayloads(): Record<string, unknown>[] {
 async function reportFailure(error: unknown): Promise<void> {
   vi.resetModules();
   const { onRequestError } = await import("../../src/instrumentation");
-  onRequestError(
+  await onRequestError(
     error,
     {
       path: `/register?email=${encodeURIComponent(PLACEHOLDER_EMAIL)}&dob=${PLACEHOLDER_DATE_OF_BIRTH}`,

@@ -4,6 +4,7 @@ import { forbiddenSentryVariables } from "./sentry-env.ts";
 
 export {
   devPagesGateConfig,
+  isDevPageEnv,
   isHostedEnv,
   isVercelDeployment,
   MIN_DEV_PAGES_KEY_LENGTH,

@@ -10,6 +10,7 @@ import {
   worthParsing,
   type Repository,
   type ScannedFile,
+  NODE_BOOT_FILE,
 } from "./sentry-contract-core";
 import { initArgumentProblems, oneInitProblems } from "./sentry-contract-init";
 import { FORBIDDEN_NAMES, importProblems, nameProblems } from "./sentry-contract-names";
@@ -253,12 +254,17 @@ function proofProblems(repository: Repository): string[] {
  * its rule, names the file, and points to architecture section 8.
  */
 export function sentryContractProblems(repository: Repository): string[] {
-  const scanned = scanSources(repository.files, worthParsing([...FORBIDDEN_NAMES]));
+  // "instrumentation-node": register() may reach the boot module while naming nothing else.
+  const scanned = scanSources(
+    repository.files,
+    worthParsing([...FORBIDDEN_NAMES, "instrumentation-node"]),
+  );
+  const hasNodeBoot = repository.files.some((file) => file.path === NODE_BOOT_FILE);
   if (activationReasons(repository, scanned).length === 0) return [];
   return [
     ...versionProblems(repository, scanned),
     ...clientProblems(repository, scanned),
-    ...oneInitProblems(scanned),
+    ...oneInitProblems(scanned, hasNodeBoot),
     ...scanned.flatMap(initArgumentProblems),
     ...scanned.flatMap(nameProblems),
     ...scanned.flatMap(importProblems),

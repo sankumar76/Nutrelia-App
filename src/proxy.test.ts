@@ -10,6 +10,9 @@ import { config, NOT_FOUND_REWRITE_PATH, proxy } from "./proxy";
 const request = (path: string, headers: Record<string, string> = {}) =>
   new NextRequest(`http://localhost:3000${path}`, { headers });
 const rewrittenTo = (response: Response) => response.headers.get("x-middleware-rewrite");
+const basic = (password: string): Record<string, string> => ({
+  authorization: `Basic ${Buffer.from(`any-user:${password}`).toString("base64")}`,
+});
 
 const PREFETCH_HEADERS = [
   { "next-router-prefetch": "1" },
@@ -59,6 +62,86 @@ describe("proxy: malformed percent-encoding (DEF-009)", () => {
   });
 });
 
+describe("proxy: closed developer pages answer like an unknown URL (NUT-153 AC-9)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const VARIANTS: [string, string, Record<string, string>][] = [
+    ["a GET", "GET", {}],
+    ["a HEAD", "HEAD", {}],
+    ["a POST", "POST", {}],
+    ["an RSC request", "GET", { rsc: "1" }],
+    ["a prefetch", "GET", { "next-router-prefetch": "1", rsc: "1" }],
+  ];
+
+  // `production` is a hosted environment, so the request must pass the key gate first (C46).
+  const gatePassed = (): Record<string, string> => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
+    return basic(TEST_DEV_PAGES_KEY);
+  };
+
+  describe.each(["/dev/components", "/dev/fail", "/dev/outbox"])("%s on production", (path) => {
+    it.each(VARIANTS)("rewrites %s to the unknown path", (_name, method, headers) => {
+      const authorization = gatePassed();
+      const response = proxy(
+        new NextRequest(`http://localhost:3000${path}?x=1`, {
+          method,
+          headers: { ...headers, ...authorization },
+        }),
+      );
+      expect(rewrittenTo(response)).toBe(`http://localhost:3000${NOT_FOUND_REWRITE_PATH}`);
+      expect(response.headers.get("content-security-policy")).toMatch(/nonce-/);
+      expect(isValidRequestId(response.headers.get("x-request-id"))).toBe(true);
+    });
+  });
+
+  it("rewrites an encoded spelling of a closed page", () => {
+    const response = proxy(request("/dev/%6Futbox", gatePassed()));
+    expect(rewrittenTo(response)).toBe(`http://localhost:3000${NOT_FOUND_REWRITE_PATH}`);
+  });
+
+  it("leaves an open developer page to the router", () => {
+    vi.stubEnv("APP_ENV", "ci");
+    vi.stubEnv("DEV_PAGES_KEY", "");
+    const response = proxy(request("/dev/fail"));
+    expect(rewrittenTo(response)).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("answers 401 from the key gate before any rewrite", () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
+    const response = proxy(request("/dev/outbox"));
+    expect(response.status).toBe(401);
+    expect(rewrittenTo(response)).toBeNull();
+  });
+});
+
+describe("proxy: a bad Diary day answers 404 (NUT-153 AC-9)", () => {
+  it.each(["GET", "HEAD"])(
+    "sets the status of a %s for a bad Diary date, without a rewrite",
+    (method) => {
+      const response = proxy(new NextRequest("http://localhost:3000/diary/not-a-date", { method }));
+      expect(response.status).toBe(404);
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(rewrittenTo(response)).toBeNull();
+      expect(response.headers.get("content-security-policy")).toMatch(/nonce-/);
+      expect(response.headers.get("x-middleware-request-x-nonce")).toBeTruthy();
+    },
+  );
+
+  it("leaves a real date alone", () => {
+    expect(proxy(request("/diary/2026-11-18")).status).toBe(200);
+  });
+
+  it("leaves the status of a Server Action post from such a page alone", () => {
+    const post = new NextRequest("http://localhost:3000/diary/not-a-date", { method: "POST" });
+    expect(proxy(post).status).toBe(200);
+  });
+});
+
 describe("proxy: prefetch headers cannot skip the check (SEC-08)", () => {
   it.each(PREFETCH_HEADERS)("a malformed path is still rewritten with headers %j", (headers) => {
     const response = proxy(request("/diary/%", headers));
@@ -82,9 +165,6 @@ describe("proxy: prefetch headers cannot skip the check (SEC-08)", () => {
 // NUT-98 AC-6 (C46): the /dev/* gate sits first in proxy(). The decision table is in
 // src/server/security/dev-pages-gate.test.ts; this proves the wiring, the 401 shape and that nothing else moves.
 describe("proxy: the /dev key gate (NUT-98 AC-6)", () => {
-  const basic = (password: string): Record<string, string> => ({
-    authorization: `Basic ${Buffer.from(`any-user:${password}`).toString("base64")}`,
-  });
   afterEach(() => {
     vi.unstubAllEnvs();
   });

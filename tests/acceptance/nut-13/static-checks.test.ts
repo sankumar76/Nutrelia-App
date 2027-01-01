@@ -250,6 +250,8 @@ describe("AC5-10 not discoverable, AC8-09 not wired", () => {
         /^src\/.*\.(ts|tsx)$/.test(p) &&
         !isTest(p) &&
         p !== "src/app/dev/outbox/page.tsx" &&
+        // NUT-153 AC-9: the proxy's closed-page list names the path to answer 404; it links nowhere.
+        p !== "src/server/security/closed-pages.ts" &&
         /["'`]\/dev\/outbox/.test(withoutComments(readText(p))),
     );
     // NUT-117, product owner ruling (consistency report 8.30): the test-mailbox note is the one file

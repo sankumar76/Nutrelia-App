@@ -44,7 +44,11 @@ describe("the /dev route list (AC-6, AC-7)", () => {
     expect(DEV_ROUTES.filter((route) => !real.includes(route))).toEqual([]);
   });
 
-  it("finds the two developer pages that exist today", () => {
-    expect(routesUnder(DEV_ROOT).toSorted()).toEqual(["/dev/components", "/dev/outbox"]);
+  it("finds the three developer pages that exist today", () => {
+    expect(routesUnder(DEV_ROOT).toSorted()).toEqual([
+      "/dev/components",
+      "/dev/fail",
+      "/dev/outbox",
+    ]);
   });
 });

@@ -38,6 +38,8 @@ const OPS_CATALOGUE = [
   "health.db.failed",
   "email.preview.recipient_refused",
   "email.outbox.purge_failed",
+  // NUT-153 AC-7 (architecture section 9.3, v1.0.46): the line of `onRequestError`.
+  "request.failed",
 ] as const;
 
 function sourceFiles(directory: string): string[] {
@@ -175,7 +177,7 @@ describe("QA-3.2 no auth event name is written as a literal in src/ (AC-3)", () 
 });
 
 describe("QA-3.3 the email and health events are one constant set (AC-1 (a) and (b), architecture 9.3, R5)", () => {
-  it("OPS_EVENTS holds exactly the seven ruled names", () => {
+  it("OPS_EVENTS holds exactly the eight ruled names", () => {
     expect([...Object.values(OPS_EVENTS)].sort()).toEqual([...OPS_CATALOGUE].sort());
   });
 
@@ -193,7 +195,7 @@ describe("QA-3.3 the email and health events are one constant set (AC-1 (a) and 
   });
 
   it("no console.error, console.warn, console.info or console.log is left in src/ outside the logger and the boot refusal", () => {
-    const allowed = new Set(["src/server/log/log-event.ts", "src/instrumentation.ts"]);
+    const allowed = new Set(["src/server/log/log-event.ts", "src/instrumentation-node.ts"]);
     const hits = SRC_FILES.filter(({ rel }) => !allowed.has(rel)).flatMap(({ path, rel }) => {
       const lines = readFileSync(path, "utf8").split("\n");
       return lines.flatMap((text, index) =>

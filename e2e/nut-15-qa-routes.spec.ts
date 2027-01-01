@@ -162,20 +162,35 @@ test.describe("AC5-04 every unknown target looks alike", () => {
   });
 });
 
-// DEF-006: for a bad date the server HTML has no body at all (an empty shell; the page appears only
-// after the scripts run). A not-found address in an unmatched route does have it.
+// DEF-011 (fixed by NUT-153 AC-9): for a bad date the server HTML had no body at all (an empty
+// shell; the page appeared only after the scripts ran). An unmatched route always had it.
 test.describe("AC5-02 the not-found content is in the server HTML", () => {
-  for (const path of ["/qa-missing-nut15", "/diary/2026-11-18/extra", "/diary/not-a-date"]) {
+  for (const path of [
+    "/qa-missing-nut15",
+    "/diary/2026-11-18/extra",
+    "/diary/not-a-date",
+    "/diary/2026-13-45",
+    "/diary/2026-02-29",
+  ]) {
     test(`${path}: one main and the H1 "${COPY.notFoundTitle}" without running scripts`, async ({
       request,
     }) => {
-      test.fail(
-        path === "/diary/not-a-date",
-        "DEF-011 (NUT-84, #52), deferred under C36: the bad-date not-found body is empty in the server HTML",
-      );
-      const html = await (await request.get(path)).text();
+      const response = await request.get(path);
+      expect(response.status()).toBe(404);
+      const html = await response.text();
       expect(h1Of(html)).toBe(COPY.notFoundTitle);
       expect(html.match(/<main\b/g)).toHaveLength(1);
+      expect(html).not.toContain("__next_error__");
+    });
+  }
+
+  for (const [form, headers] of [
+    ["RSC", { RSC: "1" }],
+    ["prefetch", { RSC: "1", "Next-Router-Prefetch": "1" }],
+  ] as const) {
+    test(`a bad date answers 404 to a ${form} request, a real date 200`, async ({ request }) => {
+      expect((await request.get("/diary/not-a-date", { headers })).status()).toBe(404);
+      expect((await request.get("/diary/2026-11-18", { headers })).status()).toBe(200);
     });
   }
 });
