@@ -68,12 +68,17 @@ async function signUp(username: string, ip: string): Promise<string> {
 const mailsTo = (email: string) =>
   app.db.emailOutbox.findMany({ where: { toAddress: email }, orderBy: { createdAt: "asc" } });
 
-/** The token of the outbox row's link, which must be on `host` and name no Production alias. */
+/**
+ * The token of the outbox row's link, which must be on `host`. None of the `absent` hosts (those
+ * not chosen) may appear anywhere in the mail (architecture section 13).
+ */
 function linkedToken(
   mail: { subject: string; bodyText: string } | undefined,
   host: string,
+  absent: readonly string[],
 ): string {
-  expect(`${mail?.subject ?? ""}\n${mail?.bodyText ?? ""}`).not.toContain("prod-p1");
+  const text = `${mail?.subject ?? ""}\n${mail?.bodyText ?? ""}`;
+  for (const other of absent) expect(text, `no ${other}`).not.toContain(other);
   const token = linkLine(host).exec(mail?.bodyText ?? "")?.[1];
   expect(token, `a link on ${host}`).toBeDefined();
   return token ?? "";
@@ -89,41 +94,43 @@ afterEach(() => {
 });
 
 describe("DEF-050 a preview with a branch alias", () => {
-  const email = "def050_branch@example.test";
-  /** The token of the link mailed at sign-up. */
-  const firstToken = async (): Promise<string> =>
-    linkedToken((await mailsTo(email))[0], VERCEL_ENVIRONMENT.VERCEL_BRANCH_URL);
+  /** The token of a mailed link, which must be on the branch alias and name no other host. */
+  const branchToken = (mail: { subject: string; bodyText: string } | undefined): string =>
+    linkedToken(mail, VERCEL_ENVIRONMENT.VERCEL_BRANCH_URL, ["prod-p1", "deploy-p1"]);
 
+  // Each row signs up its own account, so no row depends on another or on their order.
   beforeAll(async () => {
     app = await startQaApp({ appEnv: "preview", extraEnv: VERCEL_ENVIRONMENT });
-    await signUp("def050_branch", "203.0.113.151");
   });
   afterAll(async () => {
     await app.stop();
   });
 
   it("I1 mails a sign-up link on the branch alias", async () => {
-    expect(await mailsTo(email)).toHaveLength(1);
-    await firstToken();
+    const email = await signUp("def050_signup", "203.0.113.151");
+    const mails = await mailsTo(email);
+    expect(mails).toHaveLength(1);
+    branchToken(mails[0]);
   });
 
   it("I2 mails a resent link on the branch alias, with a new token", async () => {
-    const signUpToken = await firstToken();
+    const email = await signUp("def050_resend", "203.0.113.153");
+    const signUpToken = branchToken((await mailsTo(email))[0]);
     vi.useFakeTimers({ toFake: ["Date"] });
     // Another second, so that the new token differs from the first.
     vi.setSystemTime(Date.now() + 2_000);
-    nextState().headers = new Headers({ "x-forwarded-for": "203.0.113.151" });
+    nextState().headers = new Headers({ "x-forwarded-for": "203.0.113.153" });
     await expect(app.actions.resendVerificationAction({ email })).resolves.toEqual(OK);
     await deliver();
 
     const mails = await mailsTo(email);
     expect(mails).toHaveLength(2);
-    const token = linkedToken(mails[1], VERCEL_ENVIRONMENT.VERCEL_BRANCH_URL);
-    expect(token).not.toBe(signUpToken);
+    expect(branchToken(mails[1])).not.toBe(signUpToken);
   });
 
   it("I3 confirms the address with the token from the first link", async () => {
-    const token = await firstToken();
+    const email = await signUp("def050_verify", "203.0.113.154");
+    const token = branchToken((await mailsTo(email))[0]);
     await expect(app.actions.verifyEmailAction({ token })).resolves.toEqual(OK);
     const user = await app.db.appUser.findUniqueOrThrow({ where: { email } });
     expect(user.emailVerified).toBe(true);
@@ -145,6 +152,6 @@ describe("DEF-050 a preview with no branch alias", () => {
     const email = await signUp("def050_deploy", "203.0.113.152");
     const mails = await mailsTo(email);
     expect(mails).toHaveLength(1);
-    linkedToken(mails[0], VERCEL_ENVIRONMENT.VERCEL_URL);
+    linkedToken(mails[0], VERCEL_ENVIRONMENT.VERCEL_URL, ["prod-p1", "branch-p1"]);
   });
 });

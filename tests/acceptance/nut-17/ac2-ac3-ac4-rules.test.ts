@@ -372,9 +372,15 @@ describe("AC9-06 trusted origins come from Vercel host names, never a wildcard",
       appEnv: "preview",
       vercelUrl: "a.vercel.app",
       vercelBranchUrl: "a.vercel.app",
-      vercelProjectProductionUrl: "",
     });
     expect(origins.trustedOrigins).toEqual(["https://a.vercel.app"]);
+    // The empty value sits on a variable that is read (NUT-264 review, QLT-02).
+    const emptyBranch = buildAuthOrigins({
+      appEnv: "preview",
+      vercelUrl: "a.vercel.app",
+      vercelBranchUrl: "",
+    });
+    expect(emptyBranch.trustedOrigins).toEqual(["https://a.vercel.app"]);
     for (const bad of [
       "https://x.vercel.app",
       "x.vercel.app/path",

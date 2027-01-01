@@ -155,6 +155,20 @@ describe("buildAuthOrigins never reads the Production alias (DEF-050)", () => {
     expect(JSON.stringify(origins)).not.toContain("prod-p1");
   });
 
+  it.each(["", "   "])(
+    "U4b an empty branch alias %j falls back to the deployment URL",
+    (branch) => {
+      const origins = buildAuthOrigins({
+        appEnv: "preview",
+        ...ALL_HOSTS,
+        vercelBranchUrl: branch,
+      });
+      expect(origins.baseURL).toBe(DEPLOY_ORIGIN);
+      expect(origins.trustedOrigins).toEqual([DEPLOY_ORIGIN]);
+      expect(JSON.stringify(origins)).not.toContain("prod-p1");
+    },
+  );
+
   it.each(APP_ENVS)("U5 takes the branch alias in %s when all three are set", (appEnv) => {
     const origins = buildAuthOrigins({ appEnv, ...ALL_HOSTS });
     const localOrigins = appEnv === "preview" ? [] : LOCAL;

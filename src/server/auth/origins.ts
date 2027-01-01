@@ -47,8 +47,9 @@ function toOrigin(host: string | undefined): string | undefined {
 
 /**
  * Builds the origin settings from Vercel's system variables (ADR-002, architecture section 8).
- * A malformed value is dropped, never repaired. With none set on a preview the list is empty, which
- * fails closed. Local development and CI add the two localhost origins; a preview never does.
+ * A malformed value is dropped, never repaired. With no usable branch or deployment host on a
+ * preview (the Production variable does not count) the list is empty, which fails closed. Local
+ * development and CI add the two localhost origins; a preview never does.
  */
 export function buildAuthOrigins(input: OriginInput): AuthOrigins {
   const hosts = { branch: input.vercelBranchUrl, deployment: input.vercelUrl };
