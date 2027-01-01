@@ -347,6 +347,7 @@ Was MEMORY WARN 2026-12-31 21:53. Was RUNNING 2026-12-31 21:41 (WARN of 21:26 li
 
 | Date | Agent | Action | Artefacts |
 |------|-------|--------|-----------|
+| 2027-01-01 01:23 | qa-engineer | DEF-050 filed: Jira NUT-264 (Bug, High, related to NUT-117), GitHub #183 (bug, sev-2); defect file facac24; local test condition recorded (base URL and outbox link never use the Production host); no fix chosen | master asked whether it holds merges |
 | 2027-01-01 01:22 | orchestrator / qa-engineer | P-13 checklist drafted by QA and sent to the coordinator, then HELD: suspected Sev-2 DEF-050, the mail link base URL is the production alias on a Preview (origins.ts:43,50, predicted from code). Decision (a): QA files DEF-050 now; after the WARN lifts, architect ruling vs ADR-002, developer fix with a local test, 4 reviews and QA; Santhosh syncs once after the merge | DEF-050 (filing) |
 | 2027-01-01 01:18 | qa-engineer | NUT-117 M5: story and 12 sub-tasks Done; M4 confirmed first-hand (4,576 passed, 0 failed, 0 flaky); DEF-049 stays open under C130; scratch logs wt-s3-qa117/.claude/tmp/qa117-m4-*.log for the housekeeper | Jira 16156, 16157 |
 | 2027-01-01 01:17 | orchestrator | NUT-117 M4 PASS: master push run 53097868925 on 66d211c 11/11, 0 failed, 0 flaky; nut-117, nut-17-register, nut-19 and nut-16 specs green on Firefox and WebKit. M5 sent to QA; npm ci deferred (memory WARN, 4.4 GB) | M5 via QA |
