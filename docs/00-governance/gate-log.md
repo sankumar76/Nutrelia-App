@@ -3726,3 +3726,21 @@ Amendments to the architect's v1.0.43 text, all by master: the heading line (sit
 **Risks registered:** no new risk. RISK-018 is unchanged until M4.
 **Decisions recorded:** D-092.
 **Rationale:** a six-line test-only change that waits instead of filtering, proven by 20/20 on the engine that failed, mutants that still fail on all three engines, the whole spec green on three engines, and a fully green CI. The Linux Firefox and WebKit proof is the merge run itself, and the hold stays in place until that run is clean.
+
+## Governance record (no gate) — DEF-050 (Sev-2, NUT-264, #183) post-merge defect against NUT-117: merge scope, C131, priority (D-093) — 2027-01-01
+
+- **Trigger:** QA filed DEF-050 after NUT-117 merged (`66d211c`, Done). On a hosted Preview the confirm-email link would be built from the Production alias (`src/server/auth/origins.ts:43`, `:50`; `auth.ts:114`), where nothing is deployed. This is predicted from the code and not yet seen hosted. Exposure today: none, because the Preview has not been synced to a commit with NUT-117.
+- **Rulings (D-093):**
+  1. **Merges not held:** NUT-153, NUT-119 and other unrelated stories merge on their own gates. D-022 (1) does not apply (no failure in the push matrix). **Held until the DEF-050 fix merges:** P-13, Santhosh's single fork sync, the merge of NUT-118, and any PR whose diff touches `src/server/auth/origins.ts`, the `baseURL` or `trustedOrigins` wiring in `auth.ts`, `verification-mail.ts`, or other code that builds absolute links. The orchestrator checks this at each P2.
+  2. **NUT-117 stays Done** (the D-091 gate was correct on its evidence). New condition **C131**.
+  3. **DEF-050 is first in the developer queue:** the architect's ruling against ADR-002 first, then the fix with the local test condition, four reviews, QA and a story gate. NUT-153 and NUT-119 are not re-ordered. At the Tue 5 Jan re-forecast it counts as an estimate addition. Any resulting move of the Sprint 3 review or the release date goes to Santhosh.
+  4. **Recommendation:** the test strategy gains a rule that code reading `VERCEL_*` variables needs a local test with distinct placeholder hosts.
+
+**Conditions**
+| # | Owner agent | Artefact | Required change | Due |
+|---|-------------|----------|-----------------|-----|
+| C131 | solution-architect (ruling), developer (fix), qa-engineer (verify), Santhosh (sync and P-13) | NUT-264 / #183 / DEF-050; `src/server/auth/origins.ts`, `origins.test.ts`; NUT-117 | The fix merged, with all three rows of the DEF-050 local test condition passing (unit, integration with resend, and the case with no branch or deployment host). Then one fork sync and P-13 passing on the Preview. NUT-117 is not marked Customer-accepted before that | **Before the Sprint 3 customer review package presents NUT-117**; hard limit G8 |
+| (DoR) | scrum-master | NUT-118 | Add the DEF-050 local test condition for the reset link to its ACs and DoR; its merge waits for the DEF-050 fix | Before NUT-118 is Ready |
+
+**Risks registered:** no new risk. The cause class (hosted-only behaviour not visible to local QA) is close to RISK-025 and RISK-026. The risk-register row is not edited in this pass, because the brief limited commits to the gate and decision logs.
+**Decisions recorded:** D-093.
