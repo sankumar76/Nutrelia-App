@@ -247,7 +247,7 @@ describe("B2 mailbox gate allow-list (R2-05)", () => {
     ["outbox", undefined, false],
   ])("transport %s on APP_ENV %j: open is %s", async (transport, appEnv, open) => {
     const { isMailboxOpen } = await import("../../../src/server/email/email-policy");
-    expect(isMailboxOpen({ EMAIL_TRANSPORT: transport, APP_ENV: appEnv } as never)).toBe(open);
+    expect(isMailboxOpen({ EMAIL_TRANSPORT: transport, APP_ENV: appEnv })).toBe(open);
   });
 });
 
