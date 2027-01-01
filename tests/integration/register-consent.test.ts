@@ -10,12 +10,14 @@ import { createMigratedDatabase, snapshotDatabase, type TestDatabase } from "./s
 // (architecture section 13: no database mocks): the consent is recorded with its version in the
 // sign-up transaction, and a refused sign-up writes nothing. Synthetic data only.
 
-const { redirect } = vi.hoisted(() => ({
-  redirect: vi.fn((): never => {
-    throw new Error("NEXT_REDIRECT");
-  }),
+// The verification mail leaves through `after()` (NUT-117); there is no request here, so the tasks
+// are queued, and a queue that stays empty shows that no mail was going to be sent.
+const { mailTasks } = vi.hoisted(() => ({ mailTasks: [] as (() => unknown)[] }));
+vi.mock("next/server", () => ({
+  after: (task: () => unknown) => {
+    mailTasks.push(task);
+  },
 }));
-vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next-intl/server", async () => (await import("../support/intl")).intlServerMock());
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("../../src/server/rate-limit/request-ip", () => ({
@@ -45,15 +47,9 @@ function form(over: Record<string, unknown> = {}) {
   };
 }
 
-/** Runs the action; a success is the redirect, which the stand-in throws. */
-async function submit(input: unknown) {
-  try {
-    return await actions.registerAction(input);
-  } catch (error) {
-    if (error instanceof Error && error.message === "NEXT_REDIRECT") return "redirected";
-    throw error;
-  }
-}
+const submit = (input: unknown) => actions.registerAction(input);
+/** The answer to every accepted sign-up: it signs nobody in (NUT-117). */
+const ACCEPTED = { ok: true, data: null };
 
 async function consentOf(email: string) {
   return database.db.appUser.findUnique({
@@ -88,6 +84,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(NOW));
   output = [];
+  mailTasks.length = 0;
   const capture = (...args: unknown[]) => {
     output.push(args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" "));
   };
@@ -103,7 +100,7 @@ afterEach(() => {
 describe("AC-5: a successful sign-up records the consent", () => {
   it("stores the consent version and the instant of acceptance, and no disclaimer", async () => {
     const data = form();
-    await expect(submit(data)).resolves.toBe("redirected");
+    await expect(submit(data)).resolves.toEqual(ACCEPTED);
     expect(await consentOf(data.email)).toEqual({
       consentVersion: CONSENT_VERSION,
       consentAt: new Date(NOW),
@@ -124,14 +121,10 @@ describe("AC-5: a successful sign-up records the consent", () => {
   });
 
   it("creates no account at all when the consent cannot be written", async () => {
-    await database.db.$executeRawUnsafe(
-      `CREATE FUNCTION refuse_consent() RETURNS trigger LANGUAGE plpgsql AS
-         $$ BEGIN RAISE EXCEPTION 'synthetic consent failure'; END $$`,
-    );
-    await database.db.$executeRawUnsafe(
-      `CREATE TRIGGER refuse_consent BEFORE INSERT OR UPDATE ON app_user
-         FOR EACH ROW WHEN (NEW.consent_version IS NOT NULL) EXECUTE FUNCTION refuse_consent()`,
-    );
+    await database.db.$executeRaw`CREATE FUNCTION refuse_consent() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic consent failure'; END $$`;
+    await database.db.$executeRaw`CREATE TRIGGER refuse_consent BEFORE INSERT OR UPDATE ON app_user
+      FOR EACH ROW WHEN (NEW.consent_version IS NOT NULL) EXECUTE FUNCTION refuse_consent()`;
     try {
       const data = form();
       await expect(submit(data)).resolves.toMatchObject({
@@ -140,9 +133,10 @@ describe("AC-5: a successful sign-up records the consent", () => {
       });
       expect(await consentOf(data.email)).toBeNull();
       expect(await database.db.profile.count({ where: { user: { email: data.email } } })).toBe(0);
+      expect(mailTasks).toEqual([]);
     } finally {
-      await database.db.$executeRawUnsafe("DROP TRIGGER refuse_consent ON app_user");
-      await database.db.$executeRawUnsafe("DROP FUNCTION refuse_consent()");
+      await database.db.$executeRaw`DROP TRIGGER refuse_consent ON app_user`;
+      await database.db.$executeRaw`DROP FUNCTION refuse_consent()`;
     }
   });
 });
@@ -168,10 +162,11 @@ describe("AC-4 and AC-2: a refused sign-up writes nothing", () => {
         error: {
           code: "VALIDATION",
           message: errors.validation,
-          fieldErrors: { privacyConsent: [errors.consentRequired] },
+          fieldErrors: { privacyConsent: [errors.consentUnticked] },
         },
       });
       expect(await tables()).toEqual(before);
+      expect(mailTasks).toEqual([]);
     },
   );
 
@@ -182,6 +177,7 @@ describe("AC-4 and AC-2: a refused sign-up writes nothing", () => {
       error: { code: "VALIDATION", message: errors.underAge, reason: "UNDERAGE" },
     });
     expect(await tables()).toEqual(before);
+    expect(mailTasks).toEqual([]);
     expect(output).toEqual([]);
   });
 
@@ -193,6 +189,15 @@ describe("AC-4 and AC-2: a refused sign-up writes nothing", () => {
     const second = form({ username: first.username });
     await expect(submit(second)).resolves.toMatchObject({ ok: false });
     expect(await consentOf(second.email)).toBeNull();
+    expect(await consentOf(first.email)).toEqual(recorded);
+  });
+
+  it("an existing email gets the uniform answer and its consent record stays as it was (NUT-117)", async () => {
+    const first = form();
+    await submit(first);
+    const recorded = await consentOf(first.email);
+    vi.setSystemTime(new Date("2026-12-18T07:00:00.000Z"));
+    await expect(submit(form({ email: first.email }))).resolves.toEqual(ACCEPTED);
     expect(await consentOf(first.email)).toEqual(recorded);
   });
 });
