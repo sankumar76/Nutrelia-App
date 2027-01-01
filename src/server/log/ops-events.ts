@@ -20,4 +20,6 @@ export const OPS_EVENTS = {
   EMAIL_PREVIEW_RECIPIENT_REFUSED: "email.preview.recipient_refused",
   /** error, no fields: the purge on write fails; the send result stands (C42). */
   EMAIL_OUTBOX_PURGE_FAILED: "email.outbox.purge_failed",
+  /** error, no fields: a server request failed (`onRequestError`); the line carries the request ID. */
+  REQUEST_FAILED: "request.failed",
 } as const;

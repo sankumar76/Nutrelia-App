@@ -193,7 +193,7 @@ describe("QA-3.3 the email and health events are one constant set (AC-1 (a) and 
   });
 
   it("no console.error, console.warn, console.info or console.log is left in src/ outside the logger and the boot refusal", () => {
-    const allowed = new Set(["src/server/log/log-event.ts", "src/instrumentation.ts"]);
+    const allowed = new Set(["src/server/log/log-event.ts", "src/instrumentation-node.ts"]);
     const hits = SRC_FILES.filter(({ rel }) => !allowed.has(rel)).flatMap(({ path, rel }) => {
       const lines = readFileSync(path, "utf8").split("\n");
       return lines.flatMap((text, index) =>

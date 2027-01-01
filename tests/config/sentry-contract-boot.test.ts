@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sentryContractProblems } from "../support/sentry-contract";
 import {
-  expectBootProblem,
   expectEveryBootCaseToFail,
   expectEveryCaseToFail,
   expectProblem,
@@ -89,19 +88,19 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
       REASON.placement,
     ],
     [
-      // v1.0.21 (SEC-R2-02): instrumentation-node.ts is not a boot module until the PR that creates it,
-      // so it may not reach the init file even beside src/instrumentation.ts.
-      "two modules that both import it (instrumentation-node.ts is not a boot module, SEC-R2-02)",
+      // SEC-R2-02: once instrumentation-node.ts exists it is the one boot module, so
+      // src/instrumentation.ts may not reach the init file beside it.
+      "two modules that both import it (instrumentation.ts is not the boot module then, SEC-R2-02)",
       () =>
         addFiles(
           INSTRUMENTATION_SOURCE,
           makeFile(
             "src/instrumentation-node.ts",
-            withGetEnv(`export async function boot() {\n  getEnv();\n${IMPORT}\n}`),
+            withGetEnv(`export async function registerNode() {\n  getEnv();\n${IMPORT}\n}`),
           ),
         ),
       REASON.notBoot,
-      "src/instrumentation-node.ts",
+      "src/instrumentation.ts",
     ],
   ]);
 
@@ -122,30 +121,95 @@ describe("T4 the init file is reached only by a dynamic import in the boot funct
     const body = `export async function register() {\n  ${guard}\n    getEnv();\n${IMPORT}\n  }\n}`;
     expect(sentryContractProblems(boot(body)())).toEqual([]);
   });
+});
 
-  // QA T-2 (NUT-211 AC-8): until v1.0.21 these accepted src/instrumentation-node.ts as a boot module. It
-  // joins the boot-module set only in the PR that creates it with its own checks (SEC-R2-02), so any
-  // reference to the init file from it fails closed, however well formed.
+// NUT-153 AC-10 creates src/instrumentation-node.ts, so it is the boot module and carries its own checks
+// (section 8 T4, SEC-R2-02): register() reaches it only by a guarded dynamic import(), registerNode()
+// holds the getEnv() check and then the init-file import, and nothing calls it at module load.
+describe("T4 the node boot module (SEC-R2-02)", () => {
   const NODE = "src/instrumentation-node.ts";
-  const NOT_BOOT =
-    /src\/instrumentation-node\.ts:\d+: NOT_BOOT: .*is not a boot module .*section 8 T4 \(v1\.0\.21\)/;
+  const NODE_IMPORT = 'await import("./instrumentation-node");';
+  const NODE_BOOT = `export async function registerNode() {\n  getEnv();\n  await import("./sentry.server.config");\n}`;
+  const guarded = (inner: string) =>
+    `export async function register() {\n  if (process.env.NEXT_RUNTIME === "nodejs") {\n    ${inner}\n  }\n}`;
+  const layout =
+    (node: string, instrumentation = guarded(NODE_IMPORT), ...extra: [string, string][]) =>
+    () =>
+      addFiles(
+        makeFile(INSTRUMENTATION_SOURCE.path, instrumentation),
+        makeFile(NODE, withGetEnv(node)),
+        ...extra.map(([path, text]) => makeFile(path, text)),
+      );
 
-  it("fails the node-only module as the only importer: it is a non-boot module (v1.0.21 SEC-R2-02)", () => {
-    const node = makeFile(
+  it.each([
+    ["a guarded then-branch", guarded(NODE_IMPORT)],
+    [
+      "an early return",
+      `export async function register() {\n  if (process.env["NEXT_RUNTIME"] !== "nodejs") return;\n  ${NODE_IMPORT}\n}`,
+    ],
+  ])("accepts register() reaching it behind %s", (_title, instrumentation) => {
+    expect(sentryContractProblems(layout(NODE_BOOT, instrumentation)())).toEqual([]);
+  });
+
+  expectEveryBootCaseToFail([
+    [
+      "a static import of the node module",
+      layout(NODE_BOOT, 'import "./instrumentation-node";\nexport async function register() {}'),
+      REASON.static,
+      "src/instrumentation.ts",
+    ],
+    [
+      "an unguarded import of the node module",
+      layout(NODE_BOOT, `export async function register() {\n  ${NODE_IMPORT}\n}`),
+      REASON.guard,
+      "src/instrumentation.ts",
+    ],
+    [
+      "an import of the node module outside register()",
+      layout(NODE_BOOT, `export async function start() {\n  ${NODE_IMPORT}\n}`),
+      REASON.placement,
+      "src/instrumentation.ts",
+    ],
+    [
+      "another module that imports the node module",
+      layout(NODE_BOOT, guarded(NODE_IMPORT), [
+        "src/lib/x.ts",
+        'import "../instrumentation-node";',
+      ]),
+      REASON.notBoot,
+      "src/lib/x.ts",
+    ],
+    [
+      "instrumentation.ts that binds process beside the import",
+      layout(NODE_BOOT, `const process = { env: {} };\n${guarded(NODE_IMPORT)}`),
+      REASON.process,
+      "src/instrumentation.ts",
+    ],
+    [
+      "a boot function with another name",
+      layout(NODE_BOOT.replace("registerNode", "startNode")),
+      REASON.placement,
       NODE,
-      withGetEnv(`export async function bootNode() {\n  getEnv();\n${IMPORT}\n}`),
-    );
-    const plain = makeFile(INSTRUMENTATION_SOURCE.path, "export async function register() {}");
-    expect(sentryContractProblems(addFiles(plain, node))).toContainEqual(
-      expect.stringMatching(NOT_BOOT),
-    );
-  });
-
-  it("fails a static import in the node-only module as a non-boot module", () => {
-    const node = makeFile(NODE, 'import "./sentry.server.config";');
-    expectBootProblem(addFiles(node), REASON.notBoot, NODE);
-    expect(sentryContractProblems(addFiles(node))).toContainEqual(expect.stringMatching(NOT_BOOT));
-  });
+    ],
+    [
+      "a call of the boot function at module level",
+      layout(`${NODE_BOOT}\nvoid registerNode();`),
+      REASON.placement,
+      NODE,
+    ],
+    [
+      "no getEnv() before the init-file import",
+      layout(NODE_BOOT.replace("getEnv();", "void 0;")),
+      REASON.missing,
+      NODE,
+    ],
+    [
+      "a static import of the init file",
+      layout('import "./sentry.server.config";\nexport async function registerNode() {}'),
+      REASON.static,
+      NODE,
+    ],
+  ]);
 });
 
 describe("T4 and T7 see through escaped specifiers (QLT-02)", () => {

@@ -70,9 +70,10 @@ for (const path of PATHS) {
       expect(response.status()).not.toBe(401);
       expect(response.headers()["www-authenticate"]).toBeUndefined();
       // `/%64ev/...` and `/DEV/...` are not the route's own spelling: Next.js answers 404 for them,
-      // never the page of another spelling.
+      // never the page of another spelling. `/dev/fail` is past the gate when it fails (NUT-153 AC-7).
       const own = DEV_ROUTES.includes(path);
-      expect(response.status()).toBe(own ? 200 : 404);
+      const open = path === "/dev/fail" ? 500 : 200;
+      expect(response.status()).toBe(own ? open : 404);
     });
   });
 }

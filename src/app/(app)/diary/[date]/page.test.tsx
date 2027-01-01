@@ -2,15 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 
-// NUT-15 AC-4 and AC-5: the empty Diary page and its not-found path.
+// NUT-15 AC-4 and AC-5: the empty Diary page and its not-found path. NUT-153 AC-9: a bad date
+// returns the not-found content (the proxy sets the 404), it no longer throws `notFound()`.
 
-const { notFound } = vi.hoisted(() => ({
-  notFound: vi.fn((): never => {
-    throw new Error("NEXT_HTTP_ERROR_FALLBACK;404");
-  }),
-}));
-
-vi.mock("next/navigation", () => ({ notFound }));
 const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn(() => Promise.resolve({})) }));
 vi.mock("@/server/auth/guards", () => ({ requireUser }));
 vi.mock("next-intl/server", async () =>
@@ -18,11 +12,11 @@ vi.mock("next-intl/server", async () =>
 );
 
 const { default: DiaryDayPage, generateMetadata } = await import("./page");
+const { NotFoundContent } = await import("@/components/app-shell/not-found-content");
 
 const params = (date: string) => ({ params: Promise.resolve({ date }) });
 
 beforeEach(() => {
-  notFound.mockClear();
   requireUser.mockClear();
   requireUser.mockResolvedValue({});
 });
@@ -33,7 +27,6 @@ describe("/diary/[date] guard (NUT-17 AC-8, NUT-15 review SEC-04)", () => {
     await expect(DiaryDayPage(params("2026-11-18"))).rejects.toThrow("NEXT_REDIRECT_LOGIN");
     await expect(DiaryDayPage(params("not-a-date"))).rejects.toThrow("NEXT_REDIRECT_LOGIN");
     expect(requireUser).toHaveBeenCalledTimes(2);
-    expect(notFound).not.toHaveBeenCalled();
   });
 });
 
@@ -45,7 +38,6 @@ describe("/diary/[date] (AC-4)", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(messages.Diary.empty);
     expect(html.match(/<p>/g)).toHaveLength(1);
-    expect(notFound).not.toHaveBeenCalled();
   });
 
   it("is the one main landmark and the skip link's target", async () => {
@@ -68,8 +60,7 @@ describe("/diary/[date] (AC-4)", () => {
   });
 
   it.each(["2024-02-29", "0001-01-01", "9999-12-31"])("renders the valid date %s", async (date) => {
-    await DiaryDayPage(params(date));
-    expect(notFound).not.toHaveBeenCalled();
+    await expect(DiaryDayPage(params(date))).resolves.not.toMatchObject({ type: NotFoundContent });
   });
 });
 
@@ -85,8 +76,7 @@ describe("/diary/[date] with a bad date (AC-5)", () => {
     " ",
     "<script>alert(1)</script>",
   ])("answers not-found for %j", async (date) => {
-    await expect(DiaryDayPage(params(date))).rejects.toThrow("404");
-    expect(notFound).toHaveBeenCalledOnce();
+    await expect(DiaryDayPage(params(date))).resolves.toMatchObject({ type: NotFoundContent });
   });
 });
 

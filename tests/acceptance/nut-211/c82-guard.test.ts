@@ -2,14 +2,15 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { REASON } from "../../support/sentry-contract-core";
+import { COMPLIANT_INIT, INSTRUMENTATION_PATH, file, repo } from "../nut-19/c73-fixtures";
 import {
   ENV_IMPORT,
   IMPORT,
+  NODE_PATH,
   R,
   afterReturn,
   boot,
   expectFailsClosed,
-  expectFailsOnOldRule,
   expectPasses,
   inNode,
   problems,
@@ -179,90 +180,87 @@ describe("NUT-211 AC-2: guard shapes that fail closed, naming file and line", ()
   });
 });
 
-// AC-3: the real src/instrumentation.ts, read from disk and never written. The import is added after
-// its `try` statement in an in-memory copy, which is the NUT-116 T6 change.
+// AC-3: the real boot files, read from disk and never written. Since NUT-153 AC-10 the guard is in
+// src/instrumentation.ts and the getEnv() check and init-file import are in the node boot module.
+// Each mutant changes one of the two in an in-memory copy.
 
-const REAL = readFileSync(
-  fileURLToPath(new URL("../../../src/instrumentation.ts", import.meta.url)),
-  "utf8",
-).replaceAll("\r\n", "\n");
-const ADDED = `  ${IMPORT}\n`;
-
-/** The real source with `ADDED` inserted before the closing brace of register(). */
-function realWithImport(source = REAL): string {
-  const end = source.lastIndexOf("}");
-  expect(end).toBeGreaterThan(0);
-  return `${source.slice(0, end)}${ADDED}${source.slice(end)}`;
+function readSource(path: string): string {
+  return readFileSync(
+    fileURLToPath(new URL(`../../../${path}`, import.meta.url)),
+    "utf8",
+  ).replaceAll("\r\n", "\n");
 }
 
-/** Replaces `from` by `to` in the real source; fails the test when `from` is not there (no vacuous mutant). */
-function mutate(from: string, to: string): string {
-  expect(REAL).toContain(from);
-  return REAL.replace(from, to);
+const REAL = readSource(INSTRUMENTATION_PATH);
+const REAL_NODE = readSource(NODE_PATH);
+const NODE_IMPORT = 'await import("./instrumentation-node")';
+
+/** Replaces `from` by `to` in `source`; fails the test when `from` is not there (no vacuous mutant). */
+function mutate(source: string, from: string, to: string): string {
+  expect(source).toContain(from);
+  return source.replace(from, to);
 }
 
-describe("NUT-211 AC-3: the real src/instrumentation.ts", () => {
-  it("is shaped as the story assumes: early return, then getEnv bound by destructuring, then a try", () => {
-    expect(REAL).toContain('process.env["NEXT_RUNTIME"] !== "nodejs") return;');
-    expect(REAL).toContain('await import("@/server/config/env")');
-    expect(REAL.indexOf("try {")).toBeGreaterThan(REAL.indexOf("await import("));
+const lineOf = (source: string, needle: string): number =>
+  source.split("\n").findIndex((line) => line.includes(needle)) + 1;
+
+function realPair(instrumentation = REAL, node = REAL_NODE) {
+  return repo([], {
+    files: [COMPLIANT_INIT, file(INSTRUMENTATION_PATH, instrumentation), file(NODE_PATH, node)],
+  });
+}
+
+describe("NUT-211 AC-3: the real boot files", () => {
+  it("are shaped as NUT-153 AC-10 says: guard, then the node module with getEnv() in a try", () => {
+    expect(REAL).toContain('process.env["NEXT_RUNTIME"] === "nodejs") {');
+    expect(REAL).toContain(NODE_IMPORT);
+    expect(REAL).not.toContain("process.exit");
+    expect(REAL_NODE).toContain('await import("@/server/config/env")');
+    expect(REAL_NODE.indexOf("try {")).toBeGreaterThan(REAL_NODE.indexOf("await import("));
+    expect(REAL_NODE.indexOf(IMPORT)).toBeGreaterThan(REAL_NODE.indexOf("process.exit(1);"));
   });
 
-  it("passes with await import(./sentry.server.config) added after its try statement", () => {
-    const source = realWithImport();
-    expect(source.indexOf(IMPORT)).toBeGreaterThan(source.indexOf("process.exit(1);"));
-    expectPasses(withInstrumentation(source));
+  it("pass as they are on disk", () => {
+    expect(problems(realPair())).toEqual([]);
   });
 
   it.each([
-    [
-      "the early return is removed",
-      () => mutate('if (process.env["NEXT_RUNTIME"] !== "nodejs") return;', "void 0;"),
+    ["the runtime guard is removed", 'if (process.env["NEXT_RUNTIME"] === "nodejs") {', "{"],
+    ["the guard compares with edge", '=== "nodejs") {', '=== "edge") {'],
+  ])("fail when %s", (_title, from, to) => {
+    const instrumentation = mutate(REAL, from, to);
+    expectFailsClosed(
+      { repository: realPair(instrumentation), line: lineOf(instrumentation, NODE_IMPORT) },
       REASON.guard,
-    ],
-    [
-      "the early return compares with edge",
-      () => mutate('!== "nodejs") return;', '!== "edge") return;'),
-      REASON.guard,
-    ],
-    [
-      "getEnv() is no longer called in the try",
-      () => mutate("getEnv();\n", "void 0;\n"),
-      REASON.missing,
-    ],
-    [
-      "the catch no longer exits (R3d, swallowed)",
-      () => mutate("process.exit(1);", "void 0;"),
-      REASON.missing,
-    ],
+    );
+  });
+
+  it.each([
+    ["getEnv() is no longer called in the try", "getEnv();\n", "void 0;\n", REASON.missing],
+    ["the catch no longer exits (R3d, swallowed)", "process.exit(1);", "void 0;", REASON.missing],
     [
       "getEnv is bound from another module",
-      () => mutate('"@/server/config/env"', '"@/server/config/other"'),
+      '"@/server/config/env"',
+      '"@/server/config/other"',
       REASON.unbound,
     ],
-  ])("fails when %s", (_title, makeSource, reason) => {
-    expectFailsClosed(withInstrumentation(realWithImport(makeSource())), reason);
+    ["the import is moved before the try", "  try {", `  ${IMPORT}\n  try {`, REASON.missing],
+  ])("fail when %s", (_title, from, to, reason) => {
+    const node = mutate(REAL_NODE, from, to);
+    const booted = { repository: realPair(REAL, node), line: lineOf(node, IMPORT) };
+    expectFailsClosed(booted, reason, NODE_PATH);
   });
 
-  it("fails when the import is added before the try statement", () => {
-    const marker = "  try {";
-    expect(REAL).toContain(marker);
-    expectFailsClosed(
-      withInstrumentation(REAL.replace(marker, `${ADDED}${marker}`)),
-      REASON.missing,
-    );
-  });
-
-  it("fails when the import is added inside the catch clause", () => {
+  it("fail when the import is added inside the catch clause", () => {
     // The catch rule is older (v1.0.20 SEC-03), so its message does not cite v1.0.21.
-    expectFailsOnOldRule(
-      withInstrumentation(mutate("process.exit(1);", `${IMPORT}\n    process.exit(1);`)),
-      REASON.placement,
+    const node = mutate(REAL_NODE, "process.exit(1);", `${IMPORT}\n    process.exit(1);`);
+    expect(problems(realPair(REAL, node))).toContainEqual(
+      expect.stringMatching(
+        new RegExp(
+          `^T4 \\(.*\\) src/instrumentation-node\\.ts:${String(lineOf(node, IMPORT))}: ${REASON.placement}: `,
+        ),
+      ),
     );
-  });
-
-  it("reports nothing about the real file while it holds no init-file import", () => {
-    expect(problems(withInstrumentation(REAL).repository)).toEqual([]);
   });
 });
 

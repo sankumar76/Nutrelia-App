@@ -89,6 +89,10 @@ characters, `openssl rand -base64 32`; the build and the boot refuse a preview w
 `ci`, where leaving it unset keeps the pages open as before. Without the key, or with a wrong one, the answer is an
 empty `401` with a Basic challenge (it carries an `x-request-id` like every response). Never commit a real key or print it.
 
+`/dev/fail` is the deliberate failure for the alert test (NFR-13): it throws `DEV_FAIL_PROBE`, answers `500` with the
+error page, sends the event to Sentry (when `SENTRY_DSN` is set) and logs one `request.failed` line with the request ID.
+Like `/dev/components` it exists on `local`, `ci` and `preview` only.
+
 Two probe routes (architecture section 6), both public and uncached:
 
 - `GET /api/live` answers `200 { "status": "ok" }` and never touches the database. Point uptime monitors and any

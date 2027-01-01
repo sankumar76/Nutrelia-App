@@ -60,13 +60,22 @@ describe("T4 runtime guard shapes that pass (QLT-R2-01)", () => {
     expect(problemsOf(boot(source))).toEqual([]);
   });
 
-  it("accepts the real src/instrumentation.ts, whose import follows its try statement (AC-3)", () => {
+  it("accepts the real boot files: register() behind the guard, the import after the try (AC-3)", () => {
+    // NUT-153 AC-10 moved the check and the init import to the node boot module. The files are checked
+    // exactly as they are on disk.
+    const node = readText("src/instrumentation-node.ts");
+    expect(node.indexOf(INIT_IMPORT)).toBeGreaterThan(node.lastIndexOf("process.exit(1);"));
+    expect(node.indexOf(INIT_IMPORT)).toBe(node.lastIndexOf(INIT_IMPORT));
     const real = readText("src/instrumentation.ts");
-    // NUT-116 T6 added the import as the last statement of register(), after the try statement
-    // (before T6 this test added it to a copy). The file is checked exactly as it is on disk.
-    expect(real.indexOf(INIT_IMPORT)).toBeGreaterThan(real.lastIndexOf("process.exit(1);"));
-    expect(real.indexOf(INIT_IMPORT)).toBe(real.lastIndexOf(INIT_IMPORT));
-    expect(problemsOf(() => addFiles(makeFile(INSTRUMENTATION_PATH, real)))).toEqual([]);
+    expect(real).not.toContain(INIT_IMPORT);
+    expect(
+      problemsOf(() =>
+        addFiles(
+          makeFile(INSTRUMENTATION_PATH, real),
+          makeFile("src/instrumentation-node.ts", node),
+        ),
+      ),
+    ).toEqual([]);
   });
 });
 

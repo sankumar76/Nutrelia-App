@@ -41,13 +41,19 @@ function savedCookies(): { name: string; value: string }[] {
   });
 }
 
+/** The shared session cookie of the saved state. */
+function savedSession(): { name: string; value: string } {
+  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
+  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  return session;
+}
+
 /**
  * A `Cookie` header value with the shared session cookie plus `extra`. A `cookie` header passed to
  * `request.get` replaces the jar's cookies, so a spec that sends its own cookie adds the session.
  */
 export function cookieWithSession(extra: string): string {
-  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
-  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  const session = savedSession();
   return `${session.name}=${session.value}; ${extra}`;
 }
 
@@ -60,8 +66,7 @@ export function cookieWithSession(extra: string): string {
  */
 export async function addPreviewSession(context: BrowserContext): Promise<void> {
   await context.setExtraHTTPHeaders(devPagesHeaders());
-  const session = savedCookies().find((cookie) => cookie.name === SESSION_COOKIE);
-  if (session === undefined) throw new Error("The saved state has no session cookie.");
+  const session = savedSession();
   await context.addCookies([
     {
       name: `__Secure-${SESSION_COOKIE}`,
@@ -73,6 +78,31 @@ export async function addPreviewSession(context: BrowserContext): Promise<void> 
       sameSite: "Lax",
     },
   ]);
+}
+
+/**
+ * Signs a context in on the preview server at `origin`, on any engine (NUT-153 AC-11, C52). WebKit
+ * neither stores nor sends a `Secure` cookie on plain http://localhost, so there the test adds the
+ * session to every request with `route.fetch` / `route.fulfill` and the browser never holds it. The
+ * other engines keep the real cookie of `addPreviewSession`.
+ */
+export async function signInToPreview(
+  context: BrowserContext,
+  origin: string,
+  browserName: string,
+): Promise<void> {
+  if (browserName !== "webkit") {
+    await addPreviewSession(context);
+    return;
+  }
+  await context.setExtraHTTPHeaders(devPagesHeaders());
+  const session = `__Secure-${SESSION_COOKIE}=${savedSession().value}`;
+  await context.route(`${origin}/**`, async (route) => {
+    const headers = await route.request().allHeaders();
+    const own = headers["cookie"];
+    const cookie = own === undefined ? session : `${own}; ${session}`;
+    await route.fulfill({ response: await route.fetch({ headers: { ...headers, cookie } }) });
+  });
 }
 
 /** Cookies other than the shared session (specs that count or inspect the app's own cookies). */

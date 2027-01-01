@@ -59,6 +59,79 @@ describe("proxy: malformed percent-encoding (DEF-009)", () => {
   });
 });
 
+describe("proxy: closed developer pages answer like an unknown URL (NUT-153 AC-9)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const VARIANTS: [string, string, Record<string, string>][] = [
+    ["a GET", "GET", {}],
+    ["a HEAD", "HEAD", {}],
+    ["a POST", "POST", {}],
+    ["an RSC request", "GET", { rsc: "1" }],
+    ["a prefetch", "GET", { "next-router-prefetch": "1", rsc: "1" }],
+  ];
+
+  describe.each(["/dev/components", "/dev/fail", "/dev/outbox"])("%s on production", (path) => {
+    it.each(VARIANTS)("rewrites %s to the unknown path", (_name, method, headers) => {
+      vi.stubEnv("APP_ENV", "production");
+      vi.stubEnv("DEV_PAGES_KEY", "");
+      const response = proxy(
+        new NextRequest(`http://localhost:3000${path}?x=1`, { method, headers }),
+      );
+      expect(rewrittenTo(response)).toBe(`http://localhost:3000${NOT_FOUND_REWRITE_PATH}`);
+      expect(response.headers.get("content-security-policy")).toMatch(/nonce-/);
+      expect(isValidRequestId(response.headers.get("x-request-id"))).toBe(true);
+    });
+  });
+
+  it("rewrites an encoded spelling of a closed page", () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("DEV_PAGES_KEY", "");
+    const response = proxy(request("/dev/%6Futbox"));
+    expect(rewrittenTo(response)).toBe(`http://localhost:3000${NOT_FOUND_REWRITE_PATH}`);
+  });
+
+  it("leaves an open developer page to the router", () => {
+    vi.stubEnv("APP_ENV", "ci");
+    vi.stubEnv("DEV_PAGES_KEY", "");
+    const response = proxy(request("/dev/fail"));
+    expect(rewrittenTo(response)).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("answers 401 from the key gate before any rewrite", () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
+    const response = proxy(request("/dev/outbox"));
+    expect(response.status).toBe(401);
+    expect(rewrittenTo(response)).toBeNull();
+  });
+});
+
+describe("proxy: a bad Diary day answers 404 (NUT-153 AC-9)", () => {
+  it.each(["GET", "HEAD"])(
+    "sets the status of a %s for a bad Diary date, without a rewrite",
+    (method) => {
+      const response = proxy(new NextRequest("http://localhost:3000/diary/not-a-date", { method }));
+      expect(response.status).toBe(404);
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(rewrittenTo(response)).toBeNull();
+      expect(response.headers.get("content-security-policy")).toMatch(/nonce-/);
+      expect(response.headers.get("x-middleware-request-x-nonce")).toBeTruthy();
+    },
+  );
+
+  it("leaves a real date alone", () => {
+    expect(proxy(request("/diary/2026-11-18")).status).toBe(200);
+  });
+
+  it("leaves the status of a Server Action post from such a page alone", () => {
+    const post = new NextRequest("http://localhost:3000/diary/not-a-date", { method: "POST" });
+    expect(proxy(post).status).toBe(200);
+  });
+});
+
 describe("proxy: prefetch headers cannot skip the check (SEC-08)", () => {
   it.each(PREFETCH_HEADERS)("a malformed path is still rewritten with headers %j", (headers) => {
     const response = proxy(request("/diary/%", headers));

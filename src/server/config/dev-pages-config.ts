@@ -31,6 +31,32 @@ export function isHostedEnv(appEnv: string | undefined): boolean {
   return !relaxed;
 }
 
+/**
+ * Environments in which `/dev/components` and `/dev/fail` exist (architecture section 8); anywhere
+ * else they answer 404 like an unknown URL. Typed from `APP_ENVS`, so a misspelt name fails the type
+ * check instead of hiding a page (NUT-14 QLT-06). `/dev/outbox` has its own, narrower gate.
+ */
+const DEV_PAGE_ENVS: ReadonlySet<string> = new Set<AppEnv>(["local", "ci", "preview"]);
+
+/** True when the developer gallery and the failure probe are open. An unknown or unset value is not. */
+export function isDevPageEnv(appEnv: string | undefined): boolean {
+  return appEnv !== undefined && DEV_PAGE_ENVS.has(appEnv);
+}
+
+/**
+ * Whether `/dev/outbox` exists: in a developer page environment, with the outbox transport (local,
+ * CI) or on the preview (NUT-13 AC-4, AC-5). Everywhere else it answers 404 like an unknown URL.
+ * Production must never be added to `DEV_PAGE_ENVS`: from S2 the mailbox holds live verification
+ * and reset links.
+ */
+export function isMailboxOpen(env: {
+  readonly APP_ENV: string | undefined;
+  readonly EMAIL_TRANSPORT: string | undefined;
+}): boolean {
+  if (!isDevPageEnv(env.APP_ENV)) return false;
+  return env.EMAIL_TRANSPORT === "outbox" || env.APP_ENV === "preview";
+}
+
 /** Trimmed and lower-cased, as in `scripts/vercel-build.ts` (a local copy: `src/` never imports from `scripts/`). */
 function normalise(value: string | undefined): string {
   return (value ?? "").trim().toLowerCase();

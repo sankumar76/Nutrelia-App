@@ -254,16 +254,21 @@ describe("AC-9: the gallery page", () => {
     ].map((match) => match[1] ?? match[2] ?? "");
   }
 
+  // NUT-153 AC-9 moved the allow-list to the config module that the proxy reads too.
+  const rules = readText("src/server/config/dev-pages-config.ts");
+
   it("AC-9 the page is gated by getEnv().APP_ENV to local, ci and preview and answers notFound otherwise", () => {
-    expect(page).toMatch(/getEnv\(\)\.APP_ENV/);
+    expect(page).toMatch(/isDevPageEnv\(getEnv\(\)\.APP_ENV\)/);
     expect(page).toMatch(/notFound\(\)/);
-    for (const env of ["local", "ci", "preview"]) expect(page).toContain(`"${env}"`);
+    expect(rules).toContain('new Set<AppEnv>(["local", "ci", "preview"])');
     expect(page).not.toMatch(/"production"/);
   });
 
   it("AC-9 B4 the allow-list is typed from APP_ENVS, so a typo in an environment name fails the type check", () => {
-    expect(page).toMatch(/\btypeof\s+APP_ENVS\b/);
-    expect(page).toMatch(/\bAPP_ENVS\b/);
+    expect(rules).toContain('import type { AppEnv } from "./env-schema.ts";');
+    expect(readText("src/server/config/env-schema.ts")).toMatch(
+      /export type AppEnv = \(typeof APP_ENVS\)\[number\];/,
+    );
   });
 
   it("AC-9 B5 the gallery parts import only ui, common, lib, packages and their own siblings", () => {

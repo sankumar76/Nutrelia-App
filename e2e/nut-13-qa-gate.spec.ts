@@ -77,7 +77,9 @@ for (const [name, env] of CLOSED) {
       expect(mailbox.headers()["location"]).toBeUndefined();
       const names = Object.keys(mailbox.headers());
       expect(names.filter((n) => /outbox|x-nonce/i.test(n))).toEqual([]);
-      // Headers other than the per-request ones are the same set for both responses.
+      // Headers other than the per-request ones are the same set for both responses. A closed page is
+      // rewritten to the unknown path (NUT-153 AC-9), so its answer may carry `x-middleware-rewrite`:
+      // an accepted Info residual, as for DEF-009 (architecture section 8 "Closed pages").
       const strip = (h: Record<string, string>) =>
         Object.keys(h)
           .filter(
@@ -89,6 +91,7 @@ for (const [name, env] of CLOSED) {
                 "content-security-policy",
                 "link",
                 "x-nextjs-cache",
+                "x-middleware-rewrite",
               ].includes(k),
           )
           .sort();
@@ -176,20 +179,36 @@ for (const [name, env] of CLOSED) {
       expect(await post.text()).not.toContain(SENTINEL_ROW);
     });
 
-    // DEF-016: a flight (RSC) request for the closed route is answered 200 where an unknown URL gets 404.
-    // The body carries no row and no outbox text (checked above), so this is a status-only difference.
-    // Expected failure until fixed; remove `test.fail` with the fix.
-    test("AC5-02 the RSC form answers with the same status as an unknown URL (DEF-016)", async ({
+    // DEF-016 (fixed by NUT-153 AC-9): a flight (RSC) request for the closed route was answered 200
+    // where an unknown URL gets 404. Every form of the request answers 404 now.
+    for (const [form, headers] of [
+      ["document", {}],
+      ["RSC", { RSC: "1" }],
+      ["prefetch", { RSC: "1", "Next-Router-Prefetch": "1" }],
+    ] as const) {
+      test(`AC5-02 the ${form} form answers with the same status as an unknown URL (DEF-016)`, async ({
+        request,
+      }) => {
+        const closed = await request.get(`${server.baseURL}/dev/outbox`, { headers });
+        const unknown = await request.get(`${server.baseURL}/qa-no-such-page`, { headers });
+        expect(unknown.status()).toBe(404);
+        expect(closed.status()).toBe(404);
+        const body = await closed.text();
+        for (const leak of [SENTINEL_ROW, SENTINEL_ADDR, "Test mailbox", "No messages yet"]) {
+          expect(body).not.toContain(leak);
+        }
+      });
+    }
+
+    // The closed page's server HTML is the not-found page an unknown URL gets, not an empty shell.
+    test("AC5-02 the closed document holds the not-found content in its server HTML (NUT-153)", async ({
       request,
     }) => {
-      test.fail(
-        true,
-        "DEF-016 / NUT-87: closed-gate RSC request answers 200; deferred with #49 and DEF-011 to STORY-01.08 (C40)",
-      );
-      const headers = { RSC: "1" };
-      const rsc = await request.get(`${server.baseURL}/dev/outbox`, { headers });
-      const unknown = await request.get(`${server.baseURL}/qa-no-such-page`, { headers });
-      expect(rsc.status()).toBe(unknown.status());
+      const html = await (await request.get(`${server.baseURL}/dev/outbox`)).text();
+      expect(html.match(/<main\b/g)).toHaveLength(1);
+      expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1]).toBe("We could not find that page");
+      expect(html).toMatch(/<meta name="robots" content="noindex"/);
+      expect(html).not.toContain("__next_error__");
     });
 
     test("AC5-04 existing rows stay hidden: no page, RSC payload or asset carries a sentinel", async ({

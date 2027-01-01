@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isBadDiaryDay, isClosedDevPage } from "@/server/security/closed-pages";
 import { decideDevPagesAccess, DEV_PAGES_CHALLENGE } from "@/server/security/dev-pages-gate";
 import { hasMalformedPercentEncoding } from "@/lib/request-path";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security-headers";
@@ -21,6 +22,8 @@ export const NOT_FOUND_REWRITE_PATH = "/not-found-malformed-path";
  * A malformed percent-encoding in any path segment would make Next.js answer 500 while it matches
  * a dynamic route (DEF-009); the request is rewritten to an unknown path and gets the normal 404.
  * No request header may skip this check (SEC-08), so the matcher below has no `missing` clause.
+ * A developer page that is closed in this environment gets the same rewrite, for every method, so it
+ * answers like an unknown URL for a document, an RSC request and a prefetch (NUT-153 AC-9).
  *
  * It also guards every `/dev/*` route with the `DEV_PAGES_KEY` gate (C46, architecture section 8
  * "Developer pages"). The order is fixed by "Proxy order with the request ID" (C100): nonce and CSP,
@@ -56,13 +59,23 @@ export function proxy(request: NextRequest): NextResponse {
 
   const init = { request: { headers: requestHeaders } };
   let response: NextResponse;
-  if (hasMalformedPercentEncoding(request.nextUrl.pathname)) {
+  // The malformed check runs first, so the dev-page match can decode the path without throwing.
+  if (
+    hasMalformedPercentEncoding(request.nextUrl.pathname) ||
+    isClosedDevPage(request.nextUrl.pathname, process.env)
+  ) {
     const target = request.nextUrl.clone();
     target.pathname = NOT_FOUND_REWRITE_PATH;
     target.search = "";
     response = NextResponse.rewrite(target, init);
   } else {
-    response = NextResponse.next(init);
+    // A bad Diary day answers 404 and keeps its page: the not-found content inside the shell, and
+    // the login redirect for a guest (architecture section 8 "Closed pages", rule 2). Next.js does
+    // not document this status; its own router applies it (#178). Reads only: a Server Action
+    // posted from such a page (sign out) keeps its own status.
+    const isRead = request.method === "GET" || request.method === "HEAD";
+    const badDay = isRead && isBadDiaryDay(request.nextUrl.pathname);
+    response = NextResponse.next(badDay ? { ...init, status: 404 } : init);
   }
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set(REQUEST_ID_HEADER, requestId);

@@ -67,12 +67,11 @@ export const NEXTJS = "@sentry/nextjs";
 export const INIT_FILE = "src/sentry.server.config.ts";
 export const INSTRUMENTATION_FILE = "src/instrumentation.ts";
 /**
- * The module that may reach the init file: the one that exports `register`. `src/instrumentation-node.ts`
- * joins this list only in the PR that creates it with its own checks (v1.0.21, SEC-R2-02); until then
- * it is a non-boot module and any reference from it to the init file fails closed.
+ * The two layouts of the one boot module (section 8 T4). Without ./instrumentation-node.ts the boot
+ * module is src/instrumentation.ts. Once that file exists (NUT-153 AC-10) it is the boot module, and
+ * src/instrumentation.ts may only reach it, by a guarded dynamic import() in register() (SEC-R2-02).
  */
-export const BOOT_MODULES: ReadonlyArray<string> = [INSTRUMENTATION_FILE];
-export const NODE_BOOT_CANDIDATE = "src/instrumentation-node.ts";
+export const NODE_BOOT_FILE = "src/instrumentation-node.ts";
 export const RUNTIME_PROOF_PATH = "tests/integration/sentry-envelope.test.ts";
 
 /**

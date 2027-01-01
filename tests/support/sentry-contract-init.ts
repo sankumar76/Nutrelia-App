@@ -58,7 +58,10 @@ const ALLOWED_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** T4 (S2, amended v1.0.17): one init, in one file, imported by one file, only ever called. */
-export function oneInitProblems(scanned: ReadonlyArray<ScannedFile>): string[] {
+export function oneInitProblems(
+  scanned: ReadonlyArray<ScannedFile>,
+  hasNodeBoot: boolean,
+): string[] {
   const calls = scanned.flatMap((entry) =>
     initCalls(entry.tree, entry.imports).map((call) => ({
       path: entry.file.path,
@@ -85,10 +88,10 @@ export function oneInitProblems(scanned: ReadonlyArray<ScannedFile>): string[] {
     inInitFile.length === 0
       ? [formatProblem(RULE.init, INIT_FILE, "Sentry is present but there is no init call here")]
       : [];
-  return [...misplaced, ...surplus, ...missing, ...indirectProblems(scanned)];
+  return [...misplaced, ...surplus, ...missing, ...indirectProblems(scanned, hasNodeBoot)];
 }
 
-function indirectProblems(scanned: ReadonlyArray<ScannedFile>): string[] {
+function indirectProblems(scanned: ReadonlyArray<ScannedFile>, hasNodeBoot: boolean): string[] {
   const indirect = scanned.flatMap((entry) =>
     indirectInitUses(entry.tree, entry.imports).map((line) =>
       formatProblem(
@@ -111,7 +114,7 @@ function indirectProblems(scanned: ReadonlyArray<ScannedFile>): string[] {
         ),
       ),
     );
-  return [...indirect, ...outsideSource, ...importerProblems(scanned)];
+  return [...indirect, ...outsideSource, ...importerProblems(scanned, hasNodeBoot)];
 }
 
 function isScrubberModule(importerPath: string, specifier: string): boolean {

@@ -83,12 +83,3 @@ export function expectFailsClosed(
     ),
   );
 }
-
-/** Fails closed on a rule that exists since v1.0.20 (its message need not cite v1.0.21), naming file, line and reason. */
-export function expectFailsOnOldRule(booted: Booted, reason: Reason): void {
-  expect(problems(booted.repository)).toContainEqual(
-    expect.stringMatching(
-      new RegExp(`^T4 \\(.*\\) src/instrumentation\\.ts:${String(booted.line)}: ${reason}: `),
-    ),
-  );
-}
