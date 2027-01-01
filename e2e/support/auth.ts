@@ -132,12 +132,17 @@ export async function openRegister(page: Page): Promise<void> {
   await waitForAppReady(page);
 }
 
-/** Fills the four fields by their labels, as a person would. */
-export async function fillRegisterForm(page: Page, credentials: Credentials): Promise<void> {
+/** Fills the four typed fields by their labels. The consent tick box stays as it is. */
+export async function fillRegisterFields(page: Page, credentials: Credentials): Promise<void> {
   await page.getByLabel("User ID").fill(credentials.username);
   await page.getByLabel("Email").fill(credentials.email);
   await page.getByLabel("Date of birth").fill(credentials.dateOfBirth);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
+}
+
+/** Fills the whole form as a person would: the four fields, then the consent tick box. */
+export async function fillRegisterForm(page: Page, credentials: Credentials): Promise<void> {
+  await fillRegisterFields(page, credentials);
   await acceptConsent(page);
 }
 

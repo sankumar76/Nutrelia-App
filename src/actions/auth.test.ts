@@ -310,6 +310,7 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
       email: "sana@example.test",
       password: VALID.password,
       dateOfBirth: "2026-12-19",
+      privacyConsent: true,
     });
     expect(result).toEqual({
       ok: false,
@@ -403,7 +404,7 @@ describe("registerAction: the privacy consent (NUT-119 AC-4, C30)", () => {
       error: {
         code: "VALIDATION",
         message: errors.validation,
-        fieldErrors: { privacyConsent: [errors.consentRequired] },
+        fieldErrors: { privacyConsent: [errors.consentUnticked] },
       },
     });
     expect(registerUser).not.toHaveBeenCalled();
@@ -411,7 +412,7 @@ describe("registerAction: the privacy consent (NUT-119 AC-4, C30)", () => {
   });
 
   it("uses the error text of UX 4.9.2", () => {
-    expect(errors.consentRequired).toBe("Please tick the box to agree to how we use your data.");
+    expect(errors.consentUnticked).toBe("Please tick the box to agree to how we use your data.");
   });
 });
 

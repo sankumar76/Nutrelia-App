@@ -43,7 +43,7 @@ const labels: RegisterFormLabels = {
     passwordRules: t.errors.passwordRules,
     passwordTooLong: t.errors.passwordTooLong,
     passwordCommon: t.errors.passwordCommon,
-    consentRequired: t.errors.consentRequired,
+    consentUnticked: t.errors.consentUnticked,
   },
   underAge: t.errors.underAge,
   validation: t.errors.validation,

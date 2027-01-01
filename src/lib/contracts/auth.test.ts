@@ -110,11 +110,19 @@ describe("registerSchema: password (AC-2, AC-7; boundaries 7/8 and 128/129)", ()
   });
 
   it("reports every field at once so the form can show them together (AC-7)", () => {
-    expect(errorsOf({ username: "", email: "", dateOfBirth: "", password: "" })).toEqual({
+    const empty = {
+      username: "",
+      email: "",
+      dateOfBirth: "",
+      password: "",
+      privacyConsent: false,
+    };
+    expect(errorsOf(empty)).toEqual({
       username: ["usernameInvalid"],
       email: ["emailInvalid"],
       dateOfBirth: ["dateOfBirthInvalid"],
       password: ["passwordRules"],
+      privacyConsent: ["consentUnticked"],
     });
   });
 });
@@ -152,7 +160,7 @@ describe("registerSchema: privacy consent (NUT-119 AC-4)", () => {
     "refuses %j with the consent message key: only the value true agrees",
     (privacyConsent) => {
       expect(errorsOf({ ...valid, privacyConsent })).toEqual({
-        privacyConsent: ["consentRequired"],
+        privacyConsent: ["consentUnticked"],
       });
     },
   );
@@ -161,7 +169,7 @@ describe("registerSchema: privacy consent (NUT-119 AC-4)", () => {
     const withoutConsent = Object.fromEntries(
       Object.entries(valid).filter(([key]) => key !== "privacyConsent"),
     );
-    expect(errorsOf(withoutConsent)).toEqual({ privacyConsent: ["consentRequired"] });
+    expect(errorsOf(withoutConsent)).toEqual({ privacyConsent: ["consentUnticked"] });
   });
 });
 

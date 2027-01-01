@@ -78,6 +78,8 @@ describe("e2e/routes.ts (AC-6)", () => {
       "Email",
       "Date of birth",
       "Password",
+      // The consent tick box of sign-up (NUT-119, UX 4.9.2).
+      "I agree to how Nutrelia uses my data.",
     ]);
     expect(byPath("/login")?.requiredFields).toEqual(["User ID or email", "Password"]);
   });

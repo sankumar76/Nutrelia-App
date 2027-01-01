@@ -6,6 +6,7 @@ import {
   STRONG_PASSWORD,
   adultDateOfBirth,
   expectCheckEmail,
+  fillRegisterFields,
   fillRegisterForm,
   openRegister,
   registerThroughForm,
@@ -275,7 +276,8 @@ test.describe("credentials never travel in the address", () => {
     const page = await context.newPage();
     const credentials = uniqueCredentials("nojs");
     await page.goto("/register");
-    await fillRegisterForm(page, credentials);
+    // Without scripts the consent tick box (a scripted button) cannot be ticked.
+    await fillRegisterFields(page, credentials);
     await page.getByRole("button", { name: t.submit }).click();
     await page.waitForLoadState("load");
     const url = page.url();

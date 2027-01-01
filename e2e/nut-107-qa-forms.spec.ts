@@ -450,7 +450,14 @@ for (const form of FORMS) {
           .annotations.push({ type: "ax", description: `${label}: ${detail.join(" | ")}` });
         // type=date has no ARIA role that takes "required" in Chromium's tree: recorded, the DOM
         // attribute itself is asserted in AC1-05 (ux-expert ruling, Jira comment 15281).
-        if (label !== "Date of birth") expect(requiredOf(label), label).toBe(true);
+        // The consent tick box (NUT-119) is the other gap: Chromium's tree reports no "required"
+        // for a checkbox, whatever `aria-required` says. The node is checked to be a named
+        // checkbox here, and its DOM attribute in AC1-05; a screen-reader check is still open.
+        if (label === CONSENT_LABEL) {
+          expect(named(label).map((node) => node.role?.value)).toContain("checkbox");
+        } else if (label !== "Date of birth") {
+          expect(requiredOf(label), label).toBe(true);
+        }
       }
       expect(requiredOf(form.show)).toBe(false);
     });

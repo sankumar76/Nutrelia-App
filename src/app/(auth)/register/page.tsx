@@ -49,7 +49,7 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     passwordRules: t("errors.passwordRules"),
     passwordTooLong: t("errors.passwordTooLong"),
     passwordCommon: t("errors.passwordCommon"),
-    consentRequired: t("errors.consentRequired"),
+    consentUnticked: t("errors.consentUnticked"),
   };
   // PLACEHOLDER-LEGAL: the consent wording is not approved (see `Legal` in `en.json`).
   const consent = await getTranslations("Legal.consent");

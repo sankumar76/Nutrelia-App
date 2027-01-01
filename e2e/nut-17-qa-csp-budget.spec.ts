@@ -94,10 +94,22 @@ test.describe("G-05 first-load JS of the touched routes stays under 200 KB (PRF-
   });
 });
 
+// The one exception, accepted by ADR-007: Radix renders a hidden mirror input for a tick box inside
+// a form (the consent box, NUT-119). Its whole style is pinned, so a changed or second one fails.
+const RADIX_MIRROR_STYLE =
+  "position:absolute;pointer-events:none;opacity:0;margin:0;transform:translateX(-100%)";
+
 test.describe("G-02 style attributes in the served HTML hold custom properties or numbers only", () => {
-  test("/register", async ({ request }) => {
+  test("/register, apart from the tick box's hidden mirror input (ADR-007)", async ({
+    request,
+  }) => {
     const html = await (await request.get("/register")).text();
-    for (const match of html.matchAll(/ style="([^"]*)"/g)) {
+    const mirrors = html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
+    expect(mirrors).toHaveLength(1);
+    const mirror = mirrors[0] ?? "";
+    expect(mirror).toContain('aria-hidden="true"');
+    expect(mirror).toContain(` style="${RADIX_MIRROR_STYLE}"`);
+    for (const match of html.replace(mirror, "").matchAll(/ style="([^"]*)"/g)) {
       for (const declaration of (match[1] ?? "")
         .split(";")
         .map((part) => part.trim())

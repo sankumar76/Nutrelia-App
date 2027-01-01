@@ -38,7 +38,7 @@ export const REGISTER_ERROR_KEYS = [
   "passwordRules",
   "passwordTooLong",
   "passwordCommon",
-  "consentRequired",
+  "consentUnticked",
 ] as const;
 export type RegisterErrorKey = (typeof REGISTER_ERROR_KEYS)[number];
 

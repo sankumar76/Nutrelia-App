@@ -42,27 +42,38 @@ test.describe("the consent tick box on /register", () => {
     await fillWithoutConsent(page);
     await createButton(page).click();
 
-    await expect(formAlert(page).locator("li")).toHaveText([t.errors.consentRequired]);
+    await expect(formAlert(page).locator("li")).toHaveText([t.errors.consentUnticked]);
     const box = consentBox(page);
     await expect(box).toBeFocused();
     // The summary entry is a link to the box.
     await page.getByLabel("User ID").focus();
-    await formAlert(page).getByRole("link", { name: t.errors.consentRequired }).click();
+    await formAlert(page).getByRole("link", { name: t.errors.consentUnticked }).click();
     await expect(box).toBeFocused();
     await expect(page).toHaveURL(/\/register$/);
     await expect(box).toHaveAttribute("aria-invalid", "true");
     await expect(box).toHaveAccessibleDescription(
-      `Read the privacy notice first. It is a draft for this test version. ${t.errors.consentRequired}`,
+      `Read the privacy notice first. It is a draft for this test version. ${t.errors.consentUnticked}`,
     );
     await expect(page).toHaveURL(/\/register$/);
 
     await box.press("Space");
     await expect(box).toBeChecked();
     await expect(box).toHaveAttribute("aria-invalid", "false");
-    await expect(page.getByText(t.errors.consentRequired)).toHaveCount(0);
+    await expect(page.getByText(t.errors.consentUnticked)).toHaveCount(0);
     await createButton(page).click();
     // Sign-up signs nobody in (NUT-117): Check your email takes the place of the form.
     await expectCheckEmail(page);
+  });
+
+  test("ADR-007 the tick box's hidden mirror input stays invisible under the production CSP", async ({
+    page,
+  }) => {
+    await openRegister(page);
+    const mirror = page.locator('input[type="checkbox"][aria-hidden="true"]');
+    await expect(mirror).toHaveCount(1);
+    await expect(mirror).toHaveCSS("opacity", "0");
+    await expect(mirror).toHaveCSS("position", "absolute");
+    await expect(mirror).toHaveCSS("pointer-events", "none");
   });
 
   test("AC-3 a press on the label ticks and unticks, and leaving the box shows no error", async ({
@@ -78,7 +89,7 @@ test.describe("the consent tick box on /register", () => {
     await box.focus();
     await box.blur();
     await expect(box).toHaveAttribute("aria-invalid", "false");
-    await expect(page.getByText(t.errors.consentRequired)).toHaveCount(0);
+    await expect(page.getByText(t.errors.consentUnticked)).toHaveCount(0);
   });
 
   for (const [width, height] of [

@@ -25,6 +25,7 @@ describe("zod surface (NFR-01: the bundler must be able to drop the rest of Zod)
       "config",
       "email",
       "enum",
+      "literal",
       "looseObject",
       "object",
       "record",

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ActionsModule from "../../src/actions/auth";
+import { CONSENT_VERSION } from "../../src/config/consent";
 import messages from "../../src/messages/en.json";
 import { Prisma } from "../../src/generated/prisma/client";
 import { addDays, yearsBefore } from "../acceptance/nut-19/age-oracle";
@@ -244,7 +245,8 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
       role: "USER",
       status: "ACTIVE",
       emailVerified: false,
-      consentVersion: null,
+      // The server's own version, not the "v9" that was sent (NUT-119 AC-5).
+      consentVersion: CONSENT_VERSION,
     });
     expect(user?.profile).toMatchObject({
       heightCm: null,

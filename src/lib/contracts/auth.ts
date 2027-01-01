@@ -54,7 +54,7 @@ const password = z
 
 // The privacy consent (NUT-119 AC-4, C30): only the boolean `true` passes. A missing value, `false`,
 // `"true"`, `1` or `null` is refused, so the server never trusts the state of a tick box.
-const privacyConsent = z.literal(true, { error: "consentRequired" });
+const privacyConsent = z.literal(true, { error: "consentUnticked" });
 
 /**
  * Input of `registerAction`. Unknown keys (`role`, `emailVerified`, ...) are dropped by the object

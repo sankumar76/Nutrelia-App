@@ -95,6 +95,8 @@ test.describe("AC2-03 AC2-05 AC2-06 when messages show and where focus goes", ()
       `Email: ${MESSAGES.emailInvalid}`,
       `Date of birth: ${t.errors.dateOfBirthInvalid}`,
       `Password: ${MESSAGES.passwordRules}`,
+      // The consent tick box comes last and lists its message alone (NUT-119, UX 4.9.2).
+      t.errors.consentUnticked,
     ]);
     await expect(username(page)).toBeFocused();
   });

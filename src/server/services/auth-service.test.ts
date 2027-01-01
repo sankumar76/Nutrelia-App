@@ -24,6 +24,7 @@ vi.mock("@/server/auth/registration", () => ({
   runAsAdultRegistration: async (
     _dateOfBirth: string,
     _today: string,
+    _consent: unknown,
     work: () => Promise<unknown>,
     onProfileWritten?: () => void,
   ) => {
