@@ -143,6 +143,9 @@ test.describe("AC-9 the form on screen, with keyboard and screen reader", () => 
   });
 
   test("has no axe violations, with and without errors showing", async ({ page }) => {
+    // Three axe runs and two log-in submits in one page: a 30 s load timeout on WebKit with two
+    // workers (DEF-023 scope, C61, NUT-96).
+    test.slow();
     await openLogin(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await submit(page);
