@@ -1,6 +1,7 @@
 import type * as ReactModule from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AppError } from "@/lib/errors";
+import { AppError, httpStatusFor } from "@/lib/errors";
+import messages from "@/messages/en.json";
 
 // AC-8 and the guard contract (NUT-17 / NUT-59, NUT-15 review SEC-04): a page or layout redirects a
 // guest to /login?next=<path>; an action gets an UNAUTHENTICATED or EMAIL_UNVERIFIED error; a failure
@@ -152,6 +153,14 @@ describe("requireActionUser and requireVerifiedUser (actions and routes)", () =>
     getSession.mockResolvedValue(SESSION);
     await expect(requireActionUser()).resolves.toMatchObject({ id: "u1" });
     await expect(codeOf(requireVerifiedUser())).resolves.toBe("EMAIL_UNVERIFIED");
+  });
+
+  it("words the refusal from en.json, and it maps to HTTP 403 (NUT-117 AC-7)", async () => {
+    getSession.mockResolvedValue(SESSION);
+    await expect(requireVerifiedUser()).rejects.toMatchObject({
+      message: messages.Auth.verification.errors.emailUnverified,
+    });
+    expect(httpStatusFor("EMAIL_UNVERIFIED")).toBe(403);
   });
 
   it("passes a verified user", async () => {

@@ -7,20 +7,28 @@ import { checkDateOfBirth } from "@/lib/age";
 import { isRegisterErrorKey, registerSchema } from "@/lib/contracts/auth";
 import { zodFieldErrors } from "@/lib/contracts/field-errors";
 import { isLoginErrorKey, loginSchema } from "@/lib/contracts/login";
+import { resendVerificationSchema, verifyEmailSchema } from "@/lib/contracts/verification";
 import type { FieldErrors } from "@/lib/errors";
 import { todayInZone } from "@/lib/dates";
-import { fail, type Result } from "@/lib/result";
+import { fail, ok, type Result } from "@/lib/result";
 import { LOGIN_PATH, postLoginPath } from "@/lib/safe-next";
 import { RETRY_AFTER_SECONDS } from "@/config/rate-limits";
+import { getSessionUser } from "@/server/auth/guards";
 import { readClientIp } from "@/server/rate-limit/request-ip";
 import { attachRequestId } from "@/server/log/request-context";
 import { withRequestContext } from "@/server/log/with-request-context";
 import { registerUser, type RegisterFailure } from "@/server/services/auth-service";
 import { loginUser, logoutUser, type LoginFailure } from "@/server/services/login-service";
+import {
+  resendVerification,
+  verifyEmailToken,
+  type ResendOutcome,
+} from "@/server/services/verification-service";
 
-// Thin by design (architecture section 10): Zod, then the service, then a `Result`. On success the
-// session cookie is already set by Better Auth (`nextCookies()`), and the action redirects to the
-// Diary. There is no guard here: registering and logging in are open to a guest by definition.
+// Thin by design (architecture section 10): Zod, then the service, then a `Result`. There is no guard
+// here: registering, logging in and confirming an address are open to a guest by definition. Log-in
+// sets the session cookie (`nextCookies()`) and redirects to the Diary; sign-up never signs anyone
+// in (AUTH-03, AS-SM-02).
 
 type Translate = (key: string) => string;
 
@@ -29,7 +37,7 @@ type Translate = (key: string) => string;
  * while it runs carries the request ID, and a result with code `INTERNAL` carries the ID back so a
  * tester can quote it. It is set here, never by a service, and it is never part of the display text.
  */
-function atBoundary(run: () => Promise<Result<never>>): Promise<Result<never>> {
+function atBoundary<T>(run: () => Promise<Result<T>>): Promise<Result<T>> {
   return withRequestContext(async () => attachRequestId(await run()));
 }
 
@@ -98,12 +106,15 @@ function submittedDateOfBirth(input: unknown): unknown {
  * Creates an account (AUTH-01, AUTH-02). The input is untrusted: it is validated again here with
  * the same schema the form uses, so a request that skips the browser gets the same answers (AC-7).
  * Never logs or returns the password or email.
+ *
+ * The success answer is one constant `Result` with no user, token or cookie, the same for a new and
+ * an existing email (NUT-117 AC-1): the form then shows the Check your email screen.
  */
-export async function registerAction(input: unknown): Promise<Result<never>> {
+export async function registerAction(input: unknown): Promise<Result<null>> {
   return atBoundary(() => register(input));
 }
 
-async function register(input: unknown): Promise<Result<never>> {
+async function register(input: unknown): Promise<Result<null>> {
   const t = await getTranslations("Auth.register.errors");
   // The server decides what today is, once per request (AS-SM-03), never the browser.
   const today = todayInZone(DEFAULT_TIME_ZONE);
@@ -129,9 +140,73 @@ async function register(input: unknown): Promise<Result<never>> {
 
   const outcome = await registerUser(parsed.data, today, { clientIp: await readClientIp() });
   if (!outcome.ok) return refusal(outcome.failure, t);
+  return ok(null);
+}
 
-  // Outside any try/catch: `redirect` works by throwing.
-  return redirect("/diary");
+/** One answer for every bad link: malformed, tampered, unknown or expired (AC-4, AC-5). */
+function badLink(t: Translate): Result<never> {
+  return fail("VALIDATION", t("badLink"));
+}
+
+/**
+ * Confirms the address of a mailed token (AUTH-03, AC-3 to AC-5). The token comes from the URL
+ * fragment and is never logged. It works in any browser, signed in or not, and signs nobody in.
+ */
+export async function verifyEmailAction(input: unknown): Promise<Result<null>> {
+  return atBoundary(() => verify(input));
+}
+
+async function verify(input: unknown): Promise<Result<null>> {
+  const t = await getTranslations("Auth.verification.errors");
+  const parsed = verifyEmailSchema.safeParse(input);
+  if (!parsed.success) return badLink(t);
+  return (await verifyEmailToken(parsed.data.token)) === "verified" ? ok(null) : badLink(t);
+}
+
+/**
+ * The address to send to: a signed-in unverified person gets their own, whatever the body says
+ * (AC-6, AC-10); anyone else names one, by the same rule as sign-up.
+ */
+async function resendAddress(input: unknown): Promise<string | Result<never>> {
+  const user = await getSessionUser();
+  if (user !== null && !user.emailVerified) return user.email;
+  const parsed = resendVerificationSchema.safeParse(input);
+  if (parsed.success) return parsed.data.email;
+  const t = await getTranslations("Auth.register.errors");
+  return fail("VALIDATION", t("validation"), {
+    fieldErrors: toTexts(zodFieldErrors(parsed.error), t, isRegisterErrorKey),
+  });
+}
+
+function resendResult(outcome: ResendOutcome, t: Translate): Result<null> {
+  switch (outcome) {
+    case "accepted":
+      // The same for an unknown, a verified and an unverified address.
+      return ok(null);
+    case "rate_limited":
+      return fail("RATE_LIMITED", t("rateLimited"), {
+        retryAfter: RETRY_AFTER_SECONDS.VERIFY_RESEND,
+      });
+    case "internal":
+      return fail("INTERNAL", t("internal"));
+    default: {
+      const unreachable: never = outcome;
+      return unreachable;
+    }
+  }
+}
+
+/** Sends a new verification link (AUTH-03, NUT-117 AC-6): Zod, the throttle, then the library. */
+export async function resendVerificationAction(input: unknown): Promise<Result<null>> {
+  return atBoundary(() => resend(input));
+}
+
+async function resend(input: unknown): Promise<Result<null>> {
+  const address = await resendAddress(input);
+  if (typeof address !== "string") return address;
+  const t = await getTranslations("Auth.verification.errors");
+  const client = { clientIp: await readClientIp() };
+  return resendResult(await resendVerification(address, client), t);
 }
 
 /** Maps a refusal to the one `Result` the browser sees. Both credential failures look the same (AC-3). */

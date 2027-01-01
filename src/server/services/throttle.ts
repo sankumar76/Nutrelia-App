@@ -3,6 +3,7 @@ import {
   ATTEMPT_RETENTION_SECONDS,
   LOGIN_LIMITS,
   SIGNUP_LIMITS,
+  VERIFY_RESEND_LIMITS,
   type ActionLimits,
   type KeyLimit,
 } from "@/config/rate-limits";
@@ -49,6 +50,7 @@ const MS_PER_SECOND = 1000;
 const ACTION_LIMITS: Readonly<Record<ThrottledAction, ActionLimits>> = {
   LOGIN: LOGIN_LIMITS,
   SIGNUP: SIGNUP_LIMITS,
+  VERIFY_RESEND: VERIFY_RESEND_LIMITS,
 };
 
 /** The throttle could not record, count or read; the request must be refused as an internal failure. */
@@ -106,8 +108,8 @@ async function failClosed<T>(progress: Progress, work: () => Promise<T>): Promis
   }
 }
 
-/** The actions this module serves so far; RESET_REQUEST and VERIFY_RESEND join with their stories. */
-type ThrottledAction = Extract<AuthAttemptAction, "LOGIN" | "SIGNUP">;
+/** The actions this module serves so far; RESET_REQUEST joins with its story. */
+type ThrottledAction = Extract<AuthAttemptAction, "LOGIN" | "SIGNUP" | "VERIFY_RESEND">;
 
 /** What one throttle decision works with; made by `beginThrottle`. */
 interface ThrottleContext {
@@ -327,5 +329,29 @@ export async function throttleSignup(input: {
       allowed: true,
       settle: (success: boolean) => settleAttempts(settlement, success),
     } as const;
+  });
+}
+
+/**
+ * The verification resend throttle (NUT-117 AC-6, architecture section 8 rule 3): the `IP` key, then
+ * the `EMAIL` key of the submitted address, both recorded and counted before any account is read, so
+ * an unknown, a verified and an unverified address take the same steps. Every attempt counts, so
+ * there is nothing to settle.
+ */
+export async function throttleVerifyResend(input: {
+  readonly clientIp: string | undefined;
+  readonly email: string;
+  readonly now?: Date;
+}): Promise<{ readonly allowed: true } | Extract<ThrottleDecision, { allowed: false }>> {
+  const progress: Progress = {};
+  return failClosed(progress, async () => {
+    const context = await beginThrottle("VERIFY_RESEND", input.now, progress);
+    const { tripped } = await recordAndCount(context, [
+      ...ipKeys(input.clientIp),
+      emailKey(input.email),
+    ]);
+    return tripped === undefined
+      ? ({ allowed: true } as const)
+      : ({ allowed: false, keyType: tripped } as const);
   });
 }

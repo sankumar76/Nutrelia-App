@@ -239,14 +239,16 @@ test.describe("AC9-05 the Server Action refuses a foreign origin", () => {
     }
     expect(await accountExists(fresh.email)).toBe(false);
 
-    // Positive control: the same request from our own origin is accepted (it creates the account).
+    // Positive control: the same request from our own origin is accepted (it creates the account, and,
+    // since NUT-117, signs nobody in).
     const own = await request.post(captured.url, {
       headers: { ...captured.headers, origin: new URL(baseURL ?? "").origin },
       data: body,
       maxRedirects: 0,
       failOnStatusCode: false,
     });
-    expect(own.headers()["set-cookie"] ?? "").toContain("session_token");
+    expect(own.status()).toBe(200);
+    expect(own.headers()["set-cookie"]).toBeUndefined();
     expect(await accountExists(fresh.email)).toBe(true);
   });
 });

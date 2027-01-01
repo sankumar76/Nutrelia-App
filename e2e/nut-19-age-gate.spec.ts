@@ -9,6 +9,7 @@ import {
   registerThroughForm,
   uniqueCredentials,
   withoutSession,
+  expectCheckEmail,
 } from "./support/auth";
 
 // NUT-19 / STORY-03.01 in a real browser: the 18+ gate on the register form (AC-1 to AC-4, AC-6,
@@ -193,7 +194,7 @@ test.describe("AC-2, AC-8 a minor is blocked, politely, with nothing stored", ()
     await expect(formAlert(page)).toHaveText(BLOCK);
     await dateField(page).fill(eighteenToday());
     await submit(page);
-    await expect(page).toHaveURL(DIARY_URL);
+    await expectCheckEmail(page);
   });
 
   test("from the block, Tab reaches the date field within three presses and Enter submits", async ({

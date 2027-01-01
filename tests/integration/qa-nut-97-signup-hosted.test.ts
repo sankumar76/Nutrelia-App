@@ -68,7 +68,7 @@ const person = (n: number): { username: string; email: string; password: string 
 /** A fresh documentation address on every call, so no IP key trips by accident. */
 const fresh = (): string => `198.51.100.${String((addressCounter += 1) % 250)}`;
 const kind = (called: Called): string => {
-  if ("redirect" in called) return "ok";
+  if ("redirect" in called || called.ok) return "ok";
   if (called.error.code === "RATE_LIMITED") return "lim";
   return called.error.code === "CONFLICT"
     ? "conflict"
@@ -175,7 +175,8 @@ describe("AC-12 the daily cap", () => {
     expect(outcomes).toEqual([
       "validation",
       "validation",
-      "conflict",
+      // An existing e-mail is answered as a success (NUT-117 AC-1) but creates no user.
+      "ok",
       "validation",
       "validation",
       "INTERNAL",
@@ -348,9 +349,13 @@ describe("AC-12 the daily cap", () => {
   it("AC12-09 release on every outcome except a created user: the number of true GLOBAL rows always equals the number of created users", async () => {
     const auth = app.getAuth();
     let created = 0;
-    const check = async (called: Called, expected: string): Promise<void> => {
+    const check = async (
+      called: Called,
+      expected: string,
+      createsUser = expected === "ok",
+    ): Promise<void> => {
       expect(kind(called)).toBe(expected);
-      if (expected === "ok") created += 1;
+      if (createsUser) created += 1;
       expect(await trueGlobal()).toBe(created);
     };
     await check(await app.register(person(1), fresh()), "ok");
@@ -367,7 +372,8 @@ describe("AC-12 the daily cap", () => {
         { username: person(4).username, email: "qa97.taken@example.test", password: PASSWORD },
         fresh(),
       ),
-      "conflict",
+      "ok",
+      false, // an existing e-mail: the uniform success, no user (NUT-117 AC-1)
     );
     const spy = vi.spyOn(auth.api, "signUpEmail").mockRejectedValueOnce(new Error("library error"));
     await check(await app.register(person(5), fresh()), "INTERNAL");

@@ -70,6 +70,12 @@ async function passwordHashOf(email: string): Promise<string | null | undefined>
   return account?.password;
 }
 
+/** Signs in through the library: sign-up creates no session (NUT-117). */
+async function signIn(data: { email: string; password: string }): Promise<void> {
+  const auth = (await import("../../src/server/auth/auth")).getAuth();
+  await auth.api.signInEmail({ body: { email: data.email, password: data.password } });
+}
+
 beforeAll(async () => {
   database = await createMigratedDatabase();
   vi.resetModules();
@@ -143,10 +149,18 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
     expect(JSON.stringify(rows)).not.toContain(data.password);
   });
 
-  it("signs the person in: one session that lasts 24 hours and stores no IP address or user agent", async () => {
+  it("signs nobody in: sign-up creates no session (NUT-117 AC-1)", async () => {
     const data = input();
-    const before = Date.now();
     await register(data);
+    const row = await userByEmail(data.email.toLowerCase());
+    expect(await database.db.authSession.count({ where: { userId: row?.id ?? "" } })).toBe(0);
+  });
+
+  it("a log-in gives one session that lasts 24 hours and stores no IP address or user agent", async () => {
+    const data = input();
+    await register(data);
+    const before = Date.now();
+    await signIn(data);
     const row = await userByEmail(data.email.toLowerCase());
     const sessions = await database.db.authSession.findMany({
       where: { userId: row?.id ?? "" },
@@ -199,6 +213,7 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
   it("deleting the user removes its sessions and accounts (ON DELETE CASCADE)", async () => {
     const data = input();
     await register(data);
+    await signIn(data);
     const row = await userByEmail(data.email.toLowerCase());
     const userId = row?.id ?? "";
     expect(await database.db.authSession.count({ where: { userId } })).toBeGreaterThan(0);
@@ -259,16 +274,16 @@ describe("AC-3, AC-5: refusals the service decides", () => {
 });
 
 describe("AC-6: an email that already has an account", () => {
-  it("is refused with the generic conflict, and the first account is untouched", async () => {
+  it("is answered like a new one, and the first account is untouched (NUT-117 AC-1)", async () => {
     const first = input();
     await register(first);
     const hashBefore = await passwordHashOf(first.email.toLowerCase());
     expect(hashBefore).toMatch(/^\$argon2id\$/);
     const second = input({ email: first.email.toUpperCase() });
-    await expect(register(second)).resolves.toEqual({
-      ok: false,
-      failure: "account_conflict",
-    });
+    await expect(register(second)).resolves.toEqual({ ok: true });
+    expect(
+      await database.db.appUser.count({ where: { username: second.username.toLowerCase() } }),
+    ).toBe(0);
     expect(await userByEmail(second.email.toLowerCase())).toMatchObject({
       email: first.email.toLowerCase(),
     });
@@ -292,14 +307,11 @@ describe("AC-1, AC-6: simultaneous sign-ups", () => {
     );
   });
 
-  it("with one email: exactly one account, and no user without its credential account", async () => {
+  it("with one email: exactly one account, one answer for all, and no user without its credential account", async () => {
     const email = `race${Math.random().toString(36).slice(2, 8)}@example.test`;
     const results = await Promise.all(Array.from({ length: 5 }, () => register(input({ email }))));
-    expect(results.filter((result) => result.ok)).toHaveLength(1);
-    // PO ruling 14729 item 1: an email race (the User IDs differ) is the generic conflict (AC-6).
-    expect(results.filter((result) => !result.ok)).toEqual(
-      Array.from({ length: 4 }, () => ({ ok: false, failure: "account_conflict" })),
-    );
+    // NUT-117 AC-1: an email race (the User IDs differ) is answered like every existing email.
+    expect(results).toEqual(Array.from({ length: 5 }, () => ({ ok: true })));
     expect(await database.db.appUser.count({ where: { email } })).toBe(1);
     expect(await database.db.appUser.count({ where: { accounts: { none: {} } } })).toBe(0);
   });

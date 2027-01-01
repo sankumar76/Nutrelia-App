@@ -20,6 +20,26 @@ async function withDb<T>(work: (db: PrismaClient) => Promise<T>): Promise<T> {
   }
 }
 
+/** Confirms an address, for specs that need a verified person and not the mail flow. */
+export async function markEmailVerified(email: string): Promise<void> {
+  await withDb((db) =>
+    db.appUser.update({ where: { email: email.toLowerCase() }, data: { emailVerified: true } }),
+  );
+}
+
+/** Whether the address has been confirmed. */
+export function isVerified(email: string): Promise<boolean> {
+  return withDb(async (db) => {
+    const user = await db.appUser.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
+    return user.emailVerified;
+  });
+}
+
+/** How many accounts have this User ID (as typed or lower-cased). */
+export function countAccountsNamed(username: string): Promise<number> {
+  return withDb((db) => db.appUser.count({ where: { username: username.toLowerCase() } }));
+}
+
 /**
  * Deletes every session of the account with this User ID (as typed or lower-cased) and returns how
  * many rows went. The cookie in the browser stays validly signed but no longer has a session.

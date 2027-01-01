@@ -41,6 +41,7 @@ const DAY = 24 * HOUR;
 export const RETRY_AFTER_SECONDS = {
   LOGIN: 15 * MINUTE,
   SIGNUP: HOUR,
+  VERIFY_RESEND: MINUTE,
 } as const;
 
 /** AUTH-06: 5 failed log-ins in 15 minutes per account and per IP; the 6th attempt is refused. */
@@ -63,6 +64,19 @@ export const SIGNUP_LIMITS: ActionLimits = {
     { keyType: "EMAIL", limit: 5, windowSeconds: HOUR, counts: "all" },
     { keyType: "USERNAME", limit: 5, windowSeconds: HOUR, counts: "all" },
     { keyType: "GLOBAL", limit: 30, windowSeconds: DAY, counts: "successes" },
+  ],
+};
+
+/**
+ * Verification resend (AUTH-03, NUT-117 AC-6): one link per address in 60 seconds, which is the
+ * cooldown the screen shows. The `IP` key allows a few addresses a minute, so that testers behind one
+ * address do not block each other. Every attempt counts.
+ */
+export const VERIFY_RESEND_LIMITS: ActionLimits = {
+  retryAfter: RETRY_AFTER_SECONDS.VERIFY_RESEND,
+  keys: [
+    { keyType: "IP", limit: 5, windowSeconds: MINUTE, counts: "all" },
+    { keyType: "EMAIL", limit: 1, windowSeconds: MINUTE, counts: "all" },
   ],
 };
 

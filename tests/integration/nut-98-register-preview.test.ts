@@ -72,7 +72,7 @@ async function written() {
 }
 const emailRows = () => app.db.authAttempt.findMany({ where: { keyType: "EMAIL" } });
 const failed = (called: Called) => {
-  if ("redirect" in called) throw new Error("expected a refusal, got a redirect");
+  if ("redirect" in called || called.ok) throw new Error("expected a refusal");
   return called.error;
 };
 
@@ -111,7 +111,7 @@ describe("NUT-98 AC-4 the preview sign-up address check", () => {
   it("AC-4 the reserved test domains and the Resend sinks are accepted and the account is created", async () => {
     for (const email of [TEST_ADDRESS, "a.b@mail.example.test", "x@foo.example.org", SINK]) {
       const outcome = await app.register(person(email), fresh());
-      expect(outcome, email).toEqual({ redirect: "/diary" });
+      expect(outcome, email).toEqual({ ok: true, data: null });
       nextState().jar.clear();
     }
   });

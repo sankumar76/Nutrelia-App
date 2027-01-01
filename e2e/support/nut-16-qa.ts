@@ -23,6 +23,8 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { name: "Register", path: "/register", auth: false, status: 200 },
   { name: "Log in", path: "/login", auth: false, status: 200 },
   { name: "More", path: "/more", auth: true, status: 200 },
+  // NUT-117: the link page without a token, which shows "Send a new link".
+  { name: "Send a new link", path: "/verify-email", auth: false, status: 200 },
 ];
 
 /** The widths of the AC plus QA's extensions: 320 (reflow), 640 (a 1280 window at 200 % zoom), 1920. */
@@ -179,6 +181,15 @@ export const STATES: readonly QaState[] = [
       await field(page, "Email").fill(`${"e".repeat(240)}@example.test`);
       await field(page, "Password").fill("Aa1".repeat(42));
       await page.getByRole("heading", { level: 1 }).click();
+    },
+  },
+  {
+    name: "Send a new link, invalid email",
+    screen: "/verify-email",
+    drive: async (page) => {
+      await field(page, "Email").fill("not-an-email");
+      await button(page, "Send me a new link").click();
+      await page.getByText("Enter an email like name@example.com.").waitFor();
     },
   },
   {
