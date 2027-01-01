@@ -6,7 +6,7 @@
 | Severity | Sev-4 Minor |
 | Priority | P3 |
 | Type | Test (race in an existing spec; no product defect shown) |
-| Status | New |
+| Status | Closed (2027-01-01, M5 of the NUT-259 gate, D-088 / D-092) |
 | Found by / date | qa-engineer, 2026-12-27 (NUT-255 verification) |
 | Build / commit | `7eafbf7` (PR #165). Reproduces at the same rate with the base spec of `01f4dcf` |
 | Environment | Windows 11, `next build` and `next start`, `APP_ENV=ci`, private database, Playwright WebKit, `--workers=1`, `--retries=0` |
@@ -41,8 +41,8 @@ same-origin `?_rsc=` request that the test's own navigation cancelled. Do not dr
 ## Fix & Verification
 | Step | By | Date | Ref (commit / test) |
 |------|----|------|---------------------|
-| Fixed | developer or qa-engineer (NUT-15 QA files) | | |
-| Verified | qa-engineer | | |
+| Fixed | qa-engineer | 2027-01-01 | PR #175, squash `b38f126` on `master` (test only: G-02 waits for request quiet after each page load; the page-error assertion is unchanged) |
+| Verified | qa-engineer | 2027-01-01 | `master` push run 53094901622 on `b38f126`, attempt 1: 11 of 11 jobs green; G-02 passed on the first attempt (chromium 1/2 10.8 s, firefox 2/4 12.8 s, webkit 2/3 11.5 s). Before the merge: WebKit G-02 20 of 20 repeats, and 9 of 9 injected errors failed the test ([NUT-259 test report](https://github.com/sankumar76/Nutrelia-App/blob/docs/NUT-259-reviews/docs/07-qa/NUT-259-test-report.md)) |
 
 ## Root cause and fix plan
 Analysis by qa-engineer, 2026-12-27, for C128 / D-088. Nothing was run; the evidence is the saved trace, the QA
