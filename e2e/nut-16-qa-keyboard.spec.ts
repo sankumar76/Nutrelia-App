@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dateOfBirthYearsAgo, STRONG_PASSWORD, uniqueCredentials } from "./support/auth";
+import {
+  dateOfBirthYearsAgo,
+  STRONG_PASSWORD,
+  uniqueCredentials,
+  expectCheckEmail,
+} from "./support/auth";
+import { waitForAppReady } from "./support/app-ready";
+import { markEmailVerified } from "./support/db";
 import { GUEST, openScreen, QA_SCREENS, type QaScreen } from "./support/nut-16-qa";
 
 // QA end-to-end cases for NUT-16 AC-4 with QA's OWN focus walker: AC4-01, AC4-03, AC4-04, AC4-06,
@@ -281,7 +288,7 @@ test.describe("AC4-08/09 the whole journey with the keyboard only", () => {
     throw new Error(`Tab never reached "${label}" in ${String(max)} presses`);
   }
 
-  test("register, land on the Diary, log out from the shell, log in again: no mouse used", async ({
+  test("register, log in, log out from the shell, log in again: no mouse used", async ({
     page,
   }) => {
     // Register, log out and log in is the longest flow in the suite (about 13 s alone on WebKit); it
@@ -305,10 +312,22 @@ test.describe("AC4-08/09 the whole journey with the keyboard only", () => {
     await page.keyboard.type(c.password);
     await tabTo(page, "Create account");
     await page.keyboard.press("Enter");
+    // Sign-up signs nobody in (NUT-117): Check your email takes the place of the form, its H1 focused.
+    await expectCheckEmail(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    // The mail link has its own specs; confirm here and go on to log in, still without a pointer.
+    await markEmailVerified(c.email);
+    await page.goto("/login");
+    await waitForAppReady(page);
+    await tabTo(page, "User ID or email");
+    await page.keyboard.type(c.username);
+    await page.keyboard.press("Tab");
+    await page.keyboard.type(c.password);
+    await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/u);
     // AC4-08: after a server redirect the page h1 holds the focus (UX section 8), or at least the main region.
     const landing = await page.evaluate(() => document.activeElement?.tagName ?? "");
-    test.info().annotations.push({ type: "focus-after-register", description: landing });
+    test.info().annotations.push({ type: "focus-after-log-in", description: landing });
     await page.keyboard.press("Tab");
     // Log out is a button in the shell's user card (1440) or on More (phone).
     let loggedOut = false;

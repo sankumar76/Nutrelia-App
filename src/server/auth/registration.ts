@@ -18,6 +18,8 @@ import { isAdult } from "@/lib/age";
 
 interface Registration {
   readonly dateOfBirth: string;
+  /** Told that the profile row of a NEW account was written (never for an existing email). */
+  readonly onProfileWritten: (() => void) | undefined;
 }
 
 const registrations = new AsyncLocalStorage<Registration>();
@@ -26,16 +28,20 @@ const transactions = new AsyncLocalStorage<Prisma.TransactionClient>();
 /**
  * Runs `work` with a registration context. The date of birth must already have passed the server's
  * age check; it is checked again here, so a caller bug cannot open the door to a minor.
+ *
+ * `onProfileWritten` tells the caller that this sign-up wrote a new account: the library answers an
+ * existing email with a synthetic success, so its return value cannot say so (NUT-117).
  */
 export function runAsAdultRegistration<T>(
   dateOfBirth: string,
   today: string,
   work: () => Promise<T>,
+  onProfileWritten?: () => void,
 ): Promise<T> {
   if (!isAdult(dateOfBirth, today)) {
     return Promise.reject(new Error("registration context refused: not an adult date of birth"));
   }
-  return registrations.run({ dateOfBirth }, work);
+  return registrations.run({ dateOfBirth, onProfileWritten }, work);
 }
 
 /**
@@ -78,6 +84,7 @@ export async function writeProfileInTransaction(account: {
   } catch {
     throw new Error("profile write failed");
   }
+  registration.onProfileWritten?.();
 }
 
 type TransactionRunner = (...args: readonly unknown[]) => unknown;

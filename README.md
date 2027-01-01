@@ -66,7 +66,7 @@ create it once with `docker exec nutrelia-db createdb -U nutrelia nutrelia_shado
 
 Messages are checked before any transport sees them: one plain recipient address, a one-line subject, and a body of
 at most 20,000 characters. A caller may add an `idempotencyKey` (one value per logical message) so that Resend delivers a message it receives
-twice only once. It must be an opaque, non-secret id such as `verify/<token row id>`, never the token value, an email
+twice only once. It must be an opaque, non-secret id such as `verify/<SHA-256 of token>`, never the token value, an email
 address or other personal data.
 
 Every message written to the outbox also purges rows older than 7 days (`deleteOutboxOlderThan(7)`, called from
@@ -209,7 +209,7 @@ A row has this shape (all fields are documented in `e2e/routes.ts`):
 ```
 
 - `name` and `path` are unique (a Vitest test checks the list). Give a dynamic route a concrete value, such as a fixed date.
-- `auth: true` opens the page in the project's default context, which carries the session that `e2e/global-setup.ts` saves to the git-ignored `playwright/.auth/` folder after registering a synthetic user through the form (no real account, no committed credential). `auth: false` opens it in a clean context with no cookies, which is also what a signed-in-only redirect needs. Every `auth: true` row is also opened as a guest by `e2e/signed-out.spec.ts`, which expects a 307 to `/login?next=<path>`: a signed-in screen that forgets its session guard fails there by name.
+- `auth: true` opens the page in the project's default context, which carries the session that `e2e/global-setup.ts` saves to the git-ignored `playwright/.auth/` folder after registering a synthetic user through the form, marking its address verified in the database and logging in (no real account, no committed credential). `auth: false` opens it in a clean context with no cookies, which is also what a signed-in-only redirect needs. Every `auth: true` row is also opened as a guest by `e2e/signed-out.spec.ts`, which expects a 307 to `/login?next=<path>`: a signed-in screen that forgets its session guard fails there by name.
 - Every spec first checks the HTTP status (`status`, default 200) and the path the browser ends on (`finalPath`, default `path`),
   so a typo, a 404 or a redirect to Log in fails with the row's name instead of being measured as if it were the page.
 - `mainTabOrder` pins the order of the controls inside `<main>`, so the keyboard check compares the page with a list written by a person and not only with itself. Each entry is the control's `aria-label`, else the text of its `<label>`, else its visible text (the helper does not compute the full accessible name). Use `[]` for a page with no control of its own. A status of 3xx is rejected: the browser follows redirects, so describe one with `finalPath`.

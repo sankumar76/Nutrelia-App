@@ -1,10 +1,11 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
 import { waitForAppReady } from "./support/app-ready";
-import { deleteSessionsOf } from "./support/db";
+import { countAccountsNamed, deleteSessionsOf } from "./support/db";
 import {
   STRONG_PASSWORD,
   ADULT_DATE_OF_BIRTH,
+  expectCheckEmail,
   fillRegisterForm,
   openRegister,
   registerThroughForm,
@@ -18,7 +19,6 @@ import {
 // flags) is in nut-17-auth-surface.spec.ts.
 
 const t = messages.Auth.register;
-const DIARY_URL = /\/diary\/\d{4}-\d{2}-\d{2}$/;
 
 test.use({ storageState: GUEST_STATE });
 
@@ -51,7 +51,7 @@ test.describe("AC-1 the page and the happy path", () => {
     await expect(page.getByText("Already have an account?")).toBeVisible();
   });
 
-  test("registers, signs in and lands on today's Diary with the User ID as typed in the menu", async ({
+  test("registers, confirms, logs in and lands on today's Diary with the User ID as typed in the menu", async ({
     page,
   }) => {
     const credentials = { ...uniqueCredentials("Mixed"), password: STRONG_PASSWORD };
@@ -63,7 +63,7 @@ test.describe("AC-1 the page and the happy path", () => {
     await expect(page.locator('[data-slot="sidebar"]')).toContainText(credentials.username);
   });
 
-  test("a successful sign-up never flashes the error alert on its way to the Diary (QLT-01)", async ({
+  test("a successful sign-up never flashes the error alert on its way to Check your email (QLT-01)", async ({
     page,
   }) => {
     await openRegister(page);
@@ -77,8 +77,8 @@ test.describe("AC-1 the page and the happy path", () => {
     });
     await fillRegisterForm(page, uniqueCredentials("calm"));
     await submit(page);
-    await expect(page).toHaveURL(DIARY_URL);
-    // A client-side navigation keeps the window, and so the observer's record.
+    await expectCheckEmail(page);
+    // The screen changes in place, which keeps the window, and so the observer's record.
     const seen: unknown = await page.evaluate(() => Reflect.get(window, "__formAlerts") as unknown);
     expect(seen).toEqual([]);
   });
@@ -219,7 +219,7 @@ test.describe("AC-5 a taken User ID", () => {
 });
 
 test.describe("AC-6 an email that already has an account", () => {
-  test("gets the generic message in the alert, with focus on it, and no hint about the email", async ({
+  test("gets the same Check your email screen as a new address, and no second account (NUT-117 AC-1)", async ({
     page,
     browser,
     baseURL,
@@ -228,18 +228,18 @@ test.describe("AC-6 an email that already has an account", () => {
     await registerElsewhere(browser, baseURL, first);
 
     await openRegister(page);
+    const second = uniqueCredentials("other");
     await fillRegisterForm(page, {
-      username: uniqueCredentials("other").username,
+      username: second.username,
       email: first.email.toUpperCase(),
       dateOfBirth: ADULT_DATE_OF_BIRTH(),
       password: STRONG_PASSWORD,
     });
     await submit(page);
-    const alert = formAlert(page);
-    await expect(alert).toHaveText(t.errors.conflict);
-    await expect(alert).toBeFocused();
-    await expect(page.getByLabel("Email")).not.toHaveAttribute("aria-invalid", "true");
+    await expectCheckEmail(page);
+    await expect(formAlert(page)).toHaveCount(0);
     await expect(page.getByText(/exists|registered|in use|taken/i)).toHaveCount(0);
+    expect(await countAccountsNamed(second.username)).toBe(0);
   });
 
   test("a server failure shows its own message and puts focus on the enabled button (QLT-02)", async ({

@@ -1,14 +1,18 @@
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CheckEmail } from "@/components/auth/check-email";
+import type { CheckEmailLabels } from "@/components/auth/verification-labels";
 import { renderServerToHtml } from "../../../../tests/support/render";
 
 // SCR-02 Register (UX section 4.4): title, one H1, the log-in link, and the signed-in redirect that
 // happens before any form renders.
 
-const { getSessionUser, redirect } = vi.hoisted(() => ({
+const { getSessionUser, redirect, isTestMailboxActive } = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   redirect: vi.fn((): never => {
     throw new Error("NEXT_REDIRECT");
   }),
+  isTestMailboxActive: vi.fn(() => false),
 }));
 
 vi.mock("next/navigation", () => ({ redirect }));
@@ -17,6 +21,7 @@ vi.mock("next-intl/server", async () =>
 );
 vi.mock("@/server/auth/guards", () => ({ getSessionUser }));
 vi.mock("@/actions/auth", () => ({ registerAction: vi.fn() }));
+vi.mock("@/server/services/mail-delivery", () => ({ isTestMailboxActive }));
 
 const { default: RegisterPage, generateMetadata } = await import("./page");
 
@@ -28,9 +33,29 @@ beforeEach(() => {
   getSessionUser.mockReset();
   redirect.mockClear();
   getSessionUser.mockResolvedValue(null);
+  isTestMailboxActive.mockReturnValue(false);
 });
 
 describe("/register as a guest", () => {
+  it.each([true, false])(
+    "hands Check your email the server's test-mailbox flag, here %s (NUT-117)",
+    async (active) => {
+      isTestMailboxActive.mockReturnValue(active);
+      const page = (await RegisterPage(search())) as ReactElement<{
+        readonly checkEmail: CheckEmailLabels;
+        readonly showMailboxNote: boolean;
+      }>;
+      const screen = await renderServerToHtml(
+        <CheckEmail
+          email="sana@example.test"
+          labels={page.props.checkEmail}
+          showMailboxNote={page.props.showMailboxNote}
+        />,
+      );
+      expect(screen.includes('data-slot="test-mailbox-note"')).toBe(active);
+    },
+  );
+
   it("titles the page 'Create account' (the template adds ' | Nutrelia')", async () => {
     await expect(generateMetadata()).resolves.toEqual({ title: "Create account" });
   });

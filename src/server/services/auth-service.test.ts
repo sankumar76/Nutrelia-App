@@ -1,3 +1,4 @@
+import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ThrottleModule from "@/server/services/throttle";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../../../tests/support/adult-registration";
@@ -15,6 +16,21 @@ const mocks = vi.hoisted(() => ({
   signUpEmail: vi.fn(),
   settle: vi.fn(),
   appEnv: "ci",
+  /** False stands for an existing email: the library answers a success and writes nothing. */
+  writesAccount: true,
+}));
+
+vi.mock("@/server/auth/registration", () => ({
+  runAsAdultRegistration: async (
+    _dateOfBirth: string,
+    _today: string,
+    work: () => Promise<unknown>,
+    onProfileWritten?: () => void,
+  ) => {
+    const result = await work();
+    if (mocks.writesAccount) onProfileWritten?.();
+    return result;
+  },
 }));
 
 vi.mock("@/server/auth/auth", () => ({
@@ -52,6 +68,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.calls.length = 0;
   mocks.appEnv = "ci";
+  mocks.writesAccount = true;
   mocks.throttleSignup.mockImplementation(() => {
     mocks.calls.push("throttle");
     return Promise.resolve({ allowed: true, settle: mocks.settle });
@@ -117,6 +134,22 @@ describe("registerUser: the throttle (NUT-97)", () => {
     await registerUser(INPUT, ADULT_TODAY, CLIENT);
     expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(true);
   });
+
+  it("answers an existing email as a success and settles with false: no user was created (NUT-117 AC-1)", async () => {
+    mocks.writesAccount = false;
+    await expect(registerUser(INPUT, ADULT_TODAY, CLIENT)).resolves.toEqual({ ok: true });
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it.each(["USER_ALREADY_EXISTS", "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"])(
+    "answers %s from the library as a success, never as a refusal (NUT-117 AC-1)",
+    async (code) => {
+      const refused = new APIError("UNPROCESSABLE_ENTITY", { code, message: "x" });
+      mocks.signUpEmail.mockRejectedValue(refused);
+      await expect(registerUser(INPUT, ADULT_TODAY, CLIENT)).resolves.toEqual({ ok: true });
+      expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(false);
+    },
+  );
 
   it.each([
     ["a common password", () => mocks.isCommonPassword.mockResolvedValue(true)],

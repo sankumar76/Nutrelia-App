@@ -1,7 +1,14 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import config, { E2E_AUTH_SECRET, E2E_RATE_LIMIT_SECRET } from "../playwright.config";
-import { GUEST_STATE, fillRegisterForm, openRegister, uniqueCredentials } from "./support/auth";
+import {
+  GUEST_STATE,
+  fillRegisterForm,
+  openRegister,
+  uniqueCredentials,
+  expectCheckEmail,
+  loginThroughForm,
+} from "./support/auth";
 import { variantPort } from "./support/variant-server";
 
 // NUT-17 QA, variant servers (a second `next start` from the same build): AC9-09 the server refuses
@@ -107,7 +114,9 @@ test.describe("AC9-07 the server's own output never holds a credential", () => {
         await page.getByRole("button", { name: "Create account" }).click();
       };
       await submit(first);
-      await expect(page).toHaveURL(/\/diary\/\d{4}-\d{2}-\d{2}$/);
+      await expectCheckEmail(page);
+      // Sign-up sets no cookie; a log-in gives the session token that must reach no log line.
+      await loginThroughForm(page, first.username, first.password);
       const token =
         (await context.cookies()).find((cookie) => cookie.name === "better-auth.session_token")
           ?.value ?? "";
