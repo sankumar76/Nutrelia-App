@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import text from "../src/messages/error-page.en.json";
+import text from "../src/messages/error-page.en.json" with { type: "json" };
 import { expectNoBlockingViolations } from "./support/axe";
 
 // NUT-153 AC-7 (#45): the deliberate failure route. It answers 500, the root `error.tsx` renders,
