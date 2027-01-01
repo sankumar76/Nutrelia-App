@@ -1,5 +1,6 @@
 import "server-only";
 import { isAPIError } from "better-auth/api";
+import { CONSENT_VERSION } from "@/config/consent";
 import { isAdult } from "@/lib/age";
 import type { RegisterInput } from "@/lib/contracts/auth";
 import { getAuth } from "@/server/auth/auth";
@@ -28,6 +29,9 @@ import { emailExists, usernameExists } from "@/server/repositories/user-reposito
  * - `account_conflict`: the library refused for a reason that belongs to no field. An email that
  *   already has an account is NOT a refusal: it is answered as a success (AS-SM-02, NUT-117 AC-1);
  * - `internal`: a real failure (database down, the list file missing, a bug). Reveals nothing.
+ *
+ * Spelling (STD-04): `underage` is the literal in these union types; identifiers spell it `underAge`
+ * (the message key, the label and the helpers).
  */
 export type RegisterFailure =
   | "underage"
@@ -187,9 +191,12 @@ async function refusalBeforeSignUp(input: RegisterInput): Promise<RegisterOutcom
 async function signUpAccount(input: RegisterInput, today: string): Promise<boolean> {
   // Set by the profile hook, inside the sign-up transaction; it counts only if the call succeeds.
   const profile = { written: false };
+  // The parse let only a ticked box through; what was agreed and when go with the account.
+  const consent = { consentVersion: CONSENT_VERSION, consentAt: new Date() };
   await runAsAdultRegistration(
     input.dateOfBirth,
     today,
+    consent,
     () =>
       getAuth().api.signUpEmail({
         body: {

@@ -141,6 +141,7 @@ describe("AC7-01 User ID and email boundaries are checked by the schema the serv
       "dateOfBirth",
       "email",
       "password",
+      "privacyConsent",
       "username",
     ]);
   });

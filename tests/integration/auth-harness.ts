@@ -25,11 +25,12 @@ export const INVALID = { ok: false, failure: "invalid_credentials" } as const;
 export interface AuthHarness {
   readonly database: TestDatabase;
   /**
-   * Registers an adult: the harness adds the date of birth and the fixed server date (NUT-19). The
-   * optional `client` is the address the throttle sees (NUT-97); without it there is none.
+   * Registers an adult who agrees to the privacy notice: the harness adds the date of birth, the
+   * consent and the fixed server date (NUT-19, NUT-119). The optional `client` is the address the
+   * throttle sees (NUT-97); without it there is none.
    */
   readonly register: (
-    input: Omit<Parameters<AuthService["registerUser"]>[0], "dateOfBirth">,
+    input: Omit<Parameters<AuthService["registerUser"]>[0], "dateOfBirth" | "privacyConsent">,
     client?: Parameters<AuthService["registerUser"]>[2],
   ) => ReturnType<AuthService["registerUser"]>;
   readonly login: LoginService["loginUser"];
@@ -57,7 +58,11 @@ export async function startAuthHarness(options: HarnessOptions = {}): Promise<Au
   vi.stubEnv("DEV_PAGES_KEY", TEST_DEV_PAGES_KEY);
   const { registerUser } = await import("../../src/server/services/auth-service");
   const register: AuthHarness["register"] = (input, client) =>
-    registerUser({ ...input, dateOfBirth: ADULT_DATE_OF_BIRTH }, ADULT_TODAY, client);
+    registerUser(
+      { ...input, dateOfBirth: ADULT_DATE_OF_BIRTH, privacyConsent: true },
+      ADULT_TODAY,
+      client,
+    );
   const { loginUser: login, logoutUser: logout } =
     await import("../../src/server/services/login-service");
 

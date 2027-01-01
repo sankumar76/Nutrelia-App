@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
+import { acceptConsent } from "./consent";
 import { devPagesHeaders } from "./dev-pages-key";
 import { clearLoginAttemptsOf, markEmailVerified } from "./db";
 
@@ -112,7 +113,7 @@ export function dateOfBirthYearsAgo(years: number, extraDays = 0, now: Date = ne
 }
 
 /** An adult date of birth for the happy path: 30 years ago. */
-export const ADULT_DATE_OF_BIRTH = (): string => dateOfBirthYearsAgo(30);
+export const adultDateOfBirth = (): string => dateOfBirthYearsAgo(30);
 
 /** A User ID and email nobody has used. `example.test` never receives mail. */
 export function uniqueCredentials(prefix = "e2e"): Credentials {
@@ -120,7 +121,7 @@ export function uniqueCredentials(prefix = "e2e"): Credentials {
   return {
     username: `${prefix}_${id}`,
     email: `${prefix}.${id}@example.test`,
-    dateOfBirth: ADULT_DATE_OF_BIRTH(),
+    dateOfBirth: adultDateOfBirth(),
     password: STRONG_PASSWORD,
   };
 }
@@ -131,12 +132,18 @@ export async function openRegister(page: Page): Promise<void> {
   await waitForAppReady(page);
 }
 
-/** Fills the four fields by their labels, as a person would. */
-export async function fillRegisterForm(page: Page, credentials: Credentials): Promise<void> {
+/** Fills the four typed fields by their labels. The consent tick box stays as it is. */
+export async function fillRegisterFields(page: Page, credentials: Credentials): Promise<void> {
   await page.getByLabel("User ID").fill(credentials.username);
   await page.getByLabel("Email").fill(credentials.email);
   await page.getByLabel("Date of birth").fill(credentials.dateOfBirth);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
+}
+
+/** Fills the whole form as a person would: the four fields, then the consent tick box. */
+export async function fillRegisterForm(page: Page, credentials: Credentials): Promise<void> {
+  await fillRegisterFields(page, credentials);
+  await acceptConsent(page);
 }
 
 /** Waits for SCR-03, which replaces the form at /register after every accepted sign-up (NUT-117). */

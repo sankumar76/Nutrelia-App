@@ -52,6 +52,10 @@ const password = z
   .refine(hasLetter, { error: "passwordRules" })
   .refine(hasNumber, { error: "passwordRules" });
 
+// The privacy consent (NUT-119 AC-4, C30): only the boolean `true` passes. A missing value, `false`,
+// `"true"`, `1` or `null` is refused, so the server never trusts the state of a tick box.
+const privacyConsent = z.literal(true, { error: "consentUnticked" });
+
 /**
  * Input of `registerAction`. Unknown keys (`role`, `emailVerified`, ...) are dropped by the object
  * parse, so they can never reach Better Auth (AC-7).
@@ -61,9 +65,15 @@ export const registerSchema = z.object({
   email: emailSchema,
   dateOfBirth,
   password,
+  privacyConsent,
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** What the form holds while the person fills it in: the box may still be unticked. */
+export type RegisterFormValues = Omit<RegisterInput, "privacyConsent"> & {
+  privacyConsent: boolean;
+};
 
 /** Whether a value has the shape of a User ID (3 to 20 letters, digits or underscores, ASCII only). */
 export function isValidUsername(value: string): boolean {

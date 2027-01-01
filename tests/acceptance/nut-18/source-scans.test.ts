@@ -107,18 +107,21 @@ describe("AC1-05 no locale-dependent case folding in authentication code", () =>
 });
 
 describe("G-02 / AC9-09 features that are not here yet stay absent", () => {
-  it("no Checkbox, no 'keep me signed in', no forgot-password link in the auth pages and components", () => {
+  it("no 'keep me signed in' or forgot-password link in the auth pages and components, and a tick box on sign-up only", () => {
     const scope = [
       ...files("src/components/auth"),
       ...files("src/app/(auth)"),
       ...files("src/components/app-shell"),
     ];
     for (const file of scope) {
-      const source = text(file);
-      expect(source, rel(file)).not.toMatch(
-        /\bCheckbox\b|type="checkbox"|keep me signed in|forgot/iu,
-      );
+      expect(text(file), rel(file)).not.toMatch(/keep me signed in|forgot/iu);
     }
+    // The one tick box is sign-up's privacy consent (NUT-119): the shared field and its one user.
+    const tickBoxes = scope.filter((file) => /\bCheckbox\b|type="checkbox"/iu.test(text(file)));
+    expect(tickBoxes.map(rel).sort()).toEqual([
+      "src/components/auth/auth-checkbox-field.tsx",
+      "src/components/auth/privacy-consent-field.tsx",
+    ]);
     const messages = readText("src/messages/en.json");
     const login = JSON.stringify((JSON.parse(messages) as { Auth: { login: unknown } }).Auth.login);
     expect(login).not.toMatch(/forgot|keep me/iu);

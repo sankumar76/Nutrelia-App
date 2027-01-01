@@ -33,7 +33,10 @@ async function loadStrengthText(): Promise<RegisterFormLabels["strength"]["text"
   };
 }
 
-/** Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07). */
+/**
+ * Every string the form shows, from `en.json`, as one plain object for the Client Component (PRF-07).
+ * Over 40 lines by design: it is a data mapping with no branches.
+ */
 async function loadLabels(): Promise<RegisterFormLabels> {
   const t = await getTranslations("Auth.register");
   const auth = await getTranslations("Auth");
@@ -46,7 +49,10 @@ async function loadLabels(): Promise<RegisterFormLabels> {
     passwordRules: t("errors.passwordRules"),
     passwordTooLong: t("errors.passwordTooLong"),
     passwordCommon: t("errors.passwordCommon"),
+    consentUnticked: t("errors.consentUnticked"),
   };
+  // PLACEHOLDER-LEGAL: the consent wording is not approved (see `Legal` in `en.json`).
+  const consent = await getTranslations("Legal.consent");
 
   return {
     username: { label: t("fields.username.label"), hint: t("fields.username.hint") },
@@ -61,6 +67,12 @@ async function loadLabels(): Promise<RegisterFormLabels> {
       show: t("fields.password.show"),
     },
     strength: { label: t("strength.label"), text: await loadStrengthText() },
+    consent: {
+      label: consent("label"),
+      descriptionBefore: consent("descriptionBefore"),
+      link: consent("link"),
+      descriptionAfter: consent("descriptionAfter"),
+    },
     allRequired: auth("allFieldsRequired"),
     submit: t("submit"),
     submitting: t("submitting"),

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ROUTES } from "./routes";
 import { waitForAppReady } from "./support/app-ready";
 import { GUEST_STATE, formAlert, openLogin, openRegister } from "./support/auth";
+import { acceptConsent } from "./support/consent";
 
 // QA for NUT-116 AC-1 against the built app, beyond the developer's four paths: every row of the
 // route registry, as a guest and as the signed-in user, every method, a Server Action POST made by a
@@ -149,6 +150,7 @@ test.describe("QA-E2 a Server Action answers with an ID that no one sees (AC-1, 
     await page.getByLabel("Email").fill("qa116.user@example.test");
     await page.getByLabel("Date of birth").fill("2015-01-01"); // under 18: refused
     await page.getByLabel("Password", { exact: true }).fill("Tr0ub4dor&3 horse");
+    await acceptConsent(page);
     const posted = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" && new URL(response.url()).pathname === "/register",

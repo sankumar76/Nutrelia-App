@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as AuthServiceModule from "../../src/server/services/auth-service";
+import { CONSENT_VERSION } from "../../src/config/consent";
 import { ADULT_DATE_OF_BIRTH, ADULT_TODAY } from "../support/adult-registration";
 import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../support/auth-secret";
 import { createMigratedDatabase, type TestDatabase } from "./setup";
@@ -32,6 +33,7 @@ function input(
     email: `${id}@example.test`,
     dateOfBirth: ADULT_DATE_OF_BIRTH,
     password: PASSWORD,
+    privacyConsent: true as const,
     ...over,
   };
 }
@@ -118,8 +120,9 @@ describe("AC-1, AC-2, AC-7: what a sign-up stores", () => {
       displayUsername: "Sana_01",
       role: "USER",
       status: "ACTIVE",
-      consentVersion: null,
-      consentAt: null,
+      // Recorded by the sign-up itself (NUT-119 AC-5).
+      consentVersion: CONSENT_VERSION,
+      consentAt: expect.any(Date) as Date,
       disclaimerAt: null,
       deletionRequestedAt: null,
       deletionScheduledFor: null,

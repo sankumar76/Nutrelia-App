@@ -35,6 +35,7 @@ const REGISTER = {
   email: "sana@example.test",
   dateOfBirth: "1990-01-01",
   password: "Tr0ub4dor&3 horse",
+  privacyConsent: true,
 };
 const LOGIN = { identifier: "SanKumar", password: "Tr0ub4dor&3 horse" };
 

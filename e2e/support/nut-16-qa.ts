@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { waitForAppReady } from "./app-ready";
 import { dateOfBirthYearsAgo, STRONG_PASSWORD, uniqueCredentials } from "./auth";
+import { acceptConsent } from "./consent";
 
 // QA's own measuring code for NUT-16 (docs/07-qa/NUT-16-test-cases.md section 1, "Independent
 // oracle"). It does NOT import the developer's helpers (registry, overflow, axe, keyboard, motion,
@@ -134,6 +135,7 @@ export async function fillRegister(
   await field(page, "Email").fill(c.email);
   await field(page, "Date of birth").fill(dateOfBirth);
   await field(page, "Password").fill(STRONG_PASSWORD);
+  await acceptConsent(page);
 }
 
 export const STATES: readonly QaState[] = [

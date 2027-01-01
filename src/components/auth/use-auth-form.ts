@@ -53,10 +53,13 @@ export function showOutcome<Field extends string>(
   actions.showSummary(outcome.kind);
 }
 
-/** The messages to list in the summary, in tab order, one per invalid field. */
+/**
+ * The messages to list in the summary, in tab order, one per invalid field. A `null` label lists the
+ * message alone.
+ */
 export function summaryItemsFor<Field extends string>(
   fields: readonly Field[],
-  fieldLabels: Readonly<Record<Field, string>>,
+  fieldLabels: Readonly<Record<Field, string | null>>,
   messageOf: (field: Field) => string | undefined,
 ): SummaryItem[] {
   return fields.flatMap((field) => {

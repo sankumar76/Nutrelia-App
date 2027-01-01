@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
 import {
+  CONSENT_ERROR,
+  CONSENT_LABEL,
   LINE,
   LIVE_ROLES,
   LOGIN_LABELS,
@@ -24,16 +26,25 @@ const FORMS = [
     name: "Register",
     path: "/register",
     open: openRegister,
-    labels: REGISTER_LABELS,
+    labels: [...REGISTER_LABELS, CONSENT_LABEL],
     submit: messages.Auth.register.submit,
     show: messages.Auth.register.fields.password.show,
     firstLabel: "User ID",
-    controls: ["User ID", "Email", "Date of birth", "Password", "Show password", "Create account"],
+    controls: [
+      "User ID",
+      "Email",
+      "Date of birth",
+      "Password",
+      "Show password",
+      CONSENT_LABEL,
+      "Create account",
+    ],
     emptyMessages: [
       MESSAGES_4_4.username,
       MESSAGES_4_4.email,
       MESSAGES_4_4.dateOfBirth,
       MESSAGES_4_4.password,
+      CONSENT_ERROR,
     ],
   },
   {
@@ -62,11 +73,15 @@ for (const form of FORMS) {
         nodes.map((node) => ({
           tag: node.tagName,
           value: node.getAttribute("aria-required"),
-          id: node.id,
+          role: node.getAttribute("role"),
         })),
       );
       expect(marked).toHaveLength(form.labels.length);
-      for (const entry of marked) expect(entry).toMatchObject({ tag: "INPUT", value: "true" });
+      // Inputs, and the consent tick box (a `role="checkbox"` button, NUT-119).
+      for (const entry of marked) {
+        expect(entry.value).toBe("true");
+        expect(entry.tag === "INPUT" || entry.role === "checkbox", entry.tag).toBe(true);
+      }
       for (const label of form.labels) {
         const input = page.getByLabel(label, { exact: true });
         await expect(input, label).toHaveCount(1);
@@ -80,7 +95,8 @@ for (const form of FORMS) {
       await form.open(page);
       const all = async (): Promise<string[]> =>
         page
-          .locator("input")
+          // The tick box is a button; its hidden mirror input is not a control.
+          .locator("input:not([aria-hidden='true']), [role='checkbox']")
           .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-required") ?? "absent"));
       const expected = form.labels.map(() => "true");
       const first = page.getByLabel(form.firstLabel, { exact: true });
@@ -328,9 +344,13 @@ for (const form of FORMS) {
       const items = formAlert(page).locator("li");
       await expect(items).toHaveCount(form.emptyMessages.length);
       // Each summary item is "<field label>: <message>"; the message text itself is the 4.4 text.
+      // The consent tick box lists its message alone (NUT-119, UX 4.9.2).
       const texts = await items.allInnerTexts();
       expect(texts).toEqual(
-        form.labels.map((label, index) => `${label}: ${form.emptyMessages[index] ?? ""}`),
+        form.labels.map((label, index) => {
+          const message = form.emptyMessages[index] ?? "";
+          return label === CONSENT_LABEL ? message : `${label}: ${message}`;
+        }),
       );
     });
 
@@ -349,13 +369,16 @@ for (const form of FORMS) {
     }) => {
       await form.open(page);
       const seen: string[] = [];
-      for (let press = 0; press < 14 && seen.at(-1) !== form.controls.at(-1); press += 1) {
+      for (let press = 0; press < 16 && seen.at(-1) !== form.controls.at(-1); press += 1) {
         await page.keyboard.press("Tab");
         const stop = await page.evaluate((line) => {
           const el = document.activeElement;
           if (el === null || el === document.body) return "body";
           if (el.textContent.trim() === line) return "THE LINE";
-          const label = el instanceof HTMLInputElement ? el.labels?.[0]?.textContent : undefined;
+          const label =
+            el instanceof HTMLInputElement || el instanceof HTMLButtonElement
+              ? el.labels?.[0]?.textContent
+              : undefined;
           return (el.getAttribute("aria-label") ?? label ?? el.textContent).trim();
         }, LINE);
         if (seen.at(-1) !== stop) seen.push(stop);
@@ -427,7 +450,14 @@ for (const form of FORMS) {
           .annotations.push({ type: "ax", description: `${label}: ${detail.join(" | ")}` });
         // type=date has no ARIA role that takes "required" in Chromium's tree: recorded, the DOM
         // attribute itself is asserted in AC1-05 (ux-expert ruling, Jira comment 15281).
-        if (label !== "Date of birth") expect(requiredOf(label), label).toBe(true);
+        // The consent tick box (NUT-119) is the other gap: Chromium's tree reports no "required"
+        // for a checkbox, whatever `aria-required` says. The node is checked to be a named
+        // checkbox here, and its DOM attribute in AC1-05; a screen-reader check is still open.
+        if (label === CONSENT_LABEL) {
+          expect(named(label).map((node) => node.role?.value)).toContain("checkbox");
+        } else if (label !== "Date of birth") {
+          expect(requiredOf(label), label).toBe(true);
+        }
       }
       expect(requiredOf(form.show)).toBe(false);
     });

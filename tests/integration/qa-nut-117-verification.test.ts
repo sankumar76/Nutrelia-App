@@ -323,6 +323,7 @@ describe("AC-2 the mail", () => {
         email: account.email,
         password: account.password,
         dateOfBirth: "1990-01-01",
+        privacyConsent: true,
       }),
     );
     await deliver();

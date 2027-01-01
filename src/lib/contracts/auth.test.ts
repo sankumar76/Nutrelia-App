@@ -7,6 +7,7 @@ const valid = {
   email: "sana@example.test",
   dateOfBirth: "1990-01-01",
   password: "Tr1cky-pass",
+  privacyConsent: true,
 };
 
 function errorsOf(input: unknown) {
@@ -109,11 +110,19 @@ describe("registerSchema: password (AC-2, AC-7; boundaries 7/8 and 128/129)", ()
   });
 
   it("reports every field at once so the form can show them together (AC-7)", () => {
-    expect(errorsOf({ username: "", email: "", dateOfBirth: "", password: "" })).toEqual({
+    const empty = {
+      username: "",
+      email: "",
+      dateOfBirth: "",
+      password: "",
+      privacyConsent: false,
+    };
+    expect(errorsOf(empty)).toEqual({
       username: ["usernameInvalid"],
       email: ["emailInvalid"],
       dateOfBirth: ["dateOfBirthInvalid"],
       password: ["passwordRules"],
+      privacyConsent: ["consentUnticked"],
     });
   });
 });
@@ -128,7 +137,13 @@ describe("registerSchema: unknown keys and shape (AC-7)", () => {
       consentVersion: "1",
     });
     expect(parsed).toEqual(valid);
-    expect(Object.keys(parsed).sort()).toEqual(["dateOfBirth", "email", "password", "username"]);
+    expect(Object.keys(parsed).sort()).toEqual([
+      "dateOfBirth",
+      "email",
+      "password",
+      "privacyConsent",
+      "username",
+    ]);
   });
 
   it("refuses input that is not an object, with no field errors to show", () => {
@@ -137,6 +152,24 @@ describe("registerSchema: unknown keys and shape (AC-7)", () => {
       expect(parsed.success).toBe(false);
       if (!parsed.success) expect(zodFieldErrors(parsed.error)).toEqual({});
     }
+  });
+});
+
+describe("registerSchema: privacy consent (NUT-119 AC-4)", () => {
+  it.each([false, "true", "on", 1, null, undefined, {}, []])(
+    "refuses %j with the consent message key: only the value true agrees",
+    (privacyConsent) => {
+      expect(errorsOf({ ...valid, privacyConsent })).toEqual({
+        privacyConsent: ["consentUnticked"],
+      });
+    },
+  );
+
+  it("refuses a missing consent", () => {
+    const withoutConsent = Object.fromEntries(
+      Object.entries(valid).filter(([key]) => key !== "privacyConsent"),
+    );
+    expect(errorsOf(withoutConsent)).toEqual({ privacyConsent: ["consentUnticked"] });
   });
 });
 

@@ -8,7 +8,7 @@ import { waitForAppReady, waitForRequestQuiet } from "./support/app-ready";
 import {
   GUEST_STATE,
   STRONG_PASSWORD,
-  ADULT_DATE_OF_BIRTH,
+  adultDateOfBirth,
   fillRegisterForm,
   formAlert,
   openRegister,
@@ -95,6 +95,8 @@ test.describe("AC2-03 AC2-05 AC2-06 when messages show and where focus goes", ()
       `Email: ${MESSAGES.emailInvalid}`,
       `Date of birth: ${t.errors.dateOfBirthInvalid}`,
       `Password: ${MESSAGES.passwordRules}`,
+      // The consent tick box comes last and lists its message alone (NUT-119, UX 4.9.2).
+      t.errors.consentUnticked,
     ]);
     await expect(username(page)).toBeFocused();
   });
@@ -543,7 +545,7 @@ test.describe("SEC-09 SEC-04 hostile input and a planted cookie", () => {
     await fillRegisterForm(page, {
       username: hostile,
       email: `"><script>alert(2)</script>@example.test`,
-      dateOfBirth: ADULT_DATE_OF_BIRTH(),
+      dateOfBirth: adultDateOfBirth(),
       password: `'; DROP TABLE app_user; --`,
     });
     await password(page).press("Enter");

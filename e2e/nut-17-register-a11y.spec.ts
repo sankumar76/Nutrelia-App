@@ -10,6 +10,7 @@ import {
   uniqueCredentials,
   expectCheckEmail,
 } from "./support/auth";
+import { CONSENT_LABEL, consentBox } from "./support/consent";
 
 // NUT-17 / STORY-02.01, AC-10: loading, keyboard and accessibility of the register page on a
 // production build. Split from nut-17-register.spec.ts to keep each spec file under 400 lines.
@@ -54,7 +55,7 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     await expect(spinner).toHaveCSS("animation-name", "none");
   });
 
-  test("the tab order is skip link, User ID, Email, Date of birth, Password, Show password, Create account, Log in", async ({
+  test("the tab order is skip link, User ID, Email, Date of birth, Password, Show password, consent, privacy notice, Create account, Log in", async ({
     page,
     browserName,
   }) => {
@@ -64,14 +65,16 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     // its calendar button), so the stops are collected until the Log in link and the parts of the
     // one control are counted as one.
     const names: string[] = [];
-    for (let step = 0; step < 14 && names.at(-1) !== t.login.link; step += 1) {
+    for (let step = 0; step < 16 && names.at(-1) !== t.login.link; step += 1) {
       await page.keyboard.press("Tab");
       const name = await page.evaluate(() => {
         const element = document.activeElement;
         if (!(element instanceof HTMLElement)) return "";
         const label = element.getAttribute("aria-label");
         const labelled =
-          element instanceof HTMLInputElement ? element.labels?.[0]?.textContent : null;
+          element instanceof HTMLInputElement || element instanceof HTMLButtonElement
+            ? element.labels?.[0]?.textContent
+            : null;
         return (label ?? labelled ?? element.textContent).trim();
       });
       if (name !== names.at(-1)) names.push(name);
@@ -82,6 +85,8 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
       "Date of birth",
       "Password",
       t.fields.password.show,
+      CONSENT_LABEL,
+      messages.Legal.consent.link,
       t.submit,
       t.login.link,
     ]);
@@ -119,6 +124,13 @@ test.describe("AC-10 loading, keyboard and accessibility", () => {
     }
     await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
     await page.keyboard.type(credentials.password);
+    // Show password, then the consent tick box: Space ticks it; Enter on a tick box does nothing.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(consentBox(page)).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(consentBox(page)).toBeChecked();
+    await page.getByLabel("Password", { exact: true }).focus();
     await page.keyboard.press("Enter");
     await expectCheckEmail(page);
   });

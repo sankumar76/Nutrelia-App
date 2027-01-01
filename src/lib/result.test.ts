@@ -46,6 +46,17 @@ describe("result (AC-5)", () => {
     });
   });
 
+  it("includes a reason when given, and a typed error keeps it (NUT-119 AC-2)", () => {
+    const expected = {
+      ok: false,
+      error: { code: "VALIDATION", message: "No", reason: "UNDERAGE" },
+    };
+    expect(fail("VALIDATION", "No", { reason: "UNDERAGE" })).toEqual(expected);
+    expect(failFromError(new AppError("VALIDATION", "No", { reason: "UNDERAGE" }))).toEqual(
+      expected,
+    );
+  });
+
   it("copies no key that is not set, so a serialised result holds no undefined (AC-18 c)", () => {
     const result = fail("NOT_FOUND", "Missing", {});
     expect(Object.keys(!result.ok ? result.error : {})).toEqual(["code", "message"]);

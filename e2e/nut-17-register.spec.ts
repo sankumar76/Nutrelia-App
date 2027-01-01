@@ -4,8 +4,9 @@ import { waitForAppReady } from "./support/app-ready";
 import { countAccountsNamed, deleteSessionsOf } from "./support/db";
 import {
   STRONG_PASSWORD,
-  ADULT_DATE_OF_BIRTH,
+  adultDateOfBirth,
   expectCheckEmail,
+  fillRegisterFields,
   fillRegisterForm,
   openRegister,
   registerThroughForm,
@@ -208,7 +209,7 @@ test.describe("AC-5 a taken User ID", () => {
     await fillRegisterForm(page, {
       username: first.username.toUpperCase(),
       email: uniqueCredentials().email,
-      dateOfBirth: ADULT_DATE_OF_BIRTH(),
+      dateOfBirth: adultDateOfBirth(),
       password: STRONG_PASSWORD,
     });
     await submit(page);
@@ -232,7 +233,7 @@ test.describe("AC-6 an email that already has an account", () => {
     await fillRegisterForm(page, {
       username: second.username,
       email: first.email.toUpperCase(),
-      dateOfBirth: ADULT_DATE_OF_BIRTH(),
+      dateOfBirth: adultDateOfBirth(),
       password: STRONG_PASSWORD,
     });
     await submit(page);
@@ -275,7 +276,8 @@ test.describe("credentials never travel in the address", () => {
     const page = await context.newPage();
     const credentials = uniqueCredentials("nojs");
     await page.goto("/register");
-    await fillRegisterForm(page, credentials);
+    // Without scripts the consent tick box (a scripted button) cannot be ticked.
+    await fillRegisterFields(page, credentials);
     await page.getByRole("button", { name: t.submit }).click();
     await page.waitForLoadState("load");
     const url = page.url();

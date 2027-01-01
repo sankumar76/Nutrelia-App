@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type * as AuthModule from "../../../src/server/auth/auth";
 import type * as GuardsModule from "../../../src/server/auth/guards";
 import type * as ServiceModule from "../../../src/server/services/auth-service";
+import { CONSENT_VERSION } from "../../../src/config/consent";
 import { Prisma } from "../../../src/generated/prisma/client";
 import { createMigratedDatabase, type TestDatabase } from "../../integration/setup";
 import { TEST_AUTH_SECRET, TEST_RATE_LIMIT_SECRET } from "../../support/auth-secret";
@@ -154,6 +155,9 @@ async function signedUp(over: Partial<ReturnType<typeof made>> = {}) {
   return { user, cookie };
 }
 
+/** A consent instant a crafted request claims; far from any instant the server would record. */
+const CLIENT_CONSENT_AT = "2020-01-01T00:00:00.000Z";
+
 describe("AC-1 the account, the hash, the session and the cookie", () => {
   it("AC1-02/AC1-04 registers through the action: the uniform answer, the exact row, one account, no session, no cookie", async () => {
     const user = { ...made("Qa"), email: `  ${made("Qa").email.toUpperCase()}`.trim() };
@@ -173,8 +177,9 @@ describe("AC-1 the account, the hash, the session and the cookie", () => {
       status: "ACTIVE",
       deletion_requested_at: null,
       deletion_scheduled_for: null,
-      consent_version: null,
-      consent_at: null,
+      // Recorded by the sign-up itself (NUT-119 AC-5).
+      consent_version: CONSENT_VERSION,
+      consent_at: expect.any(Date) as Date,
       disclaimer_at: null,
     });
     const rows = await counts(database.db);
@@ -442,7 +447,8 @@ describe("AC-2, AC-3, AC-7 refusals create nothing", () => {
       status: "DEACTIVATED",
       id: "attacker-chosen-id",
       consentVersion: "v9",
-      consent_at: new Date().toISOString(),
+      consent_at: CLIENT_CONSENT_AT,
+      consentAt: CLIENT_CONSENT_AT,
       image: "https://evil.example/x.png",
     });
     expect(outcome.accepted).toBe(true);
@@ -451,9 +457,11 @@ describe("AC-2, AC-3, AC-7 refusals create nothing", () => {
       role: "USER",
       email_verified: false,
       status: "ACTIVE",
-      consent_version: null,
-      consent_at: null,
+      // The server records its own version and instant, never the ones sent (NUT-119 AC-5).
+      consent_version: CONSENT_VERSION,
+      consent_at: expect.any(Date) as Date,
     });
+    expect(row?.consent_at).not.toEqual(new Date(CLIENT_CONSENT_AT));
     expect(row?.id).not.toBe("attacker-chosen-id");
     const [image] = await database.db.$queryRaw<{ image: string | null }[]>(
       Prisma.sql`SELECT image FROM app_user WHERE email = ${user.email}`,

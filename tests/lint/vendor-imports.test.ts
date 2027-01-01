@@ -61,6 +61,13 @@ describe("cn single entry point (QLT-03, architecture section 10)", () => {
     expect(await rulesReported("src/lib/utils.ts", CN_CONFIG_IMPORT)).not.toContain(RESTRICTED);
   });
 
+  it("allows cn/engine in src/lib/utils.ts only (#47)", async () => {
+    const engine = 'import { createCn } from "cn/engine";\nexport const make = createCn;\n';
+    expect(await rulesReported("src/components/probe.tsx", engine)).toContain(RESTRICTED);
+    expect(await rulesReported("src/lib/probe.ts", engine)).toContain(RESTRICTED);
+    expect(await rulesReported("src/lib/utils.ts", engine)).not.toContain(RESTRICTED);
+  });
+
   it("does not let src/components/ui/sonner.tsx import cn", async () => {
     expect(await rulesReported("src/components/ui/sonner.tsx", CN_IMPORT)).toContain(RESTRICTED);
   });

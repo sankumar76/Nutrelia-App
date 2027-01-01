@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ERROR_REASONS, REASON_CODE } from "../../../src/lib/errors";
 import { ROOT, filesUnder, readJson, readText } from "../../support/files";
 
 // NUT-17 QA: structural facts read from the repository (no database, no server). Each case names the
@@ -260,23 +261,26 @@ describe("AC9-09 secrets and configuration", () => {
   });
 });
 
-describe("G-03 no Checkbox in the register form (the C30 gate rule)", () => {
+describe("G-03 a tick box of sign-up brings its server check (the C30 gate rule)", () => {
   const files = product.filter((file) => /^src\/(app\/\(auth\)|components\/auth)\//.test(file));
 
-  it("the register form and its page hold no Checkbox, consent or disclaimer field", () => {
+  it("the only Checkbox is the shared sign-up tick box, and there is no disclaimer field yet (NUT-120)", () => {
     expect(files.length).toBeGreaterThan(4);
-    for (const file of files) {
-      expect(code(file), file).not.toMatch(
-        /<Checkbox|ui\/checkbox|type="checkbox"|consent|disclaimer/i,
-      );
+    const boxes = files.filter((file) =>
+      /<Checkbox|ui\/checkbox|type="checkbox"/i.test(code(file)),
+    );
+    expect(boxes).toEqual(["src/components/auth/auth-checkbox-field.tsx"]);
+    for (const file of [...files, "src/lib/contracts/auth.ts"]) {
+      expect(code(file), file).not.toMatch(/disclaimer/i);
     }
-    expect(code("src/lib/contracts/auth.ts")).not.toMatch(/consent|disclaimer/i);
   });
 
-  it("(dormant) once a consent or disclaimer field exists, the schema must use z.literal(true)", () => {
-    const schema = code("src/lib/contracts/auth.ts");
-    if (!/consent|disclaimer/i.test(schema)) return;
-    expect(schema).toMatch(/z\.literal\(true\)/);
+  it("the register form shows the consent field (NUT-119 AC-3)", () => {
+    expect(code("src/components/auth/register-form.tsx")).toMatch(/<PrivacyConsentField\b/);
+  });
+
+  it("the server takes the consent only as z.literal(true) (NUT-119 AC-4)", () => {
+    expect(code("src/lib/contracts/auth.ts")).toMatch(/privacyConsent\s*=\s*z\.literal\(true\b/);
   });
 });
 
@@ -327,8 +331,14 @@ describe("X-03 / X-04 layers, codes, types", () => {
       "USER",
       "ADMIN",
     ]);
-    const unknown = [...used].filter((name) => !known.has(name) && !providerCodes.has(name));
+    // NUT-119 AC-2 (C55): a reason refines a code and is not one; each belongs to a known code.
+    const reasons: readonly string[] = ERROR_REASONS;
+    for (const reason of ERROR_REASONS) expect(known.has(REASON_CODE[reason]), reason).toBe(true);
+    const unknown = [...used].filter(
+      (name) => !known.has(name) && !providerCodes.has(name) && !reasons.includes(name),
+    );
     expect(unknown).toEqual([]);
+    expect([...used].filter((name) => reasons.includes(name))).toEqual(["UNDERAGE"]);
   });
 });
 

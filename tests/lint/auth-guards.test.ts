@@ -54,11 +54,17 @@ describe("the register UI (UX section 4.4)", () => {
     expect(uiFiles.length).toBeGreaterThan(3);
   });
 
-  it("uses no Checkbox, no toast and no console in a production form", () => {
-    const offenders = uiFiles.filter((file) =>
-      /ui\/checkbox|<Checkbox|type="checkbox"|ui\/sonner|toast\(|console\./.test(text(file)),
-    );
+  it("uses no toast and no console in a production form", () => {
+    const offenders = uiFiles.filter((file) => /ui\/sonner|toast\(|console\./.test(text(file)));
     expect(offenders.map(rel)).toEqual([]);
+  });
+
+  // The consent of NUT-119 is the first tick box (C30); a later one reuses this component.
+  it("takes its one tick box from the shared sign-up component", () => {
+    const tickBoxes = uiFiles.filter((file) =>
+      /ui\/checkbox|<Checkbox|type="checkbox"/.test(text(file)),
+    );
+    expect(tickBoxes.map(rel)).toEqual(["src/components/auth/auth-checkbox-field.tsx"]);
   });
 });
 

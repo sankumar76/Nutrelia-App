@@ -103,6 +103,7 @@ export type Called =
         code: string;
         message: string;
         retryAfter?: number;
+        reason?: string;
         fieldErrors?: Record<string, string[]>;
       };
     };
@@ -119,7 +120,13 @@ export interface QaApp {
   login(identifier: string, password: string, ip?: string): Promise<Called>;
   /** Register through the real action. */
   register(
-    input: { username: string; email: string; password: string; dateOfBirth?: string },
+    input: {
+      username: string;
+      email: string;
+      password: string;
+      dateOfBirth?: string;
+      privacyConsent?: unknown;
+    },
     ip?: string,
   ): Promise<Called>;
   /** Creates an account directly through the service (no action), then clears the throttle rows. */
@@ -184,13 +191,23 @@ export async function startQaApp(options: QaAppOptions = {}): Promise<QaApp> {
     register: (input, ip) => {
       return run(() =>
         headerContext().run(headersFor(ip), () =>
-          actions.registerAction({ dateOfBirth: ADULT_DATE_OF_BIRTH, ...input }),
+          actions.registerAction({
+            dateOfBirth: ADULT_DATE_OF_BIRTH,
+            privacyConsent: true,
+            ...input,
+          }),
         ),
       );
     },
     async createAccount(username, email) {
       const outcome = await authService.registerUser(
-        { username, email, password: PASSWORD, dateOfBirth: ADULT_DATE_OF_BIRTH },
+        {
+          username,
+          email,
+          password: PASSWORD,
+          dateOfBirth: ADULT_DATE_OF_BIRTH,
+          privacyConsent: true,
+        },
         ADULT_TODAY,
       );
       if (!outcome.ok) throw new Error(`could not create ${username}: ${outcome.failure}`);

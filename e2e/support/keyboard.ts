@@ -87,10 +87,12 @@ async function installPageHelpers(page: Page): Promise<void> {
     const labelOf = (element: Element): string => {
       const aria = element.getAttribute("aria-label");
       if (aria !== null && aria.trim() !== "") return aria.trim();
+      // A tick box built as a button (shadcn/ui `Checkbox`) has no text: its label names it.
       const isField =
         element instanceof HTMLInputElement ||
         element instanceof HTMLSelectElement ||
-        element instanceof HTMLTextAreaElement;
+        element instanceof HTMLTextAreaElement ||
+        (element instanceof HTMLButtonElement && element.getAttribute("role") === "checkbox");
       const text = isField ? element.labels?.[0]?.textContent.trim() : undefined;
       return text !== undefined && text !== "" ? text : element.textContent.trim();
     };

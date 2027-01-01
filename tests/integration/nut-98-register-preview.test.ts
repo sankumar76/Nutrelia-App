@@ -161,7 +161,8 @@ describe("NUT-98 AC-4 the preview sign-up address check", () => {
       await app.register({ ...person(REAL_LOOKING), dateOfBirth: years(10) }, fresh()),
     );
     expect(error.message).toBe(COPY.underAge);
-    expect(error.fieldErrors).toEqual({ dateOfBirth: [COPY.underAge] });
+    expect(error.reason).toBe("UNDERAGE");
+    expect(error.fieldErrors).toBeUndefined();
     expect(await app.db.authAttempt.count()).toBe(0);
   });
 

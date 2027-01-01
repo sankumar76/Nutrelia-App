@@ -82,6 +82,7 @@
         "passwordRules": "Use at least 8 characters with a letter and a number.",
         "passwordTooLong": "Use 128 characters or fewer.",
         "passwordCommon": "That password is too common. Try a longer one that mixes words and numbers.",
+        "consentUnticked": "Please tick the box to agree to how we use your data.",
         "underAge": "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.",
         "validation": "Check the fields below and try again.",
         "conflict": "We could not create your account. Check your details and try again.",
@@ -291,5 +292,103 @@
   "More": {
     "documentTitle": "More",
     "title": "More"
+  },
+  "Legal": {
+    "PLACEHOLDER-LEGAL": "Not yet approved by the content owner (PRD 12.1, G8 condition). Shown without a marker because UX 4.9.2 fixes their wording: consent.label, consent.descriptionBefore, consent.link, consent.descriptionAfter.",
+    "consent": {
+      "label": "I agree to how Nutrelia uses my data.",
+      "descriptionBefore": "Read the",
+      "link": "privacy notice",
+      "descriptionAfter": "first. It is a draft for this test version."
+    },
+    "privacy": {
+      "covers": "[PLACEHOLDER: text from the content owner]",
+      "why": "[PLACEHOLDER: text from the content owner]",
+      "resendLocation": "[PLACEHOLDER: text from the content owner]",
+      "sentryLocation": "[PLACEHOLDER: text from the content owner]",
+      "githubLocation": "[PLACEHOLDER: text from the content owner]",
+      "contact": "[PLACEHOLDER: text from the content owner]"
+    }
+  },
+  "Privacy": {
+    "documentTitle": "Privacy notice",
+    "title": "Privacy notice",
+    "draft": "Draft: not yet legally reviewed",
+    "testVersion": "This notice is for the test version of Nutrelia and may change before launch.",
+    "version": "Version: {version}",
+    "onThisPage": "On this page",
+    "sections": {
+      "covers": "What this notice covers",
+      "data": "The data we hold",
+      "why": "Why we use it",
+      "processors": "Who handles it for us",
+      "storage": "Where it is stored",
+      "retention": "How long we keep it",
+      "cookies": "Cookies",
+      "choices": "Your choices",
+      "contact": "Contact"
+    },
+    "data": {
+      "account": "Account details",
+      "profile": "Profile and body measurements, which are health data",
+      "diary": "Food diary and water",
+      "technical": "Technical data, such as IP address for abuse limits and error reports"
+    },
+    "processorLabels": {
+      "purpose": "What it does",
+      "location": "Where"
+    },
+    "processors": {
+      "vercel": {
+        "name": "Vercel (hosting)",
+        "purpose": "Runs the app.",
+        "location": "Singapore"
+      },
+      "neon": {
+        "name": "Neon (database)",
+        "purpose": "Stores the app's data.",
+        "location": "Singapore"
+      },
+      "resend": {
+        "name": "Resend (email)",
+        "purpose": "Sends the emails the app needs. It receives your email address and the message."
+      },
+      "sentry": {
+        "name": "Sentry (error reports)",
+        "purpose": "Receives technical details when something goes wrong, with personal data removed."
+      },
+      "github": {
+        "name": "GitHub (backups)",
+        "purpose": "Keeps encrypted backups of the database."
+      }
+    },
+    "storage": "The app and its database are hosted in Singapore.",
+    "retention": {
+      "account": "Your account and health data: until you delete your account. After you ask, your account is hidden at once and deleted for good after 30 days.",
+      "backups": "Backups: gone no more than 35 days after your account is deleted.",
+      "sessions": "Sign-in sessions: 24 hours.",
+      "attempts": "Records of sign-up and log-in attempts, used to limit abuse: 24 hours.",
+      "diary": "Diary entries you delete: removed for good after 24 hours."
+    },
+    "cookies": {
+      "intro": "Nutrelia sets its own (first-party) cookies only. There are no analytics or advertising cookies.",
+      "nameLabel": "Name",
+      "purposeLabel": "Purpose",
+      "lifetimeLabel": "Lifetime",
+      "session": {
+        "name": "better-auth.session_token (with the prefix __Secure- on secure connections)",
+        "purpose": "Keeps you signed in. It holds a random code, not your details.",
+        "lifetime": "24 hours"
+      },
+      "sidebar": {
+        "purpose": "Remembers whether the side menu is open. Set only when you open or close it on a wide screen.",
+        "lifetime": "1 year"
+      }
+    },
+    "choices": {
+      "delete": "Delete your account: Settings, then My data.",
+      "export": "Export your data: Settings, then My data.",
+      "sharing": "Change what friends see: Settings, then Sharing."
+    }
   }
 }

@@ -9,6 +9,7 @@ claude-agent-team-kit
 docs
 data/reference/incoming
 src/generated
+src/lib/cn-tables.generated.ts
 next-env.d.ts
 Setup-Update.txt
 REQUIREMENTS.md

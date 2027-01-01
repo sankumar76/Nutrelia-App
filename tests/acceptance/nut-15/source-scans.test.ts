@@ -141,13 +141,12 @@ describe("AC10-05 no viewport-unit width trap", () => {
   });
 });
 
-describe("G-04 / G-06 no Checkbox in a production form, no Toaster in the root layout", () => {
-  it("no Checkbox is used in product code outside dev/", () => {
-    for (const file of productCode.filter(
-      (f) => !f.startsWith("src/components/ui/") && !f.includes("/dev/"),
-    )) {
-      expect(code(file), file).not.toMatch(/<Checkbox\b/);
-    }
+describe("G-04 / G-06 one tick box component, no Toaster in the root layout", () => {
+  it("only the sign-up tick box (NUT-119, C30) uses Checkbox in product code outside dev/", () => {
+    const users = productCode
+      .filter((f) => !f.startsWith("src/components/ui/") && !f.includes("/dev/"))
+      .filter((file) => /<Checkbox\b/.test(code(file)));
+    expect(users).toEqual(["src/components/auth/auth-checkbox-field.tsx"]);
   });
   it("the root layout neither mounts nor imports the Toaster", () => {
     const layout = code("src/app/layout.tsx");

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { bootUntilExit } from "./support/next-server";
 import { startLoggedServer, qaPort, type LoggedServer } from "./support/nut-116-qa-server";
 import { GUEST_STATE, formAlert } from "./support/auth";
+import { acceptConsent } from "./support/consent";
 
 // QA for NUT-116 against real `next start` processes of the production build, each with its own
 // environment (AC-6 boot refusal, the no-DSN and DSN paths, the Vercel header rule, a database that is
@@ -284,6 +285,7 @@ test.describe("QA-E6 AC-1, AC-2, NFR-04: a database that is down (spawned): the 
     await page.getByLabel("Email").fill(typed.email);
     await page.getByLabel("Date of birth").fill(typed.dob);
     await page.getByLabel("Password", { exact: true }).fill(typed.password);
+    await acceptConsent(page);
     const posted = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" && new URL(response.url()).pathname === "/register",

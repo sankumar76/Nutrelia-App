@@ -30,6 +30,7 @@ const labels: RegisterFormLabels = {
       strong: "Strength: Strong",
     },
   },
+  consent: messages.Legal.consent,
   allRequired: messages.Auth.allFieldsRequired,
   submit: t.submit,
   submitting: t.submitting,
@@ -42,6 +43,7 @@ const labels: RegisterFormLabels = {
     passwordRules: t.errors.passwordRules,
     passwordTooLong: t.errors.passwordTooLong,
     passwordCommon: t.errors.passwordCommon,
+    consentUnticked: t.errors.consentUnticked,
   },
   underAge: t.errors.underAge,
   validation: t.errors.validation,
@@ -52,6 +54,13 @@ const labels: RegisterFormLabels = {
 
 const html = renderToStaticMarkup(<RegisterForm labels={labels} onRegistered={vi.fn()} />);
 
+/** The inputs a person types into; a tick box adds a hidden mirror input of its own. */
+const textInputs = [...html.matchAll(/<input[^>]*>/g)]
+  .map((match) => match[0])
+  .filter((input) => !input.includes('aria-hidden="true"'));
+/** The tick boxes: shadcn/ui's `Checkbox` is a `role="checkbox"` button. */
+const tickBoxes = [...html.matchAll(/<button[^>]*role="checkbox"[^>]*>/g)].map((match) => match[0]);
+
 describe("RegisterForm, first render", () => {
   it("does not post credentials in the address if submitted before the page is interactive", () => {
     expect(html).toMatch(/<form[^>]*method="post"/);
@@ -59,12 +68,11 @@ describe("RegisterForm, first render", () => {
   });
 
   it("has exactly four inputs, in tab order: User ID, Email, Date of birth, Password (NUT-19, UX 4.4)", () => {
-    const inputs = [...html.matchAll(/<input[^>]*>/g)].map((match) => match[0]);
-    expect(inputs).toHaveLength(4);
-    expect(inputs[0]).toContain('name="username"');
-    expect(inputs[1]).toContain('name="email"');
-    expect(inputs[2]).toContain('name="dateOfBirth"');
-    expect(inputs[3]).toContain('name="password"');
+    expect(textInputs).toHaveLength(4);
+    expect(textInputs[0]).toContain('name="username"');
+    expect(textInputs[1]).toContain('name="email"');
+    expect(textInputs[2]).toContain('name="dateOfBirth"');
+    expect(textInputs[3]).toContain('name="password"');
   });
 
   it("has a native date field with the bday token, a visible hint and no min or max (AC-3, AC-8)", () => {
@@ -123,8 +131,33 @@ describe("RegisterForm, first render", () => {
     expect(html).toContain('aria-valuenow="0"');
   });
 
-  it("has no checkbox, no confirm-password field and no toast", () => {
-    expect(html).not.toMatch(/type="checkbox"|role="checkbox"/);
+  it("has one tick box, the privacy consent, unticked, after the password (NUT-119 AC-3)", () => {
+    expect(tickBoxes).toHaveLength(1);
+    const box = tickBoxes[0] ?? "";
+    expect(box).toContain('type="button"');
+    expect(box).toContain('aria-checked="false"');
+    expect(box).toContain('aria-required="true"');
+    expect(box).not.toMatch(/\s(disabled|required)(=|\s|>)/);
+    const id = /\sid="([^"]+)"/.exec(box)?.[1] ?? "";
+    expect(html).toMatch(
+      new RegExp(`<label[^>]*for="${id}"[^>]*>I agree to how Nutrelia uses my data.</label>`),
+    );
+    expect(html.indexOf('role="checkbox"')).toBeGreaterThan(html.indexOf('name="password"'));
+    expect(html.indexOf('role="checkbox"')).toBeLessThan(html.indexOf('type="submit"'));
+  });
+
+  it("describes the tick box with the line that links to the privacy notice", () => {
+    const describedBy = /aria-describedby="([^"]+)"/.exec(tickBoxes[0] ?? "")?.[1] ?? "";
+    const description =
+      new RegExp(`id="${describedBy}"[^>]*>([\\s\\S]*?)</p>`).exec(html)?.[1] ?? "";
+    expect(description.replaceAll(/<[^>]*>/g, "")).toBe(
+      "Read the privacy notice first. It is a draft for this test version.",
+    );
+    expect(description).toMatch(/<a[^>]*href="\/privacy"[^>]*>privacy notice<\/a>/);
+    expect(description).not.toContain("target=");
+  });
+
+  it("has no confirm-password field and no toast", () => {
     expect(html.match(/name="password"/g)).toHaveLength(1);
     expect(html).not.toMatch(/sonner|role="status"/i);
   });
@@ -137,11 +170,10 @@ describe("RegisterForm, first render", () => {
 });
 
 describe("RegisterForm, required-field convention (NUT-107, UX 4.5 R-1)", () => {
-  it("marks each of the 4 inputs aria-required and uses no native required", () => {
-    const inputs = [...html.matchAll(/<input[^>]*>/g)].map((match) => match[0]);
-    expect(inputs).toHaveLength(4);
-    for (const input of inputs) expect(input).toContain('aria-required="true"');
-    expect(html.match(/aria-required/g)).toHaveLength(4);
+  it("marks each of the 4 inputs and the tick box aria-required and uses no native required", () => {
+    expect(textInputs).toHaveLength(4);
+    for (const input of textInputs) expect(input).toContain('aria-required="true"');
+    expect(html.match(/aria-required/g)).toHaveLength(5);
     expect(html).not.toMatch(/\srequired(=|\s|>)/i);
   });
 

@@ -20,6 +20,16 @@ export interface RegisterFormLabels {
     /** "Strength: {level}" with the level word already inserted for each level. */
     readonly text: Readonly<Record<StrengthLevel, string>>;
   };
+  /**
+   * The privacy consent (NUT-119, UX 4.9.2). Legal wording from the `Legal` message group, not yet
+   * approved: PLACEHOLDER-LEGAL. The description reads "before + link + after".
+   */
+  readonly consent: {
+    readonly label: string;
+    readonly descriptionBefore: string;
+    readonly link: string;
+    readonly descriptionAfter: string;
+  };
   /** "All fields are required." (UX 4.5 R-1), shown once above the first field. */
   readonly allRequired: string;
   readonly submit: string;

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ActionsModule from "../../src/actions/auth";
+import { CONSENT_VERSION } from "../../src/config/consent";
 import messages from "../../src/messages/en.json";
 import { Prisma } from "../../src/generated/prisma/client";
 import { addDays, yearsBefore } from "../acceptance/nut-19/age-oracle";
@@ -60,6 +61,7 @@ function form(over: Record<string, unknown> = {}) {
     email: `${id}@qa19.example.test`,
     dateOfBirth: "1990-01-01",
     password: PASSWORD,
+    privacyConsent: true,
     ...over,
   };
 }
@@ -243,7 +245,8 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
       role: "USER",
       status: "ACTIVE",
       emailVerified: false,
-      consentVersion: null,
+      // The server's own version, not the "v9" that was sent (NUT-119 AC-5).
+      consentVersion: CONSENT_VERSION,
     });
     expect(user?.profile).toMatchObject({
       heightCm: null,
@@ -276,14 +279,14 @@ describe("AC1-01, AC1-02 an adult through the real action", () => {
 });
 
 describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zero rows, no change to existing rows", () => {
-  it("answers VALIDATION with the verbatim block message in the message and on the date field, and changes no row in any table", async () => {
+  it("answers VALIDATION with the verbatim block message and the UNDERAGE reason, and changes no row in any table", async () => {
     const existing = form();
     expect(await submit(existing)).toBe("accepted");
     const before = await tables();
     const result = await submit(form({ dateOfBirth: MINOR_BY_A_DAY }));
     expect(result).toEqual({
       ok: false,
-      error: { code: "VALIDATION", message: BLOCK, fieldErrors: { dateOfBirth: [BLOCK] } },
+      error: { code: "VALIDATION", message: BLOCK, reason: "UNDERAGE" },
     });
     expect(BLOCK).toBe(
       "Nutrelia is for people aged 18 and over, so we cannot create this account. We have not saved any of your details.",
@@ -351,7 +354,7 @@ describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zer
     const result = await submit({ ...taken, password: "abc", dateOfBirth: MINOR_BY_A_DAY });
     expect(result).toEqual({
       ok: false,
-      error: { code: "VALIDATION", message: BLOCK, fieldErrors: { dateOfBirth: [BLOCK] } },
+      error: { code: "VALIDATION", message: BLOCK, reason: "UNDERAGE" },
     });
     const messy = await submit({
       username: "a",
@@ -359,9 +362,9 @@ describe("AC2-01, AC2-02, AC5-01 a minor through the real action: the block, zer
       password: "x",
       dateOfBirth: MINOR_BY_A_DAY,
     });
-    expect(messy).toMatchObject({
+    expect(messy).toEqual({
       ok: false,
-      error: { message: BLOCK, fieldErrors: { dateOfBirth: [BLOCK] } },
+      error: { code: "VALIDATION", message: BLOCK, reason: "UNDERAGE" },
     });
     expect(JSON.stringify(messy)).not.toMatch(/usernameInvalid|Use 3 to 20|name@example/u);
     expect(await tables()).toEqual(before);

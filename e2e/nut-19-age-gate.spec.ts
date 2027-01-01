@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import messages from "../src/messages/en.json" with { type: "json" };
 import {
-  ADULT_DATE_OF_BIRTH,
+  adultDateOfBirth,
   GUEST_STATE,
   fillRegisterForm,
   formAlert,
@@ -100,8 +100,8 @@ test.describe("AC-1, AC-3 an adult gets in", () => {
 
   test("a typed full year works in the date field", async ({ page }) => {
     await openRegister(page);
-    await dateField(page).fill(ADULT_DATE_OF_BIRTH());
-    await expect(dateField(page)).toHaveValue(ADULT_DATE_OF_BIRTH());
+    await dateField(page).fill(adultDateOfBirth());
+    await expect(dateField(page)).toHaveValue(adultDateOfBirth());
   });
 });
 

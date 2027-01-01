@@ -24,6 +24,7 @@ vi.mock("@/server/auth/registration", () => ({
   runAsAdultRegistration: async (
     _dateOfBirth: string,
     _today: string,
+    _consent: unknown,
     work: () => Promise<unknown>,
     onProfileWritten?: () => void,
   ) => {
@@ -61,6 +62,7 @@ const INPUT = {
   email: "qa.alice@example.test",
   dateOfBirth: ADULT_DATE_OF_BIRTH,
   password: "Tr0ub4dor&3 horse",
+  privacyConsent: true as const,
 };
 const CLIENT = { clientIp: "203.0.113.5" };
 

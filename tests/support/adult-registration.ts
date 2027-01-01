@@ -9,7 +9,13 @@ export const ADULT_DATE_OF_BIRTH = "1990-01-01";
 /** The fixed "today" the helper passes; any date after 2008-01-01 makes the date above an adult one. */
 export const ADULT_TODAY = "2026-12-18";
 
+/** The consent such an account records (NUT-119): a synthetic version and instant. */
+export const ADULT_CONSENT = {
+  consentVersion: "test-draft-1",
+  consentAt: new Date("2026-12-18T00:00:00.000Z"),
+} as const;
+
 export async function asAdultRegistration<T>(work: () => Promise<T>): Promise<T> {
   const { runAsAdultRegistration } = await import("../../src/server/auth/registration");
-  return runAsAdultRegistration(ADULT_DATE_OF_BIRTH, ADULT_TODAY, work);
+  return runAsAdultRegistration(ADULT_DATE_OF_BIRTH, ADULT_TODAY, ADULT_CONSENT, work);
 }

@@ -37,6 +37,7 @@ const VALID = {
   email: "sana@example.test",
   dateOfBirth: "1990-01-01",
   password: "Tr0ub4dor&3 horse",
+  privacyConsent: true,
 };
 
 beforeEach(() => {
@@ -120,6 +121,7 @@ describe("registerAction", () => {
       email: "nope",
       dateOfBirth: VALID.dateOfBirth,
       password: "short",
+      privacyConsent: true,
     });
     expect(result).toEqual({
       ok: false,
@@ -243,9 +245,10 @@ describe("registerAction: the sign-up throttle (NUT-97 AC-9, AC-15, AC-18 d)", (
 
 describe("registerAction: the 18+ gate (NUT-19)", () => {
   const block = errors.underAge;
+  // NUT-119 AC-2 (C55): the block is told apart by its reason and carries no field error.
   const blocked = {
     ok: false,
-    error: { code: "VALIDATION", message: block, fieldErrors: { dateOfBirth: [block] } },
+    error: { code: "VALIDATION", message: block, reason: "UNDERAGE" },
   };
 
   it.each([
@@ -291,12 +294,23 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
     await expect(registerAction(VALID)).resolves.toEqual(blocked);
   });
 
+  it("the block shows alone when the consent is missing as well (NUT-119, UX 4.9.2)", async () => {
+    const result = await registerAction({
+      ...VALID,
+      dateOfBirth: "2015-05-05",
+      privacyConsent: false,
+    });
+    expect(result).toEqual(blocked);
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
   it("a future date is invalid, not a block, and comes with the other field errors (AC-4)", async () => {
     const result = await registerAction({
       username: "a",
       email: "sana@example.test",
       password: VALID.password,
       dateOfBirth: "2026-12-19",
+      privacyConsent: true,
     });
     expect(result).toEqual({
       ok: false,
@@ -366,6 +380,39 @@ describe("registerAction: the 18+ gate (NUT-19)", () => {
     registerUser.mockClear();
     await expect(registerAction({ ...VALID, dateOfBirth: "2008-12-18" })).resolves.toEqual(blocked);
     expect(registerUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("registerAction: the privacy consent (NUT-119 AC-4, C30)", () => {
+  const withoutConsent = {
+    username: VALID.username,
+    email: VALID.email,
+    dateOfBirth: VALID.dateOfBirth,
+    password: VALID.password,
+  };
+
+  it.each([
+    ["the field is missing", withoutConsent],
+    ["false", { ...VALID, privacyConsent: false }],
+    ['the string "true"', { ...VALID, privacyConsent: "true" }],
+    ["the number 1", { ...VALID, privacyConsent: 1 }],
+    ["null", { ...VALID, privacyConsent: null }],
+  ])("refuses a crafted request where the consent is %s", async (_name, input) => {
+    const result = await registerAction(input);
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "VALIDATION",
+        message: errors.validation,
+        fieldErrors: { privacyConsent: [errors.consentUnticked] },
+      },
+    });
+    expect(registerUser).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("uses the error text of UX 4.9.2", () => {
+    expect(errors.consentUnticked).toBe("Please tick the box to agree to how we use your data.");
   });
 });
 

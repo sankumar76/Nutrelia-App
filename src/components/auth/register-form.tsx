@@ -7,6 +7,7 @@ import { AuthSubmitButton } from "./auth-submit-button";
 import { AuthTextField } from "./auth-text-field";
 import { PasswordField } from "./password-field";
 import { PasswordStrength } from "./password-strength";
+import { PrivacyConsentField } from "./privacy-consent-field";
 import type { RegisterFormLabels } from "./register-labels";
 import { useRegisterForm } from "./use-register-form";
 
@@ -14,8 +15,8 @@ import { useRegisterForm } from "./use-register-form";
  * The register form (SCR-02, AC-1 to AC-5, AC-10; NUT-19 AC-2, AC-4, AC-8). Behaviour is in
  * `useRegisterForm`; the refusals of the server are mapped in `auth-outcome.ts`.
  *
- * A few lines over the 40-line guideline (coding standards section 1) by design: the body is
- * declarative markup, one element per field, with no branches. A new field adds one element here.
+ * Over the 40-line guideline (coding standards section 1) by design: the body is declarative
+ * markup, one element per field, with no branches. A new field adds one element here.
  */
 export function RegisterForm({
   labels,
@@ -88,6 +89,14 @@ export function RegisterForm({
           />
         )}
         announceError={announceError}
+      />
+      <PrivacyConsentField
+        control={form.control}
+        id={form.consentId}
+        labels={labels.consent}
+        announceError={announceError}
+        busy={form.busy}
+        onLeaveForNotice={form.keepDraft}
       />
 
       <AuthSubmitButton

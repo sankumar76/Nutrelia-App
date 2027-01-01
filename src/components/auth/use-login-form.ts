@@ -17,6 +17,7 @@ import { zodFormResolver } from "@/lib/zod-form-resolver";
 import { isSummaryVisible, outcomeOf, settle, type Summary } from "./auth-outcome";
 import type { LoginFormLabels } from "./login-labels";
 import { PASSWORD_CONTROLS_SELECTOR } from "./password-field";
+import { dropRegisterDraft } from "./register-draft";
 import {
   showOutcome,
   summaryItemsFor,
@@ -87,7 +88,7 @@ function loginAttemptHandler(
   return async (values) => {
     setSummary(null);
     const settled = await settle(loginAction(next === undefined ? values : { ...values, next }));
-    const outcome = outcomeOf(settled, LOGIN_FIELDS, "UNAUTHENTICATED");
+    const outcome = outcomeOf(settled, LOGIN_FIELDS, { credentialsCode: "UNAUTHENTICATED" });
     if (outcome.kind === "credentials") {
       form.setValue("password", "");
       form.setFocus("password");
@@ -139,6 +140,8 @@ export function useLoginForm(
   // The locked state has its own focus rules, below.
   useFocusAfterRefusal(locked ? null : summary, isSubmitting, refs);
   useFocusAfterLock(locked, isSubmitting, refs, submittedFrom, form.setFocus);
+  // Someone who reaches Log in has left sign-up: what was kept for Back is dropped (NUT-119).
+  useEffect(dropRegisterDraft, []);
 
   const onValid = loginAttemptHandler(form, next, setSummary, setLeaving);
   const submit = form.handleSubmit(onValid, () => {
